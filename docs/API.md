@@ -51,7 +51,7 @@ Questions and glossary are not sent.
 `text` is the no-microphone mode (and tests). 400 neither audio nor text, 404 unknown tale/sentence, 503 `{"error"}`
 ASR down (offer the typed mode).
 
-#### `POST /api/llegir/pista` (JSON `{ "conte", "frase", "text", "llengua", "alumne?", "classe?" }`)
+#### `POST /api/llegir/pista` (JSON `{ "conte", "frase", "text", "llengua?", "alumne?", "classe?" }`)
 → `{ "traduccio": "…|null", "via": "model|glossari|cap" }`. `text` = a word or phrase of that sentence (else 400);
 `llengua` optional (default: the profile's home language), must be in `llengues` (else 400). Any word, any time, no
 limit and no prior attempt needed.

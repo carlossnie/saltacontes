@@ -1,11 +1,11 @@
 // Llegir: one page (1-3 sentences) at a time; each sentence is read aloud (Whisper + tolerant alignment) and, once the
 // whole page is read, its scene plays beside the text.
-// Touching a word after an attempt asks for a translation, any time,  in the child's language (SalamandraTA).
+// Touching a word asks for a translation, any time, in the child's language (SalamandraTA).
 import { $, api, digues, estat, mantenPerGravar, perfil } from "/static/comu/api.js";
 import { pinta } from "/static/comu/escena.js";
 
 const p = perfil();
-let conte = null, pg = 0, i = 0, intentat = false;
+let conte = null, pg = 0, i = 0;
 const pagina = () => conte.pagines[pg];
 
 function mostraFrase(paraules) {
@@ -30,7 +30,6 @@ async function obre(id) {
 }
 
 function posa() {
-  intentat = false;
   $("seguent").disabled = true;
   $("missatge").textContent = "";
   mostraFrase();
@@ -38,7 +37,6 @@ function posa() {
 
 async function resultat(r) {
   if (!r.ok) { $("missatge").textContent = r.error; return; }
-  intentat = true;
   mostraFrase(r.data.paraules);
   if (r.data.llegida) {
     const fs = pagina().frases, k = fs.indexOf(i);

@@ -19,7 +19,7 @@ from .base import ASR, LLM, MATXA_VOICES, MT, TTS, ASRSegment, ModelError
 
 RETRY_STATUS = {502, 503, 504}
 LANG_NAMES = {"ca": "Catalan", "es": "Spanish", "en": "English", "fr": "French", "ar": "Arabic", "ro": "Romanian", "uk": "Ukrainian", "zh": "Chinese", "ur": "Urdu", "pt": "Portuguese", "de": "German", "it": "Italian",
-              "oc": "Aranese", "ru": "Russian", "bg": "Bulgarian", "pl": "Polish", "hi": "Hindi"}
+              "oc": "Aranese", "ru": "Russian", "bg": "Bulgarian", "pl": "Polish", "hi": "Hindi", "am": "Amharic"}
 
 
 # Host-level circuit breaker: when a gateway cannot even be reached (DNS, refused, proxy, connect timeout), every
