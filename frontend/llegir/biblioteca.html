@@ -6,15 +6,40 @@
   <title>La meva biblioteca · Saltacontes</title>
   <link rel="stylesheet" href="/static/comu/comu.css">
   <style>
-    .prestatge { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr)); gap: 1rem; padding: 0; list-style: none; }
-    .llibre { display: flex; flex-direction: column; gap: .5rem; height: 100%; color: inherit; text-decoration: none; }
-    .llibre:hover, .llibre:focus-visible { outline: 3px solid var(--girasol); }
-    .llibre h3 { margin: 0; font-size: 1.2rem; line-height: 1.3; }
-    .etiquetes { display: flex; gap: .4rem; flex-wrap: wrap; }
-    .etiqueta { font-size: .8rem; padding: .1rem .6rem; border-radius: 1rem; background: #efe3c8; }
-    .etiqueta.mestre { background: var(--cel); }
-    .barra { height: .7rem; border-radius: 1rem; background: #efe3c8; overflow: hidden; }
+    main { max-width: 72rem; }
+    .filtres { display: flex; flex-direction: column; gap: .8rem; margin: 1rem 0 1.4rem; }
+    .filtres-cerca { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .7rem; align-items: end; }
+    .filtres-selects { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: .65rem; }
+    .camp { display: flex; flex-direction: column; gap: .2rem; font-size: .88rem; }
+    .camp > span { font-weight: 600; color: var(--muted); }
+    .camp > input, .camp > select { width: 100%; }
+    .edats-fila { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+    .pills { display: flex; gap: .35rem; flex-wrap: wrap; }
+    .pill { padding: .3rem .7rem; font-size: .86rem; border-radius: 999px; }
+    .filtres-peu { display: flex; justify-content: space-between; align-items: center; gap: .7rem; flex-wrap: wrap; padding-top: .35rem; border-top: 1px solid #efe3c8; }
+    .filtres-accions { display: flex; gap: .45rem; flex-wrap: wrap; align-items: center; }
+
+    .prestatge { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 1rem; padding: 0; list-style: none; }
+    .llibre { display: flex; flex-direction: column; gap: .5rem; height: 100%; color: inherit; text-decoration: none; padding: .75rem .85rem .9rem; transition: transform .15s ease, outline-color .15s ease; }
+    .llibre:hover, .llibre:focus-visible { outline: 3px solid var(--girasol); transform: translateY(-2px); }
+    .portada-marc { position: relative; width: 100%; aspect-ratio: 1 / 1; overflow: hidden; border-radius: .75rem; background: #f2e8d2; box-shadow: inset 0 0 0 1px #e5d6b8; }
+    .portada { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .portada-edat { position: absolute; top: .5rem; left: .5rem; padding: .12rem .5rem; border-radius: 999px; font-size: .76rem; font-weight: 700; background: rgba(251, 244, 228, .92); color: var(--ink); box-shadow: 0 1px 4px rgba(43, 33, 24, .18); }
+    .llibre h3 { margin: .1rem 0 0; font-size: 1.05rem; line-height: 1.28; }
+    .llibre-autor { margin: 0; font-size: .8rem; color: var(--muted); }
+    .llibre-resum { margin: 0; font-size: .84rem; line-height: 1.4; flex: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .etiquetes { display: flex; gap: .3rem; flex-wrap: wrap; }
+    .etiqueta { font-size: .74rem; padding: .1rem .5rem; border-radius: 999px; background: #efe3c8; }
+    .etiqueta.mestre { background: var(--cel); font-weight: 700; }
+    .etiqueta.original { background: color-mix(in srgb, var(--girasol) 45%, #fff); font-weight: 700; }
+    .etiqueta.epoca { background: color-mix(in srgb, var(--pruna) 18%, #fff); }
+    .barra { height: .6rem; border-radius: 1rem; background: #efe3c8; overflow: hidden; margin-top: .15rem; }
     .barra > span { display: block; height: 100%; background: var(--fulla); border-radius: 1rem; }
+
+    @media (max-width: 600px) {
+      .filtres-cerca { grid-template-columns: 1fr; }
+      .prestatge { grid-template-columns: repeat(auto-fill, minmax(min(10.2rem, 100%), 1fr)); gap: .75rem; }
+    }
   </style>
 </head>
 <body>
@@ -22,12 +47,66 @@
     <header><a href="/"><h1>Saltacontes</h1></a><strong>La meva biblioteca</strong><span id="estat" class="estat"></span></header>
     <p id="hola" class="nota"></p>
     <label class="nota"><input type="checkbox" id="lliure"> 📖 Lectura lliure: llegeix sense que es comprovi paraula per paraula</label>
+
     <section id="del-mestre" hidden>
       <h2>📌 Del teu mestre</h2>
       <ul id="assignats" class="prestatge"></ul>
     </section>
+
+    <section class="targeta filtres" aria-label="Filtra la biblioteca">
+      <div class="filtres-cerca">
+        <label class="camp">
+          <span>Cerca un conte</span>
+          <input id="q" type="search" placeholder="Títol, personatge, autor o tema..." autocomplete="off">
+        </label>
+        <label class="camp">
+          <span>Ordena</span>
+          <select id="ordena">
+            <option value="destacats">Destacats i nivell</option>
+            <option value="edat">Per edat</option>
+            <option value="titol">Títol (A–Z)</option>
+            <option value="curts">Més curts primer</option>
+            <option value="llargs">Més llargs primer</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="edats-fila" role="group" aria-label="Filtra per edat">
+        <span class="nota"><strong>Edat:</strong></span>
+        <div id="edats-botons" class="pills"></div>
+      </div>
+
+      <div class="filtres-selects">
+        <label class="camp">
+          <span>Nivell</span>
+          <select id="nivell"><option value="">Tots els nivells</option></select>
+        </label>
+        <label class="camp">
+          <span>Tipus</span>
+          <select id="tipus"><option value="">Tots els tipus</option></select>
+        </label>
+        <label class="camp">
+          <span>Gènere</span>
+          <select id="genere"><option value="">Tots els gèneres</option></select>
+        </label>
+        <label class="camp">
+          <span>Època</span>
+          <select id="epoca"><option value="">Totes les èpoques</option></select>
+        </label>
+      </div>
+
+      <div class="filtres-peu">
+        <p id="comptador" class="nota" style="margin:0;font-weight:600" aria-live="polite"></p>
+        <div class="filtres-accions">
+          <button type="button" id="atzar" class="secundari pill">🎲 Conte a l'atzar</button>
+          <button type="button" id="neteja" class="secundari pill">Neteja filtres</button>
+        </div>
+      </div>
+    </section>
+
     <section>
       <h2 id="tria-titol">📚 Tria un conte</h2>
+      <p id="buit" class="targeta nota" hidden>Cap conte coincideix amb aquests filtres. Prova de treure'n algun!</p>
       <ul id="lliures" class="prestatge"></ul>
     </section>
   </main>

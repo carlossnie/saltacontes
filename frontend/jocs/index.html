@@ -5,11 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Jocs · Saltacontes</title>
   <link rel="stylesheet" href="/static/comu/comu.css">
+  <style>
+    .jocs-cap { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin: .8rem 0; }
+    .jocs-portada { width: 4.5rem; height: 4.5rem; border-radius: .7rem; object-fit: cover; background: #f2e8d2; box-shadow: 0 2px 6px rgba(43, 33, 24, .14); flex-shrink: 0; }
+    .jocs-controls { display: flex; gap: .5rem; flex-wrap: wrap; flex: 1; min-width: 14rem; }
+    .jocs-controls input { flex: 1 1 11rem; }
+    .jocs-controls select { flex: 2 1 15rem; max-width: 100%; }
+  </style>
 </head>
 <body>
   <main>
     <header><a href="/"><h1>Saltacontes</h1></a><strong>Jocs</strong><span id="estat" class="estat"></span></header>
-    <div class="fila"><select id="conte" aria-label="Conte"></select></div>
+    <div class="jocs-cap">
+      <img id="portada" class="jocs-portada" alt="" width="72" height="72" hidden>
+      <div class="jocs-controls">
+        <input id="cerca-conte" type="search" placeholder="Cerca un conte..." aria-label="Cerca un conte" autocomplete="off">
+        <select id="conte" aria-label="Conte"></select>
+      </div>
+    </div>
     <section id="preguntes"></section>
     <h2>Paraules per repassar</h2>
     <div id="repas" class="fila"></div>

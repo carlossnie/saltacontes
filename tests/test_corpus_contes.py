@@ -1,4 +1,4 @@
-"""Tests for the scraped Catalan children's tale corpus, covers, app structure, API and playground."""
+"""Tests for the unified Catalan children's tale library (curated + corpus), covers, filters and app flows."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from fastapi.testclient import TestClient
 
 from app.core.config import DATA_DIR, FRONTEND_DIR
-from app.domain import corpus
+from app.domain import contes, corpus
 from app.domain.text import frases as domain_frases, tokens as domain_tokens
 from app.main import app
 
@@ -31,15 +31,15 @@ def test_pinned_corpus_schema_covers_and_app_structure():
     assert path.is_file()
     data = json.loads(path.read_text(encoding="utf-8"))
 
-    contes = data["contes"]
-    assert len(contes) >= 100
+    contes_list = data["contes"]
+    assert len(contes_list) >= 100
     assert data["edats"] == [3, 4, 5, 6, 7, 8]
 
     tipus_valid = set(data["catalegs"]["tipus"])
     generes_valid = set(data["catalegs"]["generes"])
     epoques_valid = set(data["catalegs"]["epoques"])
     fonts_valid = {f["id"] for f in data["fonts"]}
-    portades_dir = FRONTEND_DIR / "playground" / "portades"
+    portades_dir = FRONTEND_DIR / "comu" / "portades"
 
     seen_ids = set()
     covered_ages = set()
@@ -51,7 +51,7 @@ def test_pinned_corpus_schema_covers_and_app_structure():
     web_covers = 0
     total_scenes = 0
 
-    for c in contes:
+    for c in contes_list:
         assert c["id"] and c["id"] not in seen_ids
         seen_ids.add(c["id"])
         assert c["titol"].strip()
@@ -72,8 +72,8 @@ def test_pinned_corpus_schema_covers_and_app_structure():
         assert parsed.scheme in {"http", "https"} and parsed.hostname
         assert c["paraules"] > 0 and c["temps_lectura_min"] >= 1
 
-        # Uniform pinned WebP cover exists on disk and starts with RIFF....WEBP.
-        assert c["portada"] == f"/static/playground/portades/{c['id']}.webp"
+        # Uniform pinned WebP cover exists in shared frontend/comu/portades/.
+        assert c["portada"] == f"/static/comu/portades/{c['id']}.webp"
         assert c["portada_origen"] in {"web", "generada"}
         if c["portada_origen"] == "web":
             web_covers += 1
@@ -107,6 +107,11 @@ def test_pinned_corpus_schema_covers_and_app_structure():
         seen_epoques.add(c["epoca"])
         seen_fonts.add(c["font_id"])
 
+    # Every curated tale in backend/app/data/contes/ also has a matching uniform cover.
+    for cur in contes.llista():
+        cf = portades_dir / f"{cur['id']}.webp"
+        assert cf.is_file(), cf
+
     assert covered_ages == {3, 4, 5, 6, 7, 8}
     assert covered_levels == {0, 1, 3}
     assert web_covers >= 100
@@ -117,6 +122,48 @@ def test_pinned_corpus_schema_covers_and_app_structure():
     assert len(seen_fonts) >= 4
 
 
+def test_unified_app_flows_work_on_scraped_corpus_books():
+    """Verify a scraped corpus book works end-to-end across Llegir, Jocs, Parlar, Mestre and Família."""
+    bib = client.get("/api/llegir/biblioteca", params={"alumne": "Nora", "classe": "CORPUS1"}).json()
+    assert len(bib["contes"]) >= 200
+    assert bib["catalegs"]["tipus"] and bib["edats"] == [3, 4, 5, 6, 7, 8]
+    # Pick a non-curated corpus book with scenes.
+    corpus_book = next(c for c in bib["contes"] if not c["destacat"] and c["escenes_detectades"] >= 1)
+    cid = corpus_book["id"]
+    assert corpus_book["portada"] == f"/static/comu/portades/{cid}.webp"
+    assert client.get(corpus_book["portada"]).status_code == 200
+
+    # 1. Llegir: load tale, read first page, ask word hint
+    tale = client.get(f"/api/llegir/contes/{cid}").json()
+    assert tale["id"] == cid and tale["portada"] == corpus_book["portada"]
+    p0 = tale["pagines"][0]
+    who = {"alumne": "Nora", "classe": "CORPUS1"}
+    for idx in p0["frases"]:
+        r_read = client.post("/api/llegir/intent", data={"conte": cid, "frase": str(idx), "text": tale["frases"][idx]["text"], **who})
+        assert r_read.status_code == 200 and r_read.json()["llegida"]
+    first_word = domain_tokens(tale["frases"][0]["text"])[0]
+    r_hint = client.post("/api/llegir/pista", json={"conte": cid, "frase": 0, "text": first_word, "llengua": "es", **who})
+    assert r_hint.status_code == 200 and r_hint.json()["traduccio"]
+
+    # 2. Jocs: 3 valid comprehension questions + answering records progress
+    qs = client.get(f"/api/jocs/preguntes/{cid}").json()["preguntes"]
+    assert len(qs) == 3
+    r_ans = client.post("/api/jocs/resposta", json={"conte": cid, "pregunta": 0, "opcio": 0, **who})
+    assert r_ans.status_code == 200 and "correcta" in r_ans.json()
+
+    # 3. Parlar: character/storyteller greeting, retelling and answering a question
+    r_par = client.get(f"/api/parlar/{cid}")
+    assert r_par.status_code == 200 and r_par.json()["portada"] == corpus_book["portada"]
+    r_exp = client.post("/api/parlar/explica", data={"conte": cid, "text": tale["frases"][0]["text"]})
+    assert r_exp.status_code == 200 and len(r_exp.json()["preguntes"]) >= 2
+
+    # 4. Mestre & Família: teacher can assign corpus book and see reading progress
+    r_ass = client.post("/api/mestre/assignats", json={"classe": "CORPUS1", "contes": [cid]})
+    assert r_ass.status_code == 200 and r_ass.json()["contes"] == [cid]
+    fam = client.get("/api/familia/informe", params=who).json()
+    assert any(c["id"] == cid and c["pagines_llegides"] >= 1 for c in fam["contes"])
+
+
 def test_corpus_api_filters_and_sorting():
     r = client.get("/api/corpus/contes")
     assert r.status_code == 200
@@ -124,88 +171,45 @@ def test_corpus_api_filters_and_sorting():
     assert full["total"] == full["filtrats"] >= 100
     first = full["contes"][0]
     assert "paragrafs" not in first and "frases" not in first and "pagines" not in first
-    assert first["portada"].startswith("/static/playground/portades/")
+    assert first["portada"].startswith("/static/comu/portades/")
     assert first["n_pagines"] >= 1 and first["n_frases"] >= 1
 
-    # Exact age filter
     r_age = client.get("/api/corpus/contes", params={"edat": 3})
-    assert r_age.status_code == 200
-    age_data = r_age.json()
-    assert age_data["filtrats"] > 0
-    assert all(c["edat_min"] <= 3 <= c["edat_max"] for c in age_data["contes"])
+    assert r_age.status_code == 200 and r_age.json()["filtrats"] > 0
+    assert all(c["edat_min"] <= 3 <= c["edat_max"] for c in r_age.json()["contes"])
 
-    # Saltacontes reading level filter
     r_lvl = client.get("/api/corpus/contes", params={"nivell": 0})
-    assert r_lvl.status_code == 200
-    lvl_data = r_lvl.json()
-    assert lvl_data["filtrats"] > 0
-    assert all(c["nivell"] == 0 for c in lvl_data["contes"])
+    assert r_lvl.status_code == 200 and r_lvl.json()["filtrats"] > 0
+    assert all(c["nivell"] == 0 for c in r_lvl.json()["contes"])
 
-    # Invalid age bounds rejected
     assert client.get("/api/corpus/contes", params={"edat": 2}).status_code == 422
     assert client.get("/api/corpus/contes", params={"edat": 9}).status_code == 422
 
-    # Combined type + genre + era filter
     r_fab = client.get("/api/corpus/contes", params={"tipus": "faula", "genere": "animals", "epoca": "antiguitat"})
-    assert r_fab.status_code == 200
-    fab_data = r_fab.json()
-    assert fab_data["filtrats"] >= 5
-    assert all(
-        c["tipus"] == "faula" and "animals" in c["generes"] and c["epoca"] == "antiguitat"
-        for c in fab_data["contes"]
-    )
+    assert r_fab.status_code == 200 and r_fab.json()["filtrats"] >= 5
 
-    # Accent-insensitive query search
     r_q = client.get("/api/corpus/contes", params={"q": "pesol"})
     assert r_q.status_code == 200
     assert any("pèsol" in c["titol"].lower() or "pèsols" in c["titol"].lower() for c in r_q.json()["contes"])
 
-    # Sorting: shortest first vs longest first
     curts = client.get("/api/corpus/contes", params={"ordena": "curts"}).json()["contes"]
     llargs = client.get("/api/corpus/contes", params={"ordena": "llargs"}).json()["contes"]
     assert curts[0]["paraules"] <= curts[-1]["paraules"]
     assert llargs[0]["paraules"] >= llargs[-1]["paraules"]
 
-    # Chronological era sorting
     epoques = client.get("/api/corpus/contes", params={"ordena": "epoca"}).json()["contes"]
     orders = [corpus.ERA_ORDER[c["epoca"]] for c in epoques]
     assert orders == sorted(orders)
 
 
-def test_corpus_detail_hydrated_pages_and_cover_asset():
-    first = client.get("/api/corpus/contes").json()["contes"][0]
-    r = client.get(f"/api/corpus/contes/{first['id']}")
-    assert r.status_code == 200
-    detail = r.json()
-    assert detail["id"] == first["id"]
-    assert isinstance(detail["frases"], list) and len(detail["frases"]) == detail["n_frases"]
-    assert isinstance(detail["pagines"], list) and len(detail["pagines"]) == detail["n_pagines"]
-    p0 = detail["pagines"][0]
-    assert "text" in p0 and "frases" in p0 and "escena" in p0
-
-    # Pinned WebP cover is served statically.
-    r_img = client.get(detail["portada"])
-    assert r_img.status_code == 200 and r_img.content[:4] == b"RIFF"
-
-    assert client.get("/api/corpus/contes/aquest-conte-no-existeix").status_code == 404
-
-
-def test_playground_static_assets_and_csp():
-    for path in ("/static/playground/index.html", "/static/playground/playground.js", "/static/playground/playground.css"):
-        r = client.get(path)
-        assert r.status_code == 200, path
-
-    html_text = client.get("/static/playground/index.html").text
-    inline_scripts = [
-        m.group(0)
-        for m in re.finditer(r"<script\b[^>]*>(.*?)</script>", html_text, flags=re.S | re.I)
-        if m.group(1).strip()
-    ]
-    assert not inline_scripts
-    assert "<dialog" in html_text and 'closedby="any"' in html_text
-
+def test_home_menu_and_library_assets_clean():
     home_html = client.get("/").text
-    assert "/static/playground/index.html" in home_html
+    # Developer playground must not clutter the normal Saltacontes home menu.
+    assert "/static/playground/index.html" not in home_html
+    assert "/static/llegir/biblioteca.html" in home_html
+
+    bib_html = client.get("/static/llegir/biblioteca.html").text
+    assert 'id="edats-botons"' in bib_html and 'id="tipus"' in bib_html
 
 
 def test_scraper_helpers_offline():

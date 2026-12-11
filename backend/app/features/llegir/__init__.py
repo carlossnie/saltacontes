@@ -62,25 +62,27 @@ def router(ctx: Context) -> APIRouter:
 
     @r.get("/api/llegir/contes")
     def llista():
-        return {"contes": contes.llista(), "llengues": contes.LLENGUES}
+        return {"contes": contes.llista_tots(), "llengues": contes.LLENGUES,
+                "catalegs": contes.catalegs(), "edats": [3, 4, 5, 6, 7, 8]}
 
     @r.get("/api/llegir/biblioteca")
     def biblioteca(alumne: str = "anonim", classe: str = "DEMO"):
-        """The child's library: every tale with pages read so far, the teacher's assigned ones first."""
+        """The child's library: every tale (curated + corpus) with covers, metadata and pages read."""
         a = PROGRES.busca(classe, alumne)
         llegides = a.pagines_per_conte() if a else {}
         assignats = PROGRES.assignats(classe)
         cs = [{**c, "pagines_llegides": llegides.get(c["id"], 0), "assignat": c["id"] in assignats}
-              for c in contes.llista()]
-        cs.sort(key=lambda c: (not c["assignat"], assignats.index(c["id"]) if c["assignat"] else 0, c["nivell"]))
-        return {"contes": cs}
+              for c in contes.llista_tots()]
+        cs.sort(key=lambda c: (not c["assignat"], assignats.index(c["id"]) if c["assignat"] else 0,
+                               not c.get("destacat", False), c["nivell"]))
+        return {"contes": cs, "catalegs": contes.catalegs(), "edats": [3, 4, 5, 6, 7, 8]}
 
     @r.get("/api/llegir/contes/{conte_id}")
     def un_conte(conte_id: str):
         c = contes.conte(conte_id)
         if not c:
             raise HTTPException(404, "No trobo aquest conte.")
-        return {k: c[k] for k in ("id", "titol", "nivell", "frases", "pagines")}
+        return {k: c.get(k) for k in ("id", "titol", "autor", "nivell", "portada", "frases", "pagines")}
 
     @r.post("/api/llegir/intent")
     async def intent(conte: str = Form(...), frase: int = Form(...), audio: Optional[UploadFile] = File(None),
