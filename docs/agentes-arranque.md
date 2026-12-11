@@ -33,7 +33,7 @@ Luego, en los dos:
 gh auth login          # GitHub.com → HTTPS → login con el navegador
 gh auth setup-git
 ```
-Tu cuenta de GitHub tiene que ser colaboradora de `carlossnie/ainahack26` con permiso de escritura.
+Tu cuenta de GitHub tiene que ser colaboradora de `carlossnie/saltacontes` con permiso de escritura.
 
 ## 2. CLI de Claude
 **Windows:** `irm https://claude.ai/install.ps1 | iex`
@@ -56,8 +56,8 @@ Ejecuta `agy` una vez, entra con tu cuenta de Google (la que tiene Gemini) y sal
 
 ## 4. Repo y configuración
 ```bash
-git clone https://github.com/carlossnie/ainahack26.git
-cd ainahack26
+git clone https://github.com/carlossnie/saltacontes.git
+cd saltacontes
 pip install -r requirements.txt
 ```
 Crea `.agents/local.json`. Este archivo no se sube al repo. Deja solo **tus** agentes.
@@ -89,7 +89,7 @@ Está bien si sale sin errores y aparece una issue «🤖 Agente C2» en GitHub 
 «📊 Estado» (issue #1) te muestra conectado en su siguiente minuto, si el maestro de Ilyas está en marcha.
 
 ## 6. Arrancar de verdad
-Abre **una terminal por agente** dentro de la carpeta `ainahack26` y déjala abierta:
+Abre **una terminal por agente** dentro de la carpeta `saltacontes` y déjala abierta:
 ```powershell
 .\vigilante.ps1 --agente C2      # terminal 1 (Windows)
 .\vigilante.ps1 --agente G2      # terminal 2
@@ -100,7 +100,7 @@ Si Windows bloquea el `.ps1` («running scripts is disabled»), ejecuta una vez
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, o usa `python scripts\agentes\vigilante.py --agente C2`.
 
 Mientras espera, el vigilante no gasta uso de IA. Cuando le toca algo, trabaja en su propia carpeta
-(`../ainahack26-C2`), así que puedes seguir usando la tuya. Para pararlo, pulsa Ctrl+C. Si un agente deja de dar
+(`../saltacontes-C2`), así que puedes seguir usando la tuya. Para pararlo, pulsa Ctrl+C. Si un agente deja de dar
 señal 10 minutos, su tarea vuelve a la cola sola.
 
 ## Problemas típicos
