@@ -64,7 +64,7 @@ def router(ctx: Context) -> APIRouter:
         c = contes.conte(conte_id)
         if not c:
             raise HTTPException(404, "No trobo aquest conte.")
-        return {k: c[k] for k in ("id", "titol", "nivell", "frases")}
+        return {k: c[k] for k in ("id", "titol", "nivell", "frases", "pagines")}
 
     @r.post("/api/llegir/intent")
     async def intent(conte: str = Form(...), frase: int = Form(...), audio: Optional[UploadFile] = File(None),

@@ -13,6 +13,7 @@
     {"text": "La nena mirava el drac des de la muntanya."},
     {"text": "El drac i la nena van ballar junts tota la tarda."}
   ],
+  "pagines": [{"frases": [0, 1]}, {"frases": [2, 3]}, {"frases": [4, 5]}, {"frases": [6, 7]}],
   "preguntes": [
     {"tipus": "literal", "pregunta": "On vivia el drac?", "opcions": ["Al bosc", "Al mar", "Al castell"], "correcta": 0},
     {"tipus": "literal", "pregunta": "Com estava el drac al principi?", "opcions": ["Content", "Trist", "Enfadat"], "correcta": 1},

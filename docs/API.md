@@ -37,8 +37,8 @@ voice is central, `veu` `"0"`–`"7"` picks its speaker. 503 when the voice is d
 default `"DEMO"`) key the in-memory progress; nothing is stored. Children are never shown a score.
 
 ### Llegir (`llegir`)
-#### `GET /api/llegir/contes` → `{ "contes": [{ "id", "titol", "nivell", "frases" }], "llengues": { "es": "castellà", … } }`
-#### `GET /api/llegir/contes/{id}` → `{ "id", "titol", "nivell", "frases": [{ "text", "escena" }] }` (404 unknown)
+#### `GET /api/llegir/contes` → `{ "contes": [{ "id", "titol", "nivell", "frases", "pagines" }], "llengues": { "es": "castellà", … } }`
+#### `GET /api/llegir/contes/{id}` → `{ "id", "titol", "nivell", "frases": [{ "text", "escena" }], "pagines": [{ "text", "frases": [index, …], "escena" }] }` (404 unknown). A page groups 1-3 consecutive sentences with one scene; `frases` stays for per-sentence reading (`intent`/`pista` still index sentences)
 Questions and glossary are not sent.
 
 #### `POST /api/llegir/intent` (multipart: `conte`, `frase` (index), `audio` **or** `text`, `durada_ms?`, `alumne?`, `classe?`)

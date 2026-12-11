@@ -42,8 +42,13 @@ together. Engine: `frontend/comu/motor/`; styles: `frontend/comu/motor/estils/` 
 ```jsonc
 { "id": "drac-petit", "titol": "El drac petit", "nivell": 1,
   "frases": [{ "text": "...", "escena": { /* optional; missing = rule parser, carrying place and protagonist */ } }],
+  "pagines": [{ "frases": [0, 1], "escena": { /* optional, only for 2-3 sentence pages; missing = rule parser on the page text */ } }],
   "preguntes": [{ "tipus": "literal|inferencia", "pregunta": "...", "opcions": ["...", "..."], "correcta": 0 }],
   "glossari": { "drac": { "es": "dragón", "uk": "дракон" } } }   // hint fallback when SalamandraTA is down
 ```
+`pagines` is optional (backward compatible): consecutive groups of 1-3 sentence indices covering all sentences in order;
+absent = one page per sentence. The API returns each page as `{text, frases, escena}`; a one-sentence page reuses that
+sentence's scene.
+
 Tales are invented by the team (or public domain), short sentences, Catalan reviewed by a person. A test checks every
 sentence gets a scene and every question is valid.
