@@ -86,6 +86,21 @@ sentence, tolerant (accents, near words). Say so honestly if asked.
 | `mestre` | `mestre/` | Class report from in-memory progress |
 | `parlar` (to create) | `parlar/` | Retell the tale to a character |
 
+## Team brief of 11 Dec (Ilyas): what it adds
+The first goal (`GOAL.md`, milestones M1–M3) folds in this brief. Changes against the sections above:
+- **Ages:** P3 to 3r de primària (about 3–9), not only 6–12; plus children with reading difficulties or disabilities
+  and children with another home language. Level 0 (P3–P5) needs picture-and-word pages.
+- **Library:** each child has a library of tales (assigned + free choice). Tales are collected from the web, only
+  from **public-domain or CC-licensed** Catalan sources (URL and licence stored with the tale), converted by a script
+  and pinned in the repo; never live scraping in the demo.
+- **Word-by-word follow:** the reader highlights the current word and moves on as it is recognised (chunked Whisper).
+- **Pages:** short pages (1–3 sentences); the scene animates beside the text when the page is read.
+- **Free mode:** reading without checks or metrics, unlimited word taps (hints stay limited in the guided mode).
+- **Listen mode:** the tale is read aloud with word highlighting; in the child's accent where a local multi-accent
+  Matxa runs (the event TTS is central only).
+- **Reports** for teachers and speech therapists (export), and a read-only family view (stretch).
+- Later: Google Classroom and other connectors, evaluation flows.
+
 ## Out of scope / parked
 Accounts, persistence, Google Classroom, assignments, whiteboard mode, levels that withdraw help, family view,
 multi-accent voices (need a local Matxa), generated tales. Pitch only: EU servers, DPA with each school, parental

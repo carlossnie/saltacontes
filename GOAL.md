@@ -1,27 +1,64 @@
 # Goal
 
-_The master keeps this file up to date (`/goal …` on the 📊 Estado issue changes it). Criteria must be checkable._
+_The master keeps the checkboxes up to date. The goal text and the milestones come from the team (Ilyas, 11 Dec): do
+not rewrite them on a `/goal` that only says "see GOAL.md"; turn the open criteria into tasks, milestone by milestone._
 
-**Goal:** Saltacontes demo for AINA Hack 2026 (Sat 12 Dec): a child reads a Catalan tale aloud and the scene moves,
-writes a story and sees it animated exactly as written, with limited hints and a teacher report, on the AINA models.
-Product context: `docs/idea.md`.
+**Goal:** Saltacontes, a Catalan web app (desktop and mobile browser) that helps children from P3 to 3r de primària
+learn to read and enjoy it — including children with reading difficulties and children with another home language.
+The child has a **library** of short tales; while reading aloud, the text **follows them word by word**, the page's
+**scene animates** when the page is read, any word can be **understood in their home language**, a tale can be
+**listened to** instead, and the child can **write** and see it animated. Teachers (and speech therapists) get a
+**reading report**. Everything smart runs on the AINA models. Product context and rules: `docs/idea.md`.
 
-## Criteria
+Demo: Sat 12 Dec, AINA Hack 2026. Milestones are in priority order: finish M1 before starting M2, M2 before M3.
+
+## M1 — The demo works end to end (by Fri night)
 - [x] `python -m pytest -q tests` green on `dev`.
 - [ ] `python scripts/aina_check.py --live` passes against the event gateway.
-- [ ] **Llegir** end to end on the AINA models: Whisper recognises a real reading of every sentence of «El drac petit»
-      (tune `domain/alineacio.py` tolerance with recordings of the team), the scene plays, Matxa reads on «Escolta».
+- [ ] **Reader follows the child word by word**: in `llegir`, while the child reads a page aloud, the current word
+      is highlighted and moves on when it is recognised (Whisper on short chunks of ~1–2 s, or after each sentence if
+      chunks prove too slow: measure and write the latency in `docs/estat.md`). Misread words get the amber underline
+      and «Escolta». Tolerance checked with at least 3 team recordings per tale (child-like or accented reading).
+- [ ] **Page = short unit of text (1–3 sentences)**; when a page is read, its scene animates beside the text (left
+      on desktop, above on mobile). Tales in `data/contes/` support pages without breaking `contracts/escena.md`.
+- [ ] **Tap a word → home language**: the child's profile stores the home language (at least es, ar, uk, ur, zh, ro,
+      en, fr, am); the translation comes from SalamandraTA with the tale glossary as fallback. Keep the limits of
+      `docs/idea.md` (after an attempt, limited per tale) in reading mode; in free mode see M2.
+- [ ] **Listen mode («Escolta el conte»)**: Matxa reads the page aloud and highlights each word as it is read
+      (timing estimated from the audio length if the gateway gives no timestamps).
+- [ ] **Works on a phone**: the home, library and reader pages are usable at 375 px wide (checked with a Playwright
+      screenshot in the task's PR) and with touch (hold-to-read button, tap a word).
 - [ ] **Escriure** with ALIA: 10 test stories (pinned in `tests/`) give scenes that only contain what the text says;
       the rule fallback gives a scene for each.
-- [ ] **The 2D engine looks like a picture book**: `frontend/comu/escena.js` + drawn assets replace the emoji
-      placeholders (same `pinta(el, escena)` contract, `contracts/escena.md`), with every action in the catalogue.
-- [ ] At least 3 pinned tales (levels 1–2) with questions and glossary; a hint in Arabic/Ukrainian comes from SalamandraTA.
-- [ ] **Parlar** (stretch): retell the tale to a character who asks questions (Whisper + ALIA, rule fallback).
+
+## M2 — A product, not a single tale (Sat morning)
+- [ ] **Library**: at least 6 tales across 3 levels (P3–P5 picture-and-word; 1r–2n short sentences; 3r short
+      paragraphs), each with pages, glossary and 3 questions. Text comes from **public-domain or CC-licensed Catalan
+      sources** found on the web (source URL and licence stored in each tale's JSON) or written by the team; a script
+      in `scripts/` fetches and converts a source so it can be repeated. Pinned in the repo (no live scraping in the demo).
+- [ ] **Library page**: the child sees their tales (assigned by the teacher + free choice), with level and progress.
+- [ ] **Free mode («Lectura lliure»)**: read without the word-by-word check (no amber marks, no metrics), with
+      unlimited word taps.
+- [ ] **The 2D engine looks like a picture book**: drawn assets replace the emoji placeholders (same
+      `pinta(el, escena)` contract), with every action in the catalogue; the catalogue covers the library's tales.
+- [ ] **Reading report**: per child, words correct per minute, accuracy, words looked up, words missed, pages
+      read, time; teacher view per class code; **export as PDF or printable page** to send to a teacher or a speech
+      therapist (logopeda). No personal data beyond nickname + class code.
 - [ ] Plan-B demo video rendered (`video/`, skill `demo-video`), in case the venue network fails.
 - [ ] `docs/entrega/` filled in (closing sheet, AI-use list, slides) before Sat 12:00.
+
+## M3 — Stretch (only if M1 and M2 are done)
+- [ ] Family view: a parent enters with the child's code and sees the same report (read-only).
+- [ ] **Parlar**: retell the tale to a character who asks questions (Whisper + ALIA, rule fallback).
+- [ ] Reading in the child's accent: `TTS_PROVIDER=local` with the multi-accent Matxa (central, balear,
+      nord-occidental, valencià) chosen in the profile; the event gateway stays central-only.
+
+## Later (do not create tasks; pitch only)
+Accounts and persistence, Google Classroom and other connectors, assignments and evaluation flows, scraping at
+scale, generated tales, levels that withdraw help, whiteboard mode.
 
 ## Notes
 - Agents work feature by feature (`backend/app/features/<name>/` + `frontend/<name>/`): parallel tasks must not edit
   the same feature, `domain/` module or contract at once (chain them with `--depende`).
-- Shared pieces (`backend/app/domain/`, `backend/app/data/`, `frontend/comu/`, `contracts/escena.md`) change in their own
-  small task.
+- Shared pieces (`backend/app/domain/`, `backend/app/data/`, `frontend/comu/`, `contracts/escena.md`) change in their
+  own small task. Children's privacy rules in `docs/idea.md` bind every task.
