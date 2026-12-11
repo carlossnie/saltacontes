@@ -84,6 +84,11 @@ class Progres:
         with self._lock:
             return self._d.setdefault(self._clau(classe, alumne), Alumne())
 
+    def busca(self, classe: str, alumne: str) -> Optional[Alumne]:
+        """The pupil's record if it exists; never creates one (read-only views must not add pupils)."""
+        with self._lock:
+            return self._d.get(self._clau(classe, alumne))
+
     def registra_lectura(self, classe: str, alumne: str, conte: str, frase: int, res: dict,
                          durada_s: Optional[float]) -> Optional[float]:
         """Record one reading attempt (`res` = `alinea` result); returns words correct per minute."""
