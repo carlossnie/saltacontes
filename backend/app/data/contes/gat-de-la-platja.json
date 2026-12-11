@@ -1,0 +1,65 @@
+{
+  "id": "gat-de-la-platja",
+  "titol": "El gat que volia nedar al mar",
+  "nivell": 3,
+  "nivell_etiqueta": "3r-4t",
+  "autor": "Equip MondongoTV (Saltacontes)",
+  "font": "https://github.com/carlossnie/saltacontes",
+  "llicencia": "CC BY-SA 4.0",
+  "frases": [
+    {"text": "En un poble petit vora la costa, un gat curiós surt cada tarda a passejar fins a la platja."},
+    {"text": "El gat camina per la sorra calenta i mira les onades blaves del mar."},
+    {"text": "Dins del mar, un peix platejat neda molt de pressa i juga entre l'escuma."},
+    {"text": "El gat s'acosta a l'aigua, però es posa trist perquè li fa por mullar-se les potes."},
+    {"text": "Aleshores una nena arriba a la platja amb una galleda i mira el gat amb simpatia."},
+    {"text": "La nena parla amb el gat i s'asseu al costat d'ell per observar junts el mar."},
+    {"text": "De cop i volta, el peix salta per sobre de les onades i fa un gir brillant."},
+    {"text": "El gat queda sorprès, salta sobre la sorra i riu a la seva manera mentre mou la cua."},
+    {"text": "La nena riu també i balla a la platja mentre el peix neda prop de la riba."},
+    {"text": "Quan el sol baixa lentament, la nena i el gat mengen una poma dolça a la platja."},
+    {"text": "El gat abraça les cames de la nena i se sent molt content de tenir una amiga nova."},
+    {"text": "Finalment, el gat cansat dorm tranquil prop de la nena escoltant la música suau del mar."}
+  ],
+  "pagines": [
+    {"frases": [0, 1, 2]},
+    {"frases": [3, 4, 5]},
+    {"frases": [6, 7, 8]},
+    {"frases": [9, 10, 11]}
+  ],
+  "preguntes": [
+    {
+      "tipus": "literal",
+      "pregunta": "Què fa el peix dins del mar quan el gat el mira?",
+      "opcions": ["Dorm sota la sorra", "Neda molt de pressa i salta per sobre de les onades", "Vola cap a la muntanya"],
+      "correcta": 1
+    },
+    {
+      "tipus": "literal",
+      "pregunta": "Qui s'asseu al costat del gat a la platja?",
+      "opcions": ["Una nena", "Un cavaller", "Un drac"],
+      "correcta": 0
+    },
+    {
+      "tipus": "inferencia",
+      "pregunta": "Com canvia l'estat d'ànim del gat al llarg del conte?",
+      "opcions": [
+        "Primer està enfadat i al final està espantat",
+        "Primer està trist per no poder nedar, però després es posa sorprès i content",
+        "Està cansat des del principi fins al final"
+      ],
+      "correcta": 1
+    }
+  ],
+  "glossari": {
+    "poble": {"es": "pueblo", "en": "village", "fr": "village", "ar": "قرية", "uk": "село", "ro": "sat"},
+    "gat": {"es": "gato", "en": "cat", "fr": "chat", "ar": "قط", "uk": "кіт", "ro": "pisică"},
+    "platja": {"es": "playa", "en": "beach", "fr": "plage", "ar": "شاطئ", "uk": "пляж", "ro": "plajă"},
+    "mar": {"es": "mar", "en": "sea", "fr": "mer", "ar": "بحر", "uk": "море", "ro": "mare"},
+    "peix": {"es": "pez", "en": "fish", "fr": "poisson", "ar": "سمكة", "uk": "риба", "ro": "pește"},
+    "neda": {"es": "nada", "en": "swims", "fr": "nage", "ar": "يسبح", "uk": "плаває", "ro": "înoată"},
+    "sorra": {"es": "arena", "en": "sand", "fr": "sable", "ar": "رمل", "uk": "пісок", "ro": "nisip"},
+    "sorprès": {"es": "sorprendido", "en": "surprised", "fr": "surpris", "ar": "مندهش", "uk": "здивований", "ro": "surprins"},
+    "cansat": {"es": "cansado", "en": "tired", "fr": "fatigué", "ar": "متعب", "uk": "втомлений", "ro": "obosit"},
+    "dorm": {"es": "duerme", "en": "sleeps", "fr": "dort", "ar": "ينام", "uk": "спить", "ro": "doarme"}
+  }
+}
