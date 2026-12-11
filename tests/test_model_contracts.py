@@ -5,9 +5,10 @@ import httpx
 import pytest
 
 from app.core.config import Settings
-from app.core.models import ModelError, build_models, http_models
+from app.core.models import MATXA_VOICES, ModelError, build_models, http_models
 from app.core.models.base import ASRSegment  # noqa: F401
-from app.core.models.http_models import GatewayASR, GatewayTTS, OpenAICompatLLM
+from app.core.models.http_models import GatewayASR, GatewayTTS, HTTPMatxaTTS, OpenAICompatLLM
+from app.core.models.mock import MockTTS
 
 from test_http_models import FakePost  # noqa: E402
 
@@ -104,3 +105,28 @@ def test_mock_pieces_follow_same_contract():
         m.llm.chat([{"role": "user", "content": "x"}])
     assert m.tts.synthesize("hola").startswith(b"RIFF") and isinstance(m.mt.translate("hola", "ca", "es"), str)
     assert m.describe()["decisor"] == "regles"
+
+
+def test_tts_provider_env_switch_mock_local_aina(monkeypatch):
+    """TTS_PROVIDER selects mock, local multi-accent Matxa, or central-only gateway."""
+    monkeypatch.setenv("TTS_PROVIDER", "mock")
+    assert isinstance(build_models(Settings()).tts, MockTTS)
+
+    monkeypatch.setenv("TTS_PROVIDER", "local")
+    monkeypatch.setenv("LOCAL_TTS_URL", "http://matxa.local:8082/tts")
+    local_tts = build_models(Settings()).tts
+    assert isinstance(local_tts, HTTPMatxaTTS) and local_tts.url == "http://matxa.local:8082/tts"
+    fake = FakePost([(200, b"RIFF....WAVE", "audio/wav")] * len(MATXA_VOICES))
+    monkeypatch.setattr(http_models.httpx, "post", fake)
+    for accent, voice in MATXA_VOICES.items():
+        assert local_tts.synthesize("Bon dia", accent=accent).startswith(b"RIFF")
+        body = json.loads(fake.requests[-1][1]["content"])
+        assert body == {"text": "Bon dia", "voice": voice, "accent": accent, "type": "text"}
+
+    monkeypatch.setenv("LOCAL_TTS_URL", "")
+    assert isinstance(build_models(Settings()).tts, MockTTS)
+
+    monkeypatch.setenv("TTS_PROVIDER", "aina")
+    monkeypatch.setenv("HELMCODE_API_KEY", "KEY")
+    monkeypatch.setenv("AINA_TTS_URL", "")
+    assert isinstance(build_models(Settings()).tts, GatewayTTS)

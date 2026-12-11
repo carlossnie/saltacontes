@@ -92,7 +92,7 @@ class Vigilante:
         self.estado, self.trabajo, self.hasta = "libre", None, None
         self.latido_issue: int | None = None
         self.ultimo_latido = None
-        self.despachador = Despachador(self.gh, self.base) if (c["maestro"] or despachar) else None
+        self.despachador = Despachador(self.gh, self.base, c.get("version_cada_min", 30)) if (c["maestro"] or despachar) else None
         if self.despachador:
             self.despachador.login = self.login
         self.mem_path = DIR / f"estado-{agente}.json"
@@ -470,7 +470,8 @@ class Vigilante:
             if tipo == "revision":
                 self.gh.etiquetar(n, quitar=[f"revisa:{self.id}"])
                 return
-            fallos = self.mem.get(f"fallos-{n}", 0) + 1
+            red = isinstance(e, ErrorGH) and e.estado is None  # network blip: not the task's fault
+            fallos = self.mem.get(f"fallos-{n}", 0) + (0 if red else 1)
             self.mem[f"fallos-{n}"] = fallos
             self.guardar_mem()
             ls = m.etiquetas(self.gh.api(f"repos/{{repo}}/issues/{n}"))

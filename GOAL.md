@@ -14,7 +14,7 @@ Demo: Sat 12 Dec, AINA Hack 2026. Milestones are in priority order: finish M1 be
 
 ## M1 — The demo works end to end (by Fri night)
 - [x] `python -m pytest -q tests` green on `dev`.
-- [ ] `python scripts/aina_check.py --live` passes against the event gateway.
+- [x] `python scripts/aina_check.py --live` passes against the event gateway.
 - [ ] **Reader follows the child word by word**: in `llegir`, while the child reads a page aloud, the current word
       is highlighted and moves on when it is recognised (Whisper on short chunks of ~1–2 s, or after each sentence if
       chunks prove too slow: measure and write the latency in `docs/estat.md`). Misread words get the amber underline
@@ -24,9 +24,9 @@ Demo: Sat 12 Dec, AINA Hack 2026. Milestones are in priority order: finish M1 be
 - [x] **Tap a word → home language**: the child's profile stores the home language (at least es, ar, uk, ur, zh, ro,
       en, fr, am); the translation comes from SalamandraTA with the tale glossary as fallback. **No limit and no
       attempt needed** (team decision 11 Dec): remove `PISTES_PER_CONTE` and the try-first check in `llegir`.
-- [ ] **Listen mode («Escolta el conte»)**: Matxa reads the page aloud and highlights each word as it is read
+- [x] **Listen mode («Escolta el conte»)**: Matxa reads the page aloud and highlights each word as it is read
       (timing estimated from the audio length if the gateway gives no timestamps).
-- [ ] **Works on a phone**: the home, library and reader pages are usable at 375 px wide (checked with a Playwright
+- [x] **Works on a phone**: the home, library and reader pages are usable at 375 px wide (checked with a Playwright
       screenshot in the task's PR) and with touch (hold-to-read button, tap a word).
 - [x] **Escriure** with ALIA: 10 test stories (pinned in `tests/`) give scenes that only contain what the text says;
       the rule fallback gives a scene for each.
@@ -36,8 +36,8 @@ Demo: Sat 12 Dec, AINA Hack 2026. Milestones are in priority order: finish M1 be
       paragraphs; 5è–6è longer pages), each with pages, glossary and 3 questions. Text comes from **public-domain or CC-licensed Catalan
       sources** found on the web (source URL and licence stored in each tale's JSON) or written by the team; a script
       in `scripts/` fetches and converts a source so it can be repeated. Pinned in the repo (no live scraping in the demo).
-- [ ] **Library page**: the child sees their tales (assigned by the teacher + free choice), with level and progress.
-- [ ] **Free mode («Lectura lliure»)**: read without the word-by-word check (no amber marks, no metrics).
+- [x] **Library page**: the child sees their tales (assigned by the teacher + free choice), with level and progress.
+- [x] **Free mode («Lectura lliure»)**: read without the word-by-word check (no amber marks, no metrics).
 - [x] **The 2D engine looks like a picture book**: drawn assets replace the emoji placeholders (same
       `pinta(el, escena)` contract), with every action in the catalogue; the catalogue covers the library's tales.
 - [x] **Reading report**: per child, words correct per minute, accuracy, words looked up, words missed, pages
@@ -47,9 +47,9 @@ Demo: Sat 12 Dec, AINA Hack 2026. Milestones are in priority order: finish M1 be
 - [ ] `docs/entrega/` filled in (closing sheet, AI-use list, slides) before Sat 12:00.
 
 ## M3 — Stretch (only if M1 and M2 are done)
-- [ ] Family view: a parent enters with the child's code and sees the same report (read-only).
-- [ ] **Parlar**: retell the tale to a character who asks questions (Whisper + ALIA, rule fallback).
-- [ ] Reading in the child's accent: `TTS_PROVIDER=local` with the multi-accent Matxa (central, balear,
+- [x] Family view: a parent enters with the child's code and sees the same report (read-only).
+- [x] **Parlar**: retell the tale to a character who asks questions (Whisper + ALIA, rule fallback).
+- [x] Reading in the child's accent: `TTS_PROVIDER=local` with the multi-accent Matxa (central, balear,
       nord-occidental, valencià) chosen in the profile; the event gateway stays central-only.
 
 ## Later (do not create tasks; pitch only)

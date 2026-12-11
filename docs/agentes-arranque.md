@@ -140,7 +140,15 @@ señal 10 minutos, su tarea vuelve a la cola sola.
 | `gh` da 403 / 404 en el repo | Pide a Carlos que te añada como colaborador; luego `gh auth login` otra vez. |
 | Tu agente no coge nada | Mira el panel #1: puede que no haya tareas de su tipo o que el maestro (`M`) esté apagado. |
 
+## Probar la última versión
+Un comando, desde tu carpeta del repo: **Windows** `.\probar.ps1` · **Mac/Linux** `./probar`. Descarga la versión
+más reciente (`vN` de *Releases*, o `main` si no hay), la pone en una carpeta aparte (`../saltacontes-prova`, sin
+tocar tu trabajo ni el de tus agentes) y arranca la web en http://127.0.0.1:8000 con tu `.env` (modelos AINA si
+tienes la clave). Otro puerto: `.\probar.ps1 8100` / `./probar 8100`. Ctrl+C para parar.
+
 ## Lo que haces tú a mano
 - Ideas para el objetivo: `python scripts/agentes/cola.py idea "texto"`.
 - Una tarea que debe hacer una persona: `python scripts/agentes/cola.py humano <n> --motivo "…"`.
-- Nunca hagas push a `dev` ni a `main`; los humanos revisan y fusionan `dev → main`.
+- Nunca hagas push a `dev` ni a `main`. Cada 30 min, si `dev` está en verde, sale sola una versión nueva en `main`
+  (`v1`, `v2`… en *Releases* de GitHub): pruébala y deja tu feedback con `python scripts/agentes/cola.py idea "…"`.
+- Las decisiones técnicas de cada PR quedan en `docs/decisiones.md`.

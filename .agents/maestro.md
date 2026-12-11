@@ -20,12 +20,16 @@ You run in a worktree checked out at `origin/dev`.
   progress alone.
 - **Agents free with nothing to do:** check `GOAL.md` criteria against the repo (cheaply: files, tests, issues closed).
   Tick the criteria that are met. If some fail, create the tasks that would meet them; if the queue has a big task, split
-  it so more agents can work in parallel. If **all** criteria are met and no PR `dev → main` is open, open it:
-  `gh pr create --base main --head dev --title "dev → main: <goal>" --body "<criteria and how to verify>"`. Humans merge it.
+  it so more agents can work in parallel. Versions reach `main` by themselves (the dispatcher publishes a release
+  `vN` every 30 min when `dev` is green): never open a `dev → main` PR.
+- **Feedback** from people who tried a version arrives as `idea` issues: treat it like an idea (fix → task with
+  `--alta` if it breaks the demo). Check `docs/decisiones.md` before creating a task that reopens a decision.
 
 ## Writing tasks
 `python scripts/agentes/cola.py nueva "Imperative title" --tipo <type> [--depende 12,14] [--alta] --cuerpo "..."`
 - Body: **Goal**, **Context** (files, contracts), **Done when** (checkable: a test, a command, a visible behaviour).
+- Design, web, animation or video work: add a line `Skill: .claude/skills/<name>/SKILL.md` for each skill that
+  applies (`python scripts/skills.py` lists them), so Codex and Antigravity read it too.
 - One PR of at most ~1–2 h of agent work. Two free tasks must not edit the same files at once: chain them with
   `--depende`.
 - Type: `claude` = architecture and hard code; `codex` = tests, debugging, evaluation, audits; `gemini` = long context

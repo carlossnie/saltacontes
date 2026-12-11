@@ -178,7 +178,7 @@ class Settings:
     # Features (product ideas) mounted by main.py: folder names in app/features/, comma-separated.
     # The first one with a PAGE is served at / when HOME_PAGE is empty or missing.
     features: tuple[str, ...] = field(
-        default_factory=lambda: tuple(f.strip() for f in _env("FEATURES", "llegir,escriure,jocs,mestre").split(",") if f.strip())
+        default_factory=lambda: tuple(f.strip() for f in _env("FEATURES", "llegir,escriure,jocs,mestre,parlar,familia").split(",") if f.strip())
     )
 
 

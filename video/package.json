@@ -13,6 +13,9 @@
     "render:efectes": "python3 scripts/make_audio_efectes.py && remotion render Efectes out/efectes.mp4 --codec=h264 --crf=16 --pixel-format=yuv420p --audio-codec=aac --audio-bitrate=256k --concurrency=1",
     "render:conte": "remotion render Conte out/conte.mp4 --codec=h264 --crf=16 --pixel-format=yuv420p --concurrency=1",
     "render:pla-b": "remotion render PlaB out/pla-b.mp4 --codec=h264 --crf=18 --pixel-format=yuv420p",
+    "capture": "python3 scripts/capture_app.py",
+    "render:demo": "remotion render Demo out/demo.mp4 --codec=h264 --crf=18 --pixel-format=yuv420p --concurrency=2",
+    "stills:demo": "node scripts/stills_demo.mjs",
     "textures": "python3 scripts/textures.py"
   },
   "dependencies": {

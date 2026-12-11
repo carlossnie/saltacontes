@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from ...core.api import asr_unavailable, read_audio
 from ...core.audio_conv import transcriu as transcriu_robust
 from ...core.context import Context
-from ...core.models import ModelError
+from ...core.models import MATXA_VOICES, ModelError
 from ...core.security import heavy
 from ...domain import contes
 from ...domain.alineacio import alinea, segueix
@@ -28,10 +28,12 @@ class Pista(BaseModel):
     llengua: Optional[str] = None  # default: the home language in the profile
     alumne: str = "anonim"
     classe: str = "DEMO"
+    lliure: bool = False  # free reading: the touch is answered but nothing is recorded
 
 
 class Perfil(BaseModel):
-    llengua: str
+    llengua: Optional[str] = None
+    accent: Optional[str] = None
     alumne: str = "anonim"
     classe: str = "DEMO"
 
@@ -61,6 +63,17 @@ def router(ctx: Context) -> APIRouter:
     @r.get("/api/llegir/contes")
     def llista():
         return {"contes": contes.llista(), "llengues": contes.LLENGUES}
+
+    @r.get("/api/llegir/biblioteca")
+    def biblioteca(alumne: str = "anonim", classe: str = "DEMO"):
+        """The child's library: every tale with pages read so far, the teacher's assigned ones first."""
+        a = PROGRES.busca(classe, alumne)
+        llegides = a.pagines_per_conte() if a else {}
+        assignats = PROGRES.assignats(classe)
+        cs = [{**c, "pagines_llegides": llegides.get(c["id"], 0), "assignat": c["id"] in assignats}
+              for c in contes.llista()]
+        cs.sort(key=lambda c: (not c["assignat"], assignats.index(c["id"]) if c["assignat"] else 0, c["nivell"]))
+        return {"contes": cs}
 
     @r.get("/api/llegir/contes/{conte_id}")
     def un_conte(conte_id: str):
@@ -115,16 +128,22 @@ def router(ctx: Context) -> APIRouter:
         if not tokens(p.text) or " ".join(tokens(p.text)) not in " ".join(tokens(f["text"])):
             raise HTTPException(400, "Toca una paraula de la frase.")
         res = pista(ctx.models.mt, c, p.text.strip()[:120], llengua)
-        if res["traduccio"]:
+        if res["traduccio"] and not p.lliure:
             a.pistes[p.conte] += 1
             a.consulta(p.text.strip().lower())
         return res
 
     @r.post("/api/llegir/perfil")
     def desa_perfil(p: Perfil):
-        if p.llengua not in contes.LLENGUES:
+        if p.llengua is not None and p.llengua not in contes.LLENGUES:
             raise HTTPException(400, "Aquesta llengua no hi és.")
-        PROGRES.alumne(p.classe, p.alumne).llengua = p.llengua
-        return {"llengua": p.llengua}
+        if p.accent is not None and p.accent not in MATXA_VOICES:
+            raise HTTPException(400, "Aquest accent no hi és.")
+        a = PROGRES.alumne(p.classe, p.alumne)
+        if p.llengua is not None:
+            a.llengua = p.llengua
+        if p.accent is not None:
+            a.accent = p.accent
+        return {"llengua": a.llengua, "accent": a.accent}
 
     return r
