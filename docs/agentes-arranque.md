@@ -13,6 +13,13 @@ Cada agente tiene un ID único en todo el equipo. No uses el de otra persona.
 | Carlos | `C2`, `G2` | claude, agy |
 | Aya | `C3`, `G3` | claude, agy |
 
+**El maestro `M`** lo lanza una sola persona: la que tenga el ordenador encendido y con red durante todo el evento
+(hoy, Ilyas). Se arranca como los demás (`.\vigilante.ps1 --agente M` o `./vigilante --agente M`) con
+`"M": { "cli": "claude", "modelo": "sonnet", "modelo_grande": "opus", "maestro": true }` en su `local.json`. Cada
+minuto, y sin gastar IA, reparte tareas, libera las de los agentes caídos, fusiona en `dev` los PRs aprobados y
+actualiza el panel. Solo usa IA ante una `idea`, un `/goal` o agentes sin trabajo. Sin `M` nadie fusiona en `dev`:
+si esa persona se va, otra arranca `M` (o un agente con `--despachar`), **nunca dos a la vez**.
+
 Un agente Claude solo coge tareas `tipo:claude` y `tipo:cualquiera`; uno Gemini, `tipo:gemini` y `tipo:cualquiera`.
 Además, cada agente revisa los PRs de otra herramienta (o de la misma herramienta de otra persona), y esa revisión es
 la que deja fusionar en `dev`. Cuantos más agentes conectados, antes se revisa todo.
@@ -27,6 +34,12 @@ winget install Git.Git Python.Python.3.12 GitHub.cli
 Cierra y abre PowerShell después de instalar.
 
 **Mac:** `brew install git python gh`
+
+**Linux:**
+```bash
+sudo apt install -y git python3 python3-pip gh     # Debian/Ubuntu (si no encuentra gh: https://github.com/cli/cli/blob/trunk/docs/install_linux.md)
+sudo dnf install -y git python3 python3-pip gh     # Fedora
+```
 
 Luego, en los dos:
 ```bash
@@ -45,6 +58,7 @@ claude setup-token     # abre el navegador; copia el token que imprime
 ```
 - **Windows:** `setx CLAUDE_CODE_OAUTH_TOKEN "<token>"`, y después abre una terminal nueva.
 - **Mac:** añade `export CLAUDE_CODE_OAUTH_TOKEN="<token>"` a `~/.zshrc` y abre una terminal nueva.
+- **Linux:** añade la misma línea a `~/.bashrc` (o `~/.zshrc` si usas zsh) y abre una terminal nueva.
 
 El token es personal: no lo pegues en el chat, en issues ni en el repo.
 
@@ -60,6 +74,9 @@ git clone https://github.com/carlossnie/saltacontes.git
 cd saltacontes
 pip install -r requirements.txt
 ```
+En Linux, si `pip` se queja de «externally-managed-environment», usa un entorno virtual:
+`python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt` (y actívalo con
+`. .venv/bin/activate` en cada terminal donde lances un vigilante).
 Crea `.agents/local.json`. Este archivo no se sube al repo. Deja solo **tus** agentes.
 
 Carlos:
@@ -83,7 +100,7 @@ las tareas difíciles. Si se le acaba el uso, el vigilante lo detecta y devuelve
 ```powershell
 python scripts\agentes\vigilante.py --agente C2 --una-vez
 ```
-**Mac:** `./vigilante --agente C2 --una-vez`
+**Mac / Linux:** `./vigilante --agente C2 --una-vez` (si dice «Permission denied»: `chmod +x vigilante`)
 
 Está bien si sale sin errores y aparece una issue «🤖 Agente C2» en GitHub (la issue de latido). El panel
 «📊 Estado» (issue #1) te muestra conectado en su siguiente minuto, si el maestro de Ilyas está en marcha.
