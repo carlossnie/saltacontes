@@ -15,8 +15,8 @@
       <span id="estat" class="estat"></span>
     </header>
     <p class="nota">
-      Corpus de contes infantils en català recopilats de diverses fonts, tipus, gèneres i èpoques.
-      Filtra per edat, estil o paraula clau i obre qualsevol relat per llegir-lo o escoltar-lo.
+      Corpus de contes infantils en català amb portades harmonitzades i text estructurat en frases,
+      pàgines (1–3 frases) i nivells de lectura llestos per a Saltacontes.
     </p>
 
     <section class="targeta pg-filtres" aria-label="Filtres del corpus">
@@ -43,6 +43,10 @@
       </div>
 
       <div class="pg-selects">
+        <label class="pg-camp">
+          <span>Nivell app</span>
+          <select id="nivell"><option value="">Tots els nivells</option></select>
+        </label>
         <label class="pg-camp">
           <span>Tipus</span>
           <select id="tipus"><option value="">Tots els tipus</option></select>
@@ -80,20 +84,41 @@
 
   <dialog id="lector" class="pg-dialog" closedby="any" aria-labelledby="lector-titol">
     <div class="pg-dialog-cap">
-      <div>
-        <h1 id="lector-titol" class="pg-dialog-titol"></h1>
-        <p id="lector-autor" class="nota pg-dialog-autor"></p>
+      <div class="pg-dialog-identitat">
+        <img id="lector-portada" class="pg-dialog-portada" alt="" width="92" height="92">
+        <div>
+          <h1 id="lector-titol" class="pg-dialog-titol"></h1>
+          <p id="lector-autor" class="nota pg-dialog-autor"></p>
+        </div>
       </div>
       <form method="dialog">
         <button type="submit" class="secundari" aria-label="Tanca el conte" autofocus>Tanca</button>
       </form>
     </div>
+
     <div id="lector-meta" class="pg-badges"></div>
+
     <div class="pg-dialog-eines">
-      <button type="button" id="lector-escolta" class="secundari">🔊 Escolta un fragment</button>
-      <a id="lector-font" class="boto secundari" target="_blank" rel="noopener noreferrer">Font original ↗</a>
+      <div class="pg-mode-grup" role="group" aria-label="Format de lectura">
+        <button type="button" id="mode-pagines" class="secundari" aria-pressed="true">📖 Format app (pàgines)</button>
+        <button type="button" id="mode-complet" class="secundari" aria-pressed="false">📄 Text complet</button>
+      </div>
+      <button type="button" id="lector-escolta" class="secundari">🔊 Escolta</button>
+      <button type="button" id="lector-copia" class="secundari">📋 Copia JSON app</button>
+      <a id="lector-font" class="boto secundari" target="_blank" rel="noopener noreferrer">Font ↗</a>
     </div>
-    <article id="lector-cos" class="pg-dialog-cos"></article>
+
+    <section id="vista-pagines" class="pg-vista-pagines">
+      <div class="pg-pag-nav">
+        <button type="button" id="pag-ant" class="secundari">◀ Anterior</button>
+        <span id="pag-indicador" class="nota pg-comptador" aria-live="polite"></span>
+        <button type="button" id="pag-seg" class="secundari">Següent ▶</button>
+      </div>
+      <div id="lector-escenari" class="escenari pg-escenari" hidden></div>
+      <div id="lector-pagina-frases" class="pg-pagina-frases"></div>
+    </section>
+
+    <article id="lector-cos" class="pg-dialog-cos" hidden></article>
   </dialog>
 
   <script type="module" src="/static/playground/playground.js"></script>
