@@ -1,10 +1,11 @@
-"""Phone check (375 px, touch): screenshots of home, library and reader, and real touch events.
+"""Phone check (375 px, touch): screenshots of home, library, reader and the family report.
 
   python scripts/mobil.py [--out docs/captures/mobil] [--url http://127.0.0.1:8018]
 
 Starts the backend on mock models (unless --url is given), opens Chromium as a 375x812 touch phone with a fake
 microphone, saves screenshots and checks: no horizontal scroll, tapping a word asks for a hint, holding
-«Mantén premut i llegeix» with a finger records and sends the attempt on release. Exits 1 if a check fails.
+«Mantén premut i llegeix» with a finger records and sends the attempt on release. The fixture uses mock audio.
+Exits 1 if a check fails.
 Needs `pip install playwright && python -m playwright install chromium` (dev only, not in requirements.txt).
 """
 from __future__ import annotations
@@ -34,7 +35,10 @@ def wait_up(url: str, secs: float = 20) -> None:
 
 
 def no_hscroll(page) -> bool:
-    return page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    return page.evaluate("""() => {
+        const root = document.documentElement;
+        return root.clientWidth === 375 && root.scrollWidth <= root.clientWidth + 1;
+    }""")
 
 
 def main() -> int:
@@ -49,10 +53,11 @@ def main() -> int:
     url = a.url
     if not url:
         url = f"http://127.0.0.1:{a.port}"
-        env = {**os.environ, "PORT": str(a.port)}
+        env = {**os.environ, "DOTENV": "0", "PUBLIC": "0"}
         for k in ("ASR", "LLM", "MT", "TTS"):
             env[f"{k}_PROVIDER"] = "mock"
-        srv = subprocess.Popen([sys.executable, str(ROOT / "scripts" / "serve.py")], cwd=ROOT, env=env,
+        srv = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1",
+                                "--port", str(a.port)], cwd=ROOT / "backend", env=env,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     fails: list[str] = []
 
@@ -79,38 +84,70 @@ def main() -> int:
             page.wait_for_selector(".llibre")
             page.screenshot(path=str(out / "2-biblioteca.png"), full_page=True)
             check(no_hscroll(page), "library: no horizontal scroll")
-            page.locator(".llibre").first.tap()
+            page.get_by_role("link", name="El drac petit", exact=False).tap()
 
             page.wait_for_url("**/llegir/index.html?conte=*")
             page.wait_for_selector("#frase span")
             page.wait_for_timeout(600)
             page.screenshot(path=str(out / "3-lector.png"), full_page=True)
             check(no_hscroll(page), "reader: no horizontal scroll")
-            box = page.locator("#llegeix").bounding_box()
-            check(box is not None and box["height"] >= 44, "reader: hold button is a big touch target (>= 44 px)")
-
             page.locator("#frase span").nth(1).tap()
             page.wait_for_selector("#missatge .bombolla", timeout=5000)
             check(page.locator("#missatge .bombolla").count() == 1, "tap a word: hint bubble shown")
             page.screenshot(path=str(out / "4-lector-pista.png"), full_page=True)
 
+            page.locator("#escolta").tap()
+            page.locator("#frase span.actual").wait_for()
+            with page.expect_response("**/api/llegir/pista") as hint:
+                page.locator("#frase").get_by_text("trist", exact=True).tap()
+            check(hint.value.ok and bool(hint.value.json().get("traduccio")),
+                  "listen: a tap in the second sentence gives a hint")
+            if hint.value.ok:
+                page.locator("#missatge .bombolla").filter(has_text="trist").wait_for()
+            page.locator("#escolta[aria-pressed=true]").tap()
+
+            page.locator("#lliure").check()
+            check(page.locator("#llegeix").is_hidden() and page.locator("#seguent").is_enabled(),
+                  "free reading: can turn the page without a microphone")
+            with page.expect_response("**/api/llegir/pista") as hint:
+                page.locator("#frase").get_by_text("trist", exact=True).tap()
+            check(hint.value.ok and hint.value.request.post_data_json["lliure"],
+                  "free reading: a tap requests a hint without tracking it")
+            page.locator("#lliure").uncheck()
+
+            box = page.locator("#llegeix").bounding_box()
+            check(box is not None and box["height"] >= 44, "reader: hold button is a big touch target (>= 44 px)")
+
             # Hold with a finger (raw CDP touch events: touchstart, 2.5 s down, touchend)
             cdp = ctx.new_cdp_session(page)
             x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
-            with page.expect_request("**/api/llegir/intent", timeout=10000) as req:
+            with page.expect_response("**/api/llegir/intent", timeout=10000) as attempt:
                 cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
                 page.wait_for_function("document.getElementById('llegeix').getAttribute('aria-pressed') === 'true'")
                 page.wait_for_timeout(2500)
                 page.screenshot(path=str(out / "5-lector-gravant.png"))
                 cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
-            check(req.value.method == "POST", "hold to read: attempt sent on release")
+            check(attempt.value.ok and attempt.value.json()["llegida"], "hold to read: mock reading accepted on release")
             check(page.get_attribute("#llegeix", "aria-pressed") == "false", "hold to read: button released")
-            page.wait_for_timeout(800)
+            page.locator("summary").tap()
+            page.locator("#text").fill(page.locator("#frase").text_content().strip())
+            with page.expect_response("**/api/llegir/intent") as typed:
+                page.locator("#escrit button").tap()
+            if not (typed.value.ok and typed.value.json()["llegida"]):
+                raise RuntimeError(f"typed reading failed: {typed.value.text()}")
+            page.locator("#seguent:enabled").wait_for(state="visible")
             page.screenshot(path=str(out / "6-lector-resultat.png"), full_page=True)
+            check(no_hscroll(page), "reader with typed input and a completed page: no horizontal scroll")
+
+            page.goto(url + "/static/familia/index.html")
+            page.locator("#llista-contes li").filter(has_text="El drac petit: 1 de").wait_for()
+            page.screenshot(path=str(out / "7-familia.png"), full_page=True)
+            check(no_hscroll(page), "family report: no horizontal scroll")
             br.close()
     finally:
         if srv:
             srv.terminate()
+            srv.wait(timeout=5)
     print(f"screenshots in {out}")
     return 1 if fails else 0
 
