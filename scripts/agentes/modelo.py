@@ -454,6 +454,43 @@ def planificar(issues: list[dict], prs: list[PR], agentes: list[Agente], t: date
     return acc
 
 
+# ---- versions and decisions log ---------------------------------------------------------------------
+DECISIONES_RE = re.compile(r"^#{1,4}\s*(?:decisions?|decisiones|decisi[oó]n)\b[^\n]*\n(.*?)(?=^#{1,4}\s|<!--|\Z)",
+                           re.I | re.M | re.S)
+NADA_RE = re.compile(r"^(?:-|—|n/?a|none|ninguna|ninguno|no decisions?|nothing)\.?$", re.I)
+VERSION_RE = re.compile(r"^v(\d+)$")
+
+
+def decisiones_de(cuerpo: str | None) -> list[str]:
+    """Decision lines from the `## Decisions` section of a PR body (empty for "none")."""
+    mt = DECISIONES_RE.search(cuerpo or "")
+    if not mt:
+        return []
+    out: list[str] = []
+    for linea in mt.group(1).splitlines():
+        if not linea.strip():
+            continue
+        vineta = re.match(r"^\s*(?:[-*+]|\d+[.)])\s+", linea)
+        t = linea[vineta.end():].strip() if vineta else linea.strip()
+        if not vineta and out:
+            break  # the list ended: what follows is the rest of the PR body
+        if not NADA_RE.match(t):
+            out.append(t)
+        if not vineta:
+            break  # a single plain line
+    return out
+
+
+def lineas_decisiones(pr: int, titulo: str, agente: str, fecha_iso: str, decisiones: list[str]) -> str:
+    return "".join(f"- {fecha_iso[:10]} · PR #{pr} ({agente or '?'}, {titulo.strip()[:80]}): {d}\n"
+                   for d in decisiones)
+
+
+def siguiente_version(tags: list[str]) -> str:
+    nums = [int(mt.group(1)) for t in tags if (mt := VERSION_RE.match(t or ""))]
+    return f"v{max(nums, default=0) + 1}"
+
+
 # ---- master wake-up ---------------------------------------------------------------------------------
 def motivos_maestro(issues: list[dict], comentarios_goal: list[dict], agentes: list[Agente],
                     t: datetime, memoria: dict, prs: list[PR] = ()) -> tuple[list[str], dict]:

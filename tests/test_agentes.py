@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "agentes"))
+import despachador  # noqa: E402
 import modelo as m  # noqa: E402
 
 T = datetime(2026, 12, 10, 16, 0, tzinfo=timezone.utc)
@@ -213,3 +214,74 @@ def test_paso_humano_queda_libre_al_cerrar_dependencia():
     assert ([m.LIBRE], [m.BLOQUEADA]) in etq(acc, 7)
     assert any(a.tipo == "comentar" and "persona" in a.texto for a in acc)
     assert not any(a.tipo == "etiquetas" and "agente:C1" in a.poner for a in acc)  # never given to an agent
+
+
+# ---- versions and decisions log ---------------------------------------------------------------------
+def test_decisions_section_of_a_pr_body():
+    cuerpo = ("Adds X.\n\n## Decisions\n- Whisper chunks of 1.5 s: lower latency\n* Dibuixat is the default style\n\n"
+              "How to verify: pytest\n\n<!-- autor {\"agente\": \"C1\"} -->")
+    assert m.decisiones_de(cuerpo) == ["Whisper chunks of 1.5 s: lower latency", "Dibuixat is the default style"]
+    assert m.decisiones_de("## Decisions\nNone.\n\nHow to verify") == []
+    assert m.decisiones_de("## Decisiones\nUsamos A.\nHow to verify") == ["Usamos A."]
+    assert m.decisiones_de("No section here") == []
+
+
+def test_decision_lines_and_next_version():
+    assert m.lineas_decisiones(46, "#14 Tap a word", "C1", "2026-12-11T19:00:00Z", ["A", "B"]) == (
+        "- 2026-12-11 · PR #46 (C1, #14 Tap a word): A\n- 2026-12-11 · PR #46 (C1, #14 Tap a word): B\n")
+    assert m.siguiente_version([]) == "v1"
+    assert m.siguiente_version(["v2", "v10", "beta"]) == "v11"
+
+
+class _GHVersiones:
+    """Fake GitHub for Despachador.version: dev is ahead of main, CI green, one merged PR with a decision."""
+    repo = "o/r"
+
+    def __init__(self, ci="success"):
+        self.ci, self.escrito = ci, []
+
+    def api(self, ruta, metodo="GET", datos=None, **_):
+        self.escrito.append((metodo, ruta.split("?")[0], datos)) if metodo != "GET" else None
+        if ruta.startswith("repos/{repo}/releases") and metodo == "GET":
+            return [{"tag_name": "v1", "created_at": "2026-12-11T10:00:00Z"}]
+        if "compare/" in ruta:
+            return {"ahead_by": 2}
+        if ruta.startswith("repos/{repo}/contents/") and metodo == "GET":
+            hechos = [d for (mt, r, d) in self.escrito if mt == "PUT"]
+            if not hechos:
+                raise despachador.ErrorGH("no", 404)
+            return {"content": hechos[-1]["content"], "sha": "f1"}
+        if ruta.endswith("branches/dev"):
+            return {"commit": {"sha": "abc123"}}
+        if "check-runs" in ruta:
+            return {"check_runs": [{"name": "tests", "status": "completed", "conclusion": self.ci}]}
+        return {}
+
+    def paginas(self, ruta, maximo=10):
+        return [{"number": 46, "title": "#14 Tap a word", "merged_at": "2026-12-11T11:00:00Z",
+                 "user": {"login": "IlyasO6"}, "body": "## Decisions\n- No limit on hints\n<!-- autor {\"agente\": \"C1\"} -->"}]
+
+
+def test_version_logs_decisions_then_promotes_dev(monkeypatch):
+    monkeypatch.setattr(m, "ahora", lambda: m.fecha("2026-12-11T12:00:00Z"))
+    gh = _GHVersiones()
+    d = despachador.Despachador(gh)
+    d.version()  # first: commit the decision on dev, wait for its CI
+    assert [(mt, r) for mt, r, _ in gh.escrito] == [("PUT", "repos/{repo}/contents/docs/decisiones.md")]
+    import base64
+    assert "PR #46 (C1, #14 Tap a word): No limit on hints" in base64.b64decode(gh.escrito[0][2]["content"]).decode()
+    d.version()  # then: decision already logged -> fast-forward main and publish v2
+    assert [(mt, r) for mt, r, _ in gh.escrito[1:]] == [("PATCH", "repos/{repo}/git/refs/heads/main"),
+                                                        ("POST", "repos/{repo}/releases")]
+    assert gh.escrito[1][2] == {"sha": "abc123", "force": False}
+    assert gh.escrito[2][2]["tag_name"] == "v2"
+
+
+def test_version_waits_for_green_ci(monkeypatch):
+    monkeypatch.setattr(m, "ahora", lambda: m.fecha("2026-12-11T12:00:00Z"))
+    gh = _GHVersiones(ci="failure")
+    d = despachador.Despachador(gh)
+    d.version()
+    d._prox_version = None
+    d.version()
+    assert not any(r.endswith("heads/main") or r.endswith("/releases") for _, r, _ in gh.escrito)
