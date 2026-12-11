@@ -10,10 +10,8 @@ import io
 import logging
 import shutil
 import subprocess
-import tempfile
 import wave
 from array import array
-from pathlib import Path
 
 from .models import ModelError
 from .perf import fase
@@ -24,28 +22,29 @@ log = logging.getLogger(__name__)
 def webm_a_ogg(data: bytes, timeout: float = 30) -> bytes:
     if not shutil.which("ffmpeg"):
         raise ModelError("ffmpeg no disponible")
-    with tempfile.TemporaryDirectory() as d:
-        src, dst = Path(d, "in.webm"), Path(d, "out.ogg")
-        src.write_bytes(data)
-        try:
-            with fase("audio_conv"):
-                p = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-vn", "-c:a", "copy", str(dst)],
-                                   capture_output=True, timeout=timeout)
-        except subprocess.TimeoutExpired as e:
-            raise ModelError("ffmpeg: temps esgotat") from e
-        if p.returncode != 0 or not dst.exists():
-            raise ModelError("ffmpeg: no he pogut convertir l'àudio")
-        return dst.read_bytes()
+    try:
+        with fase("audio_conv"):
+            p = subprocess.run(
+                ["ffmpeg", "-v", "error", "-f", "webm", "-i", "pipe:0", "-vn", "-c:a", "copy", "-f", "ogg", "pipe:1"],
+                input=data, capture_output=True, timeout=timeout,
+            )
+    except subprocess.TimeoutExpired as e:
+        raise ModelError("ffmpeg: temps esgotat") from e
+    except OSError as e:
+        raise ModelError("ffmpeg no disponible") from e
+    if p.returncode != 0 or not p.stdout.startswith(b"OggS"):
+        raise ModelError("ffmpeg: no he pogut convertir l'àudio")
+    return p.stdout
 
 
 def transcriu(asr, data: bytes, content_type: str) -> str:
     """`asr.transcribe`, retrying once as OGG when a webm upload is refused."""
     try:
         return asr.transcribe(data, content_type)
-    except ModelError as e:
+    except ModelError:
         if "webm" not in (content_type or "").lower():
             raise
-        log.info("ASR ha refusat webm (%s); provo amb ogg", e)
+        log.info("ASR ha refusat webm; provo amb ogg")
         return asr.transcribe(webm_a_ogg(data), "audio/ogg")
 
 

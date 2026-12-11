@@ -1,0 +1,89 @@
+// node --test tests/micro.test.mjs (no browser, microphone or network).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mantenPerGravar, mesura } from "../frontend/comu/micro.js";
+
+globalThis.window = new EventTarget();
+let samples = [0.01];
+globalThis.OfflineAudioContext = class {
+  async decodeAudioData() {
+    return { numberOfChannels: 1, length: samples.length, getChannelData: () => samples };
+  }
+};
+let recorder;
+globalThis.MediaRecorder = class {
+  constructor() { recorder = this; }
+  start() { this.state = "recording"; }
+  chunk(value) { this.ondataavailable({ data: new Blob([value]) }); }
+  stop() { this.state = "inactive"; this.chunk("end"); this.done = this.onstop(); }
+};
+
+function stream() {
+  const track = { stop() { this.stopped = true; } };
+  return { track, getTracks: () => [track], getAudioTracks: () => [track] };
+}
+function setup(getUserMedia, preview) {
+  Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia }, configurable: true });
+  const button = new EventTarget(), results = [], errors = [];
+  button.classList = { add() {} };
+  button.setAttribute = (_, value) => { button.pressed = value; };
+  mantenPerGravar(button, async blob => results.push(await blob.text()), msg => errors.push(msg), preview);
+  const fire = type => button.dispatchEvent(Object.assign(new Event(type), { pointerId: 1, button: 0 }));
+  return { button, results, errors, down: () => fire("pointerdown"), up: () => fire("pointerup") };
+}
+
+test("late microphone permission cannot hijack a new recording", async () => {
+  const first = Promise.withResolvers(), old = stream(), current = stream();
+  let calls = 0;
+  const ui = setup(() => ++calls === 1 ? first.promise : current);
+  ui.down();
+  assert.equal(ui.button.pressed, "false");
+  ui.up();
+  ui.down();
+  await Promise.resolve();
+  first.resolve(old);
+  await Promise.resolve();
+  assert.equal(old.track.stopped, true);
+  assert.equal(ui.button.pressed, "true");
+  ui.up();
+  await recorder.done;
+  assert.equal(current.track.stopped, true);
+  assert.deepEqual(ui.results, ["end"]);
+});
+
+test("one preview in flight, release cancels it and retains every chunk", async () => {
+  const signals = [];
+  const ui = setup(stream, (_, signal) => {
+    signals.push(signal);
+    return new Promise(resolve => signal.addEventListener("abort", resolve));
+  });
+  ui.down();
+  await Promise.resolve();
+  recorder.chunk("first");
+  recorder.chunk("second");
+  ui.up();
+  await recorder.done;
+  assert.equal(signals.length, 1);
+  assert.ok(signals[0].aborted);
+  assert.deepEqual(ui.results, ["firstsecondend"]);
+});
+
+test("silence is not submitted, a quiet word surrounded by pauses is", async () => {
+  samples = [0, 0, 0];
+  const ui = setup(stream);
+  ui.down();
+  await Promise.resolve();
+  ui.up();
+  await recorder.done;
+  assert.equal(ui.errors.length, 1);
+  assert.deepEqual(ui.results, []);
+  samples = new Float32Array(32000);
+  samples[15000] = 0.001;
+  ui.down();
+  await Promise.resolve();
+  ui.up();
+  await recorder.done;
+  assert.deepEqual(ui.results, ["end"]);
+  delete globalThis.OfflineAudioContext;
+  assert.equal(await mesura(new Blob()), null);
+});
