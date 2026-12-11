@@ -1,0 +1,33 @@
+{
+  "cova-1": {
+    "frase": "A la cova dorm un drac vermell.",
+    "lloc": "cova",
+    "personatges": [{"id": "drac", "emocio": "adormit"}],
+    "accions": [
+      {"qui": "pagina", "accio": "acolorir", "paraula": "cova"},
+      {"qui": "drac", "accio": "dormir", "paraula": "dorm"},
+      {"qui": "drac", "accio": "aparèixer", "paraula": "drac"},
+      {"qui": "drac", "accio": "acolorir", "paraula": "vermell"}
+    ]
+  },
+  "cova-2": {
+    "frase": "El drac obre els ulls i fa un gran badall.",
+    "lloc": "cova",
+    "personatges": [{"id": "drac", "emocio": "adormit"}],
+    "accions": [
+      {"qui": "drac", "accio": "despertar", "paraula": "obre", "emocio": "sorpres"},
+      {"qui": "drac", "accio": "mirar", "paraula": "ulls"},
+      {"qui": "drac", "accio": "badallar", "paraula": "badall", "emocio": "content"}
+    ]
+  },
+  "castell": {
+    "frase": "El drac vola per sobre del castell.",
+    "lloc": "castell",
+    "personatges": [{"id": "drac", "emocio": "content"}, {"id": "nur", "emocio": "content"}],
+    "accions": [
+      {"qui": "drac", "accio": "aparèixer", "paraula": "drac"},
+      {"qui": "drac", "accio": "volar", "paraula": "vola"},
+      {"qui": "drac", "accio": "volar", "cami": "per sobre de", "objecte": "castell", "paraula": "castell", "emocio": "content"}
+    ]
+  }
+}

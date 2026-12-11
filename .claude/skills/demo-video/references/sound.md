@@ -1,98 +1,109 @@
-# Sound effects, music and narration
+# Sound: a picture book you can hear
 
-The map video's audio is built from three layers. Each layer has one job.
+Three layers, one job each. The old map video used a restrained "keynote" sound and banned pings and bells; for
+Saltacontes that rule is reversed: playful, bright, acoustic-sounding, like a children's animation, but **tidy**
+(the jury still has to hear the voice and follow the story).
 
 | Layer | Job | Made by |
 | --- | --- | --- |
-| **Narration** | Says what the picture cannot: the problem, the product's own answer, what the verdicts mean | `scripts/make_vo.py` → Matxa through the backend's `/api/tts` |
-| **Effects** | Mark the few moments that matter: the camera moves and lands, a verdict, the name | `scripts/make_audio_<video>.py`, synthesised in `scripts/synth.py` |
-| **Music** | Leads, and carries the arc: an open minor colour under the problem, a calm cycle under the product, a resolved chord under the name | the same script, on the `music` bus |
+| **Voice** | The tale read aloud, the characters, the child reading, a short narrator line where the picture can't say it | `scripts/make_vo.py` → Matxa through the backend's `/api/tts` |
+| **Foley / effects** | Follow the drawing: a boing on a squash, a sparkle on a recognised word, a page rustle on a turn | `scripts/make_audio_<video>.py`, synthesised in `scripts/synth.py` |
+| **Music** | Carries the mood of each part of Nur's journey | the same script, on the `music` bus |
 
-## Narration
+## Voice
 
-**Who speaks.** Use three voices and do not mix up their roles:
-- **Narrador**: central, calm. It speaks at most one short sentence per scene. It never reads out what is already written on screen.
-- **Periodista**: the person who asks. Use a different Matxa speaker, so the audience hears two people.
-- **Resposta**: the product itself, answering in the accent of the place asked about (nord-occidental for Tremp). This is the wow, so the line is the product's real answer, built by a template from the data.
+**Who speaks** (one Matxa voice `"0"`–`"7"` each, fixed for the whole video; list them in `narracio.json`):
+- **Conte** (the storyteller): warm and slow, reads the tale sentences. The gateway's Matxa has a `speed` field but `/api/tts` does not expose
+  it yet (`docs/API.md`): add it in core with a docs/API.md update, or slow the reading with gaps between phrases.
+- **Nur** (the child reading): a lighter voice; reads word by word with small natural hesitations — build them by
+  synthesising the sentence in chunks and leaving gaps, never by speeding up. The stumble on «badall» is a chunk that
+  stops («ba…») then the full word after the hint.
+- **Drac**, **mussol**, **mestra**: one voice each, with very short lines.
+- **Narrador**: at most one short sentence per scene, and only if the words on screen don't already say it.
 
-**Writing for the voice:**
-- Short sentences. One idea per line, and a pause between lines rather than commas.
-- About 2.6 words per second: a 5-second scene holds 10–12 words.
-- Write numbers in words, because Matxa reads digits badly (`docs/event/aina-endpoints.md`). Generate those words from the data with `numero_en_lletres` in `make_vo.py`, never by hand (product rule 1). Round for the ear: «uns quatre-cents dotze euros» is clearer than «quatre-cents onze amb set».
-- Name the verdicts exactly as the product does («Coincideix», «Difereix»), and say a promise «no es pot verificar».
+No recorded real children, ever. An adult team member may voice Nur only with written consent.
 
-**Where it lives.** `src/<video>/narracio.json` holds the voices and the lines. Each line has:
-- `id`;
-- `at`, a timeline mark such as `"resposta.figure"`, plus an optional `offset` in frames;
-- `qui`, which of the three voices speaks it;
-- `text`, which may contain placeholders the script fills from `dades.json`;
-- `caption`: `false` when the words are already on screen.
+**Word timing for the karaoke.** The karaoke highlights each word as it is spoken, so the video needs word times:
+- Split the sentence into one TTS call per word or short phrase and concatenate them with short gaps: the clip
+  lengths give the times exactly, and the gaps make it sound like a child reading.
+- `/api/transcriu` returns only `{text, temps_asr_ms}` (no word timestamps, `docs/API.md`), so Whisper cannot time
+  the words for the video today. If the product's reading feature adds word-level alignment, use that instead: it is
+  also an honest demo of the product.
+- Store the times in `vo.json` (`{"id": …, "words": [{"w": "drac", "from": 412, "to": 428}]}`) and read them in the
+  Karaoke effect. Never estimate word times by hand.
 
-A native speaker reviews this file and `copy.ts`.
+**Writing for the voice:** short sentences, numbers in words, the tale at ~2.3 words/s, the narrator at ~2.6.
 
-**Generating it.**
+**Where it lives.** `src/conte/<video>/narracio.json`: each line has `id`, `at` (a timeline mark) + optional `offset`,
+`qui`, `text`, `caption` (false when the words are already on screen, which is always for tale sentences).
+`make_vo.py` currently reads `src/mapa/`: make its folder an argument (`--video conte/teaser`) before using it.
+
 ```bash
-python scripts/serve.py                 # backend with TTS_PROVIDER=aina (gateway key, Fri 11) or local (multi-accent Matxa, T022)
-cd video && python3 scripts/make_vo.py  # synthesises every line, retimes the video, writes src/mapa/vo.json
-python3 scripts/make_vo.py --dry        # no audio: estimates durations to preview the pacing and captions
-python3 scripts/make_vo.py --reset      # back to the timeline without narration
+python scripts/serve.py                         # backend with TTS_PROVIDER=aina
+cd video && python3 scripts/make_vo.py           # synthesise, retime timeline.base.json → timeline.json + vo.json
+python3 scripts/make_vo.py --dry                 # estimate durations, no audio
+python3 scripts/make_vo.py --reset               # timeline without narration
 ```
 
-**Rules for generating it:**
-- The script speaks to the backend, so the AINA key stays in the backend's environment and never enters `video/`.
-- It refuses to run if the backend's TTS is `mock`.
-- The event's Matxa is central only. Without the local multi-accent server, the «resposta» line comes out central: say so, or wait for T022.
+It refuses to run if the backend's TTS is `mock`, and the key never enters `video/`. The voice sets the timing:
+the script inserts whole beats (15 frames at 120 BPM) where a line would overrun, and picture and sound shift together.
 
-**Audio first.** The voice sets the timing, not the other way round.
-- `make_vo.py` measures each clip and inserts time just before any line that would run into the next one, in whole beats (18 frames). Everything after it, picture and sound, shifts together.
-- You edit `timeline.base.json`. The script writes `timeline.json` from it.
+## Foley: follow the drawing
 
-**Captions.** Burn in the lines marked `caption: true`: a black rounded box with white Roboto, bottom centre. Most people watch muted.
-
-## Style: a keynote, not a cartoon
-
-The jury watches this in a hackathon presentation. The sound must feel like a product keynote: calm, warm, confident. The first version used ticks on every counter, pings, bells, plucked arpeggios, snaps and hats, and the team found it childish and informal. Do not do that again.
-
-- **Music leads; effects are rare.** Most of what the audience hears is the music. An effect is used only where something important happens: the camera moves, it lands, a verdict appears, the name arrives. About one effect every 3–5 seconds at most.
-- **Felt more than heard.** Effects sit 10–15 dB under the music. Low and dark sounds (air swells, a sub drop, a soft sine tone); nothing bright, nothing percussive above 2 kHz.
-- **No sound for small UI motion.** Counters, bars, labels, highlights, chips and words appearing are silent. The picture carries them.
-- **Banned:** ticks, clicks, pops, pings, bells, plucked arpeggios, risers with a whistle, snaps, hats, drum grooves, cartoon whooshes, "success" jingles, anything that sounds like a phone or a game.
-
-## Effects
-
-Instruments are in `scripts/synth.py`, under "keynote palette".
+Add a "storybook palette" to `scripts/synth.py` (the keynote palette stays for the old videos). All synthesised:
+- `marimba(f)`: sine + 4th-partial sine, fast decay (wooden).
+- `glock(f)`: FM bell, bright, short (sparkles, stars).
+- `pizz(f)`: Karplus–Strong pluck (tiptoes, sneaking, the typewriter of a child).
+- `boing(f0, f1)`: sine with a fast pitch bend down then a wobble (squash and stretch).
+- `slide_whistle(f0, f1)`: sine glide (jumps up, falls down).
+- `pop()`: a short filtered noise burst + sine blip at 600–900 Hz (things popping up).
+- `swish(d)`: band-passed noise sweep (flights, page turns).
+- `rustle(d)`: crackly paper noise (page turns, pages appearing).
+- `pencil(d)`: grainy high-passed noise in short strokes (writing, drawing-on).
+- `snore()`, `yawn()`: shaped noise + low formant glides for the dragon.
 
 | Moment | Sound | Level |
 | --- | --- | --- |
-| The map appears | `air`: a dark swell of air, about 2 s | low |
-| Camera flight | `air`, the length of the move, peaking just before landing | medium |
-| Landing | `sub`: a low sine that drops and fades | felt, not heard |
-| A card arrives or leaves | a short `air` | very low |
-| A claim flies to its town | a short `air`, panned towards the town | very low |
-| ✓ Coincideix | `glass`: two quiet sine tones a fifth apart (D6 + A6) | low |
-| ✗ Difereix | `glass`: two tones falling by a semitone (F♯5 → F5): a little tension, never an alarm | low |
-| ? No verificable | one neutral `glass` tone (B4) | very low |
-| The name | an `air` swell into it, then a `sub` | medium |
+| A recognised word | `glock`, rising notes along the sentence's scale (C, D, E, G, A…) | low, light |
+| A stumbled word | a soft two-note `marimba` "hmm" (down a minor third) — never a buzzer | very low |
+| A thing pops up | `pop` + a `glock` | low |
+| Jump / landing | `slide_whistle` up, `boing` on the squash, a soft thud for the dust | medium |
+| Flight along an arc | `swish` the length of the move, panned with the dragon | medium |
+| Typing / writing | `pencil` per word, `pizz` for each phrase underline | low |
+| Page turn | `rustle` + `swish` | medium |
+| Hint lantern goes out | one low `glock` | low |
+| Title | a run up on marimba + glock, then the resolving chord | medium |
 
-## Music and mix
+Rules that keep it from turning into noise:
+- **Sync to the frame of the action** (the squash frame, the pop frame), read from `timeline.json` or computed by the
+  same formula as the picture (comment "Mirrored in make_audio_<video>.py").
+- **Nothing under a spoken word's stress**; if a sparkle would land on a stressed syllable, move it to the gap.
+- At most one foley sound every ~0.5 s; group rapid events (five sparkles = one glock arpeggio).
+- Foley sits 6–10 dB under the voice; bright sounds (glock) a bit lower than wooden ones.
 
-- **Instruments:** `warm` (a pad with two overtones only), `felt` (a felt piano: soft hammer, long decay) and a very quiet low pulse on each downbeat. No drums.
-- **Harmony follows the story:**
-  - B minor, open and slow, under the problem;
-  - a suspended chord under the question (it waits for the answer);
-  - a slow four-bar cycle in D major once the product answers (D, Bm, G, A);
-  - a resolution on D major 9 for the name, held to the end, with half a second of air before it.
-- **Tempo** comes from the timeline (100 BPM), but the music moves in bars, not beats: chords change once per bar, and the piano plays 2–3 notes per bar.
-- **Low end:** keep the sub pulse very quiet. A projector has no subwoofer, and too much low end only makes the mix muddy. `Mixer.render` high-passes at 32 Hz.
-- **Ducking:** the music sits on its own bus and drops about 10 dB under every narration clip, with a 0.15 s fade down and a 0.4 s fade back.
-- **Loudness:** −16 LUFS integrated, true peak −1.5 dBTP (`Mixer.render`). Check it with `ffmpeg -i out.mp4 -af ebur128 -f null -`.
-- **Checking without ears:** draw a spectrogram (`ffmpeg -i x.wav -lavfi showspectrumpic=s=1400x360:scale=log:fscale=log x.png`). Bright vertical lines are clicks, and dense energy above 3 kHz means it sounds harsh. A person still has to listen before it is shown.
+## Music
+
+- **Instruments:** marimba or kalimba (melody), pizzicato strings (bass and rhythm), a light hand-percussion loop
+  (shaker, woodblock) from the second act on, glockenspiel doubling the melody on the happy moments, a soft pad for
+  the hook. No drum kit, no synth leads.
+- **Harmony follows Nur's journey:**
+  - the hook and «tres mesos»: A minor, sparse, a little lost;
+  - reading and the dragon waking: C major, bouncy, 120 BPM, pizzicato on the beat;
+  - the stumble: hold on a suspended chord (it waits for her);
+  - writing and the flight: the full band, a rising sequence (C, F, G, Am → F, G, C);
+  - the teacher: calmer, the same theme on marimba alone;
+  - the close: the theme with everything, resolving on C major with half a second of air before the title.
+- **One theme**, a 4-bar hummable melody, reused in every part (variation, not new tunes): that is what makes it feel
+  like a story.
+- **Ducking:** the music drops ~10 dB under every voice clip (0.15 s down, 0.4 s back); under the karaoke reading it
+  drops further (~14 dB): the child's voice is the point.
+- **Loudness:** −16 LUFS integrated, true peak −1.5 dBTP (`Mixer.render`); check with
+  `ffmpeg -i out.mp4 -af ebur128 -f null -`. Spectrogram for clicks:
+  `ffmpeg -i x.wav -lavfi showspectrumpic=s=1400x360:scale=log:fscale=log x.png` (bright vertical lines are clicks).
 
 ## Checklist before rendering
 
-1. Run `make_vo.py` (or `--reset`), and then `make_audio_<video>.py`: the effects read the retimed timeline.
-2. Watch once with sound, listening for:
-   - lines that overlap;
-   - a hit under a word;
-   - music too loud under the voice.
-3. Watch once muted, and check that the captions carry the story.
+1. `make_vo.py` (or `--reset`), then `make_audio_<video>.py`: effects read the retimed timeline.
+2. Listen once for: overlapping lines, a sparkle under a word, music too loud under Nur's reading, a sound with no
+   picture or a big action with no sound.
+3. Watch once muted: the karaoke and the captions carry the story.

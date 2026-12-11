@@ -9,7 +9,7 @@ import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
 const comp = process.env.COMP ?? 'Teaser';
-const tlFile = {TeaserAina: 'src/aina/timeline.json', Efectes: 'src/mapa/timeline.json'}[comp] ?? 'src/teaser/timeline.json';
+const tlFile = {TeaserAina: 'src/aina/timeline.json', Efectes: 'src/mapa/timeline.json', Conte: 'src/conte/mostra/timeline.json'}[comp] ?? 'src/teaser/timeline.json';
 const tl = JSON.parse(readFileSync(path.join(root, tlFile), 'utf8'));
 const args = process.argv.slice(2).map(Number);
 const frames = args.length

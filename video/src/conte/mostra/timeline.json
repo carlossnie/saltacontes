@@ -1,0 +1,16 @@
+{
+  "fps": 30,
+  "bpm": 120,
+  "turn": 22,
+  "durationInFrames": 1260,
+  "scenes": {
+    "cova": {"from": 0, "dur": 660},
+    "castell": {"from": 660, "dur": 420},
+    "final": {"from": 1080, "dur": 180}
+  },
+  "marks": {
+    "cova": {"hook1": 15, "hook2": 70, "hookOut": 150, "frase1": 160, "llegir1": 186, "frase1Out": 362, "frase2": 372, "llegir2": 396},
+    "castell": {"band": 6, "nota": 24, "escriure": 40},
+    "final": {"titol": 14, "lema": 48, "equip": 76, "iris": 150}
+  }
+}

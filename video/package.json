@@ -10,19 +10,30 @@
     "render:aina": "python3 scripts/make_audio_aina.py && remotion render TeaserAina out/teaser_aina.mp4 --codec=h264 --crf=16 --pixel-format=yuv420p --audio-codec=aac --audio-bitrate=256k --concurrency=1",
     "typecheck": "tsc --noEmit",
     "vo": "python3 scripts/make_vo.py",
-    "render:efectes": "python3 scripts/make_audio_efectes.py && remotion render Efectes out/efectes.mp4 --codec=h264 --crf=16 --pixel-format=yuv420p --audio-codec=aac --audio-bitrate=256k --concurrency=1"
+    "render:efectes": "python3 scripts/make_audio_efectes.py && remotion render Efectes out/efectes.mp4 --codec=h264 --crf=16 --pixel-format=yuv420p --audio-codec=aac --audio-bitrate=256k --concurrency=1",
+    "render:conte": "remotion render Conte out/conte.mp4 --codec=h264 --crf=16 --pixel-format=yuv420p --concurrency=1",
+    "textures": "python3 scripts/textures.py"
   },
   "dependencies": {
     "@remotion/cli": "4.0.549",
     "@remotion/fonts": "4.0.549",
+    "@remotion/media-utils": "^4.0.549",
+    "@remotion/noise": "^4.0.549",
+    "@remotion/paths": "^4.0.549",
+    "perfect-freehand": "^1.2.3",
     "react": "19.1.0",
     "react-dom": "19.1.0",
-    "remotion": "4.0.549"
+    "remotion": "4.0.549",
+    "roughjs": "^4.6.6"
   },
   "devDependencies": {
     "@fontsource-variable/inter": "^5.2.5",
+    "@fontsource/andika": "^5.3.1",
+    "@fontsource/fredoka": "^5.3.1",
     "@fontsource/instrument-serif": "^5.2.5",
     "@fontsource/jetbrains-mono": "^5.2.5",
+    "@fontsource/noto-sans-arabic": "^5.3.1",
+    "@fontsource/patrick-hand": "^5.3.1",
     "@fontsource/roboto": "^5.3.1",
     "@types/react": "^19.1.0",
     "typescript": "^5.8.0"
