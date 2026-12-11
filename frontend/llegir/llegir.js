@@ -73,6 +73,7 @@ async function paginaLliure() {
 
 function posaLliure(on) {
   lliure = on;
+  $("suport-label").hidden = on;
   $("lliure").checked = on;
   $("llegeix").hidden = $("escrit").closest("details").hidden = on;
   if (conte) { i = pagina().frases[0]; posa(); }
@@ -81,7 +82,7 @@ function posaLliure(on) {
 async function resultat(r) {
   if (!r.ok) { $("missatge").textContent = r.error; return; }
   mostraFrase(r.data.paraules);
-  if (r.data.llegida) {
+  if (r.data.llegida || r.data.assistida) {
     const fs = pagina().frases, k = fs.indexOf(i);
     if (k < fs.length - 1) { // more sentences on this page: read the next one before the scene moves
       i = fs[k + 1];
@@ -104,6 +105,7 @@ function forma(extra) {
   f.append("frase", i);
   f.append("alumne", p.alumne);
   f.append("classe", p.classe);
+  f.append("suport", $("suport").value);
   for (const [k, v] of Object.entries(extra)) f.append(k, v);
   return f;
 }

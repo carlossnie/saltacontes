@@ -44,15 +44,21 @@ The child's library: tales the teacher assigned to the class first (in the teach
 #### `GET /api/llegir/contes/{id}` → `{ "id", "titol", "autor", "nivell", "portada", "frases": [{ "text", "escena" }], "pagines": [{ "text", "frases": [index, …], "escena" }] }` (404 unknown). A page groups 1-3 consecutive sentences with one scene (`escena` may be `null` on a corpus page without catalogue words; the reader displays `portada` as fallback). `frases` stays for per-sentence reading (`intent`/`pista` still index sentences).
 Questions and glossary are not sent.
 
-#### `POST /api/llegir/intent` (multipart: `conte`, `frase` (index), `audio` **or** `text`, `durada_ms?`, `alumne?`, `classe?`)
+#### `POST /api/llegir/intent` (multipart: `conte`, `frase` (index), `audio` **or** `text`, `suport?`, `durada_ms?`, `alumne?`, `classe?`)
 ```jsonc
 { "paraules": [{ "text": "drac", "estat": "ok|aprox|falta" }], "encerts": 10, "total": 11,
   "llegida": true,             // ≥ 70 % of the words read: the scene plays
+  "assistida": false,           // extra advancement only, leaves llegida and word counts unchanged
   "sentit": "what Whisper heard", "ppm": 110.0,    // words correct per minute, null without durada_ms
-  "escena": { … } }            // null when not llegida
+  "escena": { … } }            // null unless llegida or assistida
 ```
 `text` is the no-microphone mode (and tests). 400 neither audio nor text, 404 unknown tale/sentence, 503 `{"error"}`
 ASR down (offer the typed mode).
+
+Support defaults to estandard. Flexible (flexible, at least 2/3) and accompanied (acompanyat, at least 1/2)
+allow assisted advancement with two matches including one direct match of at least three letters.
+Preview and final use the same ordered alignment including sound-like spellings and split/joined tokens.
+Only final requests record progress. These are text matches, not a pronunciation score.
 
 #### `POST /api/llegir/segueix` (multipart: `conte`, `frase`, `audio` **or** `text`)
 Live follow-along: the page sends the audio recorded **so far** every ~1.5 s while the button is held. Stores nothing
@@ -114,6 +120,7 @@ kind (a miss gives the tale's answer, never "wrong"). 400 neither audio nor text
   "alumnes": [{ "alumne": "Aya", "frases_llegides": 6, "intents": 9, "ppm": 42.5,   // ppm = median per attempt
     "ppm_global": 40.1,          // words correct per minute over all attempts (null without durations)
     "precisio": 0.86,            // correct words / expected words, all attempts (null if none)
+    "paraules_aproximades": 4, "avancos_assistits": 1, // subset of matches, assisted advances outside completion counts
     "paraules_encertades": 38, "temps_s": 57.0, "pagines_llegides": 3,  // pages with every sentence read
     "comprensio": 0.75, "paraules_consultades": ["amics"], "encallades": ["trist"] }],
   "classe_resum": { "alumnes": 1, "pagines_llegides": 3, "temps_s": 57.0, "paraules_consultades": 1,
