@@ -1,6 +1,6 @@
 // Llegir: one page (1-3 sentences) at a time; each sentence is read aloud (Whisper + tolerant alignment) and, once the
 // whole page is read, its scene plays beside the text.
-// Touching a word after an attempt asks for a limited hint in the child's language (SalamandraTA).
+// Touching a word after an attempt asks for a translation, any time,  in the child's language (SalamandraTA).
 import { $, api, digues, estat, mantenPerGravar, perfil } from "/static/comu/api.js";
 import { pinta } from "/static/comu/escena.js";
 
@@ -68,7 +68,6 @@ function forma(extra) {
 }
 
 async function demanaPista(paraula) {
-  if (!intentat) { $("missatge").textContent = "Primer prova de llegir-la en català."; return; }
   const text = paraula.replace(/[.,;:!?«»]/g, "").trim();
   const r = await api("/api/llegir/pista", { json: { conte: conte.id, frase: i, text, llengua: p.llengua, alumne: p.alumne, classe: p.classe } });
   if (!r.ok) { $("missatge").textContent = r.error; return; }
@@ -76,7 +75,6 @@ async function demanaPista(paraula) {
   b.className = "bombolla";
   b.textContent = `${text} → ${r.data.traduccio || "(ara mateix no hi ha pista)"}`;
   $("missatge").replaceChildren(b);
-  $("pistes").textContent = `Pistes que et queden: ${r.data.pistes_restants}`;
 }
 
 $("escolta").onclick = () => digues(conte.frases[i].text);

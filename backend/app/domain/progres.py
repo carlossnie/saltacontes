@@ -18,6 +18,7 @@ from .alineacio import ppm
 
 @dataclass
 class Alumne:
+    llengua: str = "es"  # home language (profile)
     lectures: list[dict] = field(default_factory=list)  # {conte, frase, encerts, total, llegida, ppm}
     intents: set[tuple[str, int]] = field(default_factory=set)  # sentences tried at least once
     pistes: Counter = field(default_factory=Counter)  # hints used per tale

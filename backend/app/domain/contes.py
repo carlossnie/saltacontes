@@ -15,7 +15,7 @@ from .escena import continua, escena_de, valida
 
 # Languages offered for hints (SalamandraTA covers all of them). Code -> name in Catalan.
 LLENGUES = {"es": "castellà", "en": "anglès", "fr": "francès", "ar": "àrab", "uk": "ucraïnès", "ro": "romanès",
-            "ru": "rus", "zh": "xinès", "pt": "portuguès"}
+            "ru": "rus", "zh": "xinès", "pt": "portuguès", "ur": "urdú", "am": "amhàric"}
 
 
 MAX_FRASES_PAGINA = 3
