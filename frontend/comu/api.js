@@ -32,19 +32,23 @@ export async function digues(text) {
 }
 
 // Hold the button to record; on release calls onAudio(blob, durationMs).
-export function mantenPerGravar(boto, onAudio, onError) {
+export function mantenPerGravar(boto, onAudio, onError, onProgres) {
   let rec = null, trossos = [], t0 = 0;
   async function comenca() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       trossos = []; t0 = performance.now();
       rec = new MediaRecorder(stream);
-      rec.ondataavailable = (e) => trossos.push(e.data);
+      rec.ondataavailable = (e) => {
+        trossos.push(e.data);
+        // live follow: the audio so far (chunks of one recording are not decodable alone)
+        if (onProgres && rec.state === "recording") onProgres(new Blob(trossos, { type: rec.mimeType || "audio/webm" }), performance.now() - t0);
+      };
       rec.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
         onAudio(new Blob(trossos, { type: rec.mimeType || "audio/webm" }), performance.now() - t0);
       };
-      rec.start();
+      rec.start(onProgres ? 1500 : undefined);
       boto.setAttribute("aria-pressed", "true");
     } catch { onError && onError("Cal permís per fer servir el micròfon."); }
   }

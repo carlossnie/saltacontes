@@ -23,7 +23,8 @@ input, select, textarea { font: inherit; padding: .6rem .8rem; border: 2px solid
 .frase { font-size: 2rem; line-height: 1.6; margin: 1rem 0; }
 .frase span { cursor: pointer; border-radius: .3rem; padding: 0 .1rem; }
 .frase .ok, .frase .aprox { color: var(--fulla); }
-.frase .falta { text-decoration: underline wavy var(--girasol); text-underline-offset: .3em; }
+.frase .actual { background: color-mix(in srgb, var(--girasol) 45%, transparent); }
+.frase .falta, .frase .escolta { text-decoration: underline wavy var(--girasol); text-underline-offset: .3em; }
 .bombolla { background: #fff; border: 2px solid var(--cel); border-radius: 1rem; padding: .4rem .8rem; display: inline-block; }
 
 /* Stage of the 2D engine (comu/escena.js + comu/motor/). The SVG scales with the stage; styles add their own

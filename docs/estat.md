@@ -7,13 +7,17 @@ _Update it whenever a flow starts or stops working; the master and the people pr
 - **Llegir** «El drac petit»: hold to read (mock ASR always "hears" sentence 1) or type what was read ("Sense
   micròfon"); words marked ok/aprox/falta; a read sentence plays its scene; «Escolta» calls Matxa; tapping a word
   after an attempt gives a hint (mock MT answers `[es] word`; glossary on MT outage), 5 per tale.
+- **Llegir, live follow:** while the button is held the page sends the audio recorded so far every 1.5 s to
+  `/api/llegir/segueix`; the word to read next is highlighted, skipped/misread words get an amber wavy underline
+  (tap = hear it + hint). Releasing runs the usual `intent` (decides, records). No chunk is stored.
 - **Escriure**: story → scenes by rules (ALIA when configured, validated against the catalogue), unknown words listed,
   rude words refused.
 - **Jocs**: pinned multiple-choice questions; review list of looked-up and missed words with «Escolta».
 - **Mestres**: per class code, per child: sentences read, words/minute, comprehension, looked up, stuck at.
 - The 2D engine (`frontend/comu/escena.js` + `comu/motor/`): springs and rigs, all 17 actions and 7 relations, the
-  stage kept between sentences, four styles (`?estil=dibuixat|paper|plastilina|ombres`). Drawn: `drac`, `nena`,
-  `castell`, `bosc`, `muntanya`; every other id is an emoji puppet moved by the same engine. Review: `/static/galeria/`.
+  stage kept between sentences, four styles (`?estil=dibuixat|paper|plastilina|ombres`). The default
+  `dibuixat` style draws every catalogue character and place; the other styles draw `drac`, `nena`, `castell`, `bosc`,
+  `muntanya` and borrow the `dibuixat` drawing for the rest. Review: `/static/galeria/` (motion), `galeria/cataleg.html` (stills).
 - **Live on the AINA gateway (checked 11 Dec, `.env` in the main checkout):** `aina_check.py --live` all OK (each call
   0.5–1 s). Matxa reads «El drac petit» and Whisper recognises it 11/11 and 9/9 words (~0.9 s); SalamandraTA hints
   in uk/ar/es (~0.4 s); ALIA story → scenes in 3–5 s (`via: model`).
@@ -22,6 +26,10 @@ _Update it whenever a flow starts or stops working; the master and the people pr
 _Fill in: the exact clicks and sentences of the demo, in order, and the plan B for each step (`docs/idea.md` → Flow)._
 
 ## Known limits
+- Live-follow latency: each `segueix` call is one Whisper call (~0.9 s measured live on 11 Dec for a short sentence,
+  `aina_check.py --live`) and chunks arrive every 1.5 s, so the highlight trails the voice by ~1.5-2.5 s; it was not
+  timed in a browser with a child's microphone. The audio sent grows with the sentence (sentences are short), as
+  webm chunks are not decodable alone. On ASR failure the page silently keeps the per-sentence reading.
 - ALIA adds things the text does not say (seen live: a place nobody named, an action from no sentence).
   `domain.escena.ancora` drops them and falls back to the rules' scene, so ALIA only improves who-does-what; words
   outside the catalogue forms are never drawn, even when ALIA understands them (add forms to `data/cataleg.json`).
