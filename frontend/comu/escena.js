@@ -4,13 +4,14 @@
 // Ids a style does not draw yet borrow the «Conte dibuixat» drawing (which covers the whole catalogue), moved by the
 // same engine; the emoji in sprites.json is only the last resort.
 import { Escena, TERRA, W, clamp, lerp } from "/static/comu/motor/motor.js";
+import drac_pintat from "/static/comu/motor/estils/drac_pintat.js";
 import dibuixat from "/static/comu/motor/estils/dibuixat.js";
 import paper from "/static/comu/motor/estils/paper.js";
 import plastilina from "/static/comu/motor/estils/plastilina.js";
 import ombres from "/static/comu/motor/estils/ombres.js";
 const DIBUIX = dibuixat; // the style that draws every catalogue id: the look other styles borrow
 
-export const ESTILS = { dibuixat, paper, plastilina, ombres };
+export const ESTILS = { drac_pintat, dibuixat, paper, plastilina, ombres };
 const params = new URLSearchParams(location.search);
 // ?estil= (gallery, demos) wins over the child's choice in the home profile
 const desat = (() => {
@@ -20,7 +21,7 @@ const desat = (() => {
     return null;
   }
 })();
-let estilId = ESTILS[params.get("estil")] ? params.get("estil") : ESTILS[desat] ? desat : "dibuixat";
+let estilId = ESTILS[params.get("estil")] ? params.get("estil") : ESTILS[desat] ? desat : "drac_pintat";
 /** Style for stages created from now on (a stage keeps its style until the page empties it). */
 export function triaEstil(id) {
   if (ESTILS[id]) estilId = id;

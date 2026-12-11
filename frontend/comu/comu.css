@@ -1,39 +1,52 @@
-/* Shared look of every page. Storybook palette (same tokens as the video skill). */
-:root { --paper: #FBF4E4; --ink: #2B2118; --muted: #7a6a58; --tomaquet: #E4572E; --girasol: #F3B33D;
-        --fulla: #6BAA4B; --cel: #7FB7D9; --pruna: #8E5BA8; --card: #fffaf0; }
+/* Shared look of every page. «Drac pintat» storybook palette: crisp white paper, organic pistachio watercolour wash,
+   lively dip-pen ink (#231F1E), crimson hero buttons and soft pencil/watercolour accents (no CDN). */
+:root { --paper: #FFFFFF; --pistatxo: #E4EFD6; --pistatxo-fosc: #C6DEB0; --ink: #231F1E; --muted: #6C625B;
+        --tomaquet: #E2434B; --girasol: #E5A23C; --fulla: #4B8F7E; --cel: #C5DAE4; --pruna: #7C5696; --card: #FFFFFF; }
 * { box-sizing: border-box; }
-body { margin: 0; font: 18px/1.5 "Andika", system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+body { margin: 0; font: 18px/1.5 "Andika", system-ui, sans-serif; color: var(--ink);
+       background: radial-gradient(70rem 36rem at 14% 0%, var(--pistatxo) 0%, transparent 62%),
+                   radial-gradient(60rem 34rem at 90% 18%, #F0F6E7 0%, transparent 58%), var(--paper);
+       min-height: 100vh; }
 main { max-width: 52rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
 header { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
 header a { color: inherit; text-decoration: none; }
-h1 { font-size: 1.7rem; margin: 0; }
+h1 { font-size: 1.75rem; margin: 0; letter-spacing: -.01em; }
 .estat { color: var(--muted); font-size: .85rem; }
 .estat.proves::before { content: "● "; color: var(--girasol); }
 .estat.reals::before { content: "● "; color: var(--fulla); }
-button, .boto { font: inherit; padding: .65rem 1.1rem; border: 0; border-radius: .8rem; background: var(--tomaquet);
-                color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
-button.secundari, .boto.secundari { background: #efe3c8; color: var(--ink); }
+button, .boto { font: inherit; font-weight: 700; padding: .65rem 1.15rem; border: 2px solid var(--ink);
+                border-radius: 14px 18px 12px 16px; background: var(--tomaquet); color: #fff; cursor: pointer;
+                text-decoration: none; display: inline-block; box-shadow: 2px 3px 0 rgba(35, 31, 30, .18);
+                transition: transform .12s ease, box-shadow .12s ease, filter .12s ease; }
+button:hover:not(:disabled), .boto:hover { transform: translateY(-1px); box-shadow: 3px 4px 0 rgba(35, 31, 30, .22); filter: brightness(1.04); }
+button:active:not(:disabled), .boto:active { transform: translateY(1px); box-shadow: 1px 1px 0 rgba(35, 31, 30, .2); }
+button.secundari, .boto.secundari { background: var(--pistatxo); color: var(--ink); }
 button[aria-pressed="true"] { background: var(--pruna); color: #fff; }
-button:disabled { opacity: .45; cursor: default; }
-input, select, textarea { font: inherit; padding: .6rem .8rem; border: 2px solid #e5d6b8; border-radius: .7rem; background: #fff; }
+button:disabled { opacity: .45; cursor: default; box-shadow: none; }
+input, select, textarea { font: inherit; padding: .55rem .8rem; border: 2px solid var(--ink);
+                          border-radius: 12px 14px 10px 13px; background: #fff; color: var(--ink); }
 .fila { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin: .8rem 0; }
-.targeta { background: var(--card); border-radius: 1rem; padding: 1rem 1.2rem; box-shadow: 0 2px 0 #e5d6b8; }
+.targeta { background: var(--card); border: 2px solid var(--ink); border-radius: 16px 22px 14px 20px;
+           padding: 1rem 1.25rem; box-shadow: 3px 4px 0 rgba(35, 31, 30, .13); }
 .nota { color: var(--muted); font-size: .9rem; }
 /* Reading text: big, one sentence at a time. Missed words get a gentle amber underline, never red. */
 .frase { font-size: 2rem; line-height: 1.6; margin: 1rem 0; }
-.frase span { cursor: pointer; border-radius: .3rem; padding: 0 .1rem; }
+.frase span { cursor: pointer; border-radius: .35rem; padding: 0 .12rem; }
 .frase .ok, .frase .aprox { color: var(--fulla); }
-.frase .actual { background: color-mix(in srgb, var(--girasol) 45%, transparent); }
+.frase .actual { background: color-mix(in srgb, var(--pistatxo-fosc) 65%, transparent); }
 .frase .falta, .frase .escolta { text-decoration: underline wavy var(--girasol); text-underline-offset: .3em; }
-.bombolla { background: #fff; border: 2px solid var(--cel); border-radius: 1rem; padding: .4rem .8rem; display: inline-block; }
+.bombolla { background: #fff; border: 2px solid var(--ink); border-radius: 14px 18px 12px 16px;
+            box-shadow: 3px 3px 0 var(--cel); padding: .45rem .85rem; display: inline-block; }
 
 /* Stage of the 2D engine (comu/escena.js + comu/motor/). The SVG scales with the stage; styles add their own
    background in comu/motor/estils/*.js. Faces: the engine sets data-emocio, every style draws the mouths. */
-.escenari { position: relative; width: 100%; aspect-ratio: 2 / 1; border-radius: 1.2rem; overflow: hidden;
-            contain: strict; background: #FBF4E4; }
+.escenari { position: relative; width: 100%; aspect-ratio: 2 / 1; border: 2px solid var(--ink);
+            border-radius: 18px 22px 16px 20px; overflow: hidden; contain: strict; background: #FFFFFF;
+            box-shadow: 4px 5px 0 rgba(35, 31, 30, .14); }
 .escenari > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .escenari text { font-family: "Andika", system-ui, sans-serif; }
-.escenari .text { position: absolute; left: 0; right: 0; top: 0; padding: .4rem .8rem; background: #fffaf0cc; font-size: 1.1rem; }
+.escenari .text { position: absolute; left: 0; right: 0; top: 0; padding: .4rem .85rem;
+                  background: rgba(255, 255, 255, .88); border-bottom: 1.5px dashed rgba(35, 31, 30, .2); font-size: 1.05rem; }
 .actor .boca, .actor .insignia { display: none; }
 .actor[data-emocio="neutre"] .boca-neutre, .actor[data-emocio="cansat"] .boca-neutre,
 .actor[data-emocio="content"] .boca-content,
