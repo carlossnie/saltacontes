@@ -12,6 +12,9 @@ vendor any library into the folder that uses it (the demo must work without CDNs
 | `comu/motor/motor.js`, `comu/motor/estils/*.js` | The engine (springs, rigs, one method per action) and the style packs (`drac_pintat` default, `dibuixat`, `paper`, `plastilina`, `ombres`). Skills: `animacio-escenes` + `animacio-principis-disney` + `estil-*` |
 | `comu/sprites.json` | Emoji of every catalogue id: last-resort puppet/prop (`dibuixat` draws every id and other styles borrow it); must cover `backend/app/data/cataleg.json` (tested) |
 | `comu/comu.css` | Storybook palette, buttons, reading text, stage and emotion faces |
+| `comu/marca.css`, `comu/fonts/` | Redesign brand: vendored Andika (text) + Bagel Fat One (titles), golden-angle palette tokens and φ type scale (how it is built: comment at the top) |
+| `benvinguda/` | Landing: tilted wall of tale covers (`mur.json`: covers with a real illustrated source) under the indigo night, class code → login |
+| `entrar/` | Login: night side with fanned covers, paper side with nickname + class code (Google for teachers/families, not wired yet), MGTV footer |
 | `galeria/` | Review pages (not a feature): `index.html` plays the demo tale and every action in any style; `cataleg.html` shows every character and place still |
 | `llegir/` `escriure/` `jocs/` `mestre/` `parlar/` `familia/` | One page per feature: `index.html` + `<feature>.js` |
 | `llegir/biblioteca.*` | Library (home's 📖 Llegir): tales with level and pages read, assigned first; opens `llegir/index.html?conte=<id>` |

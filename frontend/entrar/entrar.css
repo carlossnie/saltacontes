@@ -1,0 +1,124 @@
+/* Login: night on the left (61.8%), paper on the right (38.2%). Halfway between the landing and the paper pages. */
+* { box-sizing: border-box; }
+body { margin: 0; font: var(--t0)/1.5 var(--lletra); color: var(--tinta); background: var(--nit); min-height: 100svh;
+  display: flex; flex-direction: column; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--girasol); outline-offset: 3px; border-radius: .3rem; }
+
+.pantalla { flex: 1; display: grid; grid-template-columns: 1.618fr 1fr; min-height: 40rem; }
+
+/* ---------- night ---------- */
+.nit { position: relative; color: var(--paper); display: flex; flex-direction: column; align-items: center;
+  padding: 2.2rem clamp(1.5rem, 4vw, 3.5rem) 3rem; overflow: hidden;
+  background: radial-gradient(ellipse 70% 60% at 50% 70%, var(--nit-2), var(--nit) 70%); }
+.logo { align-self: flex-start; font: var(--t3)/1 var(--titol); color: var(--tomaquet); text-decoration: none;
+  display: inline-flex; text-shadow: 0 2px 0 var(--tomaquet-fosc); }
+.logo span { display: inline-block; }
+.logo span:nth-child(1) { transform: translateY(.06em) rotate(-4deg); }
+.logo span:nth-child(2) { transform: translateY(-.05em); }
+.logo span:nth-child(3) { transform: translateY(.04em) rotate(3deg); }
+.logo span:nth-child(4) { transform: translateY(-.08em); }
+.logo span:nth-child(5) { transform: translateY(.02em) rotate(-3deg); }
+.logo span:nth-child(6) { transform: translateY(.07em); }
+.logo span:nth-child(7) { transform: translateY(-.06em) rotate(4deg); }
+.logo span:nth-child(8) { transform: translateY(.03em); }
+.logo span:nth-child(9) { transform: translateY(-.09em) rotate(-2deg); }
+.logo span:nth-child(10) { transform: translateY(.05em); }
+.logo span:nth-child(11) { transform: translateY(-.03em) rotate(5deg); }
+
+.nit h1 { font: var(--t4)/1.08 var(--titol); text-align: center; max-width: 16ch; margin: 2.4rem 0 0; text-wrap: balance; }
+
+/* three covers fanned like the stories of a phone, with stickers that tell what the app does */
+.ventall { position: relative; width: min(100%, 30rem); aspect-ratio: 1.35; margin-top: 2.5rem; }
+.portada { position: absolute; top: 50%; left: 50%; width: 47%; aspect-ratio: 1; object-fit: cover;
+  border-radius: 1rem; background: var(--nit-2); border: .35rem solid var(--paper);
+  box-shadow: 0 1.2rem 2.4rem hsl(232 60% 6% / .6); }
+.p-mig { width: 56%; translate: -50% -50%; rotate: -2deg; z-index: 2; }
+.p-esq { translate: -100% -42%; rotate: -11deg; }
+.p-dre { translate: 4% -46%; rotate: 9deg; }
+.adhesiu { position: absolute; z-index: 3; }
+.bombolla { left: 6%; top: 4%; display: flex; align-items: center; gap: .45rem; padding: .45rem .9rem .5rem;
+  background: var(--paper); color: var(--tinta); border-radius: 1.2rem 1.2rem 1.2rem .3rem; font-size: var(--t1);
+  box-shadow: 0 .5rem 1rem hsl(232 60% 6% / .45); rotate: -6deg; }
+.bombolla #paraula { font-weight: 700; color: var(--tomaquet); }
+.bombolla .fletxa { color: var(--tinta-suau); }
+.estrella { right: 9%; top: 0; width: 3.4rem; fill: var(--girasol); rotate: 14deg;
+  filter: drop-shadow(0 .3rem .4rem hsl(232 60% 6% / .5)); }
+.ona { right: 4%; bottom: 8%; display: flex; align-items: center; gap: .22rem; padding: .7rem .9rem;
+  background: var(--salvia); border-radius: 2rem; box-shadow: 0 .5rem 1rem hsl(232 60% 6% / .45); rotate: 5deg; }
+.ona i { width: .3rem; border-radius: .2rem; background: var(--nit); }
+.ona i:nth-child(1) { height: .7rem; } .ona i:nth-child(2) { height: 1.4rem; } .ona i:nth-child(3) { height: 2rem; }
+.ona i:nth-child(4) { height: 1.1rem; } .ona i:nth-child(5) { height: .6rem; }
+
+/* ---------- paper ---------- */
+.paper { position: relative; background: var(--paper); display: flex; flex-direction: column; justify-content: center;
+  align-items: center; padding: 3rem clamp(1.5rem, 3.5vw, 3rem) 2rem; }
+/* torn left edge: the page is torn out of the night */
+.paper::before { content: ""; position: absolute; top: 0; bottom: 0; left: -.55rem; width: .6rem; background: var(--paper);
+  clip-path: polygon(100% 0, 30% 2%, 70% 5%, 10% 8%, 60% 11%, 25% 15%, 80% 18%, 15% 22%, 55% 26%, 0 30%, 70% 33%, 20% 37%, 65% 41%, 10% 45%, 75% 49%, 30% 53%, 60% 57%, 5% 61%, 70% 65%, 25% 69%, 80% 73%, 15% 77%, 55% 81%, 0 85%, 65% 89%, 25% 93%, 70% 97%, 100% 100%); }
+.formulari { width: 100%; max-width: 24rem; }
+.formulari h2 { font: var(--t2)/1.1 var(--titol); color: var(--tinta); margin: 0 0 1.6rem; }
+form { display: grid; gap: .8rem; }
+.camp { position: relative; display: block; }
+.camp input { width: 100%; font: var(--t1) var(--lletra); color: var(--tinta); padding: 1.55rem 1rem .5rem;
+  border-radius: .7rem; border: 2px solid hsl(42 30% 72%); background: #fff; }
+.camp input:focus { outline: 3px solid var(--girasol); outline-offset: 1px; border-color: var(--tinta); }
+.camp span { position: absolute; left: 1rem; top: 50%; translate: 0 -50%; color: var(--tinta-suau); pointer-events: none;
+  transition: top .15s, font-size .15s, translate .15s; }
+.camp input:focus + span, .camp input:not(:placeholder-shown) + span { top: .45rem; translate: 0 0; font-size: .85rem; }
+#classe { letter-spacing: .08em; text-transform: uppercase; }
+
+.boto { font: var(--t1)/1 var(--titol); color: #fff; background: var(--tomaquet); border: 0; border-radius: 2rem;
+  padding: .95rem 1.5rem 1.05rem; cursor: pointer; margin-top: .4rem; box-shadow: 0 .3rem 0 var(--tomaquet-fosc);
+  transition: transform .12s, box-shadow .12s; }
+.boto:hover { transform: translateY(-2px); box-shadow: 0 .45rem 0 var(--tomaquet-fosc); }
+.boto:active { transform: translateY(.25rem); box-shadow: 0 .05rem 0 var(--tomaquet-fosc); }
+.boto:disabled { opacity: .6; cursor: default; transform: none; }
+.avis { margin: 0; min-height: 0; color: var(--malva-fosc); font-size: .95rem; }
+.avis:empty { display: none; }
+.ajuda { text-align: center; color: var(--tinta-suau); font-size: .95rem; margin: 1.1rem 0 0; }
+
+.separador { display: flex; align-items: center; gap: .8rem; margin: 2rem 0 1.1rem; color: var(--tinta-suau); font-size: .9rem; }
+.separador::before, .separador::after { content: ""; flex: 1; border-top: 2px dashed hsl(42 30% 78%); }
+
+.boto-google, .boto-contorn { width: 100%; display: flex; align-items: center; justify-content: center; gap: .6rem;
+  font: 700 var(--t0)/1 var(--lletra); padding: .95rem 1rem; border-radius: 2rem; cursor: pointer; text-decoration: none; }
+.boto-google { background: #fff; color: var(--tinta); border: 2px solid hsl(42 30% 72%); }
+.boto-google:hover { border-color: var(--tinta); }
+.boto-google svg { width: 1.3rem; height: 1.3rem; }
+#avis-google { margin-top: .6rem; text-align: center; }
+.boto-contorn { margin-top: .8rem; background: transparent; color: var(--salvia-fosc); border: 2px solid var(--salvia-fosc); }
+.boto-contorn:hover { background: var(--salvia-pastel); }
+
+.mgtv { display: inline-flex; align-items: center; gap: .4rem; margin-top: 2.4rem; font: 1.15rem/1 var(--titol);
+  letter-spacing: .04em; color: var(--tinta); }
+.mgtv svg { width: 1.5rem; height: 1.1rem; }
+
+/* ---------- footer ---------- */
+.peu { background: var(--nit); color: hsl(42 76% 95.9% / .72); border-top: 1px solid var(--nit-2); padding: 1.3rem 1.25rem 1.5rem;
+  text-align: center; font-size: .92rem; }
+.peu nav { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 1.4rem; }
+.peu a { text-decoration: none; }
+.peu a:hover { color: var(--paper); text-decoration: underline; }
+.peu p { margin: .7rem 0 0; }
+
+/* ---------- the one moment: the three tales fan out, and the stickers land ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .portada { animation: ventall .8s cubic-bezier(.3, 1.4, .5, 1) backwards; }
+  .p-esq { animation-delay: .12s; } .p-dre { animation-delay: .2s; }
+  .adhesiu { animation: enganxa .5s cubic-bezier(.3, 1.8, .5, 1) backwards; }
+  .bombolla { animation-delay: .7s; } .estrella { animation-delay: .82s; } .ona { animation-delay: .94s; }
+  @keyframes ventall { from { translate: -50% -40%; rotate: 0deg; opacity: 0; } }
+  @keyframes enganxa { from { scale: 0; opacity: 0; } }
+}
+
+/* ---------- small screens: the form first, the night as a band on top ---------- */
+@media (max-width: 860px) {
+  .pantalla { grid-template-columns: 1fr; }
+  .nit { padding: 1.2rem 1.25rem 1.4rem; }
+  .nit h1, .ventall { display: none; }
+  .logo { align-self: center; font-size: var(--t2); }
+  .paper { padding: 2.2rem 1.25rem 2rem; justify-content: flex-start; }
+  .paper::before { display: none; }
+  .mgtv { margin-top: 2rem; }
+}

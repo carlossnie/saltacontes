@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Saltacontes: contes que es mouen amb la teva veu</title>
+  <link rel="preload" href="/static/comu/fonts/bagel-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/comu/marca.css">
+  <link rel="stylesheet" href="/static/benvinguda/benvinguda.css">
+</head>
+<body>
+  <section class="nit">
+    <div class="mur" aria-hidden="true"><div class="mur-graella" id="mur"></div></div>
+
+    <header class="capcalera">
+      <a class="logo" href="/static/benvinguda/index.html" aria-label="Saltacontes, inici">
+        <span>S</span><span>a</span><span>l</span><span>t</span><span>a</span><span>c</span><span>o</span><span>n</span><span>t</span><span>e</span><span>s</span>
+      </a>
+      <div class="accions">
+        <label class="llengua">
+          <span class="visualment-amagat">La meva llengua</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h9M8.5 3v2m-3 0c.8 3.6 3.2 6.3 6.5 7.6M11.5 5C10.7 8.7 8 11.6 4 13m9 8 4-9 4 9m-6.8-2.5h5.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <select id="llengua"><option value="es">castellà</option></select>
+        </label>
+        <a class="boto boto-petit" href="/static/entrar/index.html">Entra</a>
+      </div>
+    </header>
+
+    <div class="heroi">
+      <h1>Contes que es mouen amb la teva veu</h1>
+      <p class="entradeta">Llegeix en veu alta i el drac salta, la pluja cau, el gat s'adorm.</p>
+      <form class="codi" id="codi" action="/static/entrar/index.html" method="get">
+        <p>Tens el codi de la teva classe? Escriu-lo i comencem.</p>
+        <div class="codi-fila">
+          <label class="camp">
+            <input id="classe" name="classe" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder=" " maxlength="12" required>
+            <span>Codi de la classe</span>
+          </label>
+          <button class="boto" type="submit">Comença</button>
+        </div>
+      </form>
+    </div>
+
+    <svg class="estrip" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 34 L38 28 L71 37 L112 25 L150 33 L196 22 L231 31 L270 26 L318 38 L352 27 L401 32 L436 21 L482 30 L519 26 L560 36 L604 24 L641 31 L690 27 L723 35 L770 22 L808 30 L851 25 L897 36 L932 28 L978 33 L1015 21 L1060 30 L1098 26 L1141 37 L1180 25 L1222 32 L1260 23 L1303 34 L1342 27 L1391 33 L1440 26 L1440 60 L0 60 Z"/>
+    </svg>
+  </section>
+
+  <main class="paper">
+    <h2>Un conte que t'escolta</h2>
+    <div class="tres">
+      <article>
+        <h3>Llegeixes, i passa</h3>
+        <p>Cada frase que dius en veu alta es converteix en una escena. Si llegeixes «el drac salta», el drac salta.</p>
+      </article>
+      <article>
+        <h3>Escrius, i es dibuixa</h3>
+        <p>Inventa la teva història. El que escrius apareix a la pàgina, amb els personatges que hi posis.</p>
+      </article>
+      <article>
+        <h3>Cap paraula et deixa enrere</h3>
+        <p>Toca qualsevol paraula i te la diem en la llengua de casa, tantes vegades com vulguis.</p>
+      </article>
+    </div>
+    <p class="privadesa" id="privadesa">Sense correu ni contrasenya: cada infant entra amb un sobrenom i el codi de la seva classe. La veu no es guarda mai.</p>
+  </main>
+
+  <footer class="peu">
+    <span class="mgtv"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M2 3c4-1.5 8-1 12 2 4-3 8-3.5 12-2v14c-4-1.5-8-1-12 2-4-3-8-3.5-12-2Z M14 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>MGTV</span>
+    <span>© 2026 Saltacontes de MGTV</span>
+  </footer>
+
+  <script type="module" src="/static/benvinguda/benvinguda.js"></script>
+</body>
+</html>
