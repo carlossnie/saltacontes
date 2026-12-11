@@ -9,7 +9,7 @@ import wave
 from pathlib import Path
 from urllib.parse import urlparse
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 
 VIDEO = Path(__file__).resolve().parents[1]
@@ -29,8 +29,9 @@ def frame():
 
 def record_reading(page, sentences, voice):
     page.goto("/static/llegir/index.html")
-    page.locator("#conte").select_option(TALE)
     page.locator("#frase span").first.wait_for()
+    page.locator("#conte").select_option(TALE)
+    expect(page.locator("#frase")).to_have_text(sentences[0]["text"])
     page.locator("summary").click()
     for sentence in sentences[:2]:
         page.locator("#text").fill(sentence["text"])
