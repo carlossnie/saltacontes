@@ -46,6 +46,18 @@ Always write the rule-based path for `None` first; test the model path with `Scr
 - ALIA sometimes ends a JSON answer without its last `}`: `core.llm.ask_json` closes open brackets and retries.
 - ALIA may add scene content the sentence does not state: `domain.escena.ancora` keeps only what the sentence names.
 
+## Limits from the official models guide (11 Dec)
+- **Per team: 60 requests/min and 20 concurrent**, shared by every agent, test run and the demo itself. Word-by-word
+  reading with short Whisper chunks spends one request per chunk: keep chunks ≥ 1.5 s, one in flight per child, and
+  keep the agents off the gateway while the demo runs.
+- The key **expires on 14 Dec**. The official guide calls it `AINA_API_KEY`; our config accepts that name too.
+- SalamandraTA: the guide documents Catalan, Spanish and English; other languages are listed on the model card only
+  (check each home language live before showing it). Context 8 192 tokens.
+- Matxa speaks only Catalan (no other languages); write dates in words; send long texts sentence by sentence.
+- Whisper: up to 10 min per file; `verbose_json` returns empty text (no timestamps).
+- The platform also serves general models (`glm*`, `qwen*`, `deepseek*`, `gemma4`, multilingual `whisper`, `kokoro`):
+  they are **not AINA models**, so product rule 1 keeps them out of the product.
+
 ## If something fails
 - 401 bad key · 404 `model_not_found` (wrong id) · 400 prompt + `max_tokens` over the context · 524 after ~2 min
   (chunk the audio, cap the tokens) · 429 quota (fewer parallel calls).

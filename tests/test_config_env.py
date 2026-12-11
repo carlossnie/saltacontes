@@ -86,3 +86,10 @@ def test_worktree_borrows_main_checkout_dotenv(tmp_path, monkeypatch):
     (wt / ".env").write_text("LLM_PROVIDER=mock\n", encoding="utf-8")
     assert config.dotenv_path(wt) == wt / ".env"  # its own `.env` wins
     assert config.dotenv_path(main) == main / ".env"  # not a worktree
+
+
+def test_official_key_name_is_accepted(monkeypatch):
+    for k in ("HELMCODE_API_KEY", "AINA_TOKEN"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("AINA_API_KEY", "sk-test")
+    assert Settings().helmcode_api_key == "sk-test"

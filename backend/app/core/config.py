@@ -146,7 +146,7 @@ class Settings:
 
     # --- Passarel·la oficial (HelmCode): una sola clau i una sola URL base per a tots els models ---
     # Per posar-la en marxa només cal HELMCODE_API_KEY i *_PROVIDER=aina. Si s'indica una AINA_*_URL, té prioritat.
-    helmcode_api_key: str = field(default_factory=lambda: _env("HELMCODE_API_KEY") or _env("AINA_TOKEN"))
+    helmcode_api_key: str = field(default_factory=lambda: _env("HELMCODE_API_KEY") or _env("AINA_API_KEY") or _env("AINA_TOKEN"))
     helmcode_base_url: str = field(default_factory=lambda: _env("HELMCODE_BASE_URL", "https://hackathon-api.applied-intelligence.bsc.es/v1"))
     gateway_asr_model: str = field(default_factory=lambda: _env("GATEWAY_ASR_MODEL", "whisper-large-v3-ca"))
     gateway_llm_model: str = field(default_factory=lambda: _env("GATEWAY_LLM_MODEL", "alia-40b"))
