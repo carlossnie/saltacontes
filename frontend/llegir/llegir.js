@@ -156,6 +156,7 @@ $("llegeix").addEventListener("pointerdown", () => { if (audio || $("escolta").g
 $("seguent").onclick = () => { pg++; i = pagina().frases[0]; posa(); };
 $("escrit").onsubmit = async (e) => {
   e.preventDefault();
+  paraEscolta();
   resultat(await api("/api/llegir/intent", { form: forma({ text: $("text").value }) }));
 };
 mantenPerGravar($("llegeix"), async (blob, ms) => {

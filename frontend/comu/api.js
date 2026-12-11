@@ -28,9 +28,12 @@ export async function veu(text) {
   try {
     const r = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
     if (!r.ok) return null;
-    const a = new Audio(URL.createObjectURL(await r.blob()));
+    const url = URL.createObjectURL(await r.blob());
+    const a = new Audio(url);
+    a.addEventListener("ended", () => URL.revokeObjectURL(url));
     await new Promise((ok) => { a.onloadedmetadata = ok; a.onerror = ok; });
-    return a.error ? null : a;
+    if (a.error) { URL.revokeObjectURL(url); return null; }
+    return a;
   } catch { return null; }
 }
 
