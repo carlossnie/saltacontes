@@ -61,3 +61,10 @@ def test_every_tale_sentence_has_a_scene_and_questions_are_valid():
         assert all(f["escena"] for f in c["frases"]), t["id"]
         for q in c["preguntes"]:
             assert q["tipus"] in ("literal", "inferencia") and 0 <= q["correcta"] < len(q["opcions"])
+
+
+def test_tale_pages():
+    for t in contes.llista():
+        c = contes.conte(t["id"])
+        assert [i for p in c["pagines"] for i in p["frases"]] == list(range(len(c["frases"])))
+        assert all(1 <= len(p["frases"]) <= 3 and p["escena"] and p["text"] for p in c["pagines"]), t["id"]
