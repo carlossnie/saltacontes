@@ -14,7 +14,7 @@ number and name, 200-word briefing, selfie, presentation/code/demo-video/models 
 | Challenge | Repte 1 (Eines d'IA per a la creació de continguts en català) | done |
 | Project briefing (≤ 200 words, Catalan) | below | to write |
 | Team selfie | — | take it Saturday morning (everyone, readable faces) |
-| Demo video URL | — | YouTube or Vimeo, **unlisted**; render from `video/` |
+| Enllaç al vídeo de la demo | — | YouTube o Vimeo, **no llistat**. [Instruccions per generar l’MP4](../../video/pla-b.md) |
 | Presentation link | — | Google Drive or Dropbox, "anyone with the link can view"; check it opens in a private window |
 | Code URL | — | private repo shared with the jury accounts the organisers give us |
 | Models URL (optional) | — | leave empty unless we fine-tune a model |
@@ -32,3 +32,4 @@ number and name, 200-word briefing, selfie, presentation/code/demo-video/models 
 Before sending:
 - Name only the AINA models that really answered through the gateway (`python scripts/aina_check.py --live`).
 - Count the words: `sed -n '/^> /p' docs/entrega/fitxa-tancament.md | sed 's/^> //; s/\*\*//g' | wc -w`.
+- Vídeo de reserva. Eines d’IA utilitzades en la preparació: Codex (guió de captura, muntatge amb Remotion i subtítols). Matxa genera la veu que es fa servir per provar la lectura al prototip.

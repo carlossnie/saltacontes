@@ -1,0 +1,15 @@
+export const copy = {
+  title: 'Saltacontes',
+  tagline: 'Contes que es mouen amb la teva veu',
+  reading: 'Llegir en veu alta',
+  recording: 'La veu de Matxa fa de lectora.',
+  follow: 'El verd marca les paraules reconegudes.',
+  speech: 'Un dia, una nena va arribar al bosc.',
+  scene: 'Quan la lectura s’acaba, la nena arriba al bosc.',
+  hint: 'Una pista en ucraïnès',
+  tap: 'Toquem «bosc» per veure què vol dir.',
+  hintWord: 'bosc',
+  writing: 'Escriure un conte',
+  type: 'Escrivim què volem que passi.',
+  animate: 'El drac vola per sobre del castell, tal com ho hem escrit.',
+} as const;
