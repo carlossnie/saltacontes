@@ -10,9 +10,9 @@ vendor any library into the folder that uses it (the demo must work without CDNs
 | `comu/api.js` | `$`, `api(path, {json|form})` → `{ok, status, data, error}`, `perfil()`, `estat(el)`, `digues(text)` (Matxa), `mantenPerGravar(button, onAudio(blob, ms))` |
 | `comu/escena.js` | 2D engine entry: `await pinta(stage, escena)` (`contracts/escena.md`). Keeps the stage between sentences, plans relations, picks the style (`?estil=`) |
 | `comu/motor/motor.js`, `comu/motor/estils/*.js` | The engine (springs, rigs, one method per action) and the four style packs (`dibuixat` default, `paper`, `plastilina`, `ombres`). Skills: `animacio-escenes` + `estil-*` |
-| `comu/sprites.json` | Emoji of every catalogue id: the fallback puppet/prop for ids a style does not draw yet; must cover `backend/app/data/cataleg.json` (tested) |
+| `comu/sprites.json` | Emoji of every catalogue id: last-resort puppet/prop (`dibuixat` draws every id and other styles borrow it); must cover `backend/app/data/cataleg.json` (tested) |
 | `comu/comu.css` | Storybook palette, buttons, reading text, stage and emotion faces |
-| `galeria/` | Review page (not a feature): plays the demo tale and every action in any style |
+| `galeria/` | Review pages (not a feature): `index.html` plays the demo tale and every action in any style; `cataleg.html` shows every character and place still |
 | `llegir/` `escriure/` `jocs/` `mestre/` | One page per feature: `index.html` + `<feature>.js` |
 
 ## Rules

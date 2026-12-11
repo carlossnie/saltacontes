@@ -1,12 +1,14 @@
 // 2D engine entry: plays one scene script (contracts/escena.md) on a stage and resolves when it is done.
 // The stage persists between calls on the same element (same place, same characters where they stood), so a tale
 // reads as one animated story. Motion: ./motor/motor.js; looks: ./motor/estils/*.js (skill animacio-escenes).
-// Ids a style does not draw yet fall back to a puppet made from the emoji in sprites.json, moved by the same engine.
+// Ids a style does not draw yet borrow the «Conte dibuixat» drawing (which covers the whole catalogue), moved by the
+// same engine; the emoji in sprites.json is only the last resort.
 import { Escena, TERRA, W, clamp, lerp } from "/static/comu/motor/motor.js";
 import dibuixat from "/static/comu/motor/estils/dibuixat.js";
 import paper from "/static/comu/motor/estils/paper.js";
 import plastilina from "/static/comu/motor/estils/plastilina.js";
 import ombres from "/static/comu/motor/estils/ombres.js";
+const DIBUIX = dibuixat; // the style that draws every catalogue id: the look other styles borrow
 
 export const ESTILS = { dibuixat, paper, plastilina, ombres };
 const params = new URLSearchParams(location.search);
@@ -23,19 +25,32 @@ async function carrega() {
 }
 
 // Size of each drawing (height at scale 1) and its scale on stage; fallback puppets are ~160 tall.
-const MIDA = { drac: { s: 0.72, alcada: 250 }, nena: { s: 0.86, alcada: 230 } };
+const MIDA = {
+  drac: { s: 0.72, alcada: 250 }, nena: { s: 0.86, alcada: 230 }, nen: { s: 0.84, alcada: 230 },
+  princesa: { s: 0.92, alcada: 245 }, cavaller: { s: 0.92, alcada: 255 }, bruixa: { s: 0.92, alcada: 290 },
+  gat: { s: 0.8, alcada: 150 }, gos: { s: 0.85, alcada: 150 }, llop: { s: 0.9, alcada: 172 },
+  conill: { s: 0.72, alcada: 178 }, ocell: { s: 0.85, alcada: 122 }, peix: { s: 0.9, alcada: 96 },
+};
 const TITELLA = { s: 1, alcada: 160 };
 const VOLADORS = new Set(["drac", "ocell"]);
 const EMOJI_A_ESQUERRA = new Set(["drac", "gat", "gos", "conill", "ocell", "peix"]); // flipped to face right
 const SLOTS = [330, 560, 1020, 170];
 // The hero object of a place: x, top (cim), door (porta) and width, shared by every style.
-const PROPS = { castell: { x: 800, cim: 225, amplada: 180 }, muntanya: { x: 830, cim: 225, amplada: 260 } };
+const PROPS = {
+  castell: { x: 800, cim: 225, amplada: 180 }, muntanya: { x: 830, cim: 225, amplada: 260 },
+  casa: { x: 800, cim: 300, amplada: 180 }, escola: { x: 800, cim: 240, amplada: 250 },
+  ciutat: { x: 810, cim: 262, amplada: 330 }, cova: { x: 820, cim: 312, amplada: 160 },
+  mar: { x: 815, cim: 318, amplada: 180 }, platja: { x: 815, cim: 318, amplada: 170 },
+  riu: { x: 815, cim: 390, amplada: 160 }, cel: { x: 820, cim: 280, amplada: 260 },
+};
 const PROP_DEFECTE = { x: 820, cim: 290, amplada: 200 };
 const VORA = [90, W - 90];
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
+/** A character the active style does not draw: the «Conte dibuixat» rig, or (last resort) the emoji puppet. */
 function titella(id, s) {
+  if (DIBUIX.personatges[id]) return `<g class="generic">${DIBUIX.personatge(id)}</g>`;
   const flip = EMOJI_A_ESQUERRA.has(id) ? ' transform="scale(-1 1)"' : "";
   const insignies = Object.entries(s.emocions)
     .map(([k, v]) => `<g class="insignia insignia-${k}"><text x="62" y="-138" font-size="50" text-anchor="middle">${esc(v)}</text></g>`)
@@ -121,9 +136,9 @@ async function juga(e, escena, { text = true } = {}) {
 const actor = (e, id) => e.actors.find((a) => a.id === id);
 
 async function posaLloc(e, id, s) {
-  const prop = id && !e.estil.llocs?.includes(id)
-    ? `<text class="prop" x="${PROP_DEFECTE.x}" y="495" font-size="230" text-anchor="middle">${esc(s.llocs[id] ?? "")}</text>`
-    : "";
+  const prop = !id || e.estil.llocs?.includes(id) ? ""
+    : DIBUIX.llocs.includes(id) ? `<g class="prop">${DIBUIX.objecte(id)}</g>`
+    : `<text class="prop" x="${PROP_DEFECTE.x}" y="495" font-size="230" text-anchor="middle">${esc(s.llocs[id] ?? "")}</text>`;
   const capes = [e.capa("fons"), e.capa("davant")];
   const opacitat = (v) => capes.forEach((c) => c.setAttribute("opacity", v.toFixed(3)));
   if (e.llocId !== undefined) await e.anima(0.3, (k) => opacitat(1 - k)); // a soft change of set, never a cut
@@ -135,7 +150,7 @@ async function posaLloc(e, id, s) {
 function entra(e, id, s, arriba) {
   const lliure = SLOTS.find((x) => !e.actors.some((a) => Math.abs(a.x - x) < 120)) ?? 600;
   const dibuixat = !!e.estil.personatges?.[id];
-  const m = dibuixat ? MIDA[id] ?? TITELLA : TITELLA;
+  const m = dibuixat || DIBUIX.personatges[id] ? MIDA[id] ?? TITELLA : TITELLA;
   const dir = lliure < W / 2 ? 1 : -1;
   const x = arriba ? (lliure < W / 2 ? -140 : W + 140) : lliure;
   const a = e.afegeix(id, { x, s: m.s, alcada: m.alcada, dir, svg: dibuixat ? undefined : titella(id, s) });
