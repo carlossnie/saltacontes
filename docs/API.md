@@ -20,7 +20,7 @@ Health check; open even behind the access code.
 { "models": { "asr": "whisper-large-v3-ca|mock", "llm": "alia-40b|mock", "mt": "salamandra-ta-7b|mock",
               "tts": "matxa-tts-ca|mock", "decisor": "catdecide-1|regles" },
   "accents": ["central", "nord-occidental", "valencia", "balear"],
-  "features": ["llegir", "escriure", "jocs", "mestre"] }
+  "features": ["llegir", "escriure", "jocs", "mestre", "parlar"] }
 ```
 Any `"mock"` means that piece answers without a model (the page says «Models de proves»).
 
@@ -70,8 +70,9 @@ still decides `llegida` and records progress.
 `llengua` optional (default: the profile's home language), must be in `llengues` (else 400). Any word, any time, no
 limit and no prior attempt needed.
 
-#### `POST /api/llegir/perfil` (JSON `{ "llengua", "alumne?", "classe?" }`) → `{ "llengua" }`
-Stores the child's home language (es, ar, uk, ur, zh, ro, en, fr, am, …; else 400). Memory only.
+#### `POST /api/llegir/perfil` (JSON `{ "llengua?", "accent?", "alumne?", "classe?" }`) → `{ "llengua", "accent" }`
+Stores the child's home language (`es`, `ar`, `uk`, `ur`, `zh`, `ro`, `en`, `fr`, `am`, …) and Catalan accent
+(`central`, `balear`, `nord-occidental`, `valencia`; else 400). Memory only.
 
 ### Escriure (`escriure`)
 #### `POST /api/escriure/escenes` (JSON `{ "text" }`) → `{ "escenes": [ … ], "via": "model|regles", "no_entes": ["unicorn"] }`
@@ -82,6 +83,23 @@ catalogue does not know. 400 empty, 422 inappropriate words (`{"detail"}` to sho
 #### `GET /api/jocs/preguntes/{conte}` → `{ "preguntes": [{ "tipus": "literal|inferencia", "pregunta", "opcions" }] }`
 #### `POST /api/jocs/resposta` (JSON `{ "conte", "pregunta", "opcio", "alumne?", "classe?" }`) → `{ "correcta", "solucio" }`
 #### `GET /api/jocs/repas?alumne=&classe=` → `{ "consultades": ["amics"], "encallades": ["trist"] }`
+
+### Parlar (`parlar`)
+The child retells a tale by voice to its protagonist, who then asks 2-3 of the tale's pinned questions. `escena` = the
+character alone on the tale's first place, talking, with the reply's emotion (`content|sorpres`). `via`: `model`
+(ALIA's reply, validated) or `regles`. Audio is transcribed and dropped; nothing is recorded in the progress.
+#### `GET /api/parlar/{conte}` → `{ "personatge": { "id": "drac", "nom": "el drac" }, "titol", "salutacio", "escena" }` (404 unknown tale or no questions)
+#### `POST /api/parlar/explica` (multipart: `conte`, `audio` **or** `text`)
+```jsonc
+{ "sentit": "what Whisper heard", "resposta": "Que bé! …", "via": "model|regles",
+  "recordats": ["bosc", "drac"],                    // tale words the child said (catalogue ids or words)
+  "preguntes": [{ "n": 0, "pregunta": "On vivia el drac?" }],   // 2-3, n = index for /respon
+  "emocio": "content|sorpres", "escena": { … } }
+```
+#### `POST /api/parlar/respon` (multipart: `conte`, `pregunta` (n), `audio` **or** `text`)
+→ `{ "sentit", "resposta", "via", "encert": true, "solucio": "Al bosc", "emocio", "escena" }`. `resposta` is always
+kind (a miss gives the tale's answer, never "wrong"). 400 neither audio nor text, 404 unknown tale/question, 503
+`{"error"}` ASR down (offer typed mode).
 
 ### Mestre (`mestre`)
 #### `GET /api/mestre/informe?classe=DEMO`

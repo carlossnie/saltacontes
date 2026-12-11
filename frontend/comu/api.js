@@ -3,7 +3,12 @@
 export const $ = (id) => document.getElementById(id);
 
 export function perfil() {
-  return { alumne: localStorage.alumne || "anonim", classe: localStorage.classe || "DEMO", llengua: localStorage.llengua || "es" };
+  return {
+    alumne: localStorage.alumne || "anonim",
+    classe: localStorage.classe || "DEMO",
+    llengua: localStorage.llengua || "es",
+    accent: localStorage.accent || "central",
+  };
 }
 
 export async function api(path, { json, form } = {}) {
@@ -24,9 +29,9 @@ export async function estat(el) {
 }
 
 // Matxa voice for a text: an <audio> with its metadata loaded, or null when the voice is down.
-export async function veu(text) {
+export async function veu(text, accent = perfil().accent) {
   try {
-    const r = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+    const r = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, accent }) });
     if (!r.ok) return null;
     const a = new Audio(URL.createObjectURL(await r.blob()));
     await new Promise((ok) => { a.onloadedmetadata = ok; a.onerror = ok; });
@@ -34,8 +39,8 @@ export async function veu(text) {
   } catch { return null; }
 }
 
-export async function digues(text) {
-  const a = await veu(text);
+export async function digues(text, accent = perfil().accent) {
+  const a = await veu(text, accent);
   if (!a) return;
   await a.play().catch(() => {});
   return new Promise((ok) => { a.onended = ok; a.onerror = ok; });

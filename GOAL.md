@@ -26,7 +26,7 @@ Demo: Sat 12 Dec, AINA Hack 2026. Milestones are in priority order: finish M1 be
       attempt needed** (team decision 11 Dec): remove `PISTES_PER_CONTE` and the try-first check in `llegir`.
 - [x] **Listen mode («Escolta el conte»)**: Matxa reads the page aloud and highlights each word as it is read
       (timing estimated from the audio length if the gateway gives no timestamps).
-- [ ] **Works on a phone**: the home, library and reader pages are usable at 375 px wide (checked with a Playwright
+- [x] **Works on a phone**: the home, library and reader pages are usable at 375 px wide (checked with a Playwright
       screenshot in the task's PR) and with touch (hold-to-read button, tap a word).
 - [x] **Escriure** with ALIA: 10 test stories (pinned in `tests/`) give scenes that only contain what the text says;
       the rule fallback gives a scene for each.
@@ -48,8 +48,8 @@ Demo: Sat 12 Dec, AINA Hack 2026. Milestones are in priority order: finish M1 be
 
 ## M3 — Stretch (only if M1 and M2 are done)
 - [ ] Family view: a parent enters with the child's code and sees the same report (read-only).
-- [ ] **Parlar**: retell the tale to a character who asks questions (Whisper + ALIA, rule fallback).
-- [ ] Reading in the child's accent: `TTS_PROVIDER=local` with the multi-accent Matxa (central, balear,
+- [x] **Parlar**: retell the tale to a character who asks questions (Whisper + ALIA, rule fallback).
+- [x] Reading in the child's accent: `TTS_PROVIDER=local` with the multi-accent Matxa (central, balear,
       nord-occidental, valencià) chosen in the profile; the event gateway stays central-only.
 
 ## Later (do not create tasks; pitch only)
