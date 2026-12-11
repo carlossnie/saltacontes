@@ -65,7 +65,7 @@ async function compara(audio, ms, { nivell, settings: s }) {
 
 $("neteja").onclick = () => { $("resultats").replaceChildren(); estat(""); };
 $("conte").onchange = () => obre().catch(() => estat("No s’ha pogut obrir el conte."));
-mantenPerGravar($("micro"), compara, estat, null, { audio: prepara });
+mantenPerGravar($("micro"), compara, estat, null, { audio: prepara, alterna: true, ocupat(on) { $("conte").disabled = $("mode").disabled = on; } });
 try {
   const { data } = await api("/api/estat");
   $("model").textContent = data.models.asr === "mock" ? "Simulació sense reconeixement real" : data.models.asr;

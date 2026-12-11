@@ -1,6 +1,6 @@
 // Parlar: the child retells any tale (curated + corpus) by voice to its character, who reacts and asks 2-3 questions.
 // Audio goes to our backend (Whisper) and is never stored; typed mode for children without a microphone.
-import { $, api, digues, estat, mantenPerGravar } from "/static/comu/api.js";
+import { $, api, veu, estat, mantenPerGravar } from "/static/comu/api.js";
 import { pinta } from "/static/comu/escena.js";
 
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -20,6 +20,21 @@ function mostraPortada() {
   esc.appendChild(img);
 }
 
+let audio = null, versio = 0;
+function aturaVeu() {
+  versio++;
+  audio?.pause();
+  audio = null;
+}
+async function digues(text) {
+  aturaVeu();
+  const id = versio;
+  const a = await veu(text);
+  if (!a || id !== versio) return;
+  audio = a;
+  await a.play().catch(() => {});
+}
+
 async function diu(text, escena) {
   darrer = text;
   $("diu").textContent = text;
@@ -33,6 +48,8 @@ async function diu(text, escena) {
 }
 
 async function obre(id) {
+  $("parla").disabled = true;
+  aturaVeu();
   const r = await api(`/api/parlar/${encodeURIComponent(id)}`);
   preguntes = []; k = -1;
   $("sentit").textContent = ""; $("missatge").textContent = ""; $("torna").hidden = true;
@@ -79,7 +96,15 @@ $("escrit").onsubmit = (e) => {
 mantenPerGravar($("parla"), (blob) => {
   if ($("parla").disabled) return;
   return envia({ audio: new File([blob], "veu.webm", { type: blob.type }) });
-}, (msg) => ($("missatge").textContent = msg));
+}, (msg) => ($("missatge").textContent = msg), null, {
+  alterna: true,
+  ocupat(on) {
+    if (on) aturaVeu();
+    for (const id of ["conte", "cerca-conte", "escolta", "text"]) $(id).disabled = on;
+    $("escrit").querySelector("button").disabled = on;
+  },
+  inici() { $("missatge").textContent = "Espai o un toc per acabar. Esc per cancel·lar."; },
+});
 
 function ompleSelect(filtre = "", selecciona = null) {
   const q = norm(filtre);
