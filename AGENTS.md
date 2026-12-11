@@ -49,8 +49,8 @@ Everything runs on `*_PROVIDER=mock` (default, no GPU, no network). Real models:
 3. **Code drives the flow**: the model fills a slot (a scene, a translation) that code validates.
 4. **No live dependency** in the demo besides the AINA gateway: tales, catalogue and assets are pinned in the repo.
 5. **The key lives only in the backend's `.env`**: never in git, the browser, logs, chats or screenshots.
-6. **Idea rules** in `docs/idea.md` bind too: the scene shows exactly what the text says; kind to the child; hints
-   limited and after trying in Catalan; minors' privacy (nickname + class code, memory only, audio never stored).
+6. **Idea rules** in `docs/idea.md` bind too: the scene shows exactly what the text says; kind to the child; home-language
+   help on any word, any time; minors' privacy (nickname + class code, memory only, audio never stored).
 
 ## Language
 - **Catalan:** everything children, teachers or the jury see — UI text, spoken replies, prompts, tales, `README.md`,

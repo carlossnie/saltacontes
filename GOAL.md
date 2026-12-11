@@ -3,7 +3,7 @@
 _The master keeps the checkboxes up to date. The goal text and the milestones come from the team (Ilyas, 11 Dec): do
 not rewrite them on a `/goal` that only says "see GOAL.md"; turn the open criteria into tasks, milestone by milestone._
 
-**Goal:** Saltacontes, a Catalan web app (desktop and mobile browser) that helps children from P3 to 3r de primària
+**Goal:** Saltacontes, a Catalan web app (desktop and mobile browser) that helps children from 3 to 12 (P3 to 6è)
 learn to read and enjoy it — including children with reading difficulties and children with another home language.
 The child has a **library** of short tales; while reading aloud, the text **follows them word by word**, the page's
 **scene animates** when the page is read, any word can be **understood in their home language**, a tale can be
@@ -22,8 +22,8 @@ Demo: Sat 12 Dec, AINA Hack 2026. Milestones are in priority order: finish M1 be
 - [ ] **Page = short unit of text (1–3 sentences)**; when a page is read, its scene animates beside the text (left
       on desktop, above on mobile). Tales in `data/contes/` support pages without breaking `contracts/escena.md`.
 - [ ] **Tap a word → home language**: the child's profile stores the home language (at least es, ar, uk, ur, zh, ro,
-      en, fr, am); the translation comes from SalamandraTA with the tale glossary as fallback. Keep the limits of
-      `docs/idea.md` (after an attempt, limited per tale) in reading mode; in free mode see M2.
+      en, fr, am); the translation comes from SalamandraTA with the tale glossary as fallback. **No limit and no
+      attempt needed** (team decision 11 Dec): remove `PISTES_PER_CONTE` and the try-first check in `llegir`.
 - [ ] **Listen mode («Escolta el conte»)**: Matxa reads the page aloud and highlights each word as it is read
       (timing estimated from the audio length if the gateway gives no timestamps).
 - [ ] **Works on a phone**: the home, library and reader pages are usable at 375 px wide (checked with a Playwright
@@ -32,13 +32,12 @@ Demo: Sat 12 Dec, AINA Hack 2026. Milestones are in priority order: finish M1 be
       the rule fallback gives a scene for each.
 
 ## M2 — A product, not a single tale (Sat morning)
-- [ ] **Library**: at least 6 tales across 3 levels (P3–P5 picture-and-word; 1r–2n short sentences; 3r short
-      paragraphs), each with pages, glossary and 3 questions. Text comes from **public-domain or CC-licensed Catalan
+- [ ] **Library**: at least 8 tales across 4 levels (P3–P5 picture-and-word; 1r–2n short sentences; 3r–4t short
+      paragraphs; 5è–6è longer pages), each with pages, glossary and 3 questions. Text comes from **public-domain or CC-licensed Catalan
       sources** found on the web (source URL and licence stored in each tale's JSON) or written by the team; a script
       in `scripts/` fetches and converts a source so it can be repeated. Pinned in the repo (no live scraping in the demo).
 - [ ] **Library page**: the child sees their tales (assigned by the teacher + free choice), with level and progress.
-- [ ] **Free mode («Lectura lliure»)**: read without the word-by-word check (no amber marks, no metrics), with
-      unlimited word taps.
+- [ ] **Free mode («Lectura lliure»)**: read without the word-by-word check (no amber marks, no metrics).
 - [ ] **The 2D engine looks like a picture book**: drawn assets replace the emoji placeholders (same
       `pinta(el, escena)` contract), with every action in the catalogue; the catalogue covers the library's tales.
 - [ ] **Reading report**: per child, words correct per minute, accuracy, words looked up, words missed, pages

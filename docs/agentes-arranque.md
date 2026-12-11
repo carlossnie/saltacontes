@@ -95,6 +95,17 @@ las tareas difíciles. Si se le acaba el uso, el vigilante lo detecta y devuelve
 
 `modelo` vacío = el modelo por defecto del CLI.
 
+### Clave de los modelos AINA (privada)
+Los agentes y el servidor leen la clave de un archivo `.env` en la carpeta del repo. Ese archivo está en
+`.gitignore`: **nunca se sube a GitHub**, y las carpetas de trabajo de los agentes (`../saltacontes-C2`, …) lo leen
+de tu carpeta principal, así que basta con uno por ordenador.
+```bash
+cp .env.example .env        # Windows: copy .env.example .env
+```
+Abre `.env`, pon `aina` en `ASR_PROVIDER`, `LLM_PROVIDER`, `MT_PROVIDER` y `TTS_PROVIDER`, y pega tú la clave del
+equipo en `HELMCODE_API_KEY=` (pásala por privado; nunca en issues, PRs, commits ni chats con IA).
+Comprueba con `python scripts/aina_check.py --live` (todas las líneas `OK`).
+
 ## 5. Probar (un ciclo y sale)
 **Windows:**
 ```powershell

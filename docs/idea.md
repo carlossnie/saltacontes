@@ -10,7 +10,8 @@ Digest of the team's pitch (`docs/idea-original.pdf`, Spanish: do not read it, e
 - Many pupils in Catalonia finish compulsory school with poor reading comprehension; newcomer children must learn
   Catalan fast to follow lessons. Teachers have no time to hear each child read regularly, which is what best shows
   where each one gets stuck.
-- Users: children 6–12 (first: *aules d'acollida*, newcomer classes; then primary school), their teachers, families.
+- Users: children **3–12** (P3 to 6è; first: *aules d'acollida*, newcomer classes; then all of infantil and primary),
+  including children with reading difficulties or disabilities; their teachers, speech therapists and families.
 - Why AINA: Catalan speech recognition tolerant of child voices and foreign accents, Catalan voices, Catalan LLM,
   translation from Catalan into the children's languages.
 
@@ -28,9 +29,11 @@ Digest of the team's pitch (`docs/idea-original.pdf`, Spanish: do not read it, e
 Plus: **hints** for newcomers (below), **speaking** (retell the tale to a character who asks questions, dub your own
 characters), and the **teacher** view.
 
-## Hints for children without Catalan (never a shortcut)
-- No permanent translation: tap a word or phrase, **limited hints per tale** (`PISTES_PER_CONTE`).
-- **Listen and try in Catalan first**: a hint is only given after an attempt at that sentence.
+## Home-language help (decided by the team, 11 Dec)
+- No permanent translation on screen, but the child can **tap any word or phrase at any time** and get it in their
+  home language: **no limit per tale and no attempt needed first** (this replaces the earlier `PISTES_PER_CONTE`
+  limit and the try-first rule).
+- «Escolta» stays next to it, so the child also hears the Catalan word.
 - Help is withdrawn as the child levels up (parked). Looked-up words come back in the games.
 - The home-language version also lets families follow the tales (parked).
 
@@ -64,7 +67,8 @@ sentence, tolerant (accents, near words). Say so honestly if asked.
    does not state; ids outside the catalogue are dropped; an unknown subject is never replaced by another character.
 2. **Kind to the child**: no red ✗, buzzers or scores shown to the child; misread words are amber and modelled by
    the voice; tolerance set so as not to frustrate.
-3. **Hints are limited and come after trying in Catalan** (enforced by the backend, not only the page).
+3. **Home-language help is free and always available** (tap any word); looked-up words are counted for the report
+   and come back in the games, never as a penalty.
 4. **Privacy (minors)**: children are a nickname + class code, no e-mail; progress lives in memory only; audio is
    processed and dropped, never stored or logged; no third-party analytics or CDNs.
 5. **Safe writing**: children's text passes a filter before it is animated; tales and questions are pinned and
@@ -88,14 +92,15 @@ sentence, tolerant (accents, near words). Say so honestly if asked.
 
 ## Team brief of 11 Dec (Ilyas): what it adds
 The first goal (`GOAL.md`, milestones M1–M3) folds in this brief. Changes against the sections above:
-- **Ages:** P3 to 3r de primària (about 3–9), not only 6–12; plus children with reading difficulties or disabilities
-  and children with another home language. Level 0 (P3–P5) needs picture-and-word pages.
+- **Ages:** 3 to 12 (P3 to 6è); plus children with reading difficulties or disabilities and children with another
+  home language. Level 0 (P3–P5) needs picture-and-word pages.
 - **Library:** each child has a library of tales (assigned + free choice). Tales are collected from the web, only
   from **public-domain or CC-licensed** Catalan sources (URL and licence stored with the tale), converted by a script
   and pinned in the repo; never live scraping in the demo.
 - **Word-by-word follow:** the reader highlights the current word and moves on as it is recognised (chunked Whisper).
 - **Pages:** short pages (1–3 sentences); the scene animates beside the text when the page is read.
-- **Free mode:** reading without checks or metrics, unlimited word taps (hints stay limited in the guided mode).
+- **Free mode:** reading without checks or metrics.
+- **Translation:** tap any word for the home language, any time, no limit (both modes).
 - **Listen mode:** the tale is read aloud with word highlighting; in the child's accent where a local multi-accent
   Matxa runs (the event TTS is central only).
 - **Reports** for teachers and speech therapists (export), and a read-only family view (stretch).
