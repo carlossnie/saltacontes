@@ -44,3 +44,8 @@ input, select, textarea { font: inherit; padding: .6rem .8rem; border: 2px solid
 /* fallback puppets and props (ids a style does not draw yet) become silhouettes in the shadow theatre */
 .estil-ombres .generic, .estil-ombres .prop, .estil-ombres .insignia { filter: brightness(0); }
 .estil-paper .generic, .estil-paper .prop { filter: drop-shadow(3px 5px 2px rgba(43, 29, 16, .28)); }
+
+/* Llegir page view: scene beside the text on wide screens, above it on narrow ones. */
+.pagina { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.pagina .frase { font-size: 1.6rem; }
+@media (max-width: 720px) { .pagina { grid-template-columns: minmax(0, 1fr); } }
