@@ -105,7 +105,7 @@ def capture(browser, base_url, staging, name, record, voice=None):
     inputs = []
     if voice:
         delay = round(marks["veu"] * 1000 / FPS)
-        inputs = ["-i", voice, "-af", f"adelay={delay}:all=1,apad", "-c:a", "aac"]
+        inputs = ["-i", voice, "-af", f"volume=12dB,adelay={delay}:all=1,apad", "-c:a", "aac"]
     # Playwright can stop between output frames. Hold the final image through the cut.
     ffmpeg("-ss", (start - origin) / FPS, "-i", recording.path(), *inputs,
            "-vf", f"fps={FPS},tpad=stop_mode=clone:stop_duration=0.25",
