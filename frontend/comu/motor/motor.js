@@ -165,7 +165,8 @@ export class Escena {
     this.mood = nom;
     const LLUM = {neutre: ["#000", 0], content: ["#FFC94D", 0.1], trist: ["#34507A", 0.17], espantat: ["#2A1D44", 0.24],
       enfadat: ["#C2402F", 0.1], cansat: ["#6B4C8A", 0.2], sorpres: ["#FFF3C4", 0.06]};
-    const [color, o] = LLUM[nom] ?? LLUM.neutre;
+    const [color, o0llum] = LLUM[nom] ?? LLUM.neutre;
+    const o = o0llum * (this.estil.llum ?? 1); // a style on white paper asks for a lighter tint (estil.llum)
     const llum = this.capa("llum");
     const o0 = +llum.getAttribute("opacity");
     if (o > 0) llum.setAttribute("fill", color);

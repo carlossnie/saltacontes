@@ -32,6 +32,8 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   stage kept between sentences, four styles (`?estil=dibuixat|paper|plastilina|ombres`). The default
   `dibuixat` style draws every catalogue character and place; the other styles draw `drac`, `nena`, `castell`, `bosc`,
   `muntanya` and borrow the `dibuixat` drawing for the rest. Review: `/static/galeria/` (motion), `galeria/cataleg.html` (stills).
+  Default style: «Drac pintat» (Carlos, skills `estil-drac-pintat` + `animacio-principis-disney`): white page, one
+  watercolour splash, dip-pen line, dust puffs, sighs, drifting leaves in the forest; mood tint kept light (`llum`).
   Camera with parallax sky (clouds drift at half the pan), framing per beat and landing shake; mood light, grey
   cloud, drizzle or birds from the sentence's strongest emotion (#79). Not measured yet on a slow device: the
   `dibuixat` background has a displacement filter, so camera moves repaint it while they last.

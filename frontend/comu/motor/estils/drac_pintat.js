@@ -441,6 +441,7 @@ export default {
   tinta: INK,
   plujaColor: "#5C7D8F",
   centre: 85,
+  llum: 0.4, // the mood tint stays light: the white page and the watercolour splash must still read
   passos: 12, // lively hand-drawn "on twos" storybook feel over smooth 240 Hz Disney springs
   molles: {cos: {f: 3.1, z: 0.36}, cua: {f: 2.2, z: 0.36}, ala: {f: 3.0, z: 0.4}, "ala-d": {f: 2.6, z: 0.42}, cap: {f: 2.8, z: 0.48}},
   css: `.estil-drac_pintat { background: #FFFFFF url("data:image/svg+xml;utf8,${encodeURIComponent(
