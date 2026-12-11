@@ -314,6 +314,7 @@ export default {
   personatge(id) {
     return this.personatges[id]?.() ?? "";
   },
+  ambient: false, // the screen's light colour already carries the emotion; no drifting clouds or rain in this theatre
   prepara(e) {
     e.capa("actors").setAttribute("filter", "url(#omb-tela)");
     const rods = document.createElementNS("http://www.w3.org/2000/svg", "g");

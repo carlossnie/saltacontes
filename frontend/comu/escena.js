@@ -95,6 +95,7 @@ async function juga(e, escena, { text = true } = {}) {
   const ids = escena.personatges.map((p) => p.id);
   const canvi = e.llocId === undefined || (escena.lloc && escena.lloc !== e.llocId);
   if (canvi) {
+    e.enfoca(null); // a wide shot to leave and to discover the new place
     await Promise.all(e.actors.filter((a) => !ids.includes(a.id)).map((a) => surt(e, a)));
     await posaLloc(e, escena.lloc ?? null, s);
   }
@@ -119,6 +120,12 @@ async function juga(e, escena, { text = true } = {}) {
     if (p.emocio) a.emocio(p.emocio);
     else if (!a.dormint) a.emocio("neutre");
   }
+  // the light and the sky follow the strongest emotion the sentence names
+  const emos = escena.personatges.map((p) => p.emocio).filter(Boolean);
+  e.ambient(PES.find((m) => emos.includes(m)) ?? "neutre");
+  // establishing shot: everyone the sentence names, and the place's hero object
+  const nomenats = ids.map((id) => actor(e, id));
+  e.enfoca(e.enquadra(nomenats, {caixa: heroi(e), zmax: 1.3}));
   await e.espera(0.3);
 
   // actions in order; consecutive same verb without a target play together («van ballar junts»)
@@ -129,8 +136,28 @@ async function juga(e, escena, { text = true } = {}) {
     else grups.push([ac]);
   }
   // one action failing must never stop the tale: log it and go on
-  for (const g of grups) await Promise.all(g.map((ac) => fes(e, ac).catch((err) => console.error("escena:", ac, err))));
+  for (const g of grups) {
+    enfocaAccio(e, g);
+    await Promise.all(g.map((ac) => fes(e, ac).catch((err) => console.error("escena:", ac, err))));
+  }
+  e.enfoca(e.enquadra(nomenats, {zmax: 1.25})); // settle on the characters for the last beat
   await e.espera(escena.accions.length ? 0.6 : 1.2);
+}
+
+// Mood priority when a sentence names several emotions: the strongest feeling sets the light.
+const PES = ["espantat", "trist", "enfadat", "cansat", "content", "sorpres"];
+const VIATGE = new Set(["arribar", "caminar", "correr", "volar", "nedar", "saltar"]);
+/** The place's hero object as a framing box, if the stage shows one. */
+const heroi = (e) => (e.llocId && e.llocId !== "cel" && e.llocId !== "bosc" ? PROPS[e.llocId] ?? null : null);
+
+/** Camera for one beat: the star(s) of the action and where they go; close for acting in place, wider for travel. */
+function enfocaAccio(e, g) {
+  const estrelles = g.map((ac) => actor(e, ac.qui)).filter(Boolean);
+  const ac = g[0];
+  const t = objectiu(e, ac.desti, estrelles[0]);
+  if (t?.actor) estrelles.push(t.actor);
+  const caixa = t && !t.actor ? t : null;
+  e.enfoca(e.enquadra(estrelles, {caixa, zmax: ac.fa === "volar" ? 1.1 : VIATGE.has(ac.fa) ? 1.2 : 1.5}));
 }
 
 const actor = (e, id) => e.actors.find((a) => a.id === id);

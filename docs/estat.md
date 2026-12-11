@@ -21,6 +21,9 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   stage kept between sentences, four styles (`?estil=dibuixat|paper|plastilina|ombres`). The default
   `dibuixat` style draws every catalogue character and place; the other styles draw `drac`, `nena`, `castell`, `bosc`,
   `muntanya` and borrow the `dibuixat` drawing for the rest. Review: `/static/galeria/` (motion), `galeria/cataleg.html` (stills).
+  Camera with parallax sky (clouds drift at half the pan), framing per beat and landing shake; mood light, grey
+  cloud, drizzle or birds from the sentence's strongest emotion (#79). Not measured yet on a slow device: the
+  `dibuixat` background has a displacement filter, so camera moves repaint it while they last.
 - **Live on the AINA gateway (checked 11 Dec, `.env` in the main checkout):** `aina_check.py --live` all OK (each call
   0.5–1 s). Matxa reads «El drac petit» and Whisper recognises it 11/11 and 9/9 words (~0.9 s); SalamandraTA hints
   in uk/ar/es (~0.4 s); ALIA story → scenes in 3–5 s (`via: model`).
