@@ -14,8 +14,12 @@ _Update it whenever a flow starts or stops working; the master and the people pr
 - **Llegir, live follow:** while the button is held the page sends the audio recorded so far every 1.5 s to
   `/api/llegir/segueix`; the word to read next is highlighted, skipped/misread words get an amber wavy underline
   (tap = hear it + hint). Releasing runs the usual `intent` (decides, records). No chunk is stored.
-- **Escriure**: story → scenes by rules (ALIA when configured, validated against the catalogue), unknown words listed,
-  rude words refused.
+- **Escriure** (a book the child writes, #85): the writing area sits where Llegir shows the text, the stage beside it.
+  Each sentence is animated as soon as it is finished (. ! ? followed by a space, a pause of 0.8 s, or Enter, which
+  adds a missing full stop); later sentences add to the same scene; editing an earlier one rebuilds the page's scene.
+  «Pàgina nova» starts a new page and scene, «Enrere»/«Següent» replay earlier pages. The page sends the page's
+  finished sentences (ALIA when configured, else rules, validated against the catalogue) and plays only the new ones,
+  matched by `escena.text`. Unknown words listed, rude words refused. The story lives in the page's memory only.
 - **Jocs**: pinned multiple-choice questions; review list of looked-up and missed words with «Escolta».
 - **Mestres**: per class code, per child: sentences read, words/minute, comprehension, looked up, stuck at.
 - **Famílies**: read-only report of one child (nickname + class code), same numbers plus tales read.
