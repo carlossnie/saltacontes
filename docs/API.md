@@ -129,3 +129,18 @@ tales read. GET only; never creates a pupil and never returns another child or t
   "contes": [{ "id": "drac-petit", "titol": "El drac petit", "pagines_llegides": 1, "pagines": 4 }] }
 ```
 404 `{"detail"}` (kind Catalan text) when that nickname has no reading in that class, or either field is empty.
+
+### Corpus (`corpus`)
+Read-only explorer of the pinned scraped corpus of Catalan children's tales for ages 3–8 (`backend/app/data/corpus_contes.json`, harvested offline by `scripts/scrape_corpus_contes.py`). Used by `frontend/playground/`.
+#### `GET /api/corpus/contes`
+Query params (all optional): `q` (accent-insensitive text search), `edat` (`3`–`8`, inclusive match), `edat_min` / `edat_max` (`3`–`8`), `tipus`, `genere`, `epoca`, `font`, `ordena` (`edat|titol|curts|llargs|epoca`).
+```jsonc
+{ "generat_a": "2026-12-11T21:00:00Z", "total": 220, "filtrats": 42, "edats": [3, 4, 5, 6, 7, 8],
+  "catalegs": { "tipus": { "faula": "Faula", … }, "generes": { … }, "epoques": { … } },
+  "fonts": [{ "id": "racodecontes", "nom": "Racó de Contes", "url": "https://racodecontes.cat" }],
+  "faceta": { "tipus": { … }, "generes": { … }, "epoques": { … }, "fonts": { … }, "edats": { "3": 48, … } },
+  "contes": [{ "id", "titol", "autor", "edat_min", "edat_max", "tipus", "genere", "generes", "epoca",
+               "font_id", "font_nom", "font_url", "resum", "paraules", "temps_lectura_min", "etiquetes" }] }
+```
+#### `GET /api/corpus/contes/{id}`
+Returns one tale with the fields above plus `"paragrafs": ["...", ...]`; 404 when unknown.
