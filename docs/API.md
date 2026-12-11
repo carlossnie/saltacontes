@@ -20,7 +20,7 @@ Health check; open even behind the access code.
 { "models": { "asr": "whisper-large-v3-ca|mock", "llm": "alia-40b|mock", "mt": "salamandra-ta-7b|mock",
               "tts": "matxa-tts-ca|mock", "decisor": "catdecide-1|regles" },
   "accents": ["central", "nord-occidental", "valencia", "balear"],
-  "features": ["llegir", "escriure", "jocs", "mestre"] }
+  "features": ["llegir", "escriure", "jocs", "mestre", "parlar", "familia"] }
 ```
 Any `"mock"` means that piece answers without a model (the page says «Models de proves»).
 
@@ -37,7 +37,11 @@ voice is central, `veu` `"0"`–`"7"` picks its speaker. 503 when the voice is d
 default `"DEMO"`) key the in-memory progress; nothing is stored. Children are never shown a score.
 
 ### Llegir (`llegir`)
-#### `GET /api/llegir/contes` → `{ "contes": [{ "id", "titol", "nivell", "frases", "pagines" }], "llengues": { "es": "castellà", … } }`
+#### `GET /api/llegir/contes` → `{ "contes": [{ "id", "titol", "nivell", "nivell_etiqueta", "frases", "pagines" }], "llengues": { "es": "castellà", … } }`
+`nivell_etiqueta` = school years (`"P3-P5"`, `"1r-2n"`, `"3r-4t"`, `"5è-6è"`).
+#### `GET /api/llegir/biblioteca?alumne=&classe=` → `{ "contes": [{ …as above, "pagines_llegides", "assignat" }] }`
+The child's library: tales the teacher assigned to the class first (in the teacher's order), then the rest by level.
+`pagines_llegides` = pages whose sentences were all read (in memory).
 #### `GET /api/llegir/contes/{id}` → `{ "id", "titol", "nivell", "frases": [{ "text", "escena" }], "pagines": [{ "text", "frases": [index, …], "escena" }] }` (404 unknown). A page groups 1-3 consecutive sentences with one scene; `frases` stays for per-sentence reading (`intent`/`pista` still index sentences)
 Questions and glossary are not sent.
 
@@ -61,13 +65,15 @@ Live follow-along: the page sends the audio recorded **so far** every ~1.5 s whi
 `escolta` = skipped/misread (amber underline, offer «Escolta»). Same errors as `intent`. The final `intent` on release
 still decides `llegida` and records progress.
 
-#### `POST /api/llegir/pista` (JSON `{ "conte", "frase", "text", "llengua?", "alumne?", "classe?" }`)
+#### `POST /api/llegir/pista` (JSON `{ "conte", "frase", "text", "llengua?", "alumne?", "classe?", "lliure?" }`)
+`lliure: true` (free reading mode «Lectura lliure») answers the hint but records nothing (no hint count, no looked-up word). Free mode never calls `intent`/`segueix`, so no accuracy, missed-word or pace metric exists for it.
 → `{ "traduccio": "…|null", "via": "model|glossari|cap" }`. `text` = a word or phrase of that sentence (else 400);
 `llengua` optional (default: the profile's home language), must be in `llengues` (else 400). Any word, any time, no
 limit and no prior attempt needed.
 
-#### `POST /api/llegir/perfil` (JSON `{ "llengua", "alumne?", "classe?" }`) → `{ "llengua" }`
-Stores the child's home language (es, ar, uk, ur, zh, ro, en, fr, am, …; else 400). Memory only.
+#### `POST /api/llegir/perfil` (JSON `{ "llengua?", "accent?", "alumne?", "classe?" }`) → `{ "llengua", "accent" }`
+Stores the child's home language (`es`, `ar`, `uk`, `ur`, `zh`, `ro`, `en`, `fr`, `am`, …) and Catalan accent
+(`central`, `balear`, `nord-occidental`, `valencia`; else 400). Memory only.
 
 ### Escriure (`escriure`)
 #### `POST /api/escriure/escenes` (JSON `{ "text" }`) → `{ "escenes": [ … ], "via": "model|regles", "no_entes": ["unicorn"] }`
@@ -78,6 +84,23 @@ catalogue does not know. 400 empty, 422 inappropriate words (`{"detail"}` to sho
 #### `GET /api/jocs/preguntes/{conte}` → `{ "preguntes": [{ "tipus": "literal|inferencia", "pregunta", "opcions" }] }`
 #### `POST /api/jocs/resposta` (JSON `{ "conte", "pregunta", "opcio", "alumne?", "classe?" }`) → `{ "correcta", "solucio" }`
 #### `GET /api/jocs/repas?alumne=&classe=` → `{ "consultades": ["amics"], "encallades": ["trist"] }`
+
+### Parlar (`parlar`)
+The child retells a tale by voice to its protagonist, who then asks 2-3 of the tale's pinned questions. `escena` = the
+character alone on the tale's first place, talking, with the reply's emotion (`content|sorpres`). `via`: `model`
+(ALIA's reply, validated) or `regles`. Audio is transcribed and dropped; nothing is recorded in the progress.
+#### `GET /api/parlar/{conte}` → `{ "personatge": { "id": "drac", "nom": "el drac" }, "titol", "salutacio", "escena" }` (404 unknown tale or no questions)
+#### `POST /api/parlar/explica` (multipart: `conte`, `audio` **or** `text`)
+```jsonc
+{ "sentit": "what Whisper heard", "resposta": "Que bé! …", "via": "model|regles",
+  "recordats": ["bosc", "drac"],                    // tale words the child said (catalogue ids or words)
+  "preguntes": [{ "n": 0, "pregunta": "On vivia el drac?" }],   // 2-3, n = index for /respon
+  "emocio": "content|sorpres", "escena": { … } }
+```
+#### `POST /api/parlar/respon` (multipart: `conte`, `pregunta` (n), `audio` **or** `text`)
+→ `{ "sentit", "resposta", "via", "encert": true, "solucio": "Al bosc", "emocio", "escena" }`. `resposta` is always
+kind (a miss gives the tale's answer, never "wrong"). 400 neither audio nor text, 404 unknown tale/question, 503
+`{"error"}` ASR down (offer typed mode).
 
 ### Mestre (`mestre`)
 #### `GET /api/mestre/informe?classe=DEMO`
@@ -91,5 +114,18 @@ catalogue does not know. 400 empty, 422 inappropriate words (`{"detail"}` to sho
   "classe_resum": { "alumnes": 1, "pagines_llegides": 3, "temps_s": 57.0, "paraules_consultades": 1,
     "ppm_global": 40.1, "precisio": 0.86 } }  // rates = mean over children that have one
 ```
+#### `GET /api/mestre/assignats?classe=DEMO` → `{ "contes": ["drac-petit", …] }`
+#### `POST /api/mestre/assignats` (JSON `{ "classe", "contes": [id, …] }`) → `{ "contes": [...] }`
+Replaces the class's assigned tales (unknown ids dropped, ≤ 50). In memory only, like progress.
 #### `GET /api/mestre/alumne?alumne=Aya&classe=DEMO` → one child's entry as above (without `alumne` wrapper); 404 if unknown.
 Readers record with `PROGRES.registra_lectura(classe, alumne, conte, frase, res, durada_s)` (`domain/progres.py`).
+
+### Família (`familia`)
+Read-only view for a parent: the child's nickname + class code show the same report as `/api/mestre/alumne`, plus the
+tales read. GET only; never creates a pupil and never returns another child or the class.
+#### `GET /api/familia/informe?alumne=Aya&classe=DEMO`
+```jsonc
+{ "alumne": "Aya", "classe": "DEMO", /* …same fields as one child in /api/mestre/informe… */
+  "contes": [{ "id": "drac-petit", "titol": "El drac petit", "pagines_llegides": 1, "pagines": 4 }] }
+```
+404 `{"detail"}` (kind Catalan text) when that nickname has no reading in that class, or either field is empty.

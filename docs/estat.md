@@ -3,7 +3,7 @@
 _Update it whenever a flow starts or stops working; the master and the people preparing the demo read it._
 
 ## Works (on `mock`, no network: `python scripts/serve.py` → http://127.0.0.1:8000/)
-- Home: nickname, class code and home language (stored in the browser only), menu of the four pages.
+- Home: nickname, class code, home language and Catalan accent (stored in the browser only), menu of the four pages.
 - **Llegir** «El drac petit»: hold to read (mock ASR always "hears" sentence 1) or type what was read ("Sense
   micròfon"); words marked ok/aprox/falta; a read sentence plays its scene; «Escolta el conte» has Matxa read the whole page
   and highlights each word (timing shared out of the audio length by letters, no timestamps; with no voice or the
@@ -16,6 +16,7 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   rude words refused.
 - **Jocs**: pinned multiple-choice questions; review list of looked-up and missed words with «Escolta».
 - **Mestres**: per class code, per child: sentences read, words/minute, comprehension, looked up, stuck at.
+- **Famílies**: read-only report of one child (nickname + class code), same numbers plus tales read.
 - The 2D engine (`frontend/comu/escena.js` + `comu/motor/`): springs and rigs, all 17 actions and 7 relations, the
   stage kept between sentences, four styles (`?estil=dibuixat|paper|plastilina|ombres`). The default
   `dibuixat` style draws every catalogue character and place; the other styles draw `drac`, `nena`, `castell`, `bosc`,
@@ -23,6 +24,19 @@ _Update it whenever a flow starts or stops working; the master and the people pr
 - **Live on the AINA gateway (checked 11 Dec, `.env` in the main checkout):** `aina_check.py --live` all OK (each call
   0.5–1 s). Matxa reads «El drac petit» and Whisper recognises it 11/11 and 9/9 words (~0.9 s); SalamandraTA hints
   in uk/ar/es (~0.4 s); ALIA story → scenes in 3–5 s (`via: model`).
+
+## Plan-B demo video
+Composition `Demo` (≈ 77 s, captions in Catalan, no audio): the real app on mock models, recorded with Playwright and
+framed in Remotion. Steps: profile, library, read aloud (amber missed word), scene, tap a word, listen, next page,
+write and see it move, teacher report. Invented child "Nur"; no keys, no real data.
+```bash
+python scripts/serve.py                                   # backend, note its port
+cd video && npm ci && pip install playwright && python -m playwright install ffmpeg
+python scripts/capture_app.py http://127.0.0.1:<port>     # records public/demo/app.mp4 + src/demo/marks.json (needs Edge, or Chrome with `BROWSER_CHANNEL=chrome`; restart the backend first for clean report data)
+npm run render:demo                                       # → video/out/demo.mp4
+npm run stills:demo                                       # review stills + sheet in out/stills/Demo/
+```
+On Node 19/20 set `NODE_OPTIONS=--dns-result-order=ipv4first` if Remotion fails with `ECONNREFUSED ::1:3000`.
 
 ## How to demo it
 _Fill in: the exact clicks and sentences of the demo, in order, and the plan B for each step (`docs/idea.md` → Flow)._

@@ -27,7 +27,7 @@ each, `router(ctx)`, never import each other). Each feature has its page in `fro
 | `docs/agents.md`, `.agents/`, `GOAL.md` | Multi-agent queue on GitHub Issues | `docs/agents.md` |
 | `tests/` | pytest, all on `mock` models, no network | `backend/AGENTS.md` |
 | `video/` | Remotion videos (teaser, plan-B demo) | skill `demo-video` |
-| `scripts/` | `serve.py`, `aina_check.py`, `context.py`, `agentes/` (queue), `hooks/` | — |
+| `scripts/` | `serve.py`, `aina_check.py`, `context.py`, `mobil.py` (375 px touch check + screenshots), `agentes/` (queue), `hooks/` | — |
 
 ## Commands
 ```bash
@@ -36,6 +36,7 @@ python -m pytest -q tests                 # always before opening a PR
 python scripts/serve.py --reload          # http://127.0.0.1:8000 (port 8000 + task number in a task worktree)
 python scripts/aina_check.py --live       # are the AINA models answering?
 python scripts/agentes/cola.py lista      # open tasks
+./probar  (Windows: .\probar.ps1)         # people: run the newest release in ../<repo>-prova
 ```
 Everything runs on `*_PROVIDER=mock` (default, no GPU, no network). Real models: `.env` in the person's main checkout
 (`cp .env.example .env`, providers `aina`; **the person pastes the key** into `HELMCODE_API_KEY`), then
@@ -63,6 +64,11 @@ Everything runs on `*_PROVIDER=mock` (default, no GPU, no network). Real models:
   (worker prompt: `.agents/trabajador.md`). One agent = one worktree.
 - Changing an API shape or a shared format? Update `docs/API.md` / `contracts/` in the same PR ("Contract change").
 - Blocked or need a person: `python scripts/agentes/cola.py bloquear|humano <n> …`; new work: `cola.py nueva …`.
+
+## Skills
+Manuals for a kind of work (scene animation, visual styles, demo video…) live in `.claude/skills/<name>/SKILL.md`.
+Run `python scripts/skills.py` to list them; **before design, web, animation or video work, read the SKILL.md that
+fits** (and any skill the task names). Never edit a skill inside a task. Adding one: `docs/skills.md`.
 
 ## Token saving
 - Do not read `README.md` (for the jury), `docs/idea-original.pdf` (digested in `docs/idea.md`), `*.png`,

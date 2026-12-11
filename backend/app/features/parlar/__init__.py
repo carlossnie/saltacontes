@@ -1,0 +1,186 @@
+"""Parlar: the child retells a tale by voice to one of its characters, who then asks 2-3 of the tale's questions.
+
+Whisper hears the child (audio never stored); ALIA reacts kindly and picks the questions about what the retelling
+left out (`parlar_explica`), then judges each spoken answer against the pinned one (`parlar_respon`). Every reply is
+validated; without the model, rules match tale words and the pinned answers. API: docs/API.md#parlar.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from typing import Optional
+
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+
+from ...core.api import asr_unavailable, read_audio
+from ...core.audio_conv import transcriu as transcriu_robust
+from ...core.context import Context
+from ...core.llm import ask_json
+from ...core.models import ModelError
+from ...core.security import heavy
+from ...domain import contes
+from ...domain.cataleg import formes, ids
+from ...domain.text import parells, tokens
+
+MAX_PREGUNTES = 3
+MAX_RESPOSTA = 300  # characters of a model reply read aloud to a child
+# Short function words that never count as "remembering" the tale (normalised, no accents).
+BUIDES = {"el", "la", "els", "les", "un", "una", "uns", "unes", "i", "o", "de", "del", "dels", "a", "al", "als",
+          "en", "per", "que", "qui", "es", "se", "va", "van", "hi", "ha", "havia", "amb", "mes", "molt", "no", "si",
+          "perque", "com", "on", "quan", "seu", "seva", "li", "ho", "ell", "ella", "dia", "vegada", "llavors",
+          "despres", "des", "tot", "tota", "estava", "era", "tenia", "posar", "creus", "sobre", "jo", "em", "me"}
+
+
+def _conte(conte_id: str) -> dict:
+    c = contes.conte(conte_id)
+    if not c:
+        raise HTTPException(404, "No trobo aquest conte.")
+    if not c["preguntes"]:
+        raise HTTPException(404, "Aquest conte encara no té preguntes.")
+    return c
+
+
+def _claus(text: str) -> set[str]:
+    """Content words of a text: catalogue words become their id (so "trista" meets "trist"), others stay as is."""
+    out = set()
+    for t in tokens(text):
+        cands = formes().get((t,))
+        if cands:
+            out.add(cands[0][1])
+        elif len(t) > 2 and t not in BUIDES:
+            out.add(t)
+    return out
+
+
+def personatge(c: dict) -> dict:
+    """The tale's protagonist (the character on most scenes), named as the tale writes it ("el drac")."""
+    vist = Counter(p["id"] for f in c["frases"] for p in (f["escena"] or {}).get("personatges", []))
+    if not vist:
+        return {"id": None, "nom": "el conte"}
+    pid = vist.most_common(1)[0][0]
+    ps = parells(" ".join(f["text"] for f in c["frases"]))
+    noms = []
+    for i, (n, w) in enumerate(ps):
+        if (formes().get((n,)) or [(None, None)])[0][1] == pid:
+            art = ps[i - 1][0] if i and ps[i - 1][0] in ("el", "la", "l") else ""
+            noms.append(f"l'{w.lower()}" if art == "l" else f"{art} {w.lower()}".strip())
+    # Prefer "el drac" (definite article) over "un drac petit"'s bare "drac".
+    return {"id": pid, "nom": next((x for x in noms if " " in x or "'" in x), noms[0] if noms else pid)}
+
+
+def escena(c: dict, pid: Optional[str], emocio: Optional[str]) -> Optional[dict]:
+    """The character alone on the tale's first place, talking, with the emotion of its reply."""
+    if not pid:
+        return None
+    lloc = next((f["escena"]["lloc"] for f in c["frases"] if f["escena"] and f["escena"].get("lloc")), None)
+    return {"text": "", "lloc": lloc, "personatges": [{"id": pid, "emocio": emocio}],
+            "accions": [{"qui": pid, "fa": "parlar", "relacio": None, "desti": None}]}
+
+
+def _text_model(d: Optional[dict], clau: str) -> Optional[str]:
+    v = d.get(clau) if d else None
+    return v.strip() if isinstance(v, str) and 0 < len(v.strip()) <= MAX_RESPOSTA else None
+
+
+def explica(llm, c: dict, sentit: str) -> dict:
+    """React to a retelling and choose the questions: ALIA when its reply is valid, rules otherwise."""
+    qs = c["preguntes"]
+    nom = personatge(c)["nom"]
+    dit = _claus(sentit)
+    recordats = sorted(dit & _claus(" ".join(f["text"] for f in c["frases"])))
+    coses = [w for w in recordats if w in ids("personatges") | ids("llocs")]
+    peticio = (f"Ets {nom}.\nConte:\n" + "\n".join(f["text"] for f in c["frases"])
+               + f"\n\nEl que ha explicat l'infant:\n{sentit}\n\nPreguntes:\n"
+               + "\n".join(f"{i}. {q['pregunta']} (resposta: {q['opcions'][q['correcta']]})" for i, q in enumerate(qs)))
+    d = ask_json(llm, "parlar_explica", peticio, required=("resposta", "preguntes"), max_tokens=300)
+    resposta = _text_model(d, "resposta")
+    tria = d.get("preguntes") if d and isinstance(d.get("preguntes"), list) else []
+    tria = list(dict.fromkeys(i for i in tria if isinstance(i, int) and not isinstance(i, bool) and 0 <= i < len(qs)))
+    via = "model" if resposta else "regles"
+    if not 2 <= len(tria) <= MAX_PREGUNTES:
+        # Rules: first the questions whose answer the child did not say, literal before inference, in tale order.
+        no_dites = [i for i, q in enumerate(qs) if not _claus(q["opcions"][q["correcta"]]) & dit]
+        resta = [i for i in range(len(qs)) if i not in no_dites]
+        tria = sorted(no_dites, key=lambda i: qs[i]["tipus"] != "literal")[:MAX_PREGUNTES]
+        tria = sorted(tria + resta[:max(0, min(2, len(qs)) - len(tria))])
+    if not resposta:
+        if coses:
+            resposta = f"Que bé! M'has parlat de: {', '.join(coses[:4])}. Ara et faré unes preguntes."
+        elif sentit.strip():
+            resposta = "Gràcies per explicar-m'ho! Ara et faré unes preguntes."
+        else:
+            resposta = "No passa res! T'ajudo amb unes preguntes."
+    return {"resposta": resposta, "via": via, "recordats": recordats,
+            "preguntes": [{"n": i, "pregunta": qs[i]["pregunta"]} for i in tria],
+            "emocio": "content" if recordats or via == "model" else "sorpres"}
+
+
+def _encert_regles(q: dict, sentit: str) -> bool:
+    """The answer names the pinned option's words, and no wrong option matches better."""
+    dit = _claus(sentit)
+    punts = [len(_claus(o) & dit) for o in q["opcions"]]
+    return punts[q["correcta"]] > 0 and punts[q["correcta"]] == max(punts)
+
+
+def respon(llm, c: dict, n: int, sentit: str) -> dict:
+    """Kind feedback on a spoken answer: ALIA judges and phrases it when valid, rules otherwise."""
+    q = c["preguntes"][n]
+    bona = q["opcions"][q["correcta"]]
+    peticio = (f"Ets {personatge(c)['nom']}.\nConte:\n" + "\n".join(f["text"] for f in c["frases"])
+               + f"\n\nPregunta: {q['pregunta']}\nResposta del conte: {bona}\nResposta de l'infant: {sentit}")
+    d = ask_json(llm, "parlar_respon", peticio, required=("encert", "resposta"), max_tokens=200)
+    resposta = _text_model(d, "resposta")
+    if resposta and isinstance(d["encert"], bool):
+        encert, via = d["encert"], "model"
+    else:
+        encert, via = _encert_regles(q, sentit), "regles"
+        resposta = f"Molt bé! {bona}." if encert else f"Bona idea! Al conte diu: {bona}."
+    return {"resposta": resposta, "via": via, "encert": encert, "solucio": bona,
+            "emocio": "content" if encert else "sorpres"}
+
+
+def router(ctx: Context) -> APIRouter:
+    r = APIRouter()
+    heavy("/api/parlar/")
+
+    async def _sentit(audio: Optional[UploadFile], text: str):
+        """What the child said: Whisper on the audio (never stored), or the typed text (no-microphone mode)."""
+        if audio is not None:
+            data = await read_audio(audio)
+            try:
+                return transcriu_robust(ctx.models.asr, data, audio.content_type or "audio/webm")
+            except ModelError:
+                return None
+        if text.strip():
+            return text.strip()[:1000]
+        raise HTTPException(400, "Explica-m'ho amb la teva veu.")
+
+    @r.get("/api/parlar/{conte_id}")
+    def inici(conte_id: str):
+        c = _conte(conte_id)
+        p = personatge(c)
+        return {"personatge": p, "titol": c["titol"], "escena": escena(c, p["id"], "content"),
+                "salutacio": f"Hola! Sóc {p['nom']} del conte «{c['titol']}». M'expliques el conte amb les teves paraules?"}
+
+    @r.post("/api/parlar/explica")
+    async def fes_explica(conte: str = Form(...), audio: Optional[UploadFile] = File(None), text: str = Form("")):
+        c = _conte(conte)
+        sentit = await _sentit(audio, text)
+        if sentit is None:
+            return asr_unavailable()
+        res = explica(ctx.models.llm, c, sentit)
+        return {**res, "sentit": sentit, "escena": escena(c, personatge(c)["id"], res["emocio"])}
+
+    @r.post("/api/parlar/respon")
+    async def fes_respon(conte: str = Form(...), pregunta: int = Form(...), audio: Optional[UploadFile] = File(None),
+                         text: str = Form("")):
+        c = _conte(conte)
+        if not 0 <= pregunta < len(c["preguntes"]):
+            raise HTTPException(404, "Aquesta pregunta no existeix.")
+        sentit = await _sentit(audio, text)
+        if sentit is None:
+            return asr_unavailable()
+        res = respon(ctx.models.llm, c, pregunta, sentit)
+        return {**res, "sentit": sentit, "escena": escena(c, personatge(c)["id"], res["emocio"])}
+
+    return r

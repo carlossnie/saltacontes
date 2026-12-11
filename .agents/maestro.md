@@ -28,6 +28,8 @@ You run in a worktree checked out at `origin/dev`.
 ## Writing tasks
 `python scripts/agentes/cola.py nueva "Imperative title" --tipo <type> [--depende 12,14] [--alta] --cuerpo "..."`
 - Body: **Goal**, **Context** (files, contracts), **Done when** (checkable: a test, a command, a visible behaviour).
+- Design, web, animation or video work: add a line `Skill: .claude/skills/<name>/SKILL.md` for each skill that
+  applies (`python scripts/skills.py` lists them), so Codex and Antigravity read it too.
 - One PR of at most ~1–2 h of agent work. Two free tasks must not edit the same files at once: chain them with
   `--depende`.
 - Type: `claude` = architecture and hard code; `codex` = tests, debugging, evaluation, audits; `gemini` = long context

@@ -5,19 +5,22 @@ import { $, api, digues, estat, mantenPerGravar, perfil, veu } from "/static/com
 import { pinta } from "/static/comu/escena.js";
 
 const p = perfil();
+const params = new URLSearchParams(location.search);
+// Free reading («Lectura lliure»): no microphone check, no marks, nothing recorded; the child just turns pages.
+let lliure = params.get("lliure") === "1";
 let conte = null, pg = 0, i = 0;
 const pagina = () => conte.pagines[pg];
 
 function mostraFrase(paraules) {
   $("frase").replaceChildren();
   $("progres").textContent = `Pàgina ${pg + 1} de ${conte.pagines.length}`;
-  const ws = paraules || conte.frases[i].text.split(" ").map((text) => ({ text, estat: "" }));
+  const ws = paraules || (lliure ? pagina().frases : [i]).flatMap((j) => conte.frases[j].text.split(" ").map((text) => ({ text, estat: "", frase: j })));
   for (const w of ws) {
     const s = document.createElement("span");
     s.textContent = w.text + " ";
     s.className = w.estat;
     if (w.actual) s.className += " actual";
-    s.onclick = () => { if (w.estat === "escolta") digues(w.text.replace(/[.,;:!?«»]/g, "")); demanaPista(w.text); };
+    s.onclick = () => { if (w.estat === "escolta") digues(w.text.replace(/[.,;:!?«»]/g, "")); demanaPista(w.text, w.frase ?? i); };
     $("frase").appendChild(s);
   }
 }
@@ -35,6 +38,22 @@ function posa() {
   $("seguent").disabled = true;
   $("missatge").textContent = "";
   mostraFrase();
+  if (lliure) paginaLliure();
+}
+
+// Free mode: the whole page is shown, its scene plays at once and «Següent» is always open.
+async function paginaLliure() {
+  const ultima = pg >= conte.pagines.length - 1;
+  $("seguent").disabled = ultima;
+  $("missatge").textContent = ultima ? "Has arribat al final del conte!" : "";
+  await pinta($("escenari"), pagina().escena, { text: false });
+}
+
+function posaLliure(on) {
+  lliure = on;
+  $("lliure").checked = on;
+  $("llegeix").hidden = $("escrit").closest("details").hidden = on;
+  if (conte) { i = pagina().frases[0]; posa(); }
 }
 
 async function resultat(r) {
@@ -67,9 +86,9 @@ function forma(extra) {
   return f;
 }
 
-async function demanaPista(paraula) {
+async function demanaPista(paraula, frase) {
   const text = paraula.replace(/[.,;:!?«»]/g, "").trim();
-  const r = await api("/api/llegir/pista", { json: { conte: conte.id, frase: i, text, llengua: p.llengua, alumne: p.alumne, classe: p.classe } });
+  const r = await api("/api/llegir/pista", { json: { conte: conte.id, frase, text, llengua: p.llengua, alumne: p.alumne, classe: p.classe, lliure } });
   if (!r.ok) { $("missatge").textContent = r.error; return; }
   const b = document.createElement("span");
   b.className = "bombolla";
@@ -126,7 +145,7 @@ async function escoltaFrase(j, id) {
       if (ara === -1 || (audio && audio.ended)) return fet();
       if (ara !== k) {
         k = ara;
-        mostraFrase(ws.map((text, n) => ({ text, estat: "", actual: n === k })));
+        mostraFrase(ws.map((text, n) => ({ text, estat: "", actual: n === k, frase: j })));
       }
       requestAnimationFrame(pas);
     };
@@ -152,6 +171,7 @@ async function escoltaPagina() {
 }
 
 $("escolta").onclick = escoltaPagina;
+$("lliure").onchange = () => posaLliure($("lliure").checked);
 $("llegeix").addEventListener("pointerdown", () => { if (audio || $("escolta").getAttribute("aria-pressed") === "true") { paraEscolta(); mostraFrase(); } });
 $("seguent").onclick = () => { pg++; i = pagina().frases[0]; posa(); };
 $("escrit").onsubmit = async (e) => {
@@ -167,7 +187,10 @@ mantenPerGravar($("llegeix"), async (blob, ms) => {
 }, (msg) => ($("missatge").textContent = msg), segueix);
 
 const { data } = await api("/api/llegir/contes");
-for (const c of data.contes) $("conte").add(new Option(`${c.titol} (nivell ${c.nivell})`, c.id));
+for (const c of data.contes) $("conte").add(new Option(`${c.titol} (${c.nivell_etiqueta || "nivell " + c.nivell})`, c.id));
 $("conte").onchange = () => obre($("conte").value);
 estat($("estat"));
-if (data.contes.length) obre(data.contes[0].id);
+const triat = params.get("conte"); // opened from the library
+const primer = data.contes.some((c) => c.id === triat) ? triat : data.contes[0]?.id;
+if (lliure) posaLliure(true); // before obre(): no double render
+if (primer) { $("conte").value = primer; await obre(primer); }

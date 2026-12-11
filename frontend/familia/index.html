@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Per a les famílies · Saltacontes</title>
+  <link rel="stylesheet" href="/static/comu/comu.css">
+  <link rel="stylesheet" href="/static/mestre/mestre.css">
+</head>
+<body>
+  <main>
+    <header><a href="/"><h1>Saltacontes</h1></a><strong>Famílies</strong><span id="estat" class="estat"></span></header>
+    <p>Mireu com llegeix el vostre fill o filla. Escriviu el nom i el codi de classe que fa servir a Saltacontes.</p>
+    <form id="form" class="targeta fila">
+      <label>Nom <input id="alumne" autocomplete="off" size="10" maxlength="40"></label>
+      <label>Codi de classe <input id="classe" autocomplete="off" size="8" maxlength="20"></label>
+      <button>Mira l'informe</button>
+    </form>
+    <p id="buit" class="targeta" hidden></p>
+    <h2 id="titol" hidden></h2>
+    <section id="resum" class="resum"></section>
+    <section id="contes" class="targeta" hidden><h3>📖 Contes llegits</h3><ul id="llista-contes"></ul></section>
+    <section id="paraules" class="targeta" hidden><h3>🗣 Paraules</h3><ul id="llista-paraules"></ul></section>
+    <p class="nota">Només lectura: aquí no es pot canviar res. Les dades només viuen a la memòria del servidor mentre dura la sessió: no es desa res.</p>
+  </main>
+  <script type="module" src="/static/familia/familia.js"></script>
+</body>
+</html>

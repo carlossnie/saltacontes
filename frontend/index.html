@@ -8,6 +8,7 @@
   <style>
     .menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; margin-top: 1.5rem; }
     .menu a { font-size: 1.3rem; text-align: center; padding: 1.4rem 1rem; }
+    @media (max-width: 480px) { .menu { grid-template-columns: 1fr 1fr; gap: .7rem; } .menu a { font-size: 1.1rem; padding: 1.1rem .5rem; } }
   </style>
 </head>
 <body>
@@ -18,12 +19,15 @@
       <label>Nom <input id="alumne" autocomplete="off" size="10"></label>
       <label>Codi de classe <input id="classe" autocomplete="off" size="8"></label>
       <label>La meva llengua <select id="llengua"></select></label>
+      <label>El meu accent <select id="accent"></select></label>
     </form>
     <nav class="menu">
-      <a class="boto" href="/static/llegir/index.html">📖 Llegir</a>
+      <a class="boto" href="/static/llegir/biblioteca.html">📖 Llegir</a>
       <a class="boto" href="/static/escriure/index.html">✏️ Escriure</a>
       <a class="boto" href="/static/jocs/index.html">🎲 Jocs</a>
+      <a class="boto" href="/static/parlar/index.html">🗣 Parlar</a>
       <a class="boto secundari" href="/static/mestre/index.html">🍎 Mestres</a>
+      <a class="boto secundari" href="/static/familia/index.html">🏠 Famílies</a>
     </nav>
   </main>
   <script type="module" src="/static/inici.js"></script>

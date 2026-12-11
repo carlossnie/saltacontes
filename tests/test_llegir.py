@@ -66,6 +66,26 @@ def test_every_page_has_a_scene_for_the_page_view():
     assert sorted(i for p in t["pagines"] for i in p["frases"]) == list(range(len(t["frases"])))
 
 
+def test_library_shows_level_progress_and_assigned_first():
+    from app.domain.progres import PROGRES
+    q = {"alumne": "t-biblio", "classe": "BIB"}
+    cs = client.get("/api/llegir/biblioteca", params=q).json()["contes"]
+    d = next(c for c in cs if c["id"] == C)
+    assert d["pagines_llegides"] == 0 and not d["assignat"] and d["nivell_etiqueta"] == "1r-2n"
+    assert "t-biblio" not in PROGRES.classe("BIB")  # browsing the library adds no pupil to the teacher's report
+    t = client.get(f"/api/llegir/contes/{C}").json()
+    for i in t["pagines"][0]["frases"]:
+        assert client.post("/api/llegir/intent", data={"conte": C, "frase": str(i), "text": t["frases"][i]["text"],
+                                                       **q}).json()["llegida"]
+    r = client.post("/api/mestre/assignats", json={"classe": "bib", "contes": ["el-peix-al-mar", "no-existeix", C]})
+    assert r.json()["contes"] == ["el-peix-al-mar", C]
+    cs = client.get("/api/llegir/biblioteca", params=q).json()["contes"]
+    assert [c["id"] for c in cs[:2]] == ["el-peix-al-mar", C] and all(c["assignat"] for c in cs[:2])
+    assert next(c for c in cs if c["id"] == C)["pagines_llegides"] == 1
+    assert client.get("/api/mestre/assignats", params={"classe": "BIB"}).json()["contes"] == ["el-peix-al-mar", C]
+    PROGRES.assigna("BIB", [])
+
+
 def test_follow_along_alignment_marks_current_and_misread_words():
     from app.domain.alineacio import segueix
     r = segueix("el drac petit vola", "el petit")
@@ -94,3 +114,36 @@ def test_listen_mode_page_and_voice_on_mock():
     for j in t["pagines"][0]["frases"]:
         r = client.post("/api/tts", json={"text": t["frases"][j]["text"]})
         assert r.status_code == 200 and r.content[:4] == b"RIFF"
+
+
+def test_profile_stores_accent_and_tts_accepts_every_accent():
+    from app.domain.progres import PROGRES
+
+    for acc in ("central", "balear", "nord-occidental", "valencia"):
+        r = client.post("/api/llegir/perfil", json={"accent": acc, "alumne": "t-accent", "classe": "ACC"})
+        assert r.status_code == 200 and r.json()["accent"] == acc
+        assert PROGRES.alumne("ACC", "t-accent").accent == acc
+        wav = client.post("/api/tts", json={"text": "Bon dia", "accent": acc})
+        assert wav.status_code == 200 and wav.content[:4] == b"RIFF"
+    # updating language preserves stored accent, and unknown accent is rejected
+    r = client.post("/api/llegir/perfil", json={"llengua": "ar", "alumne": "t-accent", "classe": "ACC"})
+    assert r.status_code == 200 and r.json() == {"llengua": "ar", "accent": "valencia"}
+    assert client.post("/api/llegir/perfil", json={"accent": "inventat", "alumne": "t-accent"}).status_code == 400
+    assert 'id="accent"' in client.get("/").text
+    assert "accent" in client.get("/static/comu/api.js").text
+
+
+def test_free_mode_records_nothing():
+    who = {"alumne": "lliure-nen", "classe": "LLIU1"}
+    assert client.get(f"/api/llegir/contes/{C}").status_code == 200
+    f = contes.conte(C)["frases"][0]["text"]
+    r = client.post("/api/llegir/pista", json={"conte": C, "frase": 0, "text": f.split()[0], "llengua": "es",
+                                               "lliure": True, **who})
+    assert r.status_code == 200
+    from app.domain.progres import PROGRES
+    a = PROGRES.alumne(who["classe"], who["alumne"])
+    assert not a.lectures and not a.intents and not a.encallades and not a.pistes and not a.consultades
+    assert a.resum()["pagines_llegides"] == 0 if "pagines_llegides" in a.resum() else True
+    # the same hint outside free mode is recorded
+    client.post("/api/llegir/pista", json={"conte": C, "frase": 0, "text": f.split()[0], "llengua": "es", **who})
+    assert a.pistes[C] == 1

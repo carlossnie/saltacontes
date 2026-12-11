@@ -11,7 +11,8 @@ finish, or leave a clear trail, then stop.
    address what it asks: review comments marked `cambios`, failing CI (`gh pr checks`), or a conflict
    (`git fetch origin dev && git merge origin/dev`, resolve, commit).
 3. **Read only what you need:** root `AGENTS.md` (rules, map), the `AGENTS.md` of the folder you touch, and
-   `contracts/` if you touch a shared interface. Do not explore unrelated folders; do not read big data files whole.
+   `contracts/` if you touch a shared interface. If the issue names a **Skill**, or the work is design, web,
+   animation or video, read that `SKILL.md` first (`python scripts/skills.py` lists them). Do not explore unrelated folders; do not read big data files whole.
 4. **Do the work** in small steps. Commit often (`git add -A && git commit -m "..."`, English messages) and
    push (`git push -u origin HEAD`) so nothing is lost if the session stops.
 5. **Test:** the relevant tests first, then `python -m pytest -q tests` before opening the PR. All tests run with

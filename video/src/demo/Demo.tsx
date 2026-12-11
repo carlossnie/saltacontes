@@ -1,0 +1,77 @@
+// Composition "Demo": the plan-B demo video. The real app (mock models, invented child "Nur") recorded by
+// scripts/capture_app.py, framed on a paper background with Catalan captions that say what to look at.
+// Captions follow marks.json (seconds into the recording), so re-recording the app re-times everything.
+import {AbsoluteFill, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame} from 'remotion';
+import '../conte/kit/fonts';
+import {FONT, FPS, T} from '../conte/kit/theme';
+import marks from './marks.json';
+
+const M = marks as Record<string, number>;
+const INTRO = 3 * FPS;
+const OUTRO = 4 * FPS;
+export const DEMO_FRAMES = INTRO + Math.round(M.fi * FPS) + OUTRO;
+
+const STEPS: {mark: string; pas: string; text: string}[] = [
+  {mark: 'inici', pas: '1', text: 'Un nen o una nena entra amb un sobrenom i la seva llengua. Sense compte ni correu.'},
+  {mark: 'biblioteca', pas: '2', text: 'La biblioteca: contes fixats al repositori, per nivells.'},
+  {mark: 'llegir', pas: '3', text: 'Llegeix en veu alta: les paraules fallades es marquen en ambre, mai en vermell. Torna-ho a provar!'},
+  {mark: 'escena', pas: '4', text: 'Quan s’ha llegit la pàgina, l’escena es mou exactament com diu el text.'},
+  {mark: 'pista', pas: '5', text: 'Toca qualsevol paraula: la teva llengua de casa, a l’instant.'},
+  {mark: 'escolta', pas: '6', text: 'Mode escolta: la veu de Matxa llegeix la frase.'},
+  {mark: 'escena2', pas: '7', text: 'Segueix el conte: la nena arriba al bosc i el drac s’alegra.'},
+  {mark: 'escriure', pas: '8', text: 'Ara escriu tu: «El drac vola per sobre del castell». I ho veus moure’s.'},
+  {mark: 'mestre', pas: '9', text: 'L’informe de la mestra: paraules, precisió i on s’encalla cada alumne.'},
+];
+
+const Chip = ({children, color}: {children: React.ReactNode; color: string}) => (
+  <div style={{width: 64, height: 64, borderRadius: 32, background: color, color: '#fff', fontFamily: FONT.title, fontWeight: 700, fontSize: 38, display: 'grid', placeItems: 'center', flex: 'none'}}>{children}</div>
+);
+
+const Title = ({big, small, from, dur}: {big: string; small: string; from: number; dur: number}) => (
+  <Sequence from={from} durationInFrames={dur}>
+    <TitleCard big={big} small={small} dur={dur} />
+  </Sequence>
+);
+const TitleCard = ({big, small, dur}: {big: string; small: string; dur: number}) => {
+  const f = useCurrentFrame();
+  const o = Math.min(interpolate(f, [0, 10], [0, 1], {extrapolateRight: 'clamp'}), interpolate(f, [dur - 10, dur], [1, 0], {extrapolateLeft: 'clamp'}));
+  const y = interpolate(f, [0, 14], [24, 0], {extrapolateRight: 'clamp'});
+  return (
+    <AbsoluteFill style={{background: T.paper, alignItems: 'center', justifyContent: 'center', opacity: o}}>
+      <div style={{transform: `translateY(${y}px)`, textAlign: 'center'}}>
+        <div style={{fontFamily: FONT.title, fontWeight: 700, fontSize: big.length > 14 ? 110 : 150, color: T.tomaquet}}>{big}</div>
+        <div style={{fontFamily: FONT.read, fontSize: 52, color: T.ink, marginTop: 20, maxWidth: 1400}}>{small}</div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+export const Demo = () => {
+  const f = useCurrentFrame();
+  const t = (f - INTRO) / FPS; // seconds into the recording
+  const idx = STEPS.reduce((acc, s, i) => (t >= M[s.mark] ? i : acc), 0);
+  const step = STEPS[idx];
+  const local = t * FPS - M[step.mark] * FPS;
+  const pop = interpolate(local, [0, 8], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  return (
+    <AbsoluteFill style={{background: T.paper}}>
+      <Sequence from={INTRO} durationInFrames={DEMO_FRAMES - INTRO - OUTRO}>
+        <AbsoluteFill>
+          <div style={{position: 'absolute', left: 240, top: 40, width: 1440, height: 810, borderRadius: 28, overflow: 'hidden', border: `6px solid ${T.ink}`, boxShadow: '0 14px 0 rgba(43,33,24,.18)', background: '#fff'}}>
+            <OffthreadVideo src={staticFile('demo/app.mp4')} style={{width: 1440, height: 810}} muted />
+          </div>
+          <div style={{position: 'absolute', left: 240, top: 890, width: 1440, display: 'flex', alignItems: 'center', gap: 28, opacity: pop, transform: `translateY(${(1 - pop) * 14}px)`}}>
+            <Chip color={T.tomaquet}>{step.pas}</Chip>
+            <div style={{fontFamily: FONT.read, fontSize: 40, lineHeight: 1.25, color: T.ink}}>{step.text}</div>
+          </div>
+          <div style={{position: 'absolute', left: 240, right: 240, bottom: 28, display: 'flex', justifyContent: 'space-between', fontFamily: FONT.hand, fontSize: 28, color: T.inkSoft}}>
+            <span>Dades inventades per a la demo</span>
+            <span>Saltacontes · MondongoTV</span>
+          </div>
+        </AbsoluteFill>
+      </Sequence>
+      <Title from={0} dur={INTRO} big="Saltacontes" small="Contes que es mouen amb la teva veu" />
+      <Title from={DEMO_FRAMES - OUTRO} dur={OUTRO} big="Llegeix. Escriu. Mira com es mou." small="Models AINA: Whisper, ALIA, SalamandraTA i Matxa · MondongoTV" />
+    </AbsoluteFill>
+  );
+};
