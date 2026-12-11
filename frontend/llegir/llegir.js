@@ -92,7 +92,7 @@ mantenPerGravar($("llegeix"), async (blob, ms) => {
 }, (msg) => ($("missatge").textContent = msg));
 
 const { data } = await api("/api/llegir/contes");
-for (const c of data.contes) $("conte").add(new Option(`${c.titol} (nivell ${c.nivell})`, c.id));
+for (const c of data.contes) $("conte").add(new Option(`${c.titol} (${c.nivell_etiqueta || "nivell " + c.nivell})`, c.id));
 $("conte").onchange = () => obre($("conte").value);
 estat($("estat"));
 const triat = new URLSearchParams(location.search).get("conte"); // opened from the library
