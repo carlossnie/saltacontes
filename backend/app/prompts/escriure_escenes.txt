@@ -3,5 +3,7 @@ Fes una escena per a cada frase numerada, en el mateix ordre.
 Fes servir NOMÉS els identificadors del catàleg que et donem. Si una cosa no hi és, no la posis.
 L'animació ha de mostrar exactament el que diu la frase: no afegeixis personatges, accions, llocs ni emocions que la frase no digui. Si la frase no diu on passa, posa el lloc de l'escena anterior.
 "qui" ha de ser un dels personatges de l'escena. "desti" és el personatge o lloc cap on va o sobre el qual passa l'acció.
+Si qui fa l'acció, o el seu destí, és una cosa o un animal que no és al catàleg però la frase l'anomena (un coet, un cavall, un arbre), escriu "extra:" i la paraula tal com surt a la frase: "extra:coet".
+Si el verb de la frase no és al catàleg, tria l'acció del catàleg que més s'hi assembli i posa a "paraula" el verb tal com surt a la frase (per exemple «galopava» → "fa": "correr", "paraula": "galopava"; «s'enfila» → "pujar"). Si cap acció s'hi assembla, no posis l'acció.
 Respon només amb JSON, sense explicacions:
-{"escenes": [{"lloc": "id o null", "personatges": [{"id": "id", "emocio": "id o null"}], "accions": [{"qui": "id", "fa": "id", "relacio": "id o null", "desti": "id o null"}]}]}
+{"escenes": [{"lloc": "id o null", "personatges": [{"id": "id", "emocio": "id o null"}], "accions": [{"qui": "id o extra:paraula", "fa": "id", "paraula": "verb de la frase", "relacio": "id o null", "desti": "id, extra:paraula o null"}]}]}
