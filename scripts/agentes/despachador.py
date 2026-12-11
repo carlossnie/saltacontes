@@ -1,6 +1,9 @@
 """Deterministic dispatcher (no AI): one cycle reads GitHub, plans with `modelo.planificar` and applies it.
 
-Normally the master's watcher runs it every minute (`vigilante --agente M`). By hand:
+Normally the master's watcher runs it every minute (`vigilante --agente M`). Every `version_cada_min` (30) it also
+copies the `## Decisions` of merged PRs into `docs/decisiones.md` and, when `dev` is ahead of `main` and its CI is
+green, moves `main` to `dev` and publishes a GitHub release `vN` (people try `main` and give feedback as `idea`s).
+By hand:
   python scripts/agentes/despachador.py              # one cycle
   python scripts/agentes/despachador.py --simular    # print what it would do, change nothing
 """
@@ -16,13 +19,24 @@ import modelo as m
 from gh import ErrorGH, GitHub, repo_actual
 
 BASE = "dev"
+PRINCIPAL = "main"
 TITULO_PANEL = "📊 Estado"
+DECISIONES = "docs/decisiones.md"
+CABECERA_DECISIONES = """# Decisions log
+
+_Written by the dispatcher from the `## Decisions` section of each merged PR (newest last). Do not edit by hand in a
+task branch; to correct a decision, open a task. Format: date · PR (agent, title): decision._
+
+"""
 
 
 class Despachador:
-    def __init__(self, gh: GitHub, base: str = BASE):
+    def __init__(self, gh: GitHub, base: str = BASE, version_cada_min: int = 30):
         self.gh = gh
         self.base = base
+        self.version_cada = timedelta(minutes=version_cada_min)
+        self._prox_version = None      # next time to look at versions (saves API calls in between)
+        self._ultima_version: dict = {}  # {"tag", "t"} of the latest release
         self._comentarios: dict[int, tuple[str, list]] = {}   # pr -> (updated_at, comments)
         self._checks: dict[str, str] = {}                      # sha -> final result
         self._goal: tuple = (None, "")
@@ -122,6 +136,84 @@ class Despachador:
         self.gh.editar(n, state="closed", state_reason="completed")
         print(f"[despachador] fusionada PR #{pr.number} (issue #{n})")
 
+    # --- versions ---------------------------------------------------------------------------------
+    def version(self) -> None:
+        """Log decisions of merged PRs, then promote `dev` to `main` as release vN (at most every `version_cada`)."""
+        t = m.ahora()
+        if self.version_cada <= timedelta(0) or (self._prox_version and t < self._prox_version):
+            return
+        rels = self.gh.api("repos/{repo}/releases?per_page=20") or []
+        ult = max(rels, key=lambda r: r.get("created_at") or "", default=None)
+        desde = m.fecha(ult["created_at"]) if ult else None
+        self._ultima_version = {"tag": ult["tag_name"], "t": desde} if ult else {}
+        if desde and t - desde < self.version_cada:
+            self._prox_version = desde + self.version_cada
+            return
+        cmp = self.gh.api(f"repos/{{repo}}/compare/{PRINCIPAL}...{self.base}")
+        if not cmp or not cmp.get("ahead_by"):
+            self._prox_version = t + timedelta(minutes=5)
+            return
+        fusionadas = [p for p in self.gh.paginas(f"repos/{{repo}}/pulls?state=closed&base={self.base}"
+                                                 "&sort=updated&direction=desc", maximo=1)
+                      if p.get("merged_at") and (not desde or m.fecha(p["merged_at"]) > desde)]
+        if self._registrar_decisiones(fusionadas):
+            return  # new commit on dev: promote once its CI is green (next cycles)
+        sha = (self.gh.api(f"repos/{{repo}}/branches/{self.base}") or {}).get("commit", {}).get("sha")
+        if not sha:
+            return
+        ci = self._estado_checks(sha)
+        if ci != "ok":
+            self._prox_version = t + timedelta(minutes=2)
+            if ci == "falla":
+                print(f"[despachador] no publico versión: CI de {self.base} en rojo ({sha[:8]})", file=sys.stderr)
+            return
+        try:
+            self.gh.api(f"repos/{{repo}}/git/refs/heads/{PRINCIPAL}", "PATCH", {"sha": sha, "force": False})
+        except ErrorGH as e:
+            if e.estado != 422:
+                raise
+            # someone committed straight to main: merge instead of fast-forwarding (never force)
+            r = self.gh.api("repos/{repo}/merges", "POST", {"base": PRINCIPAL, "head": sha,
+                                                          "commit_message": f"Merge {self.base} into {PRINCIPAL}"})
+            sha = (r or {}).get("sha") or sha
+        tag = m.siguiente_version([r.get("tag_name") for r in rels])
+        cambios = "\n".join(f"- #{p['number']} {p['title']}" for p in sorted(fusionadas, key=lambda p: p["merged_at"]))
+        cuerpo = (f"Versión automática de `{self.base}` (CI en verde). Probadla en `{PRINCIPAL}` y dejad feedback con "
+                  f"`python scripts/agentes/cola.py idea \"…\"`.\n\n## Cambios\n{cambios or '_(commits directos)_'}\n\n"
+                  f"Decisiones: [`{DECISIONES}`](https://github.com/{self.gh.repo}/blob/{PRINCIPAL}/{DECISIONES}).")
+        self.gh.api("repos/{repo}/releases", "POST", {"tag_name": tag, "target_commitish": sha,
+                                                     "name": f"{tag} · {m.iso(t)[:16].replace('T', ' ')} UTC",
+                                                     "body": cuerpo})
+        self._ultima_version = {"tag": tag, "t": t}
+        self._prox_version = t + self.version_cada
+        print(f"[despachador] versión {tag} publicada en {PRINCIPAL} ({sha[:8]})")
+
+    def _registrar_decisiones(self, prs: list[dict]) -> bool:
+        """Append the decisions of these merged PRs to docs/decisiones.md on dev. True if it wrote a commit."""
+        try:
+            d = self.gh.api(f"repos/{{repo}}/contents/{DECISIONES}?ref={self.base}")
+            texto, sha_f = base64.b64decode(d["content"]).decode("utf-8"), d["sha"]
+        except ErrorGH as e:
+            if e.estado != 404:
+                raise
+            texto, sha_f = CABECERA_DECISIONES, None
+        nuevo = ""
+        for p in sorted(prs, key=lambda p: p["merged_at"]):
+            ds = m.decisiones_de(p.get("body"))
+            if ds and f"PR #{p['number']} " not in texto:
+                agente = (m.leer_autor(p.get("body")) or {}).get("agente", p["user"]["login"])
+                nuevo += m.lineas_decisiones(p["number"], p["title"], agente, p["merged_at"], ds)
+        if not nuevo:
+            return False
+        datos = {"message": f"Log decisions of PR {', '.join('#' + str(p['number']) for p in prs)}",
+                 "content": base64.b64encode((texto.rstrip("\n") + "\n" + nuevo).encode("utf-8")).decode(),
+                 "branch": self.base}
+        if sha_f:
+            datos["sha"] = sha_f
+        self.gh.api(f"repos/{{repo}}/contents/{DECISIONES}", "PUT", datos)
+        print(f"[despachador] {nuevo.count(chr(10))} decisiones añadidas a {DECISIONES}")
+        return True
+
     # --- status panel ----------------------------------------------------------------------------
     def _goal_md(self) -> str:
         ts, texto = self._goal
@@ -155,6 +247,11 @@ class Despachador:
             filas.append(f"| `{a.id}` | {a.herramienta} | {a.persona} | {est} | "
                          f"{'hace ' + str(hace) + ' min' if hace is not None else '—'} |")
         goal = self._goal_md()
+        uv = self._ultima_version
+        version = (f"Última versión: **{uv['tag']}** en `{PRINCIPAL}` ({m.iso(uv['t'])[11:16]} UTC); la siguiente, "
+                   f"cada {int(self.version_cada.total_seconds() // 60)} min si hay cambios y CI en verde."
+                   if uv else f"Versiones automáticas `{self.base}` → `{PRINCIPAL}` cada "
+                              f"{int(self.version_cada.total_seconds() // 60)} min (aún ninguna).")
         hechos, total = goal.count("- [x]"), goal.count("- [x]") + goal.count("- [ ]")
         prs_txt = "\n".join(
             f"- PR #{p.number} (#{p.issue}) · CI {p.checks} · "
@@ -170,6 +267,7 @@ class Despachador:
 {chr(10).join(filas) or '| — | | | | |'}
 
 ## Goal: {hechos}/{total} criterios cumplidos (`GOAL.md` en `{self.base}`)
+{version}
 
 ## En curso
 {lista(lambda l: m.ASIGNADA in l)}
@@ -210,6 +308,11 @@ class Despachador:
         self.aplicar(acciones, issues, prs)
         if acciones:  # labels changed: re-read so the panel and the master see the new state
             issues, prs, agentes = self.leer()
+        try:
+            self.version()
+        except ErrorGH as e:
+            print(f"[despachador] versión falló: {e}", file=sys.stderr)
+            self._prox_version = m.ahora() + timedelta(minutes=5)
         self.panel(issues, prs, agentes)
         if memoria is None:
             return [], {}, issues
@@ -223,9 +326,10 @@ def main() -> None:
     ap.add_argument("--simular", action="store_true")
     ap.add_argument("--repo")
     ap.add_argument("--base", default=BASE)
+    ap.add_argument("--version-cada-min", type=int, default=30, help="0 = never publish versions")
     a = ap.parse_args()
     gh = GitHub(a.repo or repo_actual())
-    d = Despachador(gh, a.base)
+    d = Despachador(gh, a.base, a.version_cada_min)
     d.login = gh.login()
     d.ciclo(simular=a.simular)
     print(f"[despachador] {gh.llamadas} llamadas a la API")

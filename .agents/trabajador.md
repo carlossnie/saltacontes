@@ -17,7 +17,10 @@ finish, or leave a clear trail, then stop.
 5. **Test:** the relevant tests first, then `python -m pytest -q tests` before opening the PR. All tests run with
    mock models, no network.
 6. **Open the PR to `dev`** (skip if it exists; just push):
-   `gh pr create --base dev --title "#<n> <short title>" --body "<what changed>\n\nHow to verify: <commands>\n\nIssue #<n>"`.
+   `gh pr create --base dev --title "#<n> <short title>" --body "<what changed>\n\n## Decisions\n- <decision>: <why>\n\nHow to verify: <commands>\n\nIssue #<n>"`.
+   **`## Decisions` is required**: one bullet per technical or product choice you made and why (a library, a
+   threshold, a format, something left out), or `None`. The dispatcher copies it into `docs/decisiones.md` (never
+   edit that file yourself). Read it before choosing something another task may already have decided.
    Do not write "Closes #n": the dispatcher closes the issue when it merges.
 7. Stop with a one-line summary. The watcher marks the issue `estado:en-review`; another tool reviews it and the
    dispatcher merges into `dev` when the review approves and CI passes.

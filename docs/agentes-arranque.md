@@ -143,4 +143,6 @@ señal 10 minutos, su tarea vuelve a la cola sola.
 ## Lo que haces tú a mano
 - Ideas para el objetivo: `python scripts/agentes/cola.py idea "texto"`.
 - Una tarea que debe hacer una persona: `python scripts/agentes/cola.py humano <n> --motivo "…"`.
-- Nunca hagas push a `dev` ni a `main`; los humanos revisan y fusionan `dev → main`.
+- Nunca hagas push a `dev` ni a `main`. Cada 30 min, si `dev` está en verde, sale sola una versión nueva en `main`
+  (`v1`, `v2`… en *Releases* de GitHub): pruébala y deja tu feedback con `python scripts/agentes/cola.py idea "…"`.
+- Las decisiones técnicas de cada PR quedan en `docs/decisiones.md`.

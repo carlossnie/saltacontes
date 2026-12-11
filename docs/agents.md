@@ -4,7 +4,9 @@ First time on a machine? Step-by-step setup: [`agentes-arranque.md`](agentes-arr
 
 Tasks live in **GitHub Issues**. A deterministic **dispatcher** (no AI) assigns them to connected agents; one
 **watcher** per agent and machine runs the agent's CLI when it has work; another tool or person **cross-reviews**
-every PR; the dispatcher **merges into `dev`** when the review approves and CI passes. Humans merge `dev → main`.
+every PR; the dispatcher **merges into `dev`** when the review approves and CI passes. Every 30 min, if `dev` has
+news and its CI is green, the dispatcher **moves `main` to `dev` and publishes a release `vN`**: people try `main`
+and give feedback as ideas (`cola.py idea "…"`), which the master turns into tasks. No human merge step.
 An AI **master** only wakes for a new idea, a `/goal` or when agents run out of work.
 
 ```
@@ -59,6 +61,10 @@ idea / /goal ──► master (AI, rare) ──► issues estado:libre
 5. The panel is rewritten when something changes (at least every 5 min, which doubles as the dispatcher's heartbeat).
 6. The master is woken only for: an `idea` without `idea:procesada`, a `/goal …` comment on the panel, or free agents
    with nothing to do (once per situation), and never more often than every 10 min.
+7. Versions (every 30 min, `version_cada_min` in `.agents/local.json`, 0 = off): the `## Decisions` of PRs merged
+   since the last release are appended to `docs/decisiones.md` on `dev`; once `dev`'s CI is green, `main` is
+   fast-forwarded to `dev` (merged, never forced, if someone committed to `main` directly) and a GitHub release `vN`
+   lists the merged PRs. CI runs on pushes to `dev` for this.
 
 Markers (HTML comments, written by the watcher): `<!-- latido {...} -->` in heartbeat issues, `<!-- autor {...} -->` in
 the PR body (agent, tool, issue), `<!-- revision {...} -->` in review comments (agent, tool, verdict, commit sha).
