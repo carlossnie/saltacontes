@@ -70,7 +70,9 @@ PINNED_STORIES = [
     pytest.param([
         scene("Al castell, el drac canta.", "castell", [("drac", None)], action("drac", "cantar")),
         # beyond the catalogue: the unicorn is drawn as a sticker (team decision 11 Dec, #90), with no actions
-        {**scene("Un unicorn dorm trist i salta.", "castell", []),
+        # the sticker acts too (#116): the unicorn sleeps and jumps; nobody else does it for him
+        {**scene("Un unicorn dorm trist i salta.", "castell", [],
+                 action("extra:unicorn", "dormir"), action("extra:unicorn", "saltar")),
          "extres": [{"paraula": "unicorn", "emoji": "🦄", "qui": None, "on": "terra"}]},
     ], id="unknown-subject"),
 ]
@@ -129,7 +131,9 @@ def test_live_alia_inventions_fall_back_to_rules():
     e1, e2 = j["escenes"]
     assert j["via"] == "regles"
     assert e1["lloc"] == "casa" and [p["id"] for p in e1["personatges"]] == ["gat"]
-    assert e1["accions"] == [{"qui": "gat", "fa": "saltar", "relacio": "dins", "desti": "casa"}]
+    # «s'enfila a l'arbre» climbs the tree sticker (#116), then the jump into the house
+    assert e1["accions"] == [{"qui": "gat", "fa": "pujar", "relacio": None, "desti": "extra:arbre"},
+                             {"qui": "gat", "fa": "saltar", "relacio": "dins", "desti": "casa"}]
     assert e2["personatges"] == [{"id": "gos", "emocio": "espantat"}] and e2["accions"][0]["fa"] == "mirar"
     assert "dormir" not in json.dumps(j)
 
