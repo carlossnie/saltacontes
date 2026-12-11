@@ -11,6 +11,7 @@ Start here. One line per document; read only what the job needs.
 | Switch to the real AINA models, check them, gateway quirks | `aina-models.md` |
 | Check hackathon rules, challenges, endpoints, model catalog | `event/README.md` |
 | Pick a task, run agents, the multi-agent queue | `agents.md` (`python scripts/agentes/cola.py lista`) |
+| Set up your own agents on your computer (step by step, Spanish) | `agentes-arranque.md` |
 | Deploy it publicly (Docker + Caddy, tunnel, access code, limits) | `desplegament.md` |
 | Prepare the delivery (closing sheet, AI-use list, email, slides) | `entrega/` |
 

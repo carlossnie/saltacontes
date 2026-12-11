@@ -7,7 +7,6 @@
   python scripts/agentes/cola.py bloquear 17 --depende 12 --motivo "needs the endpoint of #12"
   python scripts/agentes/cola.py humano 17 --motivo "needs the AINA key"
   python scripts/agentes/cola.py liberar 17                # back to the queue (e.g. a human finished their part)
-  python scripts/agentes/cola.py migrar --carpeta DIR [--simular]   # one-off: old docs/tasks/*.md -> issues
 """
 from __future__ import annotations
 
@@ -18,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import modelo as m  # noqa: E402
-from gh import RAIZ, GitHub, repo_actual  # noqa: E402
+from gh import GitHub, repo_actual  # noqa: E402
 
 
 def gh_() -> GitHub:
@@ -85,61 +84,6 @@ def cambiar(gh: GitHub, n: int, estado: str, texto: str, extra: list[str] = (), 
         gh.comentar(n, texto)
 
 
-# ---- one-off migration of docs/tasks ---------------------------------------------------------------
-def leer_tareas(carpeta: Path) -> list[dict]:
-    out = []
-    for p in sorted(carpeta.glob("T0*.md")):
-        texto = p.read_text(encoding="utf-8")
-        _, cab, cuerpo = texto.split("---", 2)
-        meta = {}
-        for linea in cab.strip().splitlines():
-            if ":" in linea:
-                k, v = linea.split(":", 1)
-                meta[k.strip()] = v.split("#")[0].strip()
-        meta["cuerpo"] = cuerpo.strip()
-        meta["archivo"] = f"docs/tasks/{p.name}"
-        out.append(meta)
-    return out
-
-
-def migrar(gh: GitHub, simular: bool, carpeta: Path) -> None:
-    todas = leer_tareas(carpeta)
-    tareas = [t for t in todas if t.get("status") in ("open", "in-progress", "blocked")]
-    hechas = {t["id"] for t in todas if t.get("status") == "done"}
-    existentes = {re.match(r"(T\d{3})", i["title"]).group(1): i["number"]
-                  for i in gh.issues_abiertas() if re.match(r"T\d{3} ", i["title"])}
-    numero: dict[str, int] = dict(existentes)
-    for t in tareas:
-        if t["id"] in numero:
-            continue
-        ls = [m.LIBRE, "tipo:cualquiera"]
-        if t.get("priority") == "mvp":
-            ls.append(m.ALTA)
-        if t.get("human") == "yes":
-            ls.append(m.HUMANO)
-        if t.get("priority") == "future":
-            continue  # told on the scalability slide, not built (git history keeps them)
-        cuerpo = (t["cuerpo"] + f"\n\n---\nExpected files: {t.get('files') or '—'} · area: {t.get('area')} · "
-                  f"priority: {t.get('priority')} · migrated from `{t['archivo']}`")
-        titulo = f"{t['id']} {t['title']}"
-        if simular:
-            print("crearía", titulo, ls)
-            numero[t["id"]] = 0
-            continue
-        numero[t["id"]] = gh.crear_issue(titulo, cuerpo, ls)["number"]
-        print(f"#{numero[t['id']]} {titulo}")
-    # second pass: dependencies as issue numbers (done tasks are already satisfied)
-    for t in tareas:
-        deps = [d.strip() for d in (t.get("depends") or "").split(",") if d.strip()]
-        refs = [numero[d] for d in deps if d in numero and d not in hechas and numero[d]]
-        if refs and not simular and t["id"] in numero:
-            n = numero[t["id"]]
-            i = gh.api(f"repos/{{repo}}/issues/{n}")
-            if not m.dependencias(i.get("body")):
-                gh.editar(n, body=cuerpo_tarea(i.get("body") or "", refs))
-    print("Hecho. El despachador bloqueará las que tengan dependencias abiertas en su próximo ciclo.")
-
-
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -160,9 +104,6 @@ def main() -> None:
         p.add_argument("n", type=int)
         p.add_argument("--depende", default="")
         p.add_argument("--motivo", default="")
-    p = sub.add_parser("migrar")
-    p.add_argument("--simular", action="store_true")
-    p.add_argument("--carpeta", default=str(RAIZ / "docs" / "tasks"), help="old docs/tasks folder (git history)")
     a = ap.parse_args()
     gh = gh_()
     if a.cmd == "preparar":
@@ -181,8 +122,6 @@ def main() -> None:
         cambiar(gh, a.n, m.BLOQUEADA, f"👤 Necesita a una persona: {a.motivo}", extra=[m.HUMANO])
     elif a.cmd == "liberar":
         cambiar(gh, a.n, m.LIBRE, f"🔁 Vuelve a la cola. {a.motivo}".strip())
-    elif a.cmd == "migrar":
-        migrar(gh, a.simular, Path(a.carpeta))
 
 
 if __name__ == "__main__":
