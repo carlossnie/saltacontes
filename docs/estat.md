@@ -19,6 +19,19 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   0.5–1 s). Matxa reads «El drac petit» and Whisper recognises it 11/11 and 9/9 words (~0.9 s); SalamandraTA hints
   in uk/ar/es (~0.4 s); ALIA story → scenes in 3–5 s (`via: model`).
 
+## Plan-B demo video
+Composition `Demo` (≈ 77 s, captions in Catalan, no audio): the real app on mock models, recorded with Playwright and
+framed in Remotion. Steps: profile, library, read aloud (amber missed word), scene, tap a word, listen, next page,
+write and see it move, teacher report. Invented child "Nur"; no keys, no real data.
+```bash
+python scripts/serve.py                                   # backend, note its port
+cd video && npm ci && pip install playwright && python -m playwright install ffmpeg
+python scripts/capture_app.py http://127.0.0.1:<port>     # records public/demo/app.mp4 + src/demo/marks.json (needs Edge or Chrome; restart the backend first for clean report data)
+npm run render:demo                                       # → video/out/demo.mp4
+npm run stills:demo                                       # review stills + sheet in out/stills/Demo/
+```
+On Node 19/20 set `NODE_OPTIONS=--dns-result-order=ipv4first` if Remotion fails with `ECONNREFUSED ::1:3000`.
+
 ## How to demo it
 _Fill in: the exact clicks and sentences of the demo, in order, and the plan B for each step (`docs/idea.md` → Flow)._
 
