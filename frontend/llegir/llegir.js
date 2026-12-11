@@ -14,14 +14,13 @@ const pagina = () => conte.pagines[pg];
 function mostraFrase(paraules) {
   $("frase").replaceChildren();
   $("progres").textContent = `Pàgina ${pg + 1} de ${conte.pagines.length}`;
-  const text = lliure ? pagina().frases.map((j) => conte.frases[j].text).join(" ") : conte.frases[i].text;
-  const ws = paraules || text.split(" ").map((text) => ({ text, estat: "" }));
+  const ws = paraules || (lliure ? pagina().frases : [i]).flatMap((j) => conte.frases[j].text.split(" ").map((text) => ({ text, estat: "", frase: j })));
   for (const w of ws) {
     const s = document.createElement("span");
     s.textContent = w.text + " ";
     s.className = w.estat;
     if (w.actual) s.className += " actual";
-    s.onclick = () => { if (w.estat === "escolta") digues(w.text.replace(/[.,;:!?«»]/g, "")); demanaPista(w.text); };
+    s.onclick = () => { if (w.estat === "escolta") digues(w.text.replace(/[.,;:!?«»]/g, "")); demanaPista(w.text, w.frase ?? i); };
     $("frase").appendChild(s);
   }
 }
@@ -87,9 +86,9 @@ function forma(extra) {
   return f;
 }
 
-async function demanaPista(paraula) {
+async function demanaPista(paraula, frase) {
   const text = paraula.replace(/[.,;:!?«»]/g, "").trim();
-  const r = await api("/api/llegir/pista", { json: { conte: conte.id, frase: i, text, llengua: p.llengua, alumne: p.alumne, classe: p.classe, lliure } });
+  const r = await api("/api/llegir/pista", { json: { conte: conte.id, frase, text, llengua: p.llengua, alumne: p.alumne, classe: p.classe, lliure } });
   if (!r.ok) { $("missatge").textContent = r.error; return; }
   const b = document.createElement("span");
   b.className = "bombolla";
@@ -192,5 +191,5 @@ $("conte").onchange = () => obre($("conte").value);
 estat($("estat"));
 const triat = params.get("conte"); // opened from the library
 const primer = data.contes.some((c) => c.id === triat) ? triat : data.contes[0]?.id;
+if (lliure) posaLliure(true); // before obre(): no double render
 if (primer) { $("conte").value = primer; await obre(primer); }
-if (lliure) posaLliure(true);
