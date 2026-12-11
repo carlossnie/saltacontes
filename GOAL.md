@@ -14,7 +14,7 @@ Demo: Sat 12 Dec, AINA Hack 2026. Milestones are in priority order: finish M1 be
 
 ## M1 — The demo works end to end (by Fri night)
 - [x] `python -m pytest -q tests` green on `dev`.
-- [ ] `python scripts/aina_check.py --live` passes against the event gateway.
+- [x] `python scripts/aina_check.py --live` passes against the event gateway.
 - [ ] **Reader follows the child word by word**: in `llegir`, while the child reads a page aloud, the current word
       is highlighted and moves on when it is recognised (Whisper on short chunks of ~1–2 s, or after each sentence if
       chunks prove too slow: measure and write the latency in `docs/estat.md`). Misread words get the amber underline
@@ -37,7 +37,7 @@ Demo: Sat 12 Dec, AINA Hack 2026. Milestones are in priority order: finish M1 be
       sources** found on the web (source URL and licence stored in each tale's JSON) or written by the team; a script
       in `scripts/` fetches and converts a source so it can be repeated. Pinned in the repo (no live scraping in the demo).
 - [x] **Library page**: the child sees their tales (assigned by the teacher + free choice), with level and progress.
-- [ ] **Free mode («Lectura lliure»)**: read without the word-by-word check (no amber marks, no metrics).
+- [x] **Free mode («Lectura lliure»)**: read without the word-by-word check (no amber marks, no metrics).
 - [x] **The 2D engine looks like a picture book**: drawn assets replace the emoji placeholders (same
       `pinta(el, escena)` contract), with every action in the catalogue; the catalogue covers the library's tales.
 - [x] **Reading report**: per child, words correct per minute, accuracy, words looked up, words missed, pages
