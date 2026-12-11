@@ -48,7 +48,7 @@ Demo: Sat 12 Dec, AINA Hack 2026. Milestones are in priority order: finish M1 be
 
 ## M3 — Stretch (only if M1 and M2 are done)
 - [ ] Family view: a parent enters with the child's code and sees the same report (read-only).
-- [ ] **Parlar**: retell the tale to a character who asks questions (Whisper + ALIA, rule fallback).
+- [x] **Parlar**: retell the tale to a character who asks questions (Whisper + ALIA, rule fallback).
 - [ ] Reading in the child's accent: `TTS_PROVIDER=local` with the multi-accent Matxa (central, balear,
       nord-occidental, valencià) chosen in the profile; the event gateway stays central-only.
 

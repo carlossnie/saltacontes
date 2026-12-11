@@ -105,7 +105,7 @@ def explica(llm, c: dict, sentit: str) -> dict:
         tria = sorted(tria + resta[:max(0, min(2, len(qs)) - len(tria))])
     if not resposta:
         if coses:
-            resposta = f"Que bé! Te'n recordes de moltes coses: {', '.join(coses[:4])}. Ara et faré unes preguntes."
+            resposta = f"Que bé! M'has parlat de: {', '.join(coses[:4])}. Ara et faré unes preguntes."
         elif sentit.strip():
             resposta = "Gràcies per explicar-m'ho! Ara et faré unes preguntes."
         else:
