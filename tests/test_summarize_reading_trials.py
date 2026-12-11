@@ -1,0 +1,162 @@
+"""Tests for the offline M1 reading-trials summariser (#127)."""
+
+from __future__ import annotations
+
+import importlib.util
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _load(name: str):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod  # dataclasses need the module registered
+    spec.loader.exec_module(mod)
+    return mod
+
+
+SUM = _load("summarize_reading_trials")
+GEN = _load("reading_trials")
+
+INVENTORY = [
+    {"id": f"conte-{i}", "titol": f"Conte {i}", "nivell": 1 + i // 2, "nivell_etiqueta": "Inici",
+     "pagines": 3, "frases": 6, "paraules": 40, "page_map": "P1 (S1-S2), P2 (S3-S4), P3 (S5-S6)"}
+    for i in range(4)
+]
+
+
+def _blank_batches(batches: int = 2) -> list[str]:
+    return [GEN.render_worksheet(INVENTORY, batch=b, batches=batches) for b in range(1, batches + 1)]
+
+
+def _fill(markdown: str, tale_id: str, trial: int, cells: str) -> str:
+    """Replace the blank row ``trial`` of ``tale_id`` with ``| trial | cells |``."""
+    head, rest = markdown.split(f"(`{tale_id}`)", 1)
+    blank = f"| {trial} | | | | | | | | |"
+    assert blank in rest
+    return head + f"(`{tale_id}`)" + rest.replace(blank, f"| {trial} | {cells} |", 1)
+
+
+GOOD = "accented-L2 | 3 | 30 | 1 | 5 | no | no | private note Aya"
+
+
+def _complete_sheets() -> list[tuple[str, str]]:
+    sheets = _blank_batches()
+    for idx, sheet in enumerate(sheets):
+        for tale in GEN.select_batch(INVENTORY, idx + 1, 2):
+            for trial in (1, 2, 3):
+                sheet = _fill(sheet, tale["id"], trial, GOOD)
+        sheets[idx] = sheet
+    return [(f"lot{i + 1}.md", s) for i, s in enumerate(sheets)]
+
+
+def test_complete_synthetic_fixture_reports_full_coverage_and_separate_totals():
+    summary = SUM.summarise(_complete_sheets(), INVENTORY)
+    assert summary.complete
+    assert len(summary.valid) == 12
+    assert summary.totals() == {"pages": 36, "recognised": 360, "assisted": 12, "missed": 60}
+    assert not summary.rejected and summary.blank_rows == 0
+    report = SUM.render_report(summary, ["lot1.md", "lot2.md"])
+    assert "**4/4 tales complete**" in report
+    assert "Recognised (`encerts`): **360**" in report
+    assert "Assisted advances (`avancos_assistits`): **12**" in report
+    assert "Missed (`falta`): **60**" in report
+    # Personal notes and reading-style cells never reach the report.
+    assert "Aya" not in report and "private note" not in report and "accented-L2" not in report
+
+
+def test_blank_worksheets_cover_nothing_and_flag_every_missing_trial():
+    summary = SUM.summarise([(f"lot{i}.md", s) for i, s in enumerate(_blank_batches())], INVENTORY)
+    assert not summary.valid and not summary.complete
+    assert summary.blank_rows == 12
+    assert all(c["missing"] == [1, 2, 3] for c in summary.coverage())
+    report = SUM.render_report(summary, ["a", "b"])
+    assert "**0/4 tales complete**" in report and "SHORT (0/3)" in report
+
+
+def test_partial_tale_is_flagged_short_with_missing_trial_numbers():
+    sheets = _complete_sheets()
+    name, text = sheets[0]
+    sheets[0] = (name, text.replace(f"| 2 | {GOOD} |", "| 2 | | | | | | | | |", 1))
+    summary = SUM.summarise(sheets, INVENTORY)
+    short = [c for c in summary.coverage() if c["missing"]]
+    assert short == [{"id": "conte-0", "nivell": 1, "valid": 2, "missing": [2]}]
+    assert summary.blank_rows == 1
+
+
+def test_duplicate_keys_across_and_within_worksheets_cannot_inflate_coverage():
+    sheet = _fill(_blank_batches(1)[0], "conte-0", 1, GOOD)
+    # Same worksheet passed twice, plus a second row reusing trial 1 inside one sheet.
+    doubled = sheet.replace(f"| 1 | {GOOD} |", f"| 1 | {GOOD} |\n| 1 | {GOOD} |", 1)
+    summary = SUM.summarise([("a.md", doubled), ("b.md", sheet)], INVENTORY)
+    assert list(summary.valid) == [("conte-0", 1)]
+    assert summary.totals()["recognised"] == 30
+    assert sum("duplicate" in r[3] for r in summary.rejected) == 2
+    assert summary.coverage()[0]["missing"] == [2, 3]
+
+
+def test_inconsistent_counts_are_rejected():
+    bad = {
+        1: "s | 4 | 10 | 0 | 0 | no | no | ",      # more pages than the tale has
+        2: "s | 3 | 35 | 0 | 10 | no | no | ",     # recognised + missed > expected words
+        3: "s | 3 | -1 | 0 | 2 | no | no | ",      # negative
+    }
+    sheet = _blank_batches(1)[0]
+    for trial, cells in bad.items():
+        sheet = _fill(sheet, "conte-0", trial, cells)
+    sheet = _fill(sheet, "conte-1", 1, "s | 3 | 20 | | 2 | no | no | ")   # missing assisted
+    sheet = _fill(sheet, "conte-1", 2, "s | 2 | 20 | 50 | 2 | no | no | ")  # assisted > words
+    sheet = _fill(sheet, "conte-1", 3, "s | three | 20 | 0 | 2 | no | no | ")  # non-integer
+    summary = SUM.summarise([("x.md", sheet)], INVENTORY)
+    assert not summary.valid
+    assert len(summary.rejected) == 6
+    reasons = " ".join(r[3] for r in summary.rejected)
+    assert "pages covered 4 > 3" in reasons and "recognised + missed" in reasons
+    assert "assisted advances >" in reasons and "non-integer" in reasons
+
+
+def test_capture_and_asr_failures_do_not_count():
+    sheet = _blank_batches(1)[0]
+    sheet = _fill(sheet, "conte-2", 1, "s | 3 | 30 | 0 | 2 | yes | no | mic denied")
+    sheet = _fill(sheet, "conte-2", 2, "s | 3 | 30 | 0 | 2 | no | 503 | ")
+    sheet = _fill(sheet, "conte-2", 3, "s | | | | | x | x | ")
+    summary = SUM.summarise([("x.md", sheet)], INVENTORY)
+    assert not summary.valid
+    assert summary.capture_fails == 2 and summary.asr_fails == 2
+    assert summary.coverage()[2]["missing"] == [1, 2, 3]
+    assert summary.totals()["recognised"] == 0
+    assert "mic denied" not in SUM.render_report(summary, ["x.md"])
+
+
+def test_unknown_tale_and_trial_number_out_of_range_are_rejected():
+    sheet = _blank_batches(1)[0]
+    sheet = sheet.replace("(`conte-3`)", "(`conte-retirat`)")
+    sheet = _fill(sheet, "conte-retirat", 1, GOOD)
+    sheet = sheet.replace("| 2 | | | | | | | | |", f"| 4 | {GOOD} |", 1)
+    summary = SUM.summarise([("x.md", sheet)], INVENTORY)
+    assert not summary.valid
+    reasons = [r[3] for r in summary.rejected]
+    assert "tale not in the active inventory" in reasons
+    assert any("trial number '4'" in r for r in reasons)
+
+
+def test_cli_reads_multiple_worksheets_offline(tmp_path: Path):
+    blank = GEN.render_worksheet()  # real active inventory, all blank
+    lot1, lot2 = tmp_path / "lot1.md", tmp_path / "lot2.md"
+    lot1.write_text(blank, encoding="utf-8")
+    lot2.write_text(blank, encoding="utf-8")
+    out = tmp_path / "resum.md"
+    env = {**os.environ, "DOTENV": "0", "LLM_PROVIDER": "mock", "ASR_PROVIDER": "mock"}
+    cmd = [sys.executable, str(ROOT / "scripts" / "summarize_reading_trials.py"), str(lot1), str(lot2), "-o", str(out)]
+    res = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
+    assert res.returncode == 0, res.stderr
+    report = out.read_text(encoding="utf-8")
+    n = len(GEN.load_library_summary())
+    assert f"**0/{n} tales complete**" in report and "Worksheets: 2" in report
+    strict = subprocess.run(cmd + ["--strict"], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
+    assert strict.returncode == 1
