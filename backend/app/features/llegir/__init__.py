@@ -12,7 +12,7 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from ...core.api import asr_unavailable, read_audio
-from ...core.audio_conv import transcriu as transcriu_robust
+from ...core.audio_conv import transcriu_async
 from ...core.context import Context
 from ...core.models import MATXA_VOICES, ModelError
 from ...core.security import heavy
@@ -92,7 +92,7 @@ def router(ctx: Context) -> APIRouter:
         if audio is not None:
             data = await read_audio(audio)
             try:
-                sentit = transcriu_robust(ctx.models.asr, data, audio.content_type or "audio/webm")
+                sentit = await transcriu_async(ctx.models.asr, data, audio.content_type or "audio/webm")
             except ModelError:
                 return asr_unavailable()
         elif text.strip():
@@ -111,7 +111,7 @@ def router(ctx: Context) -> APIRouter:
         if audio is not None:
             data = await read_audio(audio)
             try:
-                sentit = transcriu_robust(ctx.models.asr, data, audio.content_type or "audio/webm")
+                sentit = await transcriu_async(ctx.models.asr, data, audio.content_type or "audio/webm", preview=True)
             except ModelError:
                 return asr_unavailable()
         elif text.strip():

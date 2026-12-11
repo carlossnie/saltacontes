@@ -15,6 +15,8 @@ import time
 
 import httpx
 
+from ..interactive import deadline
+
 from .base import ASR, LLM, MATXA_VOICES, MT, TTS, ASRSegment, ModelError
 
 RETRY_STATUS = {502, 503, 504}
@@ -38,6 +40,12 @@ def reset_circuit() -> None:
 
 
 def _post(url: str, *, token: str | None, timeout: float, retries: int = 2, **kw) -> httpx.Response:
+    end = deadline.get()
+    if end is not None:
+        timeout = min(timeout, end - time.monotonic())
+        if timeout <= 0:
+            raise ModelError("Temps d'espera esgotat")
+        retries = 0
     host = _host(url)
     if _down_until.get(host, 0.0) > time.monotonic():
         raise ModelError(f"{url}: el servidor no respon (es torna a provar d'aquí a uns segons)")
@@ -62,7 +70,7 @@ def _post(url: str, *, token: str | None, timeout: float, retries: int = 2, **kw
                 break
         if attempt < retries:
             time.sleep(2 * (attempt + 1))
-    if unreachable:
+    if unreachable and end is None:
         _down_until[host] = time.monotonic() + DOWN_SECONDS
     raise ModelError(f"{url}: {last}")
 

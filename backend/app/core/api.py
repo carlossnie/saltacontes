@@ -10,7 +10,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
-from .audio_conv import transcriu as transcriu_robust
+from .audio_conv import transcriu_async
 from .context import Context
 from .models import MATXA_VOICES, ModelError
 
@@ -57,7 +57,7 @@ def router(ctx: Context) -> APIRouter:
         data = await read_audio(audio)
         try:
             t0 = time.perf_counter()
-            text = transcriu_robust(models.asr, data, audio.content_type or "audio/webm")
+            text = await transcriu_async(models.asr, data, audio.content_type or "audio/webm")
         except ModelError as e:
             log.warning("ASR: %s", e)
             return asr_unavailable()
