@@ -285,3 +285,10 @@ def test_version_waits_for_green_ci(monkeypatch):
     d._prox_version = None
     d.version()
     assert not any(r.endswith("heads/main") or r.endswith("/releases") for _, r, _ in gh.escrito)
+
+
+def test_open_pr_of_a_closed_task_reopens_it():
+    pr = m.PR(number=58, rama="tarea/17-listen", sha="s", login="ana", cuerpo="Issue #17", labels=set())
+    acc = m.planificar([issue(57, m.LIBRE, m.HUMANO, "tipo:cualquiera")], [pr], [agente("C1")], T)
+    assert [(a.tipo, a.numero) for a in acc[:3]] == [("reabrir", 17), ("etiquetas", 17), ("comentar", 17)]
+    assert acc[1].poner == [m.LIBRE] and acc[1].quitar == [m.HECHA]

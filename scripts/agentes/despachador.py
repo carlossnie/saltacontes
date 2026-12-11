@@ -110,6 +110,8 @@ class Despachador:
                     self._esperadas[a.numero] = (nuevas, m.ahora())
                 elif a.tipo == "comentar":
                     self.gh.comentar(a.numero, a.texto)
+                elif a.tipo == "reabrir":
+                    self.gh.editar(a.numero, state="open")
                 elif a.tipo == "fusionar":
                     self._fusionar(por_pr[a.numero], issues)
             except ErrorGH as e:

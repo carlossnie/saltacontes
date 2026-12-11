@@ -470,7 +470,8 @@ class Vigilante:
             if tipo == "revision":
                 self.gh.etiquetar(n, quitar=[f"revisa:{self.id}"])
                 return
-            fallos = self.mem.get(f"fallos-{n}", 0) + 1
+            red = isinstance(e, ErrorGH) and e.estado is None  # network blip: not the task's fault
+            fallos = self.mem.get(f"fallos-{n}", 0) + (0 if red else 1)
             self.mem[f"fallos-{n}"] = fallos
             self.guardar_mem()
             ls = m.etiquetas(self.gh.api(f"repos/{{repo}}/issues/{n}"))
