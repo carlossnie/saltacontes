@@ -69,6 +69,14 @@ catalogue does not know. 400 empty, 422 inappropriate words (`{"detail"}` to sho
 ### Mestre (`mestre`)
 #### `GET /api/mestre/informe?classe=DEMO`
 ```jsonc
-{ "classe": "DEMO", "alumnes": [{ "alumne": "Aya", "frases_llegides": 6, "intents": 9, "ppm": 42.5,
-  "comprensio": 0.75, "paraules_consultades": ["amics"], "encallades": ["trist"] }] }
+{ "classe": "DEMO",
+  "alumnes": [{ "alumne": "Aya", "frases_llegides": 6, "intents": 9, "ppm": 42.5,   // ppm = median per attempt
+    "ppm_global": 40.1,          // words correct per minute over all attempts (null without durations)
+    "precisio": 0.86,            // correct words / expected words, all attempts (null if none)
+    "paraules_encertades": 38, "temps_s": 57.0, "pagines_llegides": 3,  // pages with every sentence read
+    "comprensio": 0.75, "paraules_consultades": ["amics"], "encallades": ["trist"] }],
+  "classe_resum": { "alumnes": 1, "pagines_llegides": 3, "temps_s": 57.0, "paraules_consultades": 1,
+    "ppm_global": 40.1, "precisio": 0.86 } }  // rates = mean over children that have one
 ```
+#### `GET /api/mestre/alumne?alumne=Aya&classe=DEMO` → one child's entry as above (without `alumne` wrapper); 404 if unknown.
+Readers record with `PROGRES.registra_lectura(classe, alumne, conte, frase, res, durada_s)` (`domain/progres.py`).
