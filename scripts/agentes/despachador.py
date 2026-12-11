@@ -319,6 +319,8 @@ class Despachador:
         if memoria is None:
             return [], {}, issues
         goals = self.comentarios_goal(issues)
+        if "goals" not in memoria:  # a master starting fresh (e.g. moved to another machine): old /goal are done
+            memoria = {**memoria, "goals": [c["id"] for c in goals]}
         motivos, nueva = m.motivos_maestro(issues, goals, agentes, m.ahora(), memoria, prs)
         return motivos, nueva, issues
 

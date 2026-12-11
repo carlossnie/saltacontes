@@ -386,7 +386,10 @@ class Vigilante:
     # --- master ----------------------------------------------------------------------------------
     def maestro(self, motivos: list[str], issues: list[dict]) -> bool:
         grande = any(x.startswith("Nuevo /goal") for x in motivos)
-        modelo = self.c.get("modelo_grande", "opus") if grande else self.c["modelo"]
+        mg = self.c.get("modelo_grande")
+        if mg is None:  # Claude's big model by default; other CLIs keep their own model unless told
+            mg = "opus" if self.c["familia"] == "claude" else self.c["modelo"]
+        modelo = mg if grande else self.c["modelo"]
         self.preparar_wt(f"origin/{self.base}")
         self.poner_estado("trabajando", trabajo="planificar")
         prompt = (f"You are the master M of the multi-agent queue of {self.gh.repo}. Read .agents/maestro.md and "

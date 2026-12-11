@@ -146,6 +146,30 @@ más reciente (`vN` de *Releases*, o `main` si no hay), la pone en una carpeta a
 tocar tu trabajo ni el de tus agentes) y arranca la web en http://127.0.0.1:8000 con tu `.env` (modelos AINA si
 tienes la clave). Otro puerto: `.\probar.ps1 8100` / `./probar 8100`. Ctrl+C para parar.
 
+## Trabajar tú, uno a uno con tu agente, mientras la cola sigue
+Los agentes de fondo abren PRs; el despachador (dentro de `M`) las fusiona tras revisión cruzada y CI; el maestro
+solo crea issues. Tu trabajo manual va aparte y el despachador **no lo toca**:
+1. **Reserva la tarea** para que ningún agente la coja: si ya existe,
+   `python scripts/agentes/cola.py humano <n> --motivo "lo hago yo (tu nombre)"`; si es nueva,
+   `python scripts/agentes/cola.py nueva "Título" --humano --cuerpo "Qué y cuándo está hecho"`. Asígnatela en GitHub.
+2. **Trabaja en tu propia carpeta y rama**, no en la de los vigilantes:
+   `git fetch origin && git worktree add ../saltacontes-yo -b persona/<nombre>-<n> origin/dev`, abre ahí tu
+   Claude/Codex/Gemini y trabaja como siempre (lee `AGENTS.md`). Tu `.env` se lee de tu carpeta principal.
+3. **Evita choques:** mira «En curso» en el panel #1 y no toques los mismos archivos que una tarea en marcha; PRs
+   pequeños; trae `dev` a menudo (`git merge origin/dev`).
+4. **PR a `dev`** con `Issue #<n>` en el texto. Como tu rama no es `tarea/…`, el despachador la ignora: cuando el CI
+   esté verde, fusiónala tú (o pide a alguien que la mire) y **cierra la issue a mano**. Saldrá en la siguiente
+   versión automática.
+
+## Mover el maestro a otra persona
+Solo puede haber **un** `M` a la vez (él es también el despachador).
+1. Quien lo tiene ahora: Ctrl+C en la terminal de `M` y borra `"M"` de su `.agents/local.json`.
+2. Quien lo recibe: `git pull`, añade a su `.agents/local.json`, por ejemplo con Codex:
+   `"M": { "cli": "codex", "modelo": "", "maestro": true }` (`modelo` vacío = el modelo por defecto de su Codex;
+   o pon el id exacto que muestra Codex). Con Claude: `"modelo": "sonnet", "modelo_grande": "opus"`.
+3. Arráncalo: `.\vigilante.ps1 --agente M` (o `./vigilante --agente M`). En el panel #1, `M` sale con su nombre.
+   Los `/goal` antiguos no se vuelven a procesar. Ese ordenador debe quedarse encendido y con red.
+
 ## Lo que haces tú a mano
 - Ideas para el objetivo: `python scripts/agentes/cola.py idea "texto"`.
 - Una tarea que debe hacer una persona: `python scripts/agentes/cola.py humano <n> --motivo "…"`.
