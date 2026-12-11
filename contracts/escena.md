@@ -27,10 +27,11 @@ Shared by `backend/app/domain/` (produces and validates), `features/llegir` and 
 ## Catalogue
 - `backend/app/data/cataleg.json`: `{tipus: {id: [Catalan word forms]}}` for `personatges`, `llocs`, `accions`,
   `emocions`, `relacions`. Forms are matched normalised (lower case, no accents; multi-word allowed: "per sobre").
-- `frontend/comu/sprites.json`: `{personatges|llocs|emocions: {id: emoji}}`, the fallback look. A test fails if a
+- `frontend/comu/sprites.json`: `{personatges|llocs|emocions: {id: emoji}}`, the last-resort look (the
+  `dibuixat` style draws every id and other styles borrow its drawings). A test fails if a
   drawable id has none.
 - Adding an id: add it to both files (+ a method in `comu/motor/motor.js` and a case in `comu/escena.js` for a new
-  action; drawings in `comu/motor/estils/` when ready, the emoji puppet until then).
+  action; a drawing in `comu/motor/estils/dibuixat.js`, tested; other styles borrow it until they draw their own).
 
 ## Engine (frontend)
 `import { pinta } from "/static/comu/escena.js"` → `await pinta(stageElement, escena, { text: true })` draws the

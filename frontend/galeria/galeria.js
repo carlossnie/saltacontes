@@ -31,6 +31,10 @@ const MOSTRES = {
     e("El gat s'amaga darrere del drac.", "bosc", [p("gat", "espantat"), p("drac", "enfadat")], [fa("gat", "amagar", null, "drac")]),
     e("El drac entra dins del castell.", "castell", [p("drac", "sorpres")], [fa("drac", "volar", "dins", "castell")]),
     e("El nen cau i riu.", "escola", [p("nen")], [fa("nen", "caure"), fa("nen", "riure")]),
+    e("La princesa arriba a la ciutat.", "ciutat", [p("princesa", "content")], [fa("princesa", "arribar")]),
+    e("El llop balla davant de la cova.", "cova", [p("llop")], [fa("llop", "ballar", "davant", "cova")]),
+    e("La bruixa mira l'ocell al cel.", "cel", [p("bruixa"), p("ocell")], [fa("ocell", "volar"), fa("bruixa", "mirar", null, "ocell")]),
+    e("El peix salta al mar.", "mar", [p("peix", "sorpres")], [fa("peix", "saltar")]),
   ],
 };
 
