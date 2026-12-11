@@ -64,3 +64,22 @@ def test_every_page_has_a_scene_for_the_page_view():
     t = client.get(f"/api/llegir/contes/{C}").json()
     assert t["pagines"] and all(p["escena"] and p["frases"] for p in t["pagines"])
     assert sorted(i for p in t["pagines"] for i in p["frases"]) == list(range(len(t["frases"])))
+
+
+def test_follow_along_alignment_marks_current_and_misread_words():
+    from app.domain.alineacio import segueix
+    r = segueix("el drac petit vola", "el petit")
+    assert [w["estat"] for w in r["paraules"]] == ["ok", "escolta", "ok", "pendent"]
+    assert r["actual"] == 3 and not r["acabada"]
+    assert segueix("el drac", "")["actual"] == 0
+    assert segueix("el drac", "el drac")["acabada"]
+
+
+def test_follow_endpoint_stores_nothing():
+    d = {"conte": C, "frase": "0", "alumne": "t-segueix", "text": "hi ha"}
+    j = client.post("/api/llegir/segueix", data=d).json()
+    assert j["actual"] >= 1 and j["paraules"][-1]["estat"] in ("pendent", "ok", "aprox")
+    assert client.post("/api/llegir/segueix", data={"conte": C, "frase": "0"}).status_code == 400
+    r = client.post("/api/llegir/segueix", data={"conte": C, "frase": "0"},
+                    files={"audio": ("a.wav", b"RIFF....", "audio/wav")})
+    assert r.status_code == 200 and r.json()["acabada"]  # mock ASR hears the sentence

@@ -16,7 +16,8 @@ function mostraFrase(paraules) {
     const s = document.createElement("span");
     s.textContent = w.text + " ";
     s.className = w.estat;
-    s.onclick = () => demanaPista(w.text);
+    if (w.actual) s.className += " actual";
+    s.onclick = () => { if (w.estat === "escolta") digues(w.text.replace(/[.,;:!?«»]/g, "")); demanaPista(w.text); };
     $("frase").appendChild(s);
   }
 }
@@ -75,6 +76,17 @@ async function demanaPista(paraula) {
   $("missatge").replaceChildren(b);
 }
 
+// Live follow while the button is held: highlight the word being read, amber «Escolta» underline on misread ones.
+let seq = 0;
+async function segueix(blob) {
+  const n = ++seq, audio = new File([blob], "veu.webm", { type: blob.type });
+  const r = await api("/api/llegir/segueix", { form: forma({ audio }) });
+  if (!r.ok || n < seq) return; // a newer chunk or the final attempt wins
+  const d = r.data;
+  mostraFrase(d.paraules.map((w, k) => ({ text: w.text, estat: w.estat === "pendent" ? "" : w.estat, actual: k === d.actual && !d.acabada })));
+  if (d.paraules.some((w) => w.estat === "escolta")) $("missatge").textContent = "Toca la paraula subratllada i escolta-la.";
+}
+
 $("escolta").onclick = () => digues(conte.frases[i].text);
 $("seguent").onclick = () => { pg++; i = pagina().frases[0]; posa(); };
 $("escrit").onsubmit = async (e) => {
@@ -83,9 +95,10 @@ $("escrit").onsubmit = async (e) => {
 };
 mantenPerGravar($("llegeix"), async (blob, ms) => {
   $("missatge").textContent = "Escoltant…";
+  seq++; // drop live answers still in flight
   const audio = new File([blob], "veu.webm", { type: blob.type });
   resultat(await api("/api/llegir/intent", { form: forma({ audio, durada_ms: Math.round(ms) }) }));
-}, (msg) => ($("missatge").textContent = msg));
+}, (msg) => ($("missatge").textContent = msg), segueix);
 
 const { data } = await api("/api/llegir/contes");
 for (const c of data.contes) $("conte").add(new Option(`${c.titol} (nivell ${c.nivell})`, c.id));

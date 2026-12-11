@@ -51,6 +51,16 @@ Questions and glossary are not sent.
 `text` is the no-microphone mode (and tests). 400 neither audio nor text, 404 unknown tale/sentence, 503 `{"error"}`
 ASR down (offer the typed mode).
 
+#### `POST /api/llegir/segueix` (multipart: `conte`, `frase`, `audio` **or** `text`)
+Live follow-along: the page sends the audio recorded **so far** every ~1.5 s while the button is held. Stores nothing
+(no progress, audio dropped after transcribing).
+```jsonc
+{ "paraules": [{ "text": "drac", "estat": "ok|aprox|escolta|pendent" }], "actual": 3,  // index of the next word
+  "acabada": false, "encerts": 3, "total": 11, "llegida": false, "sentit": "…" }
+```
+`escolta` = skipped/misread (amber underline, offer «Escolta»). Same errors as `intent`. The final `intent` on release
+still decides `llegida` and records progress.
+
 #### `POST /api/llegir/pista` (JSON `{ "conte", "frase", "text", "llengua?", "alumne?", "classe?" }`)
 → `{ "traduccio": "…|null", "via": "model|glossari|cap" }`. `text` = a word or phrase of that sentence (else 400);
 `llengua` optional (default: the profile's home language), must be in `llengues` (else 400). Any word, any time, no
