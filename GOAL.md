@@ -19,9 +19,9 @@ Demo: Sat 12 Dec, AINA Hack 2026. Milestones are in priority order: finish M1 be
       is highlighted and moves on when it is recognised (Whisper on short chunks of ~1–2 s, or after each sentence if
       chunks prove too slow: measure and write the latency in `docs/estat.md`). Misread words get the amber underline
       and «Escolta». Tolerance checked with at least 3 team recordings per tale (child-like or accented reading).
-- [ ] **Page = short unit of text (1–3 sentences)**; when a page is read, its scene animates beside the text (left
+- [x] **Page = short unit of text (1–3 sentences)**; when a page is read, its scene animates beside the text (left
       on desktop, above on mobile). Tales in `data/contes/` support pages without breaking `contracts/escena.md`.
-- [ ] **Tap a word → home language**: the child's profile stores the home language (at least es, ar, uk, ur, zh, ro,
+- [x] **Tap a word → home language**: the child's profile stores the home language (at least es, ar, uk, ur, zh, ro,
       en, fr, am); the translation comes from SalamandraTA with the tale glossary as fallback. **No limit and no
       attempt needed** (team decision 11 Dec): remove `PISTES_PER_CONTE` and the try-first check in `llegir`.
 - [ ] **Listen mode («Escolta el conte»)**: Matxa reads the page aloud and highlights each word as it is read
