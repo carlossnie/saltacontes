@@ -16,6 +16,7 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   rude words refused.
 - **Jocs**: pinned multiple-choice questions; review list of looked-up and missed words with «Escolta».
 - **Mestres**: per class code, per child: sentences read, words/minute, comprehension, looked up, stuck at.
+- **Famílies**: read-only report of one child (nickname + class code), same numbers plus tales read.
 - The 2D engine (`frontend/comu/escena.js` + `comu/motor/`): springs and rigs, all 17 actions and 7 relations, the
   stage kept between sentences, four styles (`?estil=dibuixat|paper|plastilina|ombres`). The default
   `dibuixat` style draws every catalogue character and place; the other styles draw `drac`, `nena`, `castell`, `bosc`,

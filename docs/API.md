@@ -20,7 +20,7 @@ Health check; open even behind the access code.
 { "models": { "asr": "whisper-large-v3-ca|mock", "llm": "alia-40b|mock", "mt": "salamandra-ta-7b|mock",
               "tts": "matxa-tts-ca|mock", "decisor": "catdecide-1|regles" },
   "accents": ["central", "nord-occidental", "valencia", "balear"],
-  "features": ["llegir", "escriure", "jocs", "mestre", "parlar"] }
+  "features": ["llegir", "escriure", "jocs", "mestre", "parlar", "familia"] }
 ```
 Any `"mock"` means that piece answers without a model (the page says «Models de proves»).
 
@@ -118,3 +118,13 @@ kind (a miss gives the tale's answer, never "wrong"). 400 neither audio nor text
 Replaces the class's assigned tales (unknown ids dropped, ≤ 50). In memory only, like progress.
 #### `GET /api/mestre/alumne?alumne=Aya&classe=DEMO` → one child's entry as above (without `alumne` wrapper); 404 if unknown.
 Readers record with `PROGRES.registra_lectura(classe, alumne, conte, frase, res, durada_s)` (`domain/progres.py`).
+
+### Família (`familia`)
+Read-only view for a parent: the child's nickname + class code show the same report as `/api/mestre/alumne`, plus the
+tales read. GET only; never creates a pupil and never returns another child or the class.
+#### `GET /api/familia/informe?alumne=Aya&classe=DEMO`
+```jsonc
+{ "alumne": "Aya", "classe": "DEMO", /* …same fields as one child in /api/mestre/informe… */
+  "contes": [{ "id": "drac-petit", "titol": "El drac petit", "pagines_llegides": 1, "pagines": 4 }] }
+```
+404 `{"detail"}` (kind Catalan text) when that nickname has no reading in that class, or either field is empty.
