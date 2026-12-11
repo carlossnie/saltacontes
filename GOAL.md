@@ -18,7 +18,10 @@ Demo: Sat 12 Dec, AINA Hack 2026. Milestones are in priority order: finish M1 be
 - [ ] **Reader follows the child word by word**: in `llegir`, while the child reads a page aloud, the current word
       is highlighted and moves on when it is recognised (Whisper on short chunks of ~1–2 s, or after each sentence if
       chunks prove too slow: measure and write the latency in `docs/estat.md`). Misread words get the amber underline
-      and «Escolta». Tolerance checked with at least 3 team recordings per tale (child-like or accented reading).
+      and «Escolta» after scoring. For #126, show the first target when ready and measure time to first highlight
+      and subsequent updates. In «La princesa i el pèsol», preview «Una i» must not jump to «veritable» or mark
+      skipped words amber. Shorter or late previews must preserve confirmed greens and cursor position until
+      the final result. Tolerance checked with at least 3 team recordings per tale (child-like or accented reading).
 - [x] **Page = short unit of text (1–3 sentences)**; when a page is read, its scene animates beside the text (left
       on desktop, above on mobile). Tales in `data/contes/` support pages without breaking `contracts/escena.md`.
 - [x] **Tap a word → home language**: the child's profile stores the home language (at least es, ar, uk, ur, zh, ro,

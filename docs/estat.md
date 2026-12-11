@@ -25,6 +25,10 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   barret» → 👒 on her head; «Portava una corona.» → on the previous scene's character), else on the ground with a hop
   («Hi havia un unicorn» → 🦄). No emoji: a small sign with the word, swapped for an SVG sticker drawn by the LLM
   (`/api/escriure/dibuix`, shapes only, cached); on mock the sign stays. Not checked yet: the real ALIA drawing quality.
+- **Escriure animates most sentences (#116):** 45 actions with ~2,800 verb forms (`scripts/verbs_ca.py`); stickers act
+  and are targets («El gat va pujar a l'avió. L'avió vola.»: the cat climbs on and flies with it), riding («La nena
+  puja al drac i el drac vola»), giving and taking things, eating them. Not yet: adjectives (colour, size), numbers
+  («tres gats»), negation («no vola»); a verb outside the table still shows «Encara no sé animar: …».
 - **Jocs**: pinned multiple-choice questions; review list of looked-up and missed words with «Escolta».
 - **Mestres**: per class code, per child: sentences read, words/minute, comprehension, looked up, stuck at.
 - **Famílies**: read-only report of one child (nickname + class code), same numbers plus tales read.

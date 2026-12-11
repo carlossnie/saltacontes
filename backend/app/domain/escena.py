@@ -16,7 +16,21 @@ MAX_PERSONATGES = 4
 MAX_ACCIONS = 4
 NOMS = ("personatges", "llocs")  # what an article points to
 # Verbs whose next character is their target even without a relation word ("la nena mira el drac").
-TRANSITIUS = {"mirar", "abracar", "menjar"}
+# Verb forms that are also nouns: after an article they are things to draw («la dona», «la cuina»), not actions.
+# (A clitic before a verb, «el drac l'abraça», keeps the verb: only these words switch.)
+HOMOGRAFS = {
+    "dona", "planta", "pinta", "cuina", "menjar", "sopar", "dinar", "berenar", "esmorzar", "puja", "pujada",
+    "baixada", "entrada", "sortida", "tornada", "arribada", "caiguda", "mirada", "crida", "caca", "pesca", "rentada",
+    "abracada", "salt", "cant", "ball", "camina", "carta", "toca", "tira", "regal", "joc", "busca", "pensa", "espera",
+    "dibuix", "pintura", "lectura", "escrit", "pujat", "plantada", "neda", "volada", "fugida", "regada", "vista",
+}
+# Short nouns worth drawing (other two-letter words are function words).
+CURTES = {"os", "ou"}
+# A form that is a verb unless an article comes before it: «el conill seu» (sits) / «el seu barret» (his).
+VERB_SENSE_ARTICLE = {"seu": "seure"}
+# Movement verbs whose place after the verb is the target even with no relation word: «entra al castell».
+AMB_LLOC = {"entrar", "sortir", "pujar", "baixar"}
+TRANSITIUS = {"mirar", "abracar", "menjar", "agafar", "donar", "empenyer", "saludar", "buscar", "pujar"}
 ARTICLES = {"el", "la", "l", "els", "les", "un", "una", "al", "als", "del", "dels", "pel", "pels", "seu", "seva"}
 # Function words never reported as "words I cannot draw yet".
 STOP = ARTICLES | {
@@ -37,8 +51,14 @@ def _troba(frase: str) -> tuple[list[tuple[str, str]], list[str]]:
     no: list[str] = []
     i = 0
     while i < len(toks):
+        if toks[i] in VERB_SENSE_ARTICLE and i > 0 and toks[i - 1] not in ARTICLES:
+            out.append(("accions", VERB_SENSE_ARTICLE[toks[i]]))
+            i += 1
+            continue
         for n in range(MAX_FORMA, 0, -1):
             cands = idx.get(tuple(toks[i:i + n])) if i + n <= len(toks) else None
+            if cands and n == 1 and i > 0 and toks[i - 1] in ARTICLES and toks[i] in HOMOGRAFS:
+                cands = None  # after an article this verb form is a noun: «la dona», «la planta», «la cuina»
             if cands:
                 noun = i > 0 and toks[i - 1] in ARTICLES
                 tria = next((c for c in cands if (c[0] in NOMS) == noun), cands[0])
@@ -46,7 +66,7 @@ def _troba(frase: str) -> tuple[list[tuple[str, str]], list[str]]:
                 i += n
                 break
         else:
-            if toks[i] not in STOP and len(toks[i]) > 2 and not toks[i].isdigit():
+            if toks[i] not in STOP and (len(toks[i]) > 2 or toks[i] in CURTES) and not toks[i].isdigit():
                 no.append(ps[i][1])
                 out.append(("desconegut", ps[i][1]))
             i += 1
@@ -74,7 +94,7 @@ def escena_de(frase: str, anterior: Optional[dict] = None) -> tuple[Optional[dic
             desconegut = desconegut or not segment
         elif tipus == "llocs":
             lloc = lloc or id_
-            if ultims and relacio and not ultims[0]["desti"]:
+            if ultims and (relacio or ultims[0]["fa"] in AMB_LLOC) and not ultims[0]["desti"]:
                 for a in ultims:
                     a["desti"] = id_
         elif tipus == "personatges":

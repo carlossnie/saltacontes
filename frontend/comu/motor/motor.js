@@ -526,6 +526,15 @@ export class Actor {
 
   pas(dt) {
     const t = this.e.t;
+    // riding: standing on another actor, carried wherever it goes («la nena puja al drac i el drac vola»)
+    if (this.sobre) {
+      const b = this.sobre;
+      if (!b.g.isConnected || b.amagat) this.sobre = null;
+      else {
+        this.x = b.x + (this.sobreDx ?? 0);
+        this.y = b.y + b.alt - b.alcada * b.s * 0.72;
+      }
+    }
     // velocity (smoothed) drives the secondary motion
     const ax = (this.x - this.px) / dt;
     const ay = (this.y + this.alt - this.py) / dt;
@@ -678,6 +687,84 @@ export class Actor {
       this.e.pols(this.x, this.y, 4);
       this.e.sacseja(3);
     }
+  }
+
+  /** Hop along an arc to a point (onto something, or down to the ground), no wings: crouch, arc, squash. */
+  async saltaA(x, y, amunt = 90) {
+    this.sy.t = 0.76;
+    this.sx.t = 1 / Math.sqrt(0.76);
+    await this.e.espera(0.16);
+    this.sy.t = this.sx.t = 1;
+    this.sy.v += 5;
+    const p0 = [this.x, this.y];
+    this.dir = Math.sign(x - this.x) || this.dir;
+    const cim = Math.min(p0[1], y) - amunt;
+    const control = [(p0[0] + x) / 2, 2 * cim - (p0[1] + y) / 2];
+    await this.e.anima(0.45 + Math.abs(x - p0[0]) / 900, (e) => {
+      const p = bez(p0, control, [x, y], e);
+      this.x = p.x;
+      this.y = p.y;
+    });
+    this.sy.v -= 6;
+    this.sx.v += 4;
+    this.e.pols?.(this.x, this.y, 3);
+  }
+
+  async seu() {
+    this.assegut = true;
+    this.sy.t = 0.82;
+    this.sx.t = 1.1;
+    this.sy.v -= 3;
+    await this.e.espera(0.9);
+  }
+  aixeca() {
+    if (!this.assegut) return;
+    this.assegut = false;
+    this.sy.t = this.sx.t = 1;
+    this.sy.v += 3;
+  }
+
+  async saluda() {
+    const [hx, hy] = this.cap;
+    this.e.marca(hx + 34 * this.dir, hy + 10, "👋", {mida: 46, dx: 10 * this.dir, dy: -30, dur: 1.3});
+    const braç = this.parts["braç-d"] ? "braç-d" : this.parts["ala"] ? "ala" : null;
+    await this.e.anima(1.3, (e, k) => {
+      const w = Math.sin(k * Math.PI * 2 * 3);
+      if (braç) this.base(braç, -140 + 25 * w);
+      else this.inclina = 8 * w;
+    }, ease.lineal);
+    if (braç) this.base(braç, 0);
+    this.inclina = 0;
+  }
+
+  async pensa() {
+    const [hx, hy] = this.cap;
+    this.base("cap", -12);
+    this.e.marca(hx + 26 * this.dir, hy, "💭", {mida: 54, dx: 20 * this.dir, dy: -50, dur: 1.6});
+    await this.e.espera(0.8);
+    this.e.marca(hx + 30 * this.dir, hy - 20, "?", {mida: 44, dy: -40, dur: 1});
+    await this.e.espera(0.8);
+    this.base("cap", 0);
+  }
+
+  async esperaQuiet() {
+    await this.e.anima(1.6, (e, k) => (this.sy.t = 1 + 0.025 * Math.sin(k * Math.PI * 2 * 3)), ease.lineal);
+    this.sy.t = 1;
+  }
+
+  /** Doing something with an icon (reading 📖, painting 🎨, cooking 🍳…): busy wiggle and icons rising. */
+  async activitat(icona) {
+    const marques = [0, 0.6, 1.2].map((d) => this.e.espera(d).then(() => {
+      const [hx, hy] = this.cap;
+      this.e.marca(hx + 36 * this.dir, hy + 30, icona, {mida: 42, dx: 24 * this.dir, dy: -60, dur: 1.2});
+    }));
+    await this.e.anima(1.8, (e, k) => {
+      this.inclina = 5 * Math.sin(k * Math.PI * 2 * 2.5);
+      this.base("cap", 8 + 6 * Math.sin(k * Math.PI * 2 * 1.2));
+    }, ease.lineal);
+    await Promise.all(marques);
+    this.inclina = 0;
+    this.base("cap", 0);
   }
 
   async nedaFins(x) {

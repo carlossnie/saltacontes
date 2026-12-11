@@ -15,7 +15,7 @@ from ...core.context import Context
 from ...core.llm import ask, ask_json
 from ...core.security import heavy
 from ...domain.cataleg import formes, resum
-from ...domain.dibuixos import extres, neteja_svg, no_dibuixable
+from ...domain.dibuixos import extres, lliga, neteja_svg, no_dibuixable
 from ...domain.escena import ancora, continua, regles, valida
 from ...domain.text import frases, normalitza, tokens
 
@@ -80,7 +80,7 @@ def amb_extres(e: Optional[dict], frase: str, anterior: Optional[dict]) -> Optio
             e["personatges"] = [*e["personatges"], {"id": x["qui"], "emocio": None}]
             ids.append(x["qui"])
     e["extres"] = ex
-    return e
+    return lliga(frase, e)
 
 
 def router(ctx: Context) -> APIRouter:

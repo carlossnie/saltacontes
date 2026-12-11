@@ -74,7 +74,7 @@ async function enviaAra(extra) {
   if (k >= 0) f.append("pregunta", preguntes[k].n);
   for (const [c, v] of Object.entries(extra)) f.append(c, v);
   $("missatge").textContent = "Escoltant…";
-  const r = await api(k < 0 ? "/api/parlar/explica" : "/api/parlar/respon", { form: f });
+  const r = await api(k < 0 ? "/api/parlar/explica" : "/api/parlar/respon", { form: f, timeout: 23000 });
   if (!r.ok) { $("missatge").textContent = r.error; return; }
   $("missatge").textContent = "";
   $("sentit").textContent = r.data.sentit ? `He entès: «${r.data.sentit}»` : "";

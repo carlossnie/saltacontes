@@ -1,12 +1,20 @@
 """Generate an offline Markdown worksheet for M1 team reading trials (#16).
 
-Reads the pinned tale library in ``backend/app/data/contes/`` without network or
-model calls and prints a blank per-tale checklist (3 trial rows per tale) for
-collecting accented/child-like reading evidence and negative controls.
+Reads the same library the reader exposes (``contes.llista_tots()``: curated tales
+plus the pinned corpus) without network or model calls and prints a blank per-tale
+checklist (3 trial rows per tale) for collecting accented/child-like reading
+evidence and negative controls. Assisted advances (``avancos_assistits``, #102) have
+their own column and are never added to recognised words.
+
+The inventory can be split into disjoint, deterministic batches so several people
+share the work: batch N of M is a contiguous slice of the (level, id)-sorted
+inventory; all M batches together cover every eligible tale exactly once.
 
 Usage:
     python scripts/reading_trials.py
     python scripts/reading_trials.py --output trials.md
+    # Offline CLI example: person 2 of a team of 4 prints their own batch.
+    python scripts/reading_trials.py --batches 4 --batch 2 --output lot2.md
 """
 from __future__ import annotations
 
@@ -35,11 +43,15 @@ NEGATIVE_CONTROL_CASES = (
 
 
 def load_library_summary() -> list[dict]:
-    """Return pinned library tales sorted by (level, id) with page/word metadata."""
+    """Return reader-accessible tales sorted by (level, id) with page/word metadata.
+
+    Eligible = listed by ``contes.llista_tots()``, loadable and with at least one page.
+    """
     rows: list[dict] = []
-    for item in contes.llista():
+    for item in contes.llista_tots():
         tale = contes.conte(item["id"])
-        assert tale is not None
+        if tale is None or not tale.get("pagines") or not tale.get("frases"):
+            continue
         page_spans: list[str] = []
         for idx, page in enumerate(tale["pagines"], start=1):
             sent_nums = [s + 1 for s in page["frases"]]
@@ -62,11 +74,44 @@ def load_library_summary() -> list[dict]:
     return rows
 
 
-def render_worksheet(tales: list[dict] | None = None, *, trials_per_tale: int = DEFAULT_TRIALS) -> str:
-    """Render the blank Markdown worksheet for all pinned tales."""
+def split_batches(tales: list[dict], batches: int) -> list[list[dict]]:
+    """Split tales into ``batches`` disjoint contiguous slices (sizes differ by at most 1)."""
+    if batches < 1:
+        raise ValueError("batches must be >= 1")
+    size, extra = divmod(len(tales), batches)
+    out: list[list[dict]] = []
+    start = 0
+    for i in range(batches):
+        end = start + size + (1 if i < extra else 0)
+        out.append(tales[start:end])
+        start = end
+    return out
+
+
+def select_batch(tales: list[dict], batch: int, batches: int) -> list[dict]:
+    """Return batch ``batch`` (1-based) of ``batches``; reject invalid numbers."""
+    if batches < 1:
+        raise ValueError("batches must be >= 1")
+    if not 1 <= batch <= batches:
+        raise ValueError(f"batch must be between 1 and {batches}")
+    return split_batches(tales, batches)[batch - 1]
+
+
+def render_worksheet(
+    tales: list[dict] | None = None,
+    *,
+    trials_per_tale: int = DEFAULT_TRIALS,
+    batch: int | None = None,
+    batches: int = 1,
+) -> str:
+    """Render the blank Markdown worksheet (all tales, or batch ``batch`` of ``batches``)."""
     if trials_per_tale < 1:
         raise ValueError("trials_per_tale must be >= 1")
     items = load_library_summary() if tales is None else tales
+    if batch is not None:
+        items = select_batch(items, batch, batches)
+    elif batches != 1:
+        raise ValueError("batches > 1 requires a batch number")
 
     total_pages = sum(t["pagines"] for t in items)
     total_sentences = sum(t["frases"] for t in items)
@@ -77,8 +122,12 @@ def render_worksheet(tales: list[dict] | None = None, *, trials_per_tale: int = 
     lines: list[str] = [
         "# Team Reading Trials Worksheet (M1 / #16)",
         "",
+    ]
+    if batch is not None:
+        lines.extend([f"**Batch {batch} of {batches}** — {len(items)} tales.", ""])
+    lines += [
         (
-            f"Pinned library: **{len(items)} tales** · **{len(levels)} levels** · "
+            f"Library: **{len(items)} tales** · **{len(levels)} levels** · "
             f"**{total_pages} pages** · **{total_sentences} sentences** · "
             f"**{total_words} words** · **{trials_per_tale} blank trials/tale** "
             f"({total_trials} trial rows)."
@@ -89,6 +138,7 @@ def render_worksheet(tales: list[dict] | None = None, *, trials_per_tale: int = 
         "- **Live check:** Verify `GET /api/estat` reports real ASR (`whisper-large-v3-ca`, not `mock`) before logging trials in `/llegir/`.",
         "- **Accented & child-like readings (3 trials/tale):** Vary voice style across trials — e.g. (1) clear or dialectal Catalan (`central`, `valencià`, `balear`, `nord-occidental`), (2) L2/accented Catalan, and (3) child-like pacing (slower speed, hesitations, self-corrections). Log style tags only (e.g. `accented-L2`, `child-like-slow`).",
         "- **Counts & coverage:** Record pages completed (`Pages covered`), words recognised (`encerts`: `ok` + `aprox`), and words missed (`falta` / amber `escolta` from `POST /api/llegir/segueix` and `POST /api/llegir/intent`, where `llegida` triggers at `>= 70%`).",
+        "- **Assisted advances:** log `avancos_assistits` (#102) in their own column; never add them to `encerts` or to pages completed.",
         "- **Separate failure flags:**",
         "  - **Capture fail:** mic permission, browser/touch hold-to-read drop, empty audio (`400`), or local `audio/webm` recording glitch before the gateway.",
         "  - **ASR fail:** gateway/Whisper error (`503`, timeout, remux failure) or garbled/empty transcript despite clean local mic capture.",
@@ -111,13 +161,13 @@ def render_worksheet(tales: list[dict] | None = None, *, trials_per_tale: int = 
                 "",
                 (
                     f"| Trial | Reading style / accent (no names) | Pages covered (of {tale['pagines']}) | "
-                    "Recognised (`encerts`) | Missed (`falta`) | Capture fail | ASR fail | Notes |"
+                    "Recognised (`encerts`) | Assisted advances (`avancos_assistits`) | Missed (`falta`) | Capture fail | ASR fail | Notes |"
                 ),
-                "| --- | --- | --- | --- | --- | --- | --- | --- |",
+                "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
             ]
         )
         for trial_num in range(1, trials_per_tale + 1):
-            lines.append(f"| {trial_num} | | | | | | | |")
+            lines.append(f"| {trial_num} | | | | | | | | |")
         lines.append("")
 
     lines.extend(
@@ -154,11 +204,19 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Optional file path to write the Markdown worksheet (UTF-8) instead of stdout.",
     )
+    ap.add_argument("--batches", type=int, default=1, help="Split the inventory into this many disjoint batches.")
+    ap.add_argument("--batch", type=int, default=None, help="Which batch to print (1-based); needs --batches.")
     args = ap.parse_args(argv)
     if args.trials < 1:
         ap.error("--trials must be >= 1")
+    if args.batches < 1:
+        ap.error("--batches must be >= 1")
+    if args.batch is None and args.batches != 1:
+        ap.error("--batches > 1 requires --batch")
+    if args.batch is not None and not 1 <= args.batch <= args.batches:
+        ap.error(f"--batch must be between 1 and {args.batches}")
 
-    markdown = render_worksheet(trials_per_tale=args.trials)
+    markdown = render_worksheet(trials_per_tale=args.trials, batch=args.batch, batches=args.batches)
     if args.output is not None:
         args.output.write_text(markdown, encoding="utf-8")
     else:

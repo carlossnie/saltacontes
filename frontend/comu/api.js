@@ -12,12 +12,26 @@ export function perfil() {
   };
 }
 
-export async function api(path, { json, form, signal } = {}) {
+export async function api(path, { json, form, signal, timeout } = {}) {
   const opts = json ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(json) }
     : form ? { method: "POST", body: form } : {};
-  const r = await fetch(path, { ...opts, signal });
-  const data = await r.json().catch(() => ({}));
-  return { ok: r.ok, status: r.status, data, error: data.detail || data.error || "Alguna cosa ha fallat." };
+  const control = new AbortController();
+  const cancel = () => control.abort();
+  if (signal?.aborted) cancel();
+  signal?.addEventListener("abort", cancel, { once: true });
+  const timer = timeout && setTimeout(cancel, timeout);
+  try {
+    const r = await fetch(path, { ...opts, signal: control.signal });
+    const data = await r.json().catch(() => ({}));
+    if (control.signal.aborted) throw new Error("Temps esgotat");
+    return { ok: r.ok, status: r.status, data, error: data.detail || data.error || "Alguna cosa ha fallat." };
+  } catch (error) {
+    if (!timeout) throw error;
+    return { ok: false, status: 0, error: "No hem rebut la resposta. Torna-ho a provar o escriu el text." };
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", cancel);
+  }
 }
 
 export async function estat(el) {
