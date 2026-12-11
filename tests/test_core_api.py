@@ -32,6 +32,13 @@ def test_ask_json_extracts_and_validates():
     assert ask_json(llm, task, "x") is None
 
 
+def test_ask_json_closes_brackets_the_model_left_open():
+    llm = ScriptedLLM({"escriure_escenes": '{"escenes": [{"lloc": "bosc", "t": "a}[\\"b"}]'})
+    assert ask_json(llm, "escriure_escenes", "x", required=("escenes",)) == {"escenes": [{"lloc": "bosc", "t": 'a}[\"b'}]}
+    llm.answers["escriure_escenes"] = '{"escenes": [{"lloc": "bo'  # cut inside a string: give up
+    assert ask_json(llm, "escriure_escenes", "x") is None
+
+
 def test_home_page_is_served():
     r = client.get("/")
     assert r.status_code == 200 and "<html" in r.text.lower()

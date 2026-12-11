@@ -42,6 +42,10 @@ An explicit `AINA_<PIECE>_URL` (older per-model endpoints) still wins over the g
 prompt and returns `None` on any failure; `ask_json(..., required=(...))` also extracts and validates one JSON object.
 Always write the rule-based path for `None` first; test the model path with `ScriptedLLM` (`tests/conftest.py`).
 
+## Quirks seen live (11 Dec)
+- ALIA sometimes ends a JSON answer without its last `}`: `core.llm.ask_json` closes open brackets and retries.
+- ALIA may add scene content the sentence does not state: `domain.escena.ancora` keeps only what the sentence names.
+
 ## If something fails
 - 401 bad key · 404 `model_not_found` (wrong id) · 400 prompt + `max_tokens` over the context · 524 after ~2 min
   (chunk the audio, cap the tokens) · 429 quota (fewer parallel calls).

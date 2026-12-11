@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 from functools import lru_cache
 from typing import Any, Optional
 
@@ -35,22 +34,46 @@ def ask(llm: LLM, task: str, user: str, *, max_tokens: int = 256, temperature: f
         return None
 
 
-_JSON = re.compile(r"\{.*\}", re.S)
+def _objecte(text: str) -> Any:
+    """The first JSON value starting at the first "{" (prose and ```json fences around it are ignored).
+
+    ALIA sometimes stops before the last closing brackets (seen on 11 Dec: `{"escenes": [...]` with no final "}"):
+    if parsing fails, close what is still open outside strings and try once more."""
+    i = text.find("{")
+    if i < 0:
+        return None
+    s, dec = text[i:], json.JSONDecoder()
+    try:
+        return dec.raw_decode(s)[0]
+    except ValueError:
+        pass
+    obert: list[str] = []
+    cadena = escapat = False
+    for ch in s:
+        if cadena:
+            escapat, cadena = (False, cadena) if escapat else (ch == "\\", ch != '"')
+        elif ch == '"':
+            cadena = True
+        elif ch in "{[":
+            obert.append("}" if ch == "{" else "]")
+        elif ch in "}]" and obert:
+            obert.pop()
+    if cadena or not obert:
+        return None
+    try:
+        return dec.raw_decode(s.rstrip().rstrip(",") + "".join(reversed(obert)))[0]
+    except ValueError:
+        return None
 
 
 def ask_json(llm: LLM, task: str, user: str, *, required: tuple[str, ...] = (), max_tokens: int = 256) -> Optional[dict[str, Any]]:
-    """`ask`, then the first JSON object in the answer (models wrap it in prose or ```json fences). None when the
-    model failed, the JSON is invalid, or a `required` key is missing: the caller then takes its rule path."""
+    """`ask`, then the first JSON object in the answer (models wrap it in prose or ```json fences, or leave the last
+    brackets open). None when the model failed, the JSON is invalid, or a `required` key is missing: the caller then
+    takes its rule path."""
     text = ask(llm, task, user, max_tokens=max_tokens)
     if not text:
         return None
-    m = _JSON.search(text)
-    if not m:
-        return None
-    try:
-        data = json.loads(m.group(0))
-    except ValueError:
-        return None
+    data = _objecte(text)
     if not isinstance(data, dict) or any(k not in data for k in required):
         return None
     return data

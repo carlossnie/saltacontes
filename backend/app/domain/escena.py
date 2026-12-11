@@ -60,7 +60,7 @@ def escena_de(frase: str, anterior: Optional[dict] = None) -> tuple[Optional[dic
     lloc = None
     accions: list[dict] = []
     segment: list[str] = []  # characters named since the last verb
-    ultim = None  # last action, waiting for a relation and a target
+    ultims: list[dict] = []  # actions of the last verb (one per coordinated subject), waiting for relation and target
     relacio = None
     desconegut = False  # an unknown word since the last verb: it may be the subject we cannot draw
     prota = anterior["personatges"][0]["id"] if anterior and anterior["personatges"] else None
@@ -74,28 +74,31 @@ def escena_de(frase: str, anterior: Optional[dict] = None) -> tuple[Optional[dic
             desconegut = desconegut or not segment
         elif tipus == "llocs":
             lloc = lloc or id_
-            if ultim and relacio and not ultim["desti"]:
-                ultim["desti"] = id_
+            if ultims and relacio and not ultims[0]["desti"]:
+                for a in ultims:
+                    a["desti"] = id_
         elif tipus == "personatges":
             afegeix(id_)
-            if ultim and not ultim["desti"] and (relacio or ultim["fa"] in TRANSITIUS):
-                ultim["desti"] = id_
+            if ultims and not ultims[0]["desti"] and (relacio or ultims[0]["fa"] in TRANSITIUS):
+                for a in ultims:
+                    a["desti"] = id_
             else:
                 segment.append(id_)
         elif tipus == "relacions":
             relacio = id_
-            if ultim:
-                ultim["relacio"] = id_
+            for a in ultims:
+                a["relacio"] = id_
         elif tipus == "accions":
             # No named subject: the last character on stage, else the previous protagonist, unless an unknown word
             # stood where the subject goes ("Un unicorn menja": never make someone else eat).
             implicit = [] if desconegut else ([pers[-1]["id"]] if pers else ([prota] if prota else []))
             subjectes = segment or implicit
+            ultims = []
             for s in subjectes:
                 afegeix(s)
                 if len(accions) < MAX_ACCIONS:
-                    accions.append({"qui": s, "fa": id_, "relacio": None, "desti": None})
-            ultim = accions[-1] if accions and accions[-1]["fa"] == id_ else None
+                    ultims.append({"qui": s, "fa": id_, "relacio": None, "desti": None})
+                    accions.append(ultims[-1])
             segment, relacio, desconegut = [], None, False
         elif tipus == "emocions":
             target = pers[-1]["id"] if pers else prota
@@ -152,3 +155,45 @@ def valida(d: object, text: str = "") -> Optional[dict]:
         return None
     return {"text": (text or str(d.get("text", "")))[:300], "lloc": lloc, "personatges": pers,
             "accions": accions[:MAX_ACCIONS]}
+
+
+def _peces(e: Optional[dict]) -> set:
+    """Everything a scene shows, to compare what two scenes cover: ids, plus each action counted ("they both run" is
+    two runs, so a model that makes only one of them run covers less)."""
+    if not e:
+        return set()
+    out: set = {e["lloc"]} if e["lloc"] else set()
+    for p in e["personatges"]:
+        out |= {p["id"], p["emocio"]} - {None}
+    vegades: dict[str, int] = {}
+    for a in e["accions"]:
+        vegades[a["fa"]] = vegades.get(a["fa"], 0) + 1
+        out.add((a["fa"], vegades[a["fa"]]))
+        out |= {("relacio", a["relacio"]), ("desti", a["desti"])} - {("relacio", None), ("desti", None)}
+    return out
+
+
+def ancora(model: Optional[dict], per_regles: Optional[dict], frase: str,
+           anterior: Optional[dict] = None) -> tuple[Optional[dict], bool]:
+    """Ground a model's (already `valida`ted) scene in its sentence: the model organises, the text decides.
+
+    Kept only if the sentence names it with a catalogue word form: characters (or, when the sentence names none, those
+    of the previous scene: "Després van ballar"), emotions, actions, relations and targets. The place is the model's
+    if named, else the rules' (named or inherited). If the grounded scene misses anything the rules found, the rules'
+    scene wins. Returns (scene, True when the model's scene was used)."""
+    if not model:
+        return per_regles, False
+    noms = {i for t, i in _troba(frase)[0] if t != "desconegut"}
+    if not {i for t, i in _troba(frase)[0] if t == "personatges"}:
+        noms |= {p["id"] for p in (anterior or {}).get("personatges", [])}
+    lloc = model["lloc"] if model["lloc"] in noms else (per_regles or {}).get("lloc")
+    pers = [{"id": p["id"], "emocio": p["emocio"] if p["emocio"] in noms else None}
+            for p in model["personatges"] if p["id"] in noms]
+    en_escena = {p["id"] for p in pers}
+    accions = [{"qui": a["qui"], "fa": a["fa"], "relacio": a["relacio"] if a["relacio"] in noms else None,
+                "desti": a["desti"] if a["desti"] in noms else None}
+               for a in model["accions"] if a["qui"] in en_escena and a["fa"] in noms]
+    e = {"text": frase, "lloc": lloc, "personatges": pers, "accions": accions} if pers or lloc else None
+    if e is None or not _peces(per_regles) <= _peces(e):
+        return per_regles, False
+    return e, True

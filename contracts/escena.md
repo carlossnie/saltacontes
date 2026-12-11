@@ -17,7 +17,11 @@ Shared by `backend/app/domain/` (produces and validates), `features/llegir` and 
 - Every id is in `backend/app/data/cataleg.json`; `domain.escena.valida` drops anything else (and returns `None` when
   no character and no place is left).
 - The scene shows **only** what the sentence says (product rule). Producers: `domain.escena.regles` (rules) and the
-  `escriure_escenes` prompt (ALIA), always passed through `valida`.
+  `escriure_escenes` prompt (ALIA). A model scene goes through `valida` (ids) and then `ancora` (grounding): every
+  character, emotion, action, relation and target must be named in the sentence by a catalogue word form (characters
+  may also come from the previous scene when the sentence names none); the place is the model's if named, else the
+  rules'. If the grounded scene misses anything the rules found, the rules' scene is used. ALIA decides structure
+  (who does what to whom), never content. Synonyms the model knows only count once added to the catalogue forms.
 
 ## Catalogue
 - `backend/app/data/cataleg.json`: `{tipus: {id: [Catalan word forms]}}` for `personatges`, `llocs`, `accions`,

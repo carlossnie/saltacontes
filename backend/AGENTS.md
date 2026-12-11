@@ -12,7 +12,7 @@ repo root: `python -m pytest -q tests`. Endpoint shapes: `docs/API.md` (read it 
 | --- | --- | --- |
 | `domain/text.py` | `normalitza` (no accents/punctuation), `parells`, `tokens`, `frases` | Text matching |
 | `domain/cataleg.py` | Loads `data/cataleg.json`; `ids(tipus)`, `formes()` (word form → ids), `resum()` for prompts | New catalogue kind |
-| `domain/escena.py` | Scene scripts (`contracts/escena.md`): `regles(text)` rule parser, `escena_de`, `continua`, `valida` | Parser / validation |
+| `domain/escena.py` | Scene scripts (`contracts/escena.md`): `regles(text)` rule parser, `escena_de`, `continua`, `valida` (ids), `ancora` (only what the sentence names) | Parser / validation |
 | `domain/alineacio.py` | `alinea(expected, heard)` → per-word ok/aprox/falta, `llegida`; `ppm` | Reading tolerance |
 | `domain/contes.py` | Tales from `data/contes/*.json` (scenes filled by rules), `llista`, `conte`, `LLENGUES` | Tale format |
 | `domain/progres.py` | `PROGRES.alumne(classe, nom)`: readings, hints, looked-up words, answers, `resum()`; memory only | New metric |

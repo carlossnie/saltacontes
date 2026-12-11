@@ -12,13 +12,18 @@ _Update it whenever a flow starts or stops working; the master and the people pr
 - **Jocs**: pinned multiple-choice questions; review list of looked-up and missed words with «Escolta».
 - **Mestres**: per class code, per child: sentences read, words/minute, comprehension, looked up, stuck at.
 - The 2D engine is a **placeholder** (emoji + CSS keyframes in `frontend/comu/escena.js`).
-- With the AINA gateway (`.env`, `docs/aina-models.md`): Whisper, ALIA, SalamandraTA and Matxa clients are tested with
-  mocked HTTP; check them live with `python scripts/aina_check.py --live`.
+- **Live on the AINA gateway (checked 11 Dec, `.env` in the main checkout):** `aina_check.py --live` all OK (each call
+  0.5–1 s). Matxa reads «El drac petit» and Whisper recognises it 11/11 and 9/9 words (~0.9 s); SalamandraTA hints
+  in uk/ar/es (~0.4 s); ALIA story → scenes in 3–5 s (`via: model`).
 
 ## How to demo it
 _Fill in: the exact clicks and sentences of the demo, in order, and the plan B for each step (`docs/idea.md` → Flow)._
 
 ## Known limits
+- ALIA adds things the text does not say (seen live: a place nobody named, an action from no sentence).
+  `domain.escena.ancora` drops them and falls back to the rules' scene, so ALIA only improves who-does-what; words
+  outside the catalogue forms are never drawn, even when ALIA understands them (add forms to `data/cataleg.json`).
+- Reading was checked live only with Matxa's voice, not with children or accented readers.
 - Alignment compares ASR text with the expected sentence (the event Whisper returns no timestamps): no per-word
   timing; words/minute uses the recording length sent by the page.
 - Progress lives in memory: a server restart empties the teacher report.
