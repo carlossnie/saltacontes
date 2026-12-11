@@ -83,3 +83,14 @@ def test_follow_endpoint_stores_nothing():
     r = client.post("/api/llegir/segueix", data={"conte": C, "frase": "0"},
                     files={"audio": ("a.wav", b"RIFF....", "audio/wav")})
     assert r.status_code == 200 and r.json()["acabada"]  # mock ASR hears the sentence
+
+
+def test_listen_mode_page_and_voice_on_mock():
+    """«Escolta el conte»: the page has the button and every sentence of a page gets a WAV from the voice (mock)."""
+    html = client.get("/static/llegir/index.html").text
+    assert 'id="escolta"' in html and "Escolta el conte" in html
+    assert "escoltaPagina" in client.get("/static/llegir/llegir.js").text
+    t = client.get(f"/api/llegir/contes/{C}").json()
+    for j in t["pagines"][0]["frases"]:
+        r = client.post("/api/tts", json={"text": t["frases"][j]["text"]})
+        assert r.status_code == 200 and r.content[:4] == b"RIFF"

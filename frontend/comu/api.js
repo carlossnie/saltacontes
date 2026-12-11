@@ -23,10 +23,20 @@ export async function estat(el) {
   } catch { el.textContent = "Sense servidor"; }
 }
 
+// Matxa voice for a text: an <audio> with its metadata loaded, or null when the voice is down.
+export async function veu(text) {
+  try {
+    const r = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+    if (!r.ok) return null;
+    const a = new Audio(URL.createObjectURL(await r.blob()));
+    await new Promise((ok) => { a.onloadedmetadata = ok; a.onerror = ok; });
+    return a.error ? null : a;
+  } catch { return null; }
+}
+
 export async function digues(text) {
-  const r = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
-  if (!r.ok) return;
-  const a = new Audio(URL.createObjectURL(await r.blob()));
+  const a = await veu(text);
+  if (!a) return;
   await a.play().catch(() => {});
   return new Promise((ok) => { a.onended = ok; a.onerror = ok; });
 }
