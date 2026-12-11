@@ -43,7 +43,7 @@ Demo: Sat 12 Dec, AINA Hack 2026. Milestones are in priority order: finish M1 be
 - [x] **Reading report**: per child, words correct per minute, accuracy, words looked up, words missed, pages
       read, time; teacher view per class code; **export as PDF or printable page** to send to a teacher or a speech
       therapist (logopeda). No personal data beyond nickname + class code.
-- [ ] Plan-B demo video rendered (`video/`, skill `demo-video`), in case the venue network fails.
+- [x] Plan-B demo video rendered (`video/`, skill `demo-video`), in case the venue network fails.
 - [ ] `docs/entrega/` filled in (closing sheet, AI-use list, slides) before Sat 12:00.
 
 ## M3 — Stretch (only if M1 and M2 are done)
