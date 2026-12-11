@@ -1,6 +1,6 @@
-# AinaHack 2026 — agent guide
+# Saltacontes — agent guide
 
-Team MondongoTV (Equip 15) at AINA Hack 2026 (Fri 11 → Sat 12 Dec, COAC Barcelona). We build a Catalan product on
+**Saltacontes** is the project of team MondongoTV (Equip 15) at AINA Hack 2026 (Fri 11 → Sat 12 Dec, COAC Barcelona). We build a Catalan product on
 the AINA models. **The product idea lives in `docs/idea.md`** (and the goal in `GOAL.md`); this guide only describes
 the structure, which is meant to survive a pivot.
 

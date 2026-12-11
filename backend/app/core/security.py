@@ -95,9 +95,9 @@ def check_service_url(url: str, what: str = "URL") -> str:
 def _login_page(error: str = "") -> bytes:
     err = f'<p class="e">{html.escape(error)}</p>' if error else ""
     return (f"""<!doctype html><html lang="ca"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Accés</title><style>body{{font:16px/1.5 system-ui,sans-serif;max-width:22rem;margin:18vh auto;padding:0 1rem}}
+<title>Saltacontes · accés</title><style>body{{font:16px/1.5 system-ui,sans-serif;max-width:22rem;margin:18vh auto;padding:0 1rem}}
 input,button{{font:inherit;padding:.6rem .8rem;width:100%;box-sizing:border-box;margin-top:.6rem}}.e{{color:#a1260d}}</style>
-<h1>Accés</h1><p>Introdueix el codi d'accés per entrar.</p>{err}
+<h1>Saltacontes</h1><p>Introdueix el codi d'accés per entrar.</p>{err}
 <form method="post" action="/acces"><input type="password" name="codi" autocomplete="current-password" autofocus required>
 <button>Entra</button></form></html>""").encode()
 

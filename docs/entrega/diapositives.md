@@ -7,7 +7,7 @@ Two rounds: mentors at 14:00, then the top 5 present to the jury at 16:35 (same 
 | # | Time | Slide (Catalan, on screen) | Notes |
 | --- | --- | --- | --- |
 | 1 | 0:00–0:25 | **[Una xifra que fa mal]** · «[què vol dir]» · Font: [font, any] | The problem in one sourced figure. [10] |
-| 2 | 0:25–0:40 | **[Nom]: [què fa en 5 paraules].** · [pas 1] · [pas 2] · [pas 3] | One line per step. [1, 7] |
+| 2 | 0:25–0:40 | **Saltacontes: [què fa en 5 paraules].** · [pas 1] · [pas 2] · [pas 3] | One line per step. [1, 7] |
 | 3 | 0:40–2:30 | *Demo* | The main flow of `docs/idea.md`, spoken in Catalan. Say what the model does and what the code checks. [1, 3, 6] |
 | 4 | 2:30–3:30 | *Demo:* el moment «wow» | The second flow or the surprising detail. [6] |
 | 5 | 3:30–4:10 | **Ho hem mesurat.** · [precisió / latència / proves] | Only measured numbers; say the limits in one sentence. [3, 8] |

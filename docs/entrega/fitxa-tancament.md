@@ -9,6 +9,7 @@ template: `email-organitzacio.md`). Never claim a result we did not measure: re-
 | Field | Value | Status |
 | --- | --- | --- |
 | Team number and name | Equip 15 · MondongoTV | done |
+| Project name | Saltacontes | done |
 | Challenge | _Repte N (nom del repte)_ | from `docs/idea.md` |
 | Project briefing (≤ 200 words, Catalan) | below | to write |
 | Team selfie | — | take it Saturday morning (everyone, readable faces) |
@@ -19,7 +20,7 @@ template: `email-organitzacio.md`). Never claim a result we did not measure: re-
 
 ## Briefing (Catalan; limit 200 words: count before sending)
 
-> **[Nom del projecte] · [frase d'una línia].** [El problema, amb una xifra amb font si en tenim.]
+> **Saltacontes · [frase d'una línia].** [El problema, amb una xifra amb font si en tenim.]
 >
 > **Què fa.** [El flux de la demo en dues o tres frases, amb un exemple concret entre cometes.]
 >

@@ -12,7 +12,7 @@ Bon dia,
 
 Us fem arribar la fitxa de tancament de l'Equip 15 (MondongoTV).
 
-- **Projecte:** [Nom del projecte]
+- **Projecte:** Saltacontes
 - **Repte:** [Repte N — nom]
 - **Descripció (≤ 200 paraules):** [enganxeu el briefing de `fitxa-tancament.md`]
 - **Vídeo de la demo:** [URL, no llistat]
