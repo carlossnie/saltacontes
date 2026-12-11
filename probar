@@ -1,12 +1,13 @@
 #!/usr/bin/env sh
-# Run the latest version (newest release vN, else main) without touching your work: ./probar [port]
+# Run the latest version (newest of release vN and main) without touching your work: ./probar [port]
 # It lives in its own folder (../<repo>-prova) and reads the AINA key from this folder's .env. Guide: docs/agents.md
 set -e
 cd "$(dirname "$0")"
 PORT="${1:-8000}"
 git fetch -q --tags origin main
 REF=$(git tag -l 'v*' --sort=-v:refname | head -n 1)
-[ -n "$REF" ] || REF=origin/main
+# main wins when it has commits the newest release lacks (a human merged dev -> main after the last release)
+if [ -z "$REF" ] || ! git merge-base --is-ancestor origin/main "$REF"; then REF=origin/main; fi
 DIR="../$(basename "$PWD")-prova"
 if [ -e "$DIR/.git" ]; then git -C "$DIR" checkout -q -f --detach "$REF"; else git worktree prune; git worktree add -q -f --detach "$DIR" "$REF"; fi
 PY=python3; [ -x .venv/bin/python ] && PY="$PWD/.venv/bin/python"
