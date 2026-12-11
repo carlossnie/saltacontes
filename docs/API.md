@@ -70,8 +70,9 @@ still decides `llegida` and records progress.
 `llengua` optional (default: the profile's home language), must be in `llengues` (else 400). Any word, any time, no
 limit and no prior attempt needed.
 
-#### `POST /api/llegir/perfil` (JSON `{ "llengua", "alumne?", "classe?" }`) → `{ "llengua" }`
-Stores the child's home language (es, ar, uk, ur, zh, ro, en, fr, am, …; else 400). Memory only.
+#### `POST /api/llegir/perfil` (JSON `{ "llengua?", "accent?", "alumne?", "classe?" }`) → `{ "llengua", "accent" }`
+Stores the child's home language (`es`, `ar`, `uk`, `ur`, `zh`, `ro`, `en`, `fr`, `am`, …) and Catalan accent
+(`central`, `balear`, `nord-occidental`, `valencia`; else 400). Memory only.
 
 ### Escriure (`escriure`)
 #### `POST /api/escriure/escenes` (JSON `{ "text" }`) → `{ "escenes": [ … ], "via": "model|regles", "no_entes": ["unicorn"] }`

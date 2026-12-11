@@ -3,7 +3,7 @@
 _Update it whenever a flow starts or stops working; the master and the people preparing the demo read it._
 
 ## Works (on `mock`, no network: `python scripts/serve.py` → http://127.0.0.1:8000/)
-- Home: nickname, class code and home language (stored in the browser only), menu of the four pages.
+- Home: nickname, class code, home language and Catalan accent (stored in the browser only), menu of the four pages.
 - **Llegir** «El drac petit»: hold to read (mock ASR always "hears" sentence 1) or type what was read ("Sense
   micròfon"); words marked ok/aprox/falta; a read sentence plays its scene; «Escolta el conte» has Matxa read the whole page
   and highlights each word (timing shared out of the audio length by letters, no timestamps; with no voice or the

@@ -114,3 +114,20 @@ def test_listen_mode_page_and_voice_on_mock():
     for j in t["pagines"][0]["frases"]:
         r = client.post("/api/tts", json={"text": t["frases"][j]["text"]})
         assert r.status_code == 200 and r.content[:4] == b"RIFF"
+
+
+def test_profile_stores_accent_and_tts_accepts_every_accent():
+    from app.domain.progres import PROGRES
+
+    for acc in ("central", "balear", "nord-occidental", "valencia"):
+        r = client.post("/api/llegir/perfil", json={"accent": acc, "alumne": "t-accent", "classe": "ACC"})
+        assert r.status_code == 200 and r.json()["accent"] == acc
+        assert PROGRES.alumne("ACC", "t-accent").accent == acc
+        wav = client.post("/api/tts", json={"text": "Bon dia", "accent": acc})
+        assert wav.status_code == 200 and wav.content[:4] == b"RIFF"
+    # updating language preserves stored accent, and unknown accent is rejected
+    r = client.post("/api/llegir/perfil", json={"llengua": "ar", "alumne": "t-accent", "classe": "ACC"})
+    assert r.status_code == 200 and r.json() == {"llengua": "ar", "accent": "valencia"}
+    assert client.post("/api/llegir/perfil", json={"accent": "inventat", "alumne": "t-accent"}).status_code == 400
+    assert 'id="accent"' in client.get("/").text
+    assert "accent" in client.get("/static/comu/api.js").text
