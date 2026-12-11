@@ -35,16 +35,17 @@ def test_misread_sentence_gives_no_scene():
     assert _intent(0, "t-mal").status_code == 400
 
 
-def test_hint_only_after_an_attempt_and_limited():
+def test_hint_any_time_no_limit_and_profile_language():
     body = {"conte": C, "frase": 1, "text": "trist", "llengua": "es", "alumne": "t-pista"}
-    assert client.post("/api/llegir/pista", json=body).status_code == 409
-    _intent(1, "t-pista", text="el drac")
-    j = client.post("/api/llegir/pista", json=body).json()
-    assert j["traduccio"] and j["pistes_restants"] == 4
+    for _ in range(8):  # no attempt needed, no limit
+        j = client.post("/api/llegir/pista", json=body)
+        assert j.status_code == 200 and j.json()["traduccio"]
     assert client.post("/api/llegir/pista", json={**body, "text": "castell"}).status_code == 400  # not in sentence
-    for _ in range(4):
-        client.post("/api/llegir/pista", json=body)
-    assert client.post("/api/llegir/pista", json=body).status_code == 409
+    for l in ("es", "ar", "uk", "ur", "zh", "ro", "en", "fr", "am"):
+        assert client.post("/api/llegir/perfil", json={"llengua": l, "alumne": "t-perfil"}).status_code == 200
+    assert client.post("/api/llegir/perfil", json={"llengua": "xx"}).status_code == 400
+    body2 = {"conte": C, "frase": 1, "text": "trist", "alumne": "t-perfil"}  # no llengua: uses the profile
+    assert client.post("/api/llegir/pista", json=body2).json()["traduccio"]
 
 
 def test_hint_falls_back_to_the_glossary():
@@ -63,3 +64,53 @@ def test_every_page_has_a_scene_for_the_page_view():
     t = client.get(f"/api/llegir/contes/{C}").json()
     assert t["pagines"] and all(p["escena"] and p["frases"] for p in t["pagines"])
     assert sorted(i for p in t["pagines"] for i in p["frases"]) == list(range(len(t["frases"])))
+
+
+def test_library_shows_level_progress_and_assigned_first():
+    from app.domain.progres import PROGRES
+    q = {"alumne": "t-biblio", "classe": "BIB"}
+    cs = client.get("/api/llegir/biblioteca", params=q).json()["contes"]
+    d = next(c for c in cs if c["id"] == C)
+    assert d["pagines_llegides"] == 0 and not d["assignat"] and d["nivell_etiqueta"] == "1r-2n"
+    assert "t-biblio" not in PROGRES.classe("BIB")  # browsing the library adds no pupil to the teacher's report
+    t = client.get(f"/api/llegir/contes/{C}").json()
+    for i in t["pagines"][0]["frases"]:
+        assert client.post("/api/llegir/intent", data={"conte": C, "frase": str(i), "text": t["frases"][i]["text"],
+                                                       **q}).json()["llegida"]
+    r = client.post("/api/mestre/assignats", json={"classe": "bib", "contes": ["el-peix-al-mar", "no-existeix", C]})
+    assert r.json()["contes"] == ["el-peix-al-mar", C]
+    cs = client.get("/api/llegir/biblioteca", params=q).json()["contes"]
+    assert [c["id"] for c in cs[:2]] == ["el-peix-al-mar", C] and all(c["assignat"] for c in cs[:2])
+    assert next(c for c in cs if c["id"] == C)["pagines_llegides"] == 1
+    assert client.get("/api/mestre/assignats", params={"classe": "BIB"}).json()["contes"] == ["el-peix-al-mar", C]
+    PROGRES.assigna("BIB", [])
+
+
+def test_follow_along_alignment_marks_current_and_misread_words():
+    from app.domain.alineacio import segueix
+    r = segueix("el drac petit vola", "el petit")
+    assert [w["estat"] for w in r["paraules"]] == ["ok", "escolta", "ok", "pendent"]
+    assert r["actual"] == 3 and not r["acabada"]
+    assert segueix("el drac", "")["actual"] == 0
+    assert segueix("el drac", "el drac")["acabada"]
+
+
+def test_follow_endpoint_stores_nothing():
+    d = {"conte": C, "frase": "0", "alumne": "t-segueix", "text": "hi ha"}
+    j = client.post("/api/llegir/segueix", data=d).json()
+    assert j["actual"] >= 1 and j["paraules"][-1]["estat"] in ("pendent", "ok", "aprox")
+    assert client.post("/api/llegir/segueix", data={"conte": C, "frase": "0"}).status_code == 400
+    r = client.post("/api/llegir/segueix", data={"conte": C, "frase": "0"},
+                    files={"audio": ("a.wav", b"RIFF....", "audio/wav")})
+    assert r.status_code == 200 and r.json()["acabada"]  # mock ASR hears the sentence
+
+
+def test_listen_mode_page_and_voice_on_mock():
+    """«Escolta el conte»: the page has the button and every sentence of a page gets a WAV from the voice (mock)."""
+    html = client.get("/static/llegir/index.html").text
+    assert 'id="escolta"' in html and "Escolta el conte" in html
+    assert "escoltaPagina" in client.get("/static/llegir/llegir.js").text
+    t = client.get(f"/api/llegir/contes/{C}").json()
+    for j in t["pagines"][0]["frases"]:
+        r = client.post("/api/tts", json={"text": t["frases"][j]["text"]})
+        assert r.status_code == 200 and r.content[:4] == b"RIFF"

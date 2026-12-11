@@ -12,7 +12,7 @@ h1 { font-size: 1.7rem; margin: 0; }
 .estat.reals::before { content: "● "; color: var(--fulla); }
 button, .boto { font: inherit; padding: .65rem 1.1rem; border: 0; border-radius: .8rem; background: var(--tomaquet);
                 color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
-button.secundari { background: #efe3c8; color: var(--ink); }
+button.secundari, .boto.secundari { background: #efe3c8; color: var(--ink); }
 button[aria-pressed="true"] { background: var(--pruna); }
 button:disabled { opacity: .45; cursor: default; }
 input, select, textarea { font: inherit; padding: .6rem .8rem; border: 2px solid #e5d6b8; border-radius: .7rem; background: #fff; }
@@ -23,7 +23,8 @@ input, select, textarea { font: inherit; padding: .6rem .8rem; border: 2px solid
 .frase { font-size: 2rem; line-height: 1.6; margin: 1rem 0; }
 .frase span { cursor: pointer; border-radius: .3rem; padding: 0 .1rem; }
 .frase .ok, .frase .aprox { color: var(--fulla); }
-.frase .falta { text-decoration: underline wavy var(--girasol); text-underline-offset: .3em; }
+.frase .actual { background: color-mix(in srgb, var(--girasol) 45%, transparent); }
+.frase .falta, .frase .escolta { text-decoration: underline wavy var(--girasol); text-underline-offset: .3em; }
 .bombolla { background: #fff; border: 2px solid var(--cel); border-radius: 1rem; padding: .4rem .8rem; display: inline-block; }
 
 /* Stage of the 2D engine (comu/escena.js + comu/motor/). The SVG scales with the stage; styles add their own

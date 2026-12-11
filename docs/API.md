@@ -37,7 +37,11 @@ voice is central, `veu` `"0"`–`"7"` picks its speaker. 503 when the voice is d
 default `"DEMO"`) key the in-memory progress; nothing is stored. Children are never shown a score.
 
 ### Llegir (`llegir`)
-#### `GET /api/llegir/contes` → `{ "contes": [{ "id", "titol", "nivell", "frases", "pagines" }], "llengues": { "es": "castellà", … } }`
+#### `GET /api/llegir/contes` → `{ "contes": [{ "id", "titol", "nivell", "nivell_etiqueta", "frases", "pagines" }], "llengues": { "es": "castellà", … } }`
+`nivell_etiqueta` = school years (`"P3-P5"`, `"1r-2n"`, `"3r-4t"`, `"5è-6è"`).
+#### `GET /api/llegir/biblioteca?alumne=&classe=` → `{ "contes": [{ …as above, "pagines_llegides", "assignat" }] }`
+The child's library: tales the teacher assigned to the class first (in the teacher's order), then the rest by level.
+`pagines_llegides` = pages whose sentences were all read (in memory).
 #### `GET /api/llegir/contes/{id}` → `{ "id", "titol", "nivell", "frases": [{ "text", "escena" }], "pagines": [{ "text", "frases": [index, …], "escena" }] }` (404 unknown). A page groups 1-3 consecutive sentences with one scene; `frases` stays for per-sentence reading (`intent`/`pista` still index sentences)
 Questions and glossary are not sent.
 
@@ -51,10 +55,23 @@ Questions and glossary are not sent.
 `text` is the no-microphone mode (and tests). 400 neither audio nor text, 404 unknown tale/sentence, 503 `{"error"}`
 ASR down (offer the typed mode).
 
-#### `POST /api/llegir/pista` (JSON `{ "conte", "frase", "text", "llengua", "alumne?", "classe?" }`)
-→ `{ "traduccio": "…|null", "via": "model|glossari|cap", "pistes_restants": 4 }`. `text` = a word or phrase of that
-sentence (else 400); `llengua` in `llengues` (else 400). 409 before an attempt at that sentence («Primer prova de
-llegir-la en català.») or when the tale's 5 hints are spent. A hint with no translation is not counted.
+#### `POST /api/llegir/segueix` (multipart: `conte`, `frase`, `audio` **or** `text`)
+Live follow-along: the page sends the audio recorded **so far** every ~1.5 s while the button is held. Stores nothing
+(no progress, audio dropped after transcribing).
+```jsonc
+{ "paraules": [{ "text": "drac", "estat": "ok|aprox|escolta|pendent" }], "actual": 3,  // index of the next word
+  "acabada": false, "encerts": 3, "total": 11, "llegida": false, "sentit": "…" }
+```
+`escolta` = skipped/misread (amber underline, offer «Escolta»). Same errors as `intent`. The final `intent` on release
+still decides `llegida` and records progress.
+
+#### `POST /api/llegir/pista` (JSON `{ "conte", "frase", "text", "llengua?", "alumne?", "classe?" }`)
+→ `{ "traduccio": "…|null", "via": "model|glossari|cap" }`. `text` = a word or phrase of that sentence (else 400);
+`llengua` optional (default: the profile's home language), must be in `llengues` (else 400). Any word, any time, no
+limit and no prior attempt needed.
+
+#### `POST /api/llegir/perfil` (JSON `{ "llengua", "alumne?", "classe?" }`) → `{ "llengua" }`
+Stores the child's home language (es, ar, uk, ur, zh, ro, en, fr, am, …; else 400). Memory only.
 
 ### Escriure (`escriure`)
 #### `POST /api/escriure/escenes` (JSON `{ "text" }`) → `{ "escenes": [ … ], "via": "model|regles", "no_entes": ["unicorn"] }`
@@ -95,5 +112,8 @@ kind (a miss gives the tale's answer, never "wrong"). 400 neither audio nor text
   "classe_resum": { "alumnes": 1, "pagines_llegides": 3, "temps_s": 57.0, "paraules_consultades": 1,
     "ppm_global": 40.1, "precisio": 0.86 } }  // rates = mean over children that have one
 ```
+#### `GET /api/mestre/assignats?classe=DEMO` → `{ "contes": ["drac-petit", …] }`
+#### `POST /api/mestre/assignats` (JSON `{ "classe", "contes": [id, …] }`) → `{ "contes": [...] }`
+Replaces the class's assigned tales (unknown ids dropped, ≤ 50). In memory only, like progress.
 #### `GET /api/mestre/alumne?alumne=Aya&classe=DEMO` → one child's entry as above (without `alumne` wrapper); 404 if unknown.
 Readers record with `PROGRES.registra_lectura(classe, alumne, conte, frase, res, durada_s)` (`domain/progres.py`).

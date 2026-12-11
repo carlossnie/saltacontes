@@ -22,7 +22,14 @@ async function obre(id) {
   diu(r.data.salutacio, r.data.escena);
 }
 
+let ocupat = false;  // one request at a time: ignore a second submit while waiting
 async function envia(extra) {
+  if (ocupat) return;
+  ocupat = true;
+  try { await enviaAra(extra); } finally { ocupat = false; }
+}
+
+async function enviaAra(extra) {
   const f = new FormData();
   f.append("conte", conte);
   if (k >= 0) f.append("pregunta", preguntes[k].n);

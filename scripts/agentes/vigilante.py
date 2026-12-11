@@ -92,7 +92,7 @@ class Vigilante:
         self.estado, self.trabajo, self.hasta = "libre", None, None
         self.latido_issue: int | None = None
         self.ultimo_latido = None
-        self.despachador = Despachador(self.gh, self.base) if (c["maestro"] or despachar) else None
+        self.despachador = Despachador(self.gh, self.base, c.get("version_cada_min", 30)) if (c["maestro"] or despachar) else None
         if self.despachador:
             self.despachador.login = self.login
         self.mem_path = DIR / f"estado-{agente}.json"

@@ -15,7 +15,7 @@ from .escena import continua, escena_de, valida
 
 # Languages offered for hints (SalamandraTA covers all of them). Code -> name in Catalan.
 LLENGUES = {"es": "castellà", "en": "anglès", "fr": "francès", "ar": "àrab", "uk": "ucraïnès", "ro": "romanès",
-            "ru": "rus", "zh": "xinès", "pt": "portuguès"}
+            "ru": "rus", "zh": "xinès", "pt": "portuguès", "ur": "urdú", "am": "amhàric"}
 
 
 MAX_FRASES_PAGINA = 3
@@ -58,8 +58,13 @@ def _tots() -> dict[str, dict]:
     return out
 
 
+ETIQUETES = {0: "P3-P5", 1: "1r-2n", 2: "1r-2n", 3: "3r-4t", 4: "5è-6è"}  # school years of a level
+
+
 def llista() -> list[dict]:
-    return [{"id": c["id"], "titol": c["titol"], "nivell": c.get("nivell", 1), "frases": len(c["frases"]), "pagines": len(c["pagines"])}
+    return [{"id": c["id"], "titol": c["titol"], "nivell": c.get("nivell", 1),
+             "nivell_etiqueta": c.get("nivell_etiqueta") or ETIQUETES.get(c.get("nivell", 1), ""),
+             "frases": len(c["frases"]), "pagines": len(c["pagines"])}
             for c in _tots().values()]
 
 
