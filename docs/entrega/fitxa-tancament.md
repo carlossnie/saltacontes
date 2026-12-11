@@ -21,7 +21,7 @@ enllaços a presentació, codi, vídeo de demo i models).
 | Repte | Repte 1 (Eines d'IA per a la creació de continguts en català) | fet |
 | Resum del projecte (≤ 200 paraules, català) | a sota | fet |
 | Selfie de l'equip | TODO-humà | fer-la dissabte al matí (tothom amb cares llegibles) i inserir-la al `.pptx` |
-| URL del vídeo de la demo | TODO-humà | YouTube o Vimeo, **no llistat**; renderitzar des de `video/` |
+| URL del vídeo de la demo | TODO-humà | YouTube o Vimeo, **no llistat**. [Instruccions per generar l’MP4](../../video/pla-b.md) |
 | Enllaç a la presentació | TODO-humà | Google Drive o Dropbox, «tothom amb l'enllaç pot veure»; comprovar en finestra privada |
 | URL del codi | TODO-humà | repositori GitHub privat compartit amb els comptes del jurat que indiqui l'organització |
 | URL dels models (opcional) | Cap (fem servir els models d'Aina via API, sense reentrenament) | fet |
@@ -35,3 +35,8 @@ enllaços a presentació, codi, vídeo de demo i models).
 > **Per a qui.** Infants de 3 a 12 anys (aules d'acollida i primària), mestres i famílies, amb privacitat per a menors (sobrenom i codi de classe, sense desar àudio).
 >
 > **Models d'Aina.** Whisper, ALIA, SalamandraTA i Matxa escolten, interpreten, tradueixen i parlen en català. El codi valida i ancora cada escena al text amb alternativa per regles si falla l'API.
+
+## Eines d’IA utilitzades en el vídeo de reserva
+
+- Codex va ajudar a preparar el guió de captura, el muntatge amb Remotion i els subtítols.
+- Matxa va generar la veu que es fa servir per provar la lectura al prototip.
