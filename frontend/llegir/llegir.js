@@ -25,11 +25,33 @@ function mostraFrase(paraules) {
   }
 }
 
+function mostraPortada() {
+  if (!conte || !conte.portada) return;
+  const esc = $("escenari");
+  esc.replaceChildren();
+  const img = document.createElement("img");
+  img.src = conte.portada;
+  img.alt = conte.titol || "";
+  img.style.cssText = "width:100%;height:100%;object-fit:contain;display:block;background:#FBF4E4;padding:.4rem;";
+  esc.appendChild(img);
+}
+
+async function mostraEscenaOPortada(escena) {
+  if (escena) {
+    // Clear cover image before 2D engine draws its SVG stage.
+    if ($("escenari").querySelector("img")) $("escenari").replaceChildren();
+    await pinta($("escenari"), escena, { text: false });
+  } else if (!$("escenari").querySelector("svg")) {
+    mostraPortada();
+  }
+}
+
 async function obre(id) {
   conte = (await api(`/api/llegir/contes/${id}`)).data;
   pg = 0;
   i = pagina().frases[0];
   $("escenari").replaceChildren(); // a new tale starts on a new stage; within a tale the scene carries on
+  mostraPortada();
   posa();
 }
 
@@ -46,7 +68,7 @@ async function paginaLliure() {
   const ultima = pg >= conte.pagines.length - 1;
   $("seguent").disabled = ultima;
   $("missatge").textContent = ultima ? "Has arribat al final del conte!" : "";
-  await pinta($("escenari"), pagina().escena, { text: false });
+  await mostraEscenaOPortada(pagina().escena);
 }
 
 function posaLliure(on) {
@@ -69,7 +91,7 @@ async function resultat(r) {
     }
     const ultima = pg >= conte.pagines.length - 1;
     $("missatge").textContent = ultima ? "Has acabat el conte! Ara pots anar als jocs." : "Molt bé! Mira què passa…";
-    await pinta($("escenari"), pagina().escena, { text: false });
+    await mostraEscenaOPortada(pagina().escena);
     $("seguent").disabled = ultima;
   } else {
     $("missatge").textContent = "Gairebé! Escolta-la i torna-ho a provar.";

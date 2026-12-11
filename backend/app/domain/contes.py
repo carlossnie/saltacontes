@@ -1,6 +1,9 @@
-"""The tale library: pinned JSON files in data/contes/ (format: contracts/escena.md#tales).
+"""The tale library: curated JSONs in data/contes/ plus the unified scraped corpus in data/corpus_contes.json.
 
-Sentences without a pinned `escena` get one from the rule parser at load time, carrying place and protagonist.
+`llista()` returns the curated tales (keeping the strict per-sentence scene contract in `tests/test_library_tales.py`),
+`llista_tots()` returns the full unified catalog (curated + corpus, all with covers, levels, ages and genres), and
+`conte(id)` resolves any tale from either source into the exact same Saltacontes format (`frases`, `pagines`,
+`preguntes`, `glossari`, `portada`).
 """
 
 from __future__ import annotations
@@ -8,17 +11,30 @@ from __future__ import annotations
 import copy
 import json
 from functools import lru_cache
-from typing import Optional
+from typing import Any, Optional
 
 from ..core.config import DATA_DIR
+from . import corpus
 from .escena import continua, escena_de, valida
 
 # Languages offered for hints (SalamandraTA covers all of them). Code -> name in Catalan.
 LLENGUES = {"es": "castellà", "en": "anglès", "fr": "francès", "ar": "àrab", "uk": "ucraïnès", "ro": "romanès",
             "ru": "rus", "zh": "xinès", "pt": "portuguès", "ur": "urdú", "am": "amhàric"}
 
-
 MAX_FRASES_PAGINA = 3
+ETIQUETES = {0: "P3-P5", 1: "1r-2n", 2: "1r-2n", 3: "3r-4t", 4: "5è-6è"}  # school years of a level
+
+_CURATED_META: dict[str, dict[str, Any]] = {
+    "el-gat-al-bosc": {"edat_min": 3, "edat_max": 5, "tipus": "conte_modern", "generes": ["animals", "natura"], "epoca": "contemporani"},
+    "el-peix-al-mar": {"edat_min": 3, "edat_max": 5, "tipus": "conte_modern", "generes": ["animals", "natura"], "epoca": "contemporani"},
+    "drac-petit": {"edat_min": 4, "edat_max": 7, "tipus": "conte_modern", "generes": ["fantasia", "emocions_valors"], "epoca": "contemporani"},
+    "el-conill-i-el-llop": {"edat_min": 4, "edat_max": 7, "tipus": "faula", "generes": ["animals", "aventura"], "epoca": "contemporani"},
+    "la-princesa-i-el-pesol": {"edat_min": 4, "edat_max": 7, "tipus": "conte_classic", "generes": ["fantasia"], "epoca": "segle_xix", "autor": "Hans Christian Andersen"},
+    "gat-de-la-platja": {"edat_min": 6, "edat_max": 8, "tipus": "conte_modern", "generes": ["animals", "aventura"], "epoca": "contemporani"},
+    "cova-del-riu": {"edat_min": 6, "edat_max": 8, "tipus": "conte_modern", "generes": ["aventura", "natura"], "epoca": "contemporani"},
+    "bruixa-de-la-muntanya": {"edat_min": 7, "edat_max": 8, "tipus": "conte_modern", "generes": ["fantasia", "emocions_valors"], "epoca": "contemporani"},
+    "viatge-del-cel": {"edat_min": 7, "edat_max": 8, "tipus": "conte_modern", "generes": ["aventura", "fantasia"], "epoca": "contemporani"},
+}
 
 
 def _pagines(c: dict, frases: list[dict]) -> list[dict]:
@@ -54,21 +70,91 @@ def _tots() -> dict[str, dict]:
         c["pagines"] = _pagines(c, c["frases"])
         c.setdefault("preguntes", [])
         c.setdefault("glossari", {})
+        c.setdefault("portada", f"/static/comu/portades/{c['id']}.webp")
         out[c["id"]] = c
     return out
 
 
-ETIQUETES = {0: "P3-P5", 1: "1r-2n", 2: "1r-2n", 3: "3r-4t", 4: "5è-6è"}  # school years of a level
+def _resum_curat(c: dict) -> dict[str, Any]:
+    meta = _CURATED_META.get(c["id"], {})
+    nivell = c.get("nivell", 1)
+    generes = meta.get("generes", ["fantasia"])
+    words = sum(len(f["text"].split()) for f in c["frases"])
+    resum = " ".join(f["text"] for f in c["frases"][:2])
+    if len(resum) > 160:
+        resum = resum[:157].rsplit(" ", 1)[0] + "…"
+    return {
+        "id": c["id"],
+        "titol": c["titol"],
+        "autor": meta.get("autor") or c.get("autor") or "Saltacontes",
+        "nivell": nivell,
+        "nivell_etiqueta": c.get("nivell_etiqueta") or ETIQUETES.get(nivell, ""),
+        "edat_min": meta.get("edat_min", 4),
+        "edat_max": meta.get("edat_max", 8),
+        "tipus": meta.get("tipus", "conte_modern"),
+        "genere": generes[0],
+        "generes": generes,
+        "epoca": meta.get("epoca", "contemporani"),
+        "font_nom": "Saltacontes",
+        "portada": c["portada"],
+        "resum": resum,
+        "paraules": words,
+        "temps_lectura_min": max(1, round(words / 110)),
+        "frases": len(c["frases"]),
+        "pagines": len(c["pagines"]),
+        "escenes_detectades": len(c["pagines"]),
+        "destacat": True,
+    }
+
+
+def _resum_corpus(c: dict[str, Any]) -> dict[str, Any]:
+    nivell = c.get("nivell", 1)
+    return {
+        "id": c["id"],
+        "titol": c["titol"],
+        "autor": c.get("autor", "Anònim"),
+        "nivell": nivell,
+        "nivell_etiqueta": ETIQUETES.get(nivell, f"Nivell {nivell}"),
+        "edat_min": c.get("edat_min", 4),
+        "edat_max": c.get("edat_max", 8),
+        "tipus": c.get("tipus", "conte_modern"),
+        "genere": c.get("genere", "quotidia"),
+        "generes": c.get("generes", [c.get("genere", "quotidia")]),
+        "epoca": c.get("epoca", "contemporani"),
+        "font_nom": c.get("font_nom", ""),
+        "portada": c.get("portada", f"/static/comu/portades/{c['id']}.webp"),
+        "resum": c.get("resum", ""),
+        "paraules": c.get("paraules", 0),
+        "temps_lectura_min": c.get("temps_lectura_min", 1),
+        "frases": c.get("n_frases", 0),
+        "pagines": c.get("n_pagines", 0),
+        "escenes_detectades": c.get("escenes_detectades", 0),
+        "destacat": False,
+    }
 
 
 def llista() -> list[dict]:
-    return [{"id": c["id"], "titol": c["titol"], "nivell": c.get("nivell", 1),
-             "nivell_etiqueta": c.get("nivell_etiqueta") or ETIQUETES.get(c.get("nivell", 1), ""),
-             "frases": len(c["frases"]), "pagines": len(c["pagines"])}
-            for c in _tots().values()]
+    """Curated tales in `data/contes/` (strict 2D scene contract)."""
+    return [_resum_curat(c) for c in _tots().values()]
+
+
+def llista_tots() -> list[dict]:
+    """Full Saltacontes library: curated originals first, followed by all scraped corpus books."""
+    curats = llista()
+    vist = {c["id"] for c in curats}
+    extres = [_resum_corpus(c) for c in corpus.tots_resum() if c["id"] not in vist]
+    return curats + extres
+
+
+def catalegs() -> dict[str, dict[str, str]]:
+    cats = corpus.catalegs()
+    cats["nivells"] = {"0": "P3–P5 (3–5 anys)", "1": "1r–2n (5–7 anys)", "3": "3r–4t (7–8 anys)", "4": "5è–6è"}
+    return cats
 
 
 def conte(id_: str) -> Optional[dict]:
-    """A deep copy of a tale (callers may trim it), or None."""
+    """A deep copy of any tale (curated or scraped corpus) in Saltacontes format, or None."""
     c = _tots().get(id_)
-    return copy.deepcopy(c) if c else None
+    if c is not None:
+        return copy.deepcopy(c)
+    return corpus.conte(id_)

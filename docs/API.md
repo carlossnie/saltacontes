@@ -37,12 +37,11 @@ voice is central, `veu` `"0"`–`"7"` picks its speaker. 503 when the voice is d
 default `"DEMO"`) key the in-memory progress; nothing is stored. Children are never shown a score.
 
 ### Llegir (`llegir`)
-#### `GET /api/llegir/contes` → `{ "contes": [{ "id", "titol", "nivell", "nivell_etiqueta", "frases", "pagines" }], "llengues": { "es": "castellà", … } }`
-`nivell_etiqueta` = school years (`"P3-P5"`, `"1r-2n"`, `"3r-4t"`, `"5è-6è"`).
-#### `GET /api/llegir/biblioteca?alumne=&classe=` → `{ "contes": [{ …as above, "pagines_llegides", "assignat" }] }`
-The child's library: tales the teacher assigned to the class first (in the teacher's order), then the rest by level.
-`pagines_llegides` = pages whose sentences were all read (in memory).
-#### `GET /api/llegir/contes/{id}` → `{ "id", "titol", "nivell", "frases": [{ "text", "escena" }], "pagines": [{ "text", "frases": [index, …], "escena" }] }` (404 unknown). A page groups 1-3 consecutive sentences with one scene; `frases` stays for per-sentence reading (`intent`/`pista` still index sentences)
+#### `GET /api/llegir/contes` → `{ "contes": [{ "id", "titol", "autor", "nivell", "nivell_etiqueta", "edat_min", "edat_max", "tipus", "genere", "generes", "epoca", "portada", "resum", "frases", "pagines", "destacat" }], "llengues": { "es": "castellà", … }, "catalegs": { … }, "edats": [3..8] }`
+Returns the full unified library (curated Saltacontes originals + all scraped corpus books), all with uniform `/static/comu/portades/<id>.webp` covers and ready for `llegir`, `jocs`, `parlar` and `mestre`. `nivell_etiqueta` = school years (`"P3-P5"`, `"1r-2n"`, `"3r-4t"`, `"5è-6è"`).
+#### `GET /api/llegir/biblioteca?alumne=&classe=` → `{ "contes": [{ …as above, "pagines_llegides", "assignat" }], "catalegs": { … }, "edats": [3..8] }`
+The child's library: tales the teacher assigned to the class first (in the teacher's order), then curated originals, then the rest by level. `pagines_llegides` = pages whose sentences were all read (in memory).
+#### `GET /api/llegir/contes/{id}` → `{ "id", "titol", "autor", "nivell", "portada", "frases": [{ "text", "escena" }], "pagines": [{ "text", "frases": [index, …], "escena" }] }` (404 unknown). A page groups 1-3 consecutive sentences with one scene (`escena` may be `null` on a corpus page without catalogue words; the reader displays `portada` as fallback). `frases` stays for per-sentence reading (`intent`/`pista` still index sentences).
 Questions and glossary are not sent.
 
 #### `POST /api/llegir/intent` (multipart: `conte`, `frase` (index), `audio` **or** `text`, `durada_ms?`, `alumne?`, `classe?`)
@@ -89,7 +88,7 @@ catalogue does not know. 400 empty, 422 inappropriate words (`{"detail"}` to sho
 The child retells a tale by voice to its protagonist, who then asks 2-3 of the tale's pinned questions. `escena` = the
 character alone on the tale's first place, talking, with the reply's emotion (`content|sorpres`). `via`: `model`
 (ALIA's reply, validated) or `regles`. Audio is transcribed and dropped; nothing is recorded in the progress.
-#### `GET /api/parlar/{conte}` → `{ "personatge": { "id": "drac", "nom": "el drac" }, "titol", "salutacio", "escena" }` (404 unknown tale or no questions)
+#### `GET /api/parlar/{conte}` → `{ "personatge": { "id": "drac", "nom": "el drac" }, "titol", "portada", "salutacio", "escena" }` (404 unknown tale or no questions)
 #### `POST /api/parlar/explica` (multipart: `conte`, `audio` **or** `text`)
 ```jsonc
 { "sentit": "what Whisper heard", "resposta": "Que bé! …", "via": "model|regles",

@@ -45,6 +45,10 @@ function detall(a) {
 let totsContes = null;
 let assignatsIds = [];
 let assignatsSeq = 0;
+let filtreContes = "";
+let classeActual = "DEMO";
+
+const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 function textAssignats(classe, n) {
   if (!n) return `Cap conte assignat a la classe ${classe}.`;
@@ -52,10 +56,15 @@ function textAssignats(classe, n) {
 }
 
 function pintaContes(classe) {
+  classeActual = classe;
   const ul = $("llista-contes");
   ul.replaceChildren();
   const marcats = new Set(assignatsIds);
-  for (const c of totsContes || []) {
+  const q = norm(filtreContes);
+  const base = (totsContes || []).filter((c) => !q || norm(`${c.titol} ${c.autor || ""} ${c.nivell_etiqueta || ""}`).includes(q));
+  base.sort((a, b) => (Number(marcats.has(b.id)) - Number(marcats.has(a.id))));
+  const frag = document.createDocumentFragment();
+  for (const c of base) {
     const li = el("li");
     const lab = el("label", null, "conte-opcio");
     const chk = el("input");
@@ -80,14 +89,22 @@ function pintaContes(classe) {
       assignatsIds = r.data?.contes || seg;
       $("assignats-estat").textContent = `Desat · ${textAssignats(classe, assignatsIds.length)}`;
     };
+    const img = document.createElement("img");
+    img.className = "conte-mini";
+    img.src = c.portada || `/static/comu/portades/${c.id}.webp`;
+    img.alt = "";
+    img.loading = "lazy";
+    img.width = 45;
+    img.height = 45;
     const info = el("span", null, "conte-info");
     const meta = el("span", null, "conte-meta");
     meta.append(el("span", c.nivell_etiqueta || `Nivell ${c.nivell}`, "etiqueta"), el("span", `${c.pagines} pàg.`));
     info.append(el("strong", c.titol), meta);
-    lab.append(chk, info);
+    lab.append(chk, img, info);
     li.append(lab);
-    ul.append(li);
+    frag.append(li);
   }
+  ul.append(frag);
   $("assignats-estat").textContent = textAssignats(classe, assignatsIds.length);
 }
 
@@ -143,5 +160,6 @@ async function informe() {
 $("classe").value = perfil().classe;
 $("form").onsubmit = (e) => { e.preventDefault(); informe(); };
 $("imprimeix").onclick = () => window.print();
+$("cerca-contes").oninput = (e) => { filtreContes = e.target.value; pintaContes(classeActual); };
 informe();
 estat($("estat"));

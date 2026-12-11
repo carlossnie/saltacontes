@@ -159,7 +159,8 @@ def router(ctx: Context) -> APIRouter:
     def inici(conte_id: str):
         c = _conte(conte_id)
         p = personatge(c)
-        return {"personatge": p, "titol": c["titol"], "escena": escena(c, p["id"], "content"),
+        return {"personatge": p, "titol": c["titol"], "portada": c.get("portada"),
+                "escena": escena(c, p["id"], "content"),
                 "salutacio": f"Hola! Sóc {p['nom']} del conte «{c['titol']}». M'expliques el conte amb les teves paraules?"}
 
     @r.post("/api/parlar/explica")

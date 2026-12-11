@@ -9,10 +9,11 @@
 #detall h3 { margin-top: 0; }
 #assignats { margin-top: 1rem; }
 #assignats h2 { margin: 0 0 .25rem; font-size: 1.25rem; }
-.contes-assignar { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .6rem; padding: 0; margin: .8rem 0; list-style: none; }
-.conte-opcio { display: flex; align-items: flex-start; gap: .6rem; padding: .6rem .75rem; border: 2px solid #e5d6b8; border-radius: .8rem; background: #fff; cursor: pointer; }
+.contes-assignar { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .6rem; padding: .2rem; margin: .8rem 0; list-style: none; max-height: 24rem; overflow-y: auto; }
+.conte-opcio { display: flex; align-items: flex-start; gap: .6rem; padding: .55rem .7rem; border: 2px solid #e5d6b8; border-radius: .8rem; background: #fff; cursor: pointer; }
 .conte-opcio:has(input:checked) { border-color: var(--cel); background: #f2f8fc; }
 .conte-opcio input { margin-top: .2rem; width: 1.15rem; height: 1.15rem; accent-color: var(--tomaquet); flex: none; padding: 0; }
+.conte-mini { width: 2.8rem; height: 2.8rem; border-radius: .45rem; object-fit: cover; flex: none; background: #f2e8d2; }
 .conte-info { display: flex; flex-direction: column; gap: .2rem; }
 .conte-meta { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; font-size: .82rem; color: var(--muted); }
 .conte-meta .etiqueta { font-size: .78rem; padding: .05rem .5rem; border-radius: 1rem; background: #efe3c8; color: var(--ink); }

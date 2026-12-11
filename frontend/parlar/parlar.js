@@ -1,28 +1,50 @@
-// Parlar: the child retells the tale by voice to its protagonist, who reacts and asks 2-3 questions, one by one.
+// Parlar: the child retells any tale (curated + corpus) by voice to its character, who reacts and asks 2-3 questions.
 // Audio goes to our backend (Whisper) and is never stored; typed mode for children without a microphone.
 import { $, api, digues, estat, mantenPerGravar } from "/static/comu/api.js";
 import { pinta } from "/static/comu/escena.js";
 
-let conte = null, preguntes = [], k = -1, darrer = ""; // k = -1: retelling; k >= 0: answering preguntes[k]
+const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const params = new URLSearchParams(location.search);
+
+let totsContes = [];
+let conte = null, portadaActual = null, preguntes = [], k = -1, darrer = ""; // k = -1: retelling; k >= 0: answering preguntes[k]
+
+function mostraPortada() {
+  if (!portadaActual) return;
+  const esc = $("escenari");
+  esc.replaceChildren();
+  const img = document.createElement("img");
+  img.src = portadaActual;
+  img.alt = "";
+  img.style.cssText = "width:100%;height:100%;object-fit:contain;display:block;background:#FBF4E4;padding:.4rem;";
+  esc.appendChild(img);
+}
 
 async function diu(text, escena) {
   darrer = text;
   $("diu").textContent = text;
-  if (escena) pinta($("escenari"), escena, { text: false });
+  if (escena) {
+    if ($("escenari").querySelector("img")) $("escenari").replaceChildren();
+    pinta($("escenari"), escena, { text: false });
+  } else if (!$("escenari").querySelector("svg")) {
+    mostraPortada();
+  }
   digues(text);
 }
 
 async function obre(id) {
-  const r = await api(`/api/parlar/${id}`);
+  const r = await api(`/api/parlar/${encodeURIComponent(id)}`);
   preguntes = []; k = -1;
   $("sentit").textContent = ""; $("missatge").textContent = ""; $("torna").hidden = true;
   $("parla").disabled = false;
+  $("escenari").replaceChildren();
   if (!r.ok) { $("diu").textContent = r.error; $("parla").disabled = true; return; }
   conte = id;
+  portadaActual = r.data.portada || null;
   diu(r.data.salutacio, r.data.escena);
 }
 
-let ocupat = false;  // one request at a time: ignore a second submit while waiting
+let ocupat = false;
 async function envia(extra) {
   if (ocupat) return;
   ocupat = true;
@@ -59,8 +81,21 @@ mantenPerGravar($("parla"), (blob) => {
   envia({ audio: new File([blob], "veu.webm", { type: blob.type }) });
 }, (msg) => ($("missatge").textContent = msg));
 
+function ompleSelect(filtre = "", selecciona = null) {
+  const q = norm(filtre);
+  const actual = selecciona || $("conte").value;
+  const sel = $("conte");
+  sel.replaceChildren();
+  const llista = q ? totsContes.filter((c) => norm(`${c.titol} ${c.autor || ""}`).includes(q)) : totsContes;
+  for (const c of llista) sel.add(new Option(c.titol, c.id));
+  if (llista.some((c) => c.id === actual)) sel.value = actual;
+  if (sel.value && sel.value !== conte) obre(sel.value);
+}
+
 const { data } = await api("/api/llegir/contes");
-for (const c of data.contes) $("conte").add(new Option(c.titol, c.id));
+totsContes = data?.contes || [];
+const inicial = params.get("conte");
+ompleSelect("", inicial && totsContes.some((c) => c.id === inicial) ? inicial : totsContes[0]?.id);
 $("conte").onchange = () => obre($("conte").value);
+$("cerca-conte").oninput = (e) => ompleSelect(e.target.value);
 estat($("estat"));
-if (data.contes.length) obre(data.contes[0].id);

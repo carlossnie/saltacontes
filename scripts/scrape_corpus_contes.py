@@ -556,7 +556,7 @@ def make_tale(
         "font_id": font_id,
         "font_nom": font_nom,
         "font_url": font_url,
-        "portada": f"/static/playground/portades/{uid}.webp",
+        "portada": f"/static/comu/portades/{uid}.webp",
         "portada_origen": "web" if portada_font_url else "generada",
         "portada_font_url": portada_font_url,
         "resum": build_summary(paragrafs, intro=resum),
@@ -1123,7 +1123,7 @@ def deduplicate_tales(tales: list[dict[str, Any]]) -> list[dict[str, Any]]:
             n += 1
         t["id"] = uid
         if "portada" in t:
-            t["portada"] = f"/static/playground/portades/{uid}.webp"
+            t["portada"] = f"/static/comu/portades/{uid}.webp"
         used_ids.add(uid)
         out.append(t)
     return out

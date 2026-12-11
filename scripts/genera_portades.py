@@ -35,7 +35,8 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps, ImageStat
 
 ROOT = Path(__file__).resolve().parents[1]
 CORPUS_PATH = ROOT / "backend" / "app" / "data" / "corpus_contes.json"
-OUT_DIR = ROOT / "frontend" / "playground" / "portades"
+CURATED_DIR = ROOT / "backend" / "app" / "data" / "contes"
+OUT_DIR = ROOT / "frontend" / "comu" / "portades"
 
 SIZE = 400
 WEB_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
@@ -555,6 +556,13 @@ def main(argv: list[str] | None = None) -> int:
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
     valid_names = {f"{c['id']}.webp" for c in contes}
+    curated_tales: list[dict[str, Any]] = []
+    if CURATED_DIR.is_dir():
+        for p in sorted(CURATED_DIR.glob("*.json")):
+            cur = json.loads(p.read_text(encoding="utf-8"))
+            valid_names.add(f"{cur['id']}.webp")
+            curated_tales.append(cur)
+
     for old in args.out_dir.glob("*.webp"):
         if old.name not in valid_names:
             old.unlink()
@@ -570,15 +578,24 @@ def main(argv: list[str] | None = None) -> int:
                 fallbacks += 1
                 print(f"  [{i}/{len(contes)}] {tid}: {err}", file=sys.stderr)
 
+    # Also ensure every curated tale in backend/app/data/contes/ has a matching 400x400 WebP cover.
+    curated_gen = 0
+    for cur in curated_tales:
+        out_path = args.out_dir / f"{cur['id']}.webp"
+        if not out_path.is_file() or args.force:
+            im = generate_storybook_cover(cur)
+            im.save(out_path, format="WEBP", quality=80, method=4)
+            curated_gen += 1
+
     for c in contes:
-        c["portada"] = f"/static/playground/portades/{c['id']}.webp"
+        c["portada"] = f"/static/comu/portades/{c['id']}.webp"
         c["portada_origen"] = origins[c["id"]]
     args.corpus.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     web_n = sum(1 for v in origins.values() if v == "web")
     gen_n = sum(1 for v in origins.values() if v == "generada")
     total_kb = sum(p.stat().st_size for p in args.out_dir.glob("*.webp")) / 1024.0
-    print(f"Done: {len(contes)} covers in {args.out_dir} ({web_n} web, {gen_n} generades, {fallbacks} fallbacks, {total_kb:.1f} KB total)")
+    print(f"Done: {len(contes)} corpus + {curated_gen} curated covers in {args.out_dir} ({web_n} web, {gen_n} generades, {fallbacks} fallbacks, {total_kb:.1f} KB total)")
     return 0
 
 
