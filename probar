@@ -12,6 +12,12 @@ DIR="../$(basename "$PWD")-prova"
 if [ -e "$DIR/.git" ]; then git -C "$DIR" checkout -q -f --detach "$REF"; else git worktree prune; git worktree add -q -f --detach "$DIR" "$REF"; fi
 PY=python3; [ -x .venv/bin/python ] && PY="$PWD/.venv/bin/python"
 cd "$DIR"
+COMMIT=$(git log -1 --format='%h %cd' --date=format:'%d/%m %H:%M')
 "$PY" -m pip install -q --disable-pip-version-check -r requirements.txt
-echo "Saltacontes $REF -> http://127.0.0.1:$PORT  (Ctrl+C para parar)"
+# another server (an older probar, serve.py) may still hold the port: the browser would show the old version
+while "$PY" -c "import socket,sys; s=socket.socket(); sys.exit(s.connect_ex(('127.0.0.1', $PORT)) != 0)"; do
+  echo "El port $PORT ja està ocupat (potser un altre servidor obert): provo el $((PORT + 1))"
+  PORT=$((PORT + 1))
+done
+echo "Saltacontes $REF ($COMMIT) -> http://127.0.0.1:$PORT  (Ctrl+C para parar)"
 PORT="$PORT" exec "$PY" scripts/serve.py
