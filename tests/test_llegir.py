@@ -131,3 +131,19 @@ def test_profile_stores_accent_and_tts_accepts_every_accent():
     assert client.post("/api/llegir/perfil", json={"accent": "inventat", "alumne": "t-accent"}).status_code == 400
     assert 'id="accent"' in client.get("/").text
     assert "accent" in client.get("/static/comu/api.js").text
+
+
+def test_free_mode_records_nothing():
+    who = {"alumne": "lliure-nen", "classe": "LLIU1"}
+    assert client.get(f"/api/llegir/contes/{C}").status_code == 200
+    f = contes.conte(C)["frases"][0]["text"]
+    r = client.post("/api/llegir/pista", json={"conte": C, "frase": 0, "text": f.split()[0], "llengua": "es",
+                                               "lliure": True, **who})
+    assert r.status_code == 200
+    from app.domain.progres import PROGRES
+    a = PROGRES.alumne(who["classe"], who["alumne"])
+    assert not a.lectures and not a.intents and not a.encallades and not a.pistes and not a.consultades
+    assert a.resum()["pagines_llegides"] == 0 if "pagines_llegides" in a.resum() else True
+    # the same hint outside free mode is recorded
+    client.post("/api/llegir/pista", json={"conte": C, "frase": 0, "text": f.split()[0], "llengua": "es", **who})
+    assert a.pistes[C] == 1

@@ -65,7 +65,8 @@ Live follow-along: the page sends the audio recorded **so far** every ~1.5 s whi
 `escolta` = skipped/misread (amber underline, offer «Escolta»). Same errors as `intent`. The final `intent` on release
 still decides `llegida` and records progress.
 
-#### `POST /api/llegir/pista` (JSON `{ "conte", "frase", "text", "llengua?", "alumne?", "classe?" }`)
+#### `POST /api/llegir/pista` (JSON `{ "conte", "frase", "text", "llengua?", "alumne?", "classe?", "lliure?" }`)
+`lliure: true` (free reading mode «Lectura lliure») answers the hint but records nothing (no hint count, no looked-up word). Free mode never calls `intent`/`segueix`, so no accuracy, missed-word or pace metric exists for it.
 → `{ "traduccio": "…|null", "via": "model|glossari|cap" }`. `text` = a word or phrase of that sentence (else 400);
 `llengua` optional (default: the profile's home language), must be in `llengues` (else 400). Any word, any time, no
 limit and no prior attempt needed.
