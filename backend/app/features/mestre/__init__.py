@@ -7,6 +7,7 @@ In memory only (domain.progres). API: docs/API.md#mestre.
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
 
 from ...core.context import Context
 from ...domain.progres import PROGRES
@@ -23,8 +24,21 @@ def _agrega(rs: list[dict]) -> dict:
             "ppm_global": mitjana("ppm_global"), "precisio": mitjana("precisio")}
 
 
+class Assignacio(BaseModel):
+    classe: str = "DEMO"
+    contes: list[str]
+
+
 def router(ctx: Context) -> APIRouter:
     r = APIRouter()
+
+    @r.get("/api/mestre/assignats")
+    def assignats(classe: str = "DEMO"):
+        return {"contes": PROGRES.assignats(classe)}
+
+    @r.post("/api/mestre/assignats")
+    def assigna(a: Assignacio):
+        return {"contes": PROGRES.assigna(a.classe, a.contes[:50])}
 
     @r.get("/api/mestre/informe")
     def informe(classe: str = "DEMO"):

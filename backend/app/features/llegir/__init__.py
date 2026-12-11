@@ -62,6 +62,17 @@ def router(ctx: Context) -> APIRouter:
     def llista():
         return {"contes": contes.llista(), "llengues": contes.LLENGUES}
 
+    @r.get("/api/llegir/biblioteca")
+    def biblioteca(alumne: str = "anonim", classe: str = "DEMO"):
+        """The child's library: every tale with pages read so far, the teacher's assigned ones first."""
+        a = PROGRES.busca(classe, alumne)
+        llegides = a.pagines_per_conte() if a else {}
+        assignats = PROGRES.assignats(classe)
+        cs = [{**c, "pagines_llegides": llegides.get(c["id"], 0), "assignat": c["id"] in assignats}
+              for c in contes.llista()]
+        cs.sort(key=lambda c: (not c["assignat"], assignats.index(c["id"]) if c["assignat"] else 0, c["nivell"]))
+        return {"contes": cs}
+
     @r.get("/api/llegir/contes/{conte_id}")
     def un_conte(conte_id: str):
         c = contes.conte(conte_id)

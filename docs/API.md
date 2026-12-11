@@ -37,7 +37,11 @@ voice is central, `veu` `"0"`–`"7"` picks its speaker. 503 when the voice is d
 default `"DEMO"`) key the in-memory progress; nothing is stored. Children are never shown a score.
 
 ### Llegir (`llegir`)
-#### `GET /api/llegir/contes` → `{ "contes": [{ "id", "titol", "nivell", "frases", "pagines" }], "llengues": { "es": "castellà", … } }`
+#### `GET /api/llegir/contes` → `{ "contes": [{ "id", "titol", "nivell", "nivell_etiqueta", "frases", "pagines" }], "llengues": { "es": "castellà", … } }`
+`nivell_etiqueta` = school years (`"P3-P5"`, `"1r-2n"`, `"3r-4t"`, `"5è-6è"`).
+#### `GET /api/llegir/biblioteca?alumne=&classe=` → `{ "contes": [{ …as above, "pagines_llegides", "assignat" }] }`
+The child's library: tales the teacher assigned to the class first (in the teacher's order), then the rest by level.
+`pagines_llegides` = pages whose sentences were all read (in memory).
 #### `GET /api/llegir/contes/{id}` → `{ "id", "titol", "nivell", "frases": [{ "text", "escena" }], "pagines": [{ "text", "frases": [index, …], "escena" }] }` (404 unknown). A page groups 1-3 consecutive sentences with one scene; `frases` stays for per-sentence reading (`intent`/`pista` still index sentences)
 Questions and glossary are not sent.
 
@@ -91,5 +95,8 @@ catalogue does not know. 400 empty, 422 inappropriate words (`{"detail"}` to sho
   "classe_resum": { "alumnes": 1, "pagines_llegides": 3, "temps_s": 57.0, "paraules_consultades": 1,
     "ppm_global": 40.1, "precisio": 0.86 } }  // rates = mean over children that have one
 ```
+#### `GET /api/mestre/assignats?classe=DEMO` → `{ "contes": ["drac-petit", …] }`
+#### `POST /api/mestre/assignats` (JSON `{ "classe", "contes": [id, …] }`) → `{ "contes": [...] }`
+Replaces the class's assigned tales (unknown ids dropped, ≤ 50). In memory only, like progress.
 #### `GET /api/mestre/alumne?alumne=Aya&classe=DEMO` → one child's entry as above (without `alumne` wrapper); 404 if unknown.
 Readers record with `PROGRES.registra_lectura(classe, alumne, conte, frase, res, durada_s)` (`domain/progres.py`).

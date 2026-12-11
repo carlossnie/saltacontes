@@ -66,6 +66,26 @@ def test_every_page_has_a_scene_for_the_page_view():
     assert sorted(i for p in t["pagines"] for i in p["frases"]) == list(range(len(t["frases"])))
 
 
+def test_library_shows_level_progress_and_assigned_first():
+    from app.domain.progres import PROGRES
+    q = {"alumne": "t-biblio", "classe": "BIB"}
+    cs = client.get("/api/llegir/biblioteca", params=q).json()["contes"]
+    d = next(c for c in cs if c["id"] == C)
+    assert d["pagines_llegides"] == 0 and not d["assignat"] and d["nivell_etiqueta"] == "1r-2n"
+    assert "t-biblio" not in PROGRES.classe("BIB")  # browsing the library adds no pupil to the teacher's report
+    t = client.get(f"/api/llegir/contes/{C}").json()
+    for i in t["pagines"][0]["frases"]:
+        assert client.post("/api/llegir/intent", data={"conte": C, "frase": str(i), "text": t["frases"][i]["text"],
+                                                       **q}).json()["llegida"]
+    r = client.post("/api/mestre/assignats", json={"classe": "bib", "contes": ["el-peix-al-mar", "no-existeix", C]})
+    assert r.json()["contes"] == ["el-peix-al-mar", C]
+    cs = client.get("/api/llegir/biblioteca", params=q).json()["contes"]
+    assert [c["id"] for c in cs[:2]] == ["el-peix-al-mar", C] and all(c["assignat"] for c in cs[:2])
+    assert next(c for c in cs if c["id"] == C)["pagines_llegides"] == 1
+    assert client.get("/api/mestre/assignats", params={"classe": "BIB"}).json()["contes"] == ["el-peix-al-mar", C]
+    PROGRES.assigna("BIB", [])
+
+
 def test_follow_along_alignment_marks_current_and_misread_words():
     from app.domain.alineacio import segueix
     r = segueix("el drac petit vola", "el petit")
