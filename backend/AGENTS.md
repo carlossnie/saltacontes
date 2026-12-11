@@ -14,6 +14,7 @@ repo root: `python -m pytest -q tests`. Endpoint shapes: `docs/API.md` (read it 
 | `domain/cataleg.py` | Loads `data/cataleg.json`; `ids(tipus)`, `formes()` (word form → ids), `resum()` for prompts | New catalogue kind |
 | `domain/escena.py` | Scene scripts (`contracts/escena.md`): `regles(text)` rule parser, `escena_de`, `continua`, `valida` (ids), `ancora` (only what the sentence names) | Parser / validation |
 | `domain/dibuixos.py` | Words beyond the catalogue: `extres(frase, …)` (emoji from `data/emoji_ca.json`, who wears it, where), `neteja_svg` for model drawings, `lliga` (stickers as subjects/targets of verbs) | Drawing anything |
+| `domain/atributs.py` | Escriure's look/number/negation/sky words: `atributs(frase, escena)` (`mida`, `color`, `quants`, `no`, `ambient`), `entesos(words)` | Describing words |
 | `domain/alineacio.py` | `alinea(expected, heard)` → per-word ok/aprox/falta, `llegida`; `ppm` | Reading tolerance |
 | `domain/contes.py` | Tales from `data/contes/*.json` (scenes filled by rules), `llista`, `conte`, `LLENGUES` | Tale format |
 | `domain/progres.py` | `PROGRES.alumne(classe, nom)`: readings, hints, looked-up words, answers, `resum()`; memory only | New metric |
