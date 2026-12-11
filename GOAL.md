@@ -28,11 +28,11 @@ Demo: Sat 12 Dec, AINA Hack 2026. Milestones are in priority order: finish M1 be
       (timing estimated from the audio length if the gateway gives no timestamps).
 - [ ] **Works on a phone**: the home, library and reader pages are usable at 375 px wide (checked with a Playwright
       screenshot in the task's PR) and with touch (hold-to-read button, tap a word).
-- [ ] **Escriure** with ALIA: 10 test stories (pinned in `tests/`) give scenes that only contain what the text says;
+- [x] **Escriure** with ALIA: 10 test stories (pinned in `tests/`) give scenes that only contain what the text says;
       the rule fallback gives a scene for each.
 
 ## M2 — A product, not a single tale (Sat morning)
-- [ ] **Library**: at least 8 tales across 4 levels (P3–P5 picture-and-word; 1r–2n short sentences; 3r–4t short
+- [x] **Library**: at least 8 tales across 4 levels (P3–P5 picture-and-word; 1r–2n short sentences; 3r–4t short
       paragraphs; 5è–6è longer pages), each with pages, glossary and 3 questions. Text comes from **public-domain or CC-licensed Catalan
       sources** found on the web (source URL and licence stored in each tale's JSON) or written by the team; a script
       in `scripts/` fetches and converts a source so it can be repeated. Pinned in the repo (no live scraping in the demo).
