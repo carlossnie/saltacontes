@@ -1,0 +1,239 @@
+{
+  "id": "la-princesa-i-el-pesol",
+  "titol": "La princesa i el pèsol",
+  "nivell": 1,
+  "font": "https://ca.wikisource.org/wiki/Contes_(Andersen)_-_La_princesa_i_el_pesol",
+  "llicencia": "Domini públic (Hans Christian Andersen); edició Viquitexts CC BY-SA 4.0",
+  "frases": [
+    {
+      "text": "Una vegada era un príncep. Volia casar-se amb una princesa, però tenia de ser una princesa perfecta i veritable."
+    },
+    {
+      "text": "Per això va fer un gran viatge a través del món per a trobar-la. De princeses no en faltaven, però totes tenien algun defecte."
+    },
+    {
+      "text": "Va tornar a casa seva desolat."
+    },
+    {
+      "text": "A la nit va fer una tempesta horrible."
+    },
+    {
+      "text": "Plovia a bots i a barrals."
+    },
+    {
+      "text": "Va sentir-se picar a la porta del castell."
+    },
+    {
+      "text": "El rei, molt vellet, va anar a obrir ell mateix."
+    },
+    {
+      "text": "A fora hi havia una princesa, però en quin estat l'havia posada el mal temps!"
+    },
+    {
+      "text": "L'aigua s'escorria dels seus cabells i dels seus vestits, i degotava del seu nas damunt de les sabates."
+    },
+    {
+      "text": "Va presentar-se dient que era la verdadera princesa que esperava el príncep."
+    },
+    {
+      "text": "«És el que veurem», va pensar la reina mare."
+    },
+    {
+      "text": "Va entrar a la cambra, va aixecar els matalassos del llit i va posar un pèsol a sota."
+    },
+    {
+      "text": "Va col·locar de seguida vint matalassos sobre el primer."
+    },
+    {
+      "text": "En aquest llit varen fer dormir la princesa."
+    },
+    {
+      "text": "L'endemà al matí varen preguntar-li com havia dormit."
+    },
+    {
+      "text": "— No he aclucat l'ull en tota la nit, — va contestar."
+    },
+    {
+      "text": "— Estava ajeguda sobre alguna cosa dura, i tinc blaus per tot el cos."
+    },
+    {
+      "text": "— Vet aquí la verdadera i perfecta princesa, — va dir la reina."
+    },
+    {
+      "text": "— A través de vint matalassos ha sofert horriblement de la duresa d'un pèsol."
+    },
+    {
+      "text": "El príncep va casar-s'hi i el pèsol va ser posat en un saló, on encara es pot veure, perquè ningú l'ha tocat."
+    },
+    {
+      "text": "Vet aquí la meva història, l'autenticitat de la qual garanteixo."
+    }
+  ],
+  "pagines": [
+    {
+      "frases": [
+        0,
+        1
+      ]
+    },
+    {
+      "frases": [
+        2,
+        3
+      ]
+    },
+    {
+      "frases": [
+        4,
+        5
+      ]
+    },
+    {
+      "frases": [
+        6,
+        7
+      ]
+    },
+    {
+      "frases": [
+        8,
+        9
+      ]
+    },
+    {
+      "frases": [
+        10,
+        11
+      ]
+    },
+    {
+      "frases": [
+        12,
+        13
+      ]
+    },
+    {
+      "frases": [
+        14,
+        15
+      ]
+    },
+    {
+      "frases": [
+        16,
+        17
+      ]
+    },
+    {
+      "frases": [
+        18,
+        19
+      ]
+    },
+    {
+      "frases": [
+        20
+      ]
+    }
+  ],
+  "preguntes": [
+    {
+      "tipus": "literal",
+      "pregunta": "Què va posar la reina mare sota els matalassos?",
+      "opcions": [
+        "Un pèsol",
+        "Una pedra",
+        "Una moneda"
+      ],
+      "correcta": 0
+    },
+    {
+      "tipus": "literal",
+      "pregunta": "Quants matalassos va posar la reina sobre el primer?",
+      "opcions": [
+        "Cinc",
+        "Deu",
+        "Vint"
+      ],
+      "correcta": 2
+    },
+    {
+      "tipus": "inferencia",
+      "pregunta": "Per què la reina va saber que era una princesa veritable?",
+      "opcions": [
+        "Perquè tenia la corona",
+        "Perquè va notar el pèsol a través de vint matalassos",
+        "Perquè va dormir molt bé tota la nit"
+      ],
+      "correcta": 1
+    }
+  ],
+  "glossari": {
+    "princesa": {
+      "es": "princesa",
+      "en": "princess",
+      "fr": "princesse",
+      "ar": "أميرة",
+      "uk": "принцеса",
+      "ro": "prințesă",
+      "ru": "принцесса",
+      "zh": "公主",
+      "pt": "princesa"
+    },
+    "castell": {
+      "es": "castillo",
+      "en": "castle",
+      "fr": "château",
+      "ar": "قلعة",
+      "uk": "замок",
+      "ro": "castel",
+      "ru": "замок",
+      "zh": "城堡",
+      "pt": "castelo"
+    },
+    "pèsol": {
+      "es": "guisante",
+      "en": "pea",
+      "fr": "petit pois",
+      "ar": "بازلاء",
+      "uk": "горошина",
+      "ro": "bob de mazăre",
+      "ru": "горошина",
+      "zh": "豌豆",
+      "pt": "ervilha"
+    },
+    "tempesta": {
+      "es": "tormenta",
+      "en": "storm",
+      "fr": "tempête",
+      "ar": "عاصفة",
+      "uk": "буря",
+      "ro": "furtună",
+      "ru": "буря",
+      "zh": "暴风雨",
+      "pt": "tempestade"
+    },
+    "llit": {
+      "es": "cama",
+      "en": "bed",
+      "fr": "lit",
+      "ar": "سرير",
+      "uk": "ліжко",
+      "ro": "pat",
+      "ru": "кровать",
+      "zh": "床",
+      "pt": "cama"
+    },
+    "dormir": {
+      "es": "dormir",
+      "en": "to sleep",
+      "fr": "dormir",
+      "ar": "ينام",
+      "uk": "спати",
+      "ro": "a dormi",
+      "ru": "спать",
+      "zh": "睡觉",
+      "pt": "dormir"
+    }
+  }
+}

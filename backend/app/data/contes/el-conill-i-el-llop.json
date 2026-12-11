@@ -1,0 +1,56 @@
+{
+  "id": "el-conill-i-el-llop",
+  "titol": "El conill i el llop",
+  "nivell": 1,
+  "font": "https://github.com/carlossnie/saltacontes",
+  "llicencia": "CC BY 4.0 (Equip Saltacontes)",
+  "frases": [
+    {"text": "Un conill petit caminava pel bosc i estava molt content."},
+    {"text": "Un dia, un llop va arribar al bosc."},
+    {"text": "El conill estava espantat i va córrer cap al riu."},
+    {"text": "El conill es va amagar dins una cova."},
+    {"text": "El llop mirava el riu i estava enfadat."},
+    {"text": "Un ocell cantava per sobre de la muntanya."},
+    {"text": "El llop va caminar cap a la muntanya."},
+    {"text": "El conill va saltar content i va abraçar l'ocell."}
+  ],
+  "pagines": [
+    {"frases": [0, 1]},
+    {"frases": [2, 3]},
+    {"frases": [4, 5]},
+    {"frases": [6, 7]}
+  ],
+  "preguntes": [
+    {
+      "tipus": "literal",
+      "pregunta": "On es va amagar el conill?",
+      "opcions": ["Dins una cova", "Al castell", "A l'escola"],
+      "correcta": 0
+    },
+    {
+      "tipus": "literal",
+      "pregunta": "Com estava el llop quan mirava el riu?",
+      "opcions": ["Content", "Enfadat", "Cansat"],
+      "correcta": 1
+    },
+    {
+      "tipus": "inferencia",
+      "pregunta": "Per què el conill es va posar content al final?",
+      "opcions": [
+        "Perquè el llop se'n va anar cap a la muntanya",
+        "Perquè va començar a ploure al bosc",
+        "Perquè el riu estava gelat"
+      ],
+      "correcta": 0
+    }
+  ],
+  "glossari": {
+    "conill": {"es": "conejo", "en": "rabbit", "fr": "lapin", "ar": "أرنب", "uk": "кролик", "ro": "iepure", "ru": "кролик", "zh": "兔子", "pt": "coelho"},
+    "llop": {"es": "lobo", "en": "wolf", "fr": "loup", "ar": "ذئب", "uk": "вовк", "ro": "lup", "ru": "волк", "zh": "狼", "pt": "lobo"},
+    "cova": {"es": "cueva", "en": "cave", "fr": "grotte", "ar": "كهف", "uk": "печера", "ro": "peșteră", "ru": "пещера", "zh": "洞穴", "pt": "caverna"},
+    "riu": {"es": "río", "en": "river", "fr": "rivière", "ar": "نهر", "uk": "річка", "ro": "râu", "ru": "река", "zh": "河", "pt": "rio"},
+    "espantat": {"es": "asustado", "en": "scared", "fr": "effrayé", "ar": "خائف", "uk": "наляканий", "ro": "speriat", "ru": "испуганный", "zh": "害怕", "pt": "assustado"},
+    "enfadat": {"es": "enfadado", "en": "angry", "fr": "fâché", "ar": "غاضب", "uk": "сердитий", "ro": "supărat", "ru": "сердитый", "zh": "生气", "pt": "zangado"},
+    "muntanya": {"es": "montaña", "en": "mountain", "fr": "montagne", "ar": "جبل", "uk": "гора", "ro": "munte", "ru": "гора", "zh": "山", "pt": "montanha"}
+  }
+}
