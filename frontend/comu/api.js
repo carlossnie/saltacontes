@@ -8,6 +8,7 @@ export function perfil() {
     classe: localStorage.classe || "DEMO",
     llengua: localStorage.llengua || "es",
     accent: localStorage.accent || "central",
+    estil: localStorage.estil || "dibuixat", // how the tales are drawn (comu/escena.js reads it too)
   };
 }
 

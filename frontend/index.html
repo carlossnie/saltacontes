@@ -8,6 +8,7 @@
   <style>
     .menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; margin-top: 1.5rem; }
     .menu a { font-size: 1.3rem; text-align: center; padding: 1.4rem 1rem; }
+    .mostra-estil { max-width: 26rem; margin: 1rem auto 0; }
     @media (max-width: 480px) { .menu { grid-template-columns: 1fr 1fr; gap: .7rem; } .menu a { font-size: 1.1rem; padding: 1.1rem .5rem; } }
   </style>
 </head>
@@ -20,7 +21,9 @@
       <label>Codi de classe <input id="classe" autocomplete="off" size="8"></label>
       <label>La meva llengua <select id="llengua"></select></label>
       <label>El meu accent <select id="accent"></select></label>
+      <label>Com es dibuixen els contes <select id="estil"></select></label>
     </form>
+    <div id="mostra-estil" class="escenari mostra-estil" aria-live="polite"></div>
     <nav class="menu">
       <a class="boto" href="/static/llegir/biblioteca.html">📖 Llegir</a>
       <a class="boto" href="/static/escriure/index.html">✏️ Escriure</a>
