@@ -70,7 +70,10 @@ _Fill in: the exact clicks and sentences of the demo, in order, and the plan B f
 ## Known limits
 - Live-follow latency: each `segueix` call is one Whisper call (~0.9 s measured live on 11 Dec for a short sentence,
   `aina_check.py --live`) and chunks arrive every 1.5 s, so the highlight trails the voice by ~1.5-2.5 s; it was not
-  timed in a browser with a child's microphone. The audio sent grows with the sentence (sentences are short), as
+  timed in a browser with a child's microphone. `python scripts/check_reader_timing.py` (375 px, fake mic, mock
+  providers, real `segueix` alignment on scripted transcripts) measures the page itself, SYNTHETIC and separate from
+  that Whisper estimate: with 0 / 400 ms simulated delay the ready target is word 0, the first green shows ~1.6 / ~2.0 s
+  after capture start, then advances ~1.5 s and ~3.1 s apart (1.5 s chunks; previews that change nothing are listed apart). The audio sent grows with the sentence (sentences are short), as
   webm chunks are not decodable alone. On ASR failure the page silently keeps the per-sentence reading.
 - ALIA adds things the text does not say (seen live: a place nobody named, an action from no sentence).
   `domain.escena.ancora` drops them and falls back to the rules' scene, so ALIA only improves who-does-what; words
