@@ -28,6 +28,7 @@ class Pista(BaseModel):
     llengua: Optional[str] = None  # default: the home language in the profile
     alumne: str = "anonim"
     classe: str = "DEMO"
+    lliure: bool = False  # free reading: the touch is answered but nothing is recorded
 
 
 class Perfil(BaseModel):
@@ -127,7 +128,7 @@ def router(ctx: Context) -> APIRouter:
         if not tokens(p.text) or " ".join(tokens(p.text)) not in " ".join(tokens(f["text"])):
             raise HTTPException(400, "Toca una paraula de la frase.")
         res = pista(ctx.models.mt, c, p.text.strip()[:120], llengua)
-        if res["traduccio"]:
+        if res["traduccio"] and not p.lliure:
             a.pistes[p.conte] += 1
             a.consulta(p.text.strip().lower())
         return res

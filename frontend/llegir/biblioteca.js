@@ -52,3 +52,12 @@ $("del-mestre").hidden = !assignats.length;
 $("tria-titol").textContent = assignats.length ? "📚 Altres contes" : "📚 Tria un conte";
 $("lliures").replaceChildren(...contes.filter((c) => !c.assignat).map(targeta));
 estat($("estat"));
+
+// Free reading: the cards open the reader with ?lliure=1 (no word check, nothing recorded).
+$("lliure").onchange = () => {
+  for (const a of document.querySelectorAll("a.llibre")) {
+    const u = new URL(a.href);
+    if ($("lliure").checked) u.searchParams.set("lliure", "1"); else u.searchParams.delete("lliure");
+    a.href = u.pathname + u.search;
+  }
+};
