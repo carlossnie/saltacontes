@@ -25,6 +25,9 @@ def test_retry_as_ogg(monkeypatch):
     a = FakeASR()
     assert audio_conv.transcriu(a, b"x", "audio/webm;codecs=opus") == "hola"
     assert a.calls == ["audio/webm;codecs=opus", "audio/ogg"]
+    # Second webm call on the same ASR remuxes directly without a wasted webm round-trip.
+    assert audio_conv.transcriu(a, b"y", "audio/webm;codecs=opus") == "hola"
+    assert a.calls == ["audio/webm;codecs=opus", "audio/ogg", "audio/ogg"]
 
 
 def test_no_retry_when_accepted_or_not_webm(monkeypatch):

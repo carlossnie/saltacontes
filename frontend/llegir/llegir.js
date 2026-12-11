@@ -154,16 +154,25 @@ async function demanaPista(paraula, frase) {
 
 // Live follow while recording: per-recording state preserves confirmed greens and cursor; uncertain words stay neutral.
 let seguiment = null, sessio = 0, seq = 0;
+function nomAudio(blob) {
+  return (blob.type || "").includes("ogg") ? "veu.ogg" : "veu.webm";
+}
+function posaVeuActiva(activa) {
+  $("frase").classList.toggle("veu-activa", Boolean(activa && seguiment && !seguiment.acabada));
+}
 function reiniciaSeguiment() {
   seguiment = null;
   sessio++;
   seq++;
+  posaVeuActiva(false);
 }
 async function segueix(blob, signal) {
-  const sess = sessio, n = ++seq, audio = new File([blob], "veu.webm", { type: blob.type });
+  if (!seguiment || seguiment.acabada) return;
+  const sess = sessio, n = ++seq, audio = new File([blob], nomAudio(blob), { type: blob.type });
   const r = await api("/api/llegir/segueix", { signal, timeout: 5000, form: forma({ audio }) });
   if (signal.aborted || !r.ok || sess !== sessio || n < seq || !seguiment) return; // a newer chunk, reset or final wins
   seguiment = aplicaParcial(seguiment, r.data);
+  if (seguiment.acabada) posaVeuActiva(false);
   mostraFrase(vistaSeguiment(seguiment));
 }
 
@@ -243,10 +252,11 @@ $("escrit").onsubmit = async (e) => {
 mantenPerGravar($("llegeix"), async (blob, ms) => {
   $("missatge").textContent = "Escoltant…";
   reiniciaSeguiment(); // drop live answers still in flight; final intent is always authoritative
-  const audio = new File([blob], "veu.webm", { type: blob.type });
+  const audio = new File([blob], nomAudio(blob), { type: blob.type });
   await resultat(await api("/api/llegir/intent", { timeout: 15000, form: forma({ audio, durada_ms: Math.round(ms) }) }));
 }, (msg) => { reiniciaSeguiment(); mostraFrase(); $("missatge").textContent = msg; }, segueix, {
   alterna: true,
+  onVeu: posaVeuActiva,
   ocupat(on) {
     if (on) paraEscolta();
     for (const id of ["conte", "lliure", "suport", "escolta", "text"]) $(id).disabled = on;
