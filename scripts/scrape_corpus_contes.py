@@ -1,24 +1,19 @@
 """Online scraper for Catalan children's tales (ages 3-8) across types, genres and eras.
 
-Harvests real stories from five openly accessible Catalan portals and pins them into
-`backend/app/data/corpus_contes.json` so the playground works offline during the demo:
-
-  1. Racó de Contes (racodecontes.cat) — WP REST API, age-tagged (2-3, 4-5, 6-7, 8-9),
-     classics, Catalan traditions, legends, animals, magic, bedtime, emotions, inclusive.
-  2. Contes en Català (contesencatala.com) — WP REST API, contemporary, bedtime,
-     educational, self-esteem, early reading, seasonal.
-  3. Contes.cat (contes.cat/escrits-contes/) — HTML pages, 20th-century Catalan poets &
-     authors, Aesop fables, myths, Catalan folk tales, seasonal stories.
-  4. Cultura Pagesa (culturapagesa.cat) — WP REST API, Mallorcan rondalles & poetry.
-  5. Viquitexts (ca.wikisource.org) — MediaWiki API, public-domain Andersen tales,
-     classic animal fables and legends.
+Harvests real stories and cover URLs from five openly accessible Catalan portals,
+structures every tale into Saltacontes-ready sentences, pages (1-3 sentences each),
+reading levels and 2D scene metadata (`contracts/escena.md`), and pins the result
+into `backend/app/data/corpus_contes.json`.
 
 Usage:
   python scripts/scrape_corpus_contes.py                    # scrape all sources and write corpus
   python scripts/scrape_corpus_contes.py --max-per-source 40 --out /tmp/corpus.json
   python scripts/scrape_corpus_contes.py --sources contescat,viquitexts
 
-Standard library only (no extra dependencies).
+After scraping, run `scripts/genera_portades.py` (with system Pillow) to download,
+harmonize and pin uniform 400x400 WebP storybook covers in `frontend/playground/portades/`.
+
+Standard library + backend/app/domain (for sentence splitting and 2D scene detection).
 """
 
 from __future__ import annotations
@@ -39,6 +34,10 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = ROOT / "backend" / "app" / "data" / "corpus_contes.json"
+sys.path.insert(0, str(ROOT / "backend"))
+
+from app.domain.escena import continua, escena_de  # noqa: E402
+from app.domain.text import frases as domain_frases, tokens as domain_tokens  # noqa: E402
 
 WIKI_UA = "SaltacontesBot/1.0 (https://github.com/carlossnie/saltacontes; AinaHack 2026)"
 WEB_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
@@ -72,6 +71,11 @@ CATALEGS: dict[str, dict[str, str]] = {
         "segle_xx": "Segle XX",
         "contemporani": "Segle XXI (Contemporani)",
     },
+    "nivells": {
+        "0": "Nivell 0 · Infantil (3–5 anys)",
+        "1": "Nivell 1 · Primers lectors (5–7 anys)",
+        "3": "Nivell 3 · Lectors autònoms (7–8 anys)",
+    },
 }
 
 FONTS_META: list[dict[str, str]] = [
@@ -82,7 +86,6 @@ FONTS_META: list[dict[str, str]] = [
     {"id": "viquitexts", "nom": "Viquitexts", "url": "https://ca.wikisource.org"},
 ]
 
-# Pre-Fabra -> modern Catalan tweaks for Wikisource texts.
 ORTHO_FIXES: list[tuple[str, str]] = [
     (r"\bprincep\b", "príncep"),
     (r"\bpesol\b", "pèsol"),
@@ -104,7 +107,6 @@ ORTHO_FIXES: list[tuple[str, str]] = [
     (r" y ", " i "),
 ]
 
-# Heuristic Catalan vs Spanish/English/Basque markers.
 CA_STOPWORDS = {
     "amb", "els", "les", "dels", "per", "perque", "va", "van", "molt", "mes", "aquest",
     "aquesta", "tots", "totes", "com", "quan", "havia", "vegada", "petit", "petita",
@@ -131,7 +133,7 @@ FANTASY_WORDS = {
 }
 ADVENTURE_WORDS = {
     "viatge", "aventura", "vaixell", "illa", "mapa", "pirata", "muntanya", "mar", "bosc",
-    "cami", "descobrir", "explorar", "cova", "pont", "aventura", "expedicio", "estel", "coet",
+    "cami", "descobrir", "explorar", "cova", "pont", "expedicio", "estel", "coet",
 }
 EMOTION_WORDS = {
     "por", "trist", "tristesa", "alegria", "enfadat", "rabia", "amistat", "amics", "amic",
@@ -141,24 +143,21 @@ EMOTION_WORDS = {
 NATURE_WORDS = {
     "primavera", "tardor", "hivern", "estiu", "pluja", "neu", "vent", "sol", "lluna",
     "estrella", "estrelles", "arbre", "flor", "flors", "riu", "platja", "cel", "nuvol",
-    "hort", "prat", "jardí", "jardi", "castanyera", "oreneta", "orenetes", "llavor",
+    "hort", "prat", "jardi", "castanyera", "oreneta", "orenetes", "llavor",
 }
 HUMOR_WORDS = {
     "riure", "broma", "burletes", "enginy", "trampa", "trapella", "divertit", "gracios",
-    "puca", "poll", "cigró", "cigronet", "patufet", "xerraire", "disbarat",
+    "puca", "poll", "cigro", "cigronet", "patufet", "xerraire", "disbarat",
 }
 FESTES_WORDS = {
-    "nadal", "reis", "pessebre", "tió", "tio", "cagatio", "sant jordi", "castanyada",
+    "nadal", "reis", "pessebre", "tio", "cagatio", "sant jordi", "castanyada",
     "carnaval", "pasqua", "nadala", "pare noel", "estel de nadal", "cavalcada",
 }
-SLEEP_WORDS = {
-    "dormir", "son", "somni", "somnis", "nit", "lluna", "coixi", "llit", "bressol",
-    "bona nit", "estrelles", "descansar", "acluca",
-}
+
+GENERIC_COVER_PATTERNS = ("/assets/img/og.png", "/assets/img/owl.svg", "breezeicons", "document-pdf")
 
 
 def norm(text: str) -> str:
-    """Lowercase ASCII-folded text for matching and deduplication."""
     s = unicodedata.normalize("NFD", text.lower())
     s = "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
     return re.sub(r"\s+", " ", s).strip()
@@ -169,25 +168,35 @@ def slugify(text: str, max_len: int = 64) -> str:
     return (s[:max_len].strip("-")) or "conte"
 
 
+def clean_typography(text: str) -> str:
+    """Normalize Catalan punctuation and spacing so sentences read cleanly aloud."""
+    s = text.replace("\xa0", " ").replace("\u200b", "")
+    # Ellipsis as single character so `domain.text.frases` does not split on `...`.
+    s = re.sub(r"\.{3,}", "…", s)
+    # Normalize dialogue dash at start of lines: `-Hola` or `– Hola` -> `—Hola`
+    s = re.sub(r"(^|\n)\s*[-–—]\s*", r"\1—", s)
+    # Normalize inline dialogue attribution: ` —va dir` / ` - va dir`
+    s = re.sub(r"\s+[–—]\s*", " —", s)
+    s = re.sub(r"\s+([,.;:!?])", r"\1", s)
+    s = re.sub(r"[ \t]+", " ", s)
+    return s.strip()
+
+
 def clean_html_paragraphs(raw_html: str) -> list[str]:
     """Extract clean text paragraphs from an HTML fragment."""
     cleaned = re.sub(r"<(script|style|noscript|iframe|svg|audio|video)[^>]*>.*?</\1>", "", raw_html, flags=re.S | re.I)
     cleaned = re.sub(r"<br\s*/?>", "\n", cleaned, flags=re.I)
 
-    # Prefer explicit <p> blocks when present.
     blocks = re.findall(r"<p[^>]*>(.*?)</p>", cleaned, flags=re.S | re.I)
     if not blocks:
         blocks = re.split(r"\n{2,}", re.sub(r"</(?:div|li|h\d|blockquote)>", "\n\n", cleaned, flags=re.I))
 
     paras: list[str] = []
     for blk in blocks:
-        # Preserve verse line breaks only as clean spaces/semicolons or lines.
         lines = [re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", ln))).strip() for ln in blk.splitlines()]
-        text = "\n".join(ln for ln in lines if ln)
-        text = text.replace("\xa0", " ").strip()
+        text = clean_typography("\n".join(ln for ln in lines if ln))
         if not text:
             continue
-        # Drop common boilerplate lines.
         low = norm(text)
         if any(
             bad in low
@@ -197,7 +206,6 @@ def clean_html_paragraphs(raw_html: str) -> list[str]:
                 "comparteix aquest conte",
                 "cookie",
                 "politica de privacitat",
-                "també et pot agradar",
                 "tambe et pot agradar",
                 "i conte contat, aquest conte s'ha acabat! un altre conte",
                 "descarrega el pdf",
@@ -207,21 +215,19 @@ def clean_html_paragraphs(raw_html: str) -> list[str]:
             )
         ):
             continue
-        if len(text) < 4:
+        if len(text) < 4 or not domain_tokens(text):
             continue
         paras.append(text)
     return paras
 
 
 def is_catalan(title: str, paragraphs: list[str]) -> bool:
-    """Reject non-Catalan posts (Spanish, English, Basque) from multilingual portals."""
     sample = f"{title} " + " ".join(paragraphs[:8])
     words = re.findall(r"[a-z]+", norm(sample))
     if len(words) < 12:
         return False
     ca_hits = sum(1 for w in words if w in CA_STOPWORDS)
     non_ca_hits = sum(1 for w in words if w in NON_CA_STOPWORDS)
-    # Strong Catalan character signals: ç, l·l, ny, ix, 'l, l', d', s'
     raw_low = sample.lower()
     ca_chars = sum(raw_low.count(tok) for tok in ("l'", "d'", "s'", "n'", "ç", "l·l", "què", "això", "però", "també"))
     return (ca_hits + ca_chars >= 4) and (ca_hits + ca_chars > non_ca_hits * 1.4)
@@ -236,7 +242,7 @@ def reading_minutes(words: int) -> int:
 
 
 def build_summary(paragraphs: list[str], intro: str | None = None, max_chars: int = 190) -> str:
-    src = (intro or "").strip()
+    src = clean_typography(intro or "")
     if len(src) < 25:
         src = " ".join(paragraphs[:3]).replace("\n", " ").strip()
     src = re.sub(r"\s+", " ", src)
@@ -247,7 +253,6 @@ def build_summary(paragraphs: list[str], intro: str | None = None, max_chars: in
 
 
 def infer_genres(title: str, paragraphs: list[str], hints: set[str]) -> list[str]:
-    """Return 1-3 ordered genres from CATALEGS['generes']."""
     tokens = set(re.findall(r"[a-z]+", norm(title + " " + " ".join(paragraphs))))
     full_norm = norm(title + " " + " ".join(paragraphs[:6]))
     scores: dict[str, int] = {g: 0 for g in CATALEGS["generes"]}
@@ -272,22 +277,18 @@ def infer_genres(title: str, paragraphs: list[str], hints: set[str]) -> list[str
 
 
 def infer_age_range(words: int, paragraphs: list[str], explicit: tuple[int, int] | None = None, tipus: str = "") -> tuple[int, int]:
-    """Return an inclusive age range strictly within [3, 8]."""
     if explicit:
         lo, hi = max(3, min(8, explicit[0])), max(3, min(8, explicit[1]))
         if lo > hi:
             lo, hi = hi, lo
         return lo, hi
 
-    # Estimate from length and average sentence length.
     text = " ".join(paragraphs)
     sents = [s for s in re.split(r"[.!?…]+", text) if s.strip()]
     avg_sent = words / max(1, len(sents))
 
     if tipus == "poema_conte":
-        if words <= 90:
-            return 3, 6
-        return 5, 8
+        return (3, 6) if words <= 90 else (5, 8)
     if words <= 180 and avg_sent <= 11:
         return 3, 5
     if words <= 350 and avg_sent <= 14:
@@ -299,8 +300,154 @@ def infer_age_range(words: int, paragraphs: list[str], explicit: tuple[int, int]
     return 7, 8
 
 
+def infer_nivell(edat_min: int, edat_max: int, words: int) -> int:
+    """Map age range and length to Saltacontes reading levels (0=P3-P5, 1=1r-2n, 3=3r-4t)."""
+    mid = (edat_min + edat_max) / 2.0
+    if mid <= 4.5 and words <= 360:
+        return 0
+    if mid <= 6.5 and words <= 850:
+        return 1
+    return 3
+
+
+def _split_long_sentence(sent: str, max_words: int = 34) -> list[str]:
+    """Split overly long 19th-century run-on sentences cleanly at semicolons so children can read them."""
+    if len(sent.split()) <= max_words or ";" not in sent:
+        return [sent]
+    parts = [p.strip() for p in sent.split(";") if p.strip()]
+    if len(parts) <= 1:
+        return [sent]
+    out: list[str] = []
+    buf = ""
+    for part in parts:
+        cand = f"{buf}; {part}" if buf else part
+        if buf and len(cand.split()) > max_words:
+            out.append(buf.rstrip("; ") + ".")
+            buf = part[0].upper() + part[1:] if part else part
+        else:
+            buf = cand
+    if buf:
+        out.append(buf)
+    return out
+
+
+def estructura_per_app(paragrafs: list[str], nivell: int) -> dict[str, Any]:
+    """Structure raw paragraphs into Saltacontes-ready `frases`, `pagines` (1-3 sentences) and scene stats.
+
+    Guarantees `contracts/escena.md` invariants:
+    - Every sentence has >= 1 readable token and `len(domain.text.frases(s)) == 1`.
+    - `pagines` cover indices `0..len(frases)-1` in exact order, 1-3 sentences per page.
+    - Every page's joined text satisfies `1 <= len(domain.text.frases(page_text)) <= 3`.
+    """
+    frases_netes: list[str] = []
+    para_groups: list[list[int]] = []
+
+    for para in paragrafs:
+        # Split paragraph into raw sentences using Saltacontes's own `domain.text.frases`.
+        raw_sents = domain_frases(para)
+        expanded: list[str] = []
+        for s in raw_sents:
+            # Guard against abbreviations/initials or stray spaces; split long semicolon clauses.
+            for sub in _split_long_sentence(s):
+                # Re-verify single sentence under `domain_frases` (a semicolon split adds `.`).
+                for atom in domain_frases(sub):
+                    atom = re.sub(r"\s+", " ", atom).strip()
+                    if not atom or not domain_tokens(atom):
+                        continue
+                    # Ensure terminal punctuation so joining 2-3 sentences into a page keeps sentence count exact.
+                    if atom[-1] not in ".!?…":
+                        atom += "."
+                    expanded.append(atom)
+        if not expanded:
+            continue
+        idxs: list[int] = []
+        for s in expanded:
+            idxs.append(len(frases_netes))
+            frases_netes.append(s)
+        para_groups.append(idxs)
+
+    # Fallback if somehow empty.
+    if not frases_netes:
+        return {
+            "frases": [],
+            "pagines": [],
+            "n_frases": 0,
+            "n_pagines": 0,
+            "escenes_detectades": 0,
+            "lloc_principal": None,
+            "personatges_detectats": [],
+        }
+
+    # Build pages of 1-3 sentences respecting paragraph boundaries when natural.
+    target_per_page = 1 if nivell == 0 else (2 if nivell == 1 else 3)
+    max_per_page = 2 if nivell == 0 else 3
+    pagines: list[dict[str, Any]] = []
+
+    buf: list[int] = []
+
+    def flush_buf() -> None:
+        nonlocal buf
+        if buf:
+            pagines.append({"frases": buf})
+            buf = []
+
+    for idxs in para_groups:
+        # If a paragraph has 1-3 sentences, keep it coherent or pair short 1-sentence dialogue turns.
+        if len(idxs) <= max_per_page:
+            if buf and len(buf) + len(idxs) <= target_per_page:
+                buf.extend(idxs)
+            elif buf and len(buf) == 1 and len(idxs) == 1 and len(frases_netes[buf[0]].split()) + len(frases_netes[idxs[0]].split()) <= 26:
+                buf.extend(idxs)
+            else:
+                flush_buf()
+                buf = list(idxs)
+                if len(buf) >= target_per_page:
+                    flush_buf()
+        else:
+            flush_buf()
+            step = max_per_page if nivell == 3 else 2
+            for i in range(0, len(idxs), step):
+                chunk = idxs[i : i + step]
+                # Avoid leaving a tiny trailing 1-sentence orphan if previous page has room (<= 3).
+                if len(chunk) == 1 and pagines and len(pagines[-1]["frases"]) < max_per_page:
+                    pagines[-1]["frases"].extend(chunk)
+                else:
+                    pagines.append({"frases": chunk})
+    flush_buf()
+
+    # Run Saltacontes's rule scene parser across pages to measure scene readiness and extract place/characters.
+    anterior = None
+    escenes_ok = 0
+    lloc_principal: str | None = None
+    personatges: list[str] = []
+    seen_pers: set[str] = set()
+
+    for pag in pagines:
+        text_pag = " ".join(frases_netes[i] for i in pag["frases"])
+        esc, _ = escena_de(text_pag, anterior)
+        if esc is not None:
+            escenes_ok += 1
+            if lloc_principal is None and esc.get("lloc"):
+                lloc_principal = esc["lloc"]
+            for p in esc.get("personatges", []):
+                pid = p["id"]
+                if pid not in seen_pers:
+                    seen_pers.add(pid)
+                    personatges.append(pid)
+            anterior = continua(anterior, esc)
+
+    return {
+        "frases": [{"text": f} for f in frases_netes],
+        "pagines": pagines,
+        "n_frases": len(frases_netes),
+        "n_pagines": len(pagines),
+        "escenes_detectades": escenes_ok,
+        "lloc_principal": lloc_principal,
+        "personatges_detectats": personatges[:6],
+    }
+
+
 def infer_classic_era_and_author(title: str, default_era: str, default_author: str) -> tuple[str, str]:
-    """Refine era and author for well-known classic tales, fables and Catalan authors."""
     t = norm(title)
     checks: list[tuple[tuple[str, ...], str, str]] = [
         (("isop", "esop", "llebre i la tortuga", "formiga i la cigala", "cigala i la formiga",
@@ -350,6 +497,25 @@ def fetch_json(url: str, ua: str = WEB_UA, timeout: int = 20) -> Any:
     return json.loads(fetch_text(url, ua=ua, timeout=timeout))
 
 
+def extract_wp_cover(post: dict[str, Any]) -> str | None:
+    """Extract featured media image URL from an embedded WordPress post."""
+    embedded = post.get("_embedded") or {}
+    media = embedded.get("wp:featuredmedia") or []
+    if media and isinstance(media[0], dict):
+        # Prefer medium_large/large size when available to avoid downloading huge raw PNGs unnecessarily.
+        sizes = (media[0].get("media_details") or {}).get("sizes") or {}
+        for key in ("medium_large", "large", "medium", "full"):
+            info = sizes.get(key)
+            if isinstance(info, dict) and info.get("source_url"):
+                url = info["source_url"]
+                if not any(bad in url.lower() for bad in GENERIC_COVER_PATTERNS):
+                    return url
+        src = media[0].get("source_url")
+        if src and not any(bad in src.lower() for bad in GENERIC_COVER_PATTERNS):
+            return src
+    return None
+
+
 def make_tale(
     *,
     titol: str,
@@ -363,19 +529,26 @@ def make_tale(
     font_nom: str,
     font_url: str,
     paragrafs: list[str],
+    portada_font_url: str | None = None,
     resum: str | None = None,
     etiquetes: list[str] | None = None,
 ) -> dict[str, Any]:
     clean_title = re.sub(r"\s+", " ", html.unescape(titol)).strip()
+    lo = max(3, min(8, int(edat_min)))
+    hi = max(lo, min(8, int(edat_max)))
     words = word_count(paragrafs)
+    nivell = infer_nivell(lo, hi, words)
+    app_struct = estructura_per_app(paragrafs, nivell)
     clean_generes = [g for g in generes if g in CATALEGS["generes"]] or ["quotidia"]
     tags = sorted({t.strip().lower() for t in (etiquetes or []) if t.strip()})[:8]
+    uid = slugify(clean_title)
     return {
-        "id": slugify(clean_title),
+        "id": uid,
         "titol": clean_title,
         "autor": autor.strip() or "Anònim",
-        "edat_min": max(3, min(8, int(edat_min))),
-        "edat_max": max(3, min(8, int(edat_max))),
+        "edat_min": lo,
+        "edat_max": hi,
+        "nivell": nivell,
         "tipus": tipus if tipus in CATALEGS["tipus"] else "conte_modern",
         "genere": clean_generes[0],
         "generes": clean_generes,
@@ -383,11 +556,15 @@ def make_tale(
         "font_id": font_id,
         "font_nom": font_nom,
         "font_url": font_url,
+        "portada": f"/static/playground/portades/{uid}.webp",
+        "portada_origen": "web" if portada_font_url else "generada",
+        "portada_font_url": portada_font_url,
         "resum": build_summary(paragrafs, intro=resum),
         "paraules": words,
         "temps_lectura_min": reading_minutes(words),
         "etiquetes": tags,
         "paragrafs": paragrafs,
+        **app_struct,
     }
 
 
@@ -396,27 +573,11 @@ def make_tale(
 # ---------------------------------------------------------------------------
 
 RACO_AGE_CATS = {
-    195: (3, 4),  # Contes per 2 - 3 anys
-    196: (4, 5),  # Contes per 4 - 5 anys
-    197: (6, 7),  # Contes per 6 - 7 anys
-    198: (7, 8),  # Contes per 8 - 9 anys
+    195: (3, 4),
+    196: (4, 5),
+    197: (6, 7),
+    198: (7, 8),
 }
-RACO_TARGET_CATS = [
-    195,  # 2-3 anys
-    196,  # 4-5 anys
-    197,  # 6-7 anys
-    198,  # 8-9 anys
-    30,   # Contes clàssics
-    37,   # Contes tradicionals catalans
-    133,  # Llegendes catalanes
-    13,   # Contes d'animals
-    20,   # Contes màgics
-    46,   # Contes per anar a dormir
-    130,  # Contes educatius
-    131,  # Contes per treballar les emocions
-    60,   # Contes inclusius
-    12,   # Contes de nadal
-]
 RACO_NON_CA_SLUGS = ("/es/", "/en/", "/eu/")
 
 
@@ -424,25 +585,25 @@ def scrape_racodecontes(limit: int = 90) -> list[dict[str, Any]]:
     seen_ids: set[int] = set()
     posts: list[dict[str, Any]] = []
 
-    # Pull balanced batches across key Catalan categories.
     cat_batches = [
-        (37, 20),   # Contes tradicionals catalans
-        (133, 15),  # Llegendes catalanes
-        (30, 30),   # Contes clàssics
-        (195, 30),  # 2-3 anys
-        (196, 30),  # 4-5 anys
-        (197, 30),  # 6-7 anys
-        (198, 20),  # 8-9 anys
-        (12, 15),   # Nadal
-        (60, 20),   # Inclusius
-        (46, 25),   # Dormir
-        (13, 25),   # Animals
-        (131, 25),  # Emocions
+        (37, 20),
+        (133, 15),
+        (30, 30),
+        (195, 30),
+        (196, 30),
+        (197, 30),
+        (198, 20),
+        (12, 15),
+        (60, 20),
+        (46, 25),
+        (13, 25),
+        (131, 25),
     ]
     for cat_id, per_page in cat_batches:
         url = (
             f"https://racodecontes.cat/wp-json/wp/v2/posts?"
-            f"categories={cat_id}&per_page={per_page}&_fields=id,link,title,content,categories"
+            f"categories={cat_id}&per_page={per_page}&_embed=wp:featuredmedia"
+            f"&_fields=id,link,title,content,categories,_links,_embedded"
         )
         try:
             chunk = fetch_json(url)
@@ -463,7 +624,6 @@ def scrape_racodecontes(limit: int = 90) -> list[dict[str, Any]]:
         if len(tales) >= limit:
             break
         cats = set(p.get("categories") or [])
-        # Skip 10+ only posts.
         if 199 in cats and not (cats & set(RACO_AGE_CATS)):
             continue
         raw_html = p.get("content", {}).get("rendered", "")
@@ -477,14 +637,9 @@ def scrape_racodecontes(limit: int = 90) -> list[dict[str, Any]]:
         if not is_catalan(title, paras):
             continue
 
-        # Age from explicit WP age categories.
         age_ranges = [RACO_AGE_CATS[c] for c in cats if c in RACO_AGE_CATS]
-        if age_ranges:
-            explicit_age = (min(r[0] for r in age_ranges), max(r[1] for r in age_ranges))
-        else:
-            explicit_age = None
+        explicit_age = (min(r[0] for r in age_ranges), max(r[1] for r in age_ranges)) if age_ranges else None
 
-        # Determine type, era, genre hints, tags.
         hints: set[str] = set()
         tags: list[str] = []
         if 13 in cats:
@@ -538,6 +693,7 @@ def scrape_racodecontes(limit: int = 90) -> list[dict[str, Any]]:
                 font_nom="Racó de Contes",
                 font_url=p["link"],
                 paragrafs=paras,
+                portada_font_url=extract_wp_cover(p),
                 etiquetes=tags,
             )
         )
@@ -553,7 +709,8 @@ def scrape_contesencatala(limit: int = 60) -> list[dict[str, Any]]:
     for page in (1, 2):
         url = (
             f"https://www.contesencatala.com/wp-json/wp/v2/posts?"
-            f"per_page=50&page={page}&_fields=id,link,title,content,categories"
+            f"per_page=50&page={page}&_embed=wp:featuredmedia"
+            f"&_fields=id,link,title,content,categories,_links,_embedded"
         )
         try:
             chunk = fetch_json(url)
@@ -573,7 +730,6 @@ def scrape_contesencatala(limit: int = 60) -> list[dict[str, Any]]:
         title = html.unescape(re.sub(r"<[^>]+>", "", p.get("title", {}).get("rendered", ""))).strip()
         cats = set(p.get("categories") or [])
 
-        # Extract intro (before story container) as summary, and story container as body.
         m = re.search(
             r'<div[^>]*class=["\'][^"\']*dahlia-blocks-story-container[^"\']*["\'][^>]*>(.*?)</div>',
             raw_html,
@@ -581,14 +737,11 @@ def scrape_contesencatala(limit: int = 60) -> list[dict[str, Any]]:
         )
         intro_text = ""
         if m:
-            before_html = raw_html[: m.start()]
-            # Drop headings from intro.
-            before_html = re.sub(r"<h\d[^>]*>.*?</h\d>", "", before_html, flags=re.S | re.I)
+            before_html = re.sub(r"<h\d[^>]*>.*?</h\d>", "", raw_html[: m.start()], flags=re.S | re.I)
             intro_paras = clean_html_paragraphs(before_html)
             intro_text = " ".join(intro_paras[:2])
             paras = clean_html_paragraphs(m.group(1))
         else:
-            # Cut off post-story teaching sections like "Preguntes per reflexionar" / "Què podem treballar".
             trimmed = re.split(
                 r"<h[23][^>]*>[^<]*(?:pregunt|reflexion|treballar|activitat|valors|moral|per què|fitxa)",
                 raw_html,
@@ -607,12 +760,12 @@ def scrape_contesencatala(limit: int = 60) -> list[dict[str, Any]]:
         tags: list[str] = []
         explicit_age: tuple[int, int] | None = None
 
-        if 48 in cats:  # 0-3 anys
+        if 48 in cats:
             explicit_age = (3, 4)
-        elif 45 in cats:  # aprendre a llegir
+        elif 45 in cats:
             explicit_age = (5, 7)
             tags.append("primers lectors")
-        elif 51 in cats:  # nens de 6 anys
+        elif 51 in cats:
             explicit_age = (5, 7)
 
         if 25 in cats:
@@ -658,6 +811,7 @@ def scrape_contesencatala(limit: int = 60) -> list[dict[str, Any]]:
                 font_nom="Contes en Català",
                 font_url=p["link"],
                 paragrafs=paras,
+                portada_font_url=extract_wp_cover(p),
                 resum=intro_text,
                 etiquetes=tags,
             )
@@ -716,18 +870,22 @@ def scrape_contescat(limit: int = 55) -> list[dict[str, Any]]:
         if not body_m:
             continue
         paras = clean_html_paragraphs(body_m.group(1))
-        # Remove trailing "I conte contat..." if it's alone in the last paragraph? Actually keeping it is nice folklore!
         words = word_count(paras)
         if words < 20 or words > 1600:
             continue
         if not is_catalan(title, paras) and words >= 45:
             continue
 
+        # Check if story has a non-generic cover image.
+        og_m = re.search(r'property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']', sh, flags=re.I)
+        cover_url = og_m.group(1) if og_m else None
+        if cover_url and any(bad in cover_url.lower() for bad in GENERIC_COVER_PATTERNS):
+            cover_url = None
+
         low_title = norm(title)
         hints: set[str] = set()
         tags: list[str] = []
 
-        # Classify type & era from title/author/structure.
         is_poem = (
             any(k in low_title for k in ("poema", "canco", "auca", "nadala", "orenetes", "si el mon fos", "mare, si fos"))
             or (words < 95 and any("\n" in p for p in paras))
@@ -791,6 +949,7 @@ def scrape_contescat(limit: int = 55) -> list[dict[str, Any]]:
                 font_nom="Contes.cat",
                 font_url=url,
                 paragrafs=paras,
+                portada_font_url=cover_url,
                 etiquetes=tags,
             )
         )
@@ -798,21 +957,22 @@ def scrape_contescat(limit: int = 55) -> list[dict[str, Any]]:
 
 
 # ---------------------------------------------------------------------------
-# Source 4: Cultura Pagesa (culturapagesa.cat) — Mallorcan rondalles & poetry
+# Source 4: Cultura Pagesa (culturapagesa.cat) — Mallorcan rondalles
 # ---------------------------------------------------------------------------
 
 def scrape_culturapagesa(limit: int = 20) -> list[dict[str, Any]]:
     tales: list[dict[str, Any]] = []
-    # Only Rondalles (category 20): category 7 contains adult literary commentary/poems.
     url = (
         "https://culturapagesa.cat/wp-json/wp/v2/posts?"
-        "categories=20&per_page=50&_fields=id,link,title,content,categories"
+        "categories=20&per_page=50&_embed=wp:featuredmedia"
+        "&_fields=id,link,title,content,categories,_links,_embedded"
     )
     try:
         posts = fetch_json(url)
     except Exception as err:
         print(f"[culturapagesa] cat 20 failed: {err}", file=sys.stderr)
         return tales
+
     candidates: list[tuple[int, dict[str, Any], list[str], str]] = []
     for p in posts:
         title = html.unescape(re.sub(r"<[^>]+>", "", p.get("title", {}).get("rendered", ""))).strip()
@@ -827,6 +987,7 @@ def scrape_culturapagesa(limit: int = 20) -> list[dict[str, Any]]:
             continue
         candidates.append((words, p, paras, title))
     candidates.sort(key=lambda item: item[0])
+
     for words, p, paras, title in candidates:
         if len(tales) >= limit:
             break
@@ -849,6 +1010,7 @@ def scrape_culturapagesa(limit: int = 20) -> list[dict[str, Any]]:
                 font_nom="Cultura Pagesa",
                 font_url=p["link"],
                 paragrafs=paras,
+                portada_font_url=extract_wp_cover(p),
                 etiquetes=["rondalla mallorquina", "mallorquí", "folklore"],
             )
         )
@@ -860,11 +1022,9 @@ def scrape_culturapagesa(limit: int = 20) -> list[dict[str, Any]]:
 # ---------------------------------------------------------------------------
 
 WIKISOURCE_PAGES: list[dict[str, Any]] = [
-    # Hans Christian Andersen (19th c.)
     {"page": "Contes (Andersen) - La princesa i el pesol", "titol": "La princesa i el pèsol", "autor": "Hans Christian Andersen", "tipus": "conte_classic", "epoca": "segle_xix", "hints": ["fantasia"], "edat": (4, 7)},
     {"page": "Contes (Andersen) - La venedoreta de mistos", "titol": "La venedoreta de mistos", "autor": "Hans Christian Andersen", "tipus": "conte_classic", "epoca": "segle_xix", "hints": ["emocions_valors", "festes"], "edat": (6, 8)},
     {"page": "Contes (Andersen) - Les Cigonyes", "titol": "Les cigonyes", "autor": "Hans Christian Andersen", "tipus": "conte_classic", "epoca": "segle_xix", "hints": ["animals", "emocions_valors"], "edat": (6, 8)},
-    # Classic fables (Antiquity / 19th c.)
     {"page": "Contes. Segona serie/El corb i la guineu", "titol": "El corb i la guineu", "autor": "Faula clàssica (Viquitexts)", "tipus": "faula", "epoca": "antiguitat", "hints": ["animals", "humor"], "edat": (4, 7)},
     {"page": "Contes. Segona serie/El lleó i el goç", "titol": "El lleó i el gos", "autor": "Faula clàssica (Viquitexts)", "tipus": "faula", "epoca": "antiguitat", "hints": ["animals", "emocions_valors"], "edat": (5, 8)},
     {"page": "Contes. Segona serie/El llop i l'esquirol", "titol": "El llop i l'esquirol", "autor": "Faula clàssica (Viquitexts)", "tipus": "faula", "epoca": "antiguitat", "hints": ["animals", "humor"], "edat": (4, 7)},
@@ -874,7 +1034,6 @@ WIKISOURCE_PAGES: list[dict[str, Any]] = [
     {"page": "Contes. Segona serie/La serp", "titol": "La serp", "autor": "Faula clàssica (Viquitexts)", "tipus": "faula", "epoca": "antiguitat", "hints": ["animals"], "edat": (5, 8)},
     {"page": "Un tros de paper - Los dos gats", "titol": "Els dos gats", "autor": "Faula popular catalana", "tipus": "faula", "epoca": "segle_xix", "hints": ["animals", "humor"], "edat": (4, 7)},
     {"page": "L'áliga, l'òs y la formiga", "titol": "L'àliga, l'ós i la formiga", "autor": "Faula tradicional", "tipus": "faula", "epoca": "segle_xix", "hints": ["animals", "emocions_valors"], "edat": (5, 8)},
-    # Legends & folk tales from the world
     {"page": "Urashima el pescadoret", "titol": "Urashima el pescadoret", "autor": "Tradició popular japonesa", "tipus": "llegenda", "epoca": "tradicio_oral", "hints": ["aventura", "fantasia", "animals"], "edat": (6, 8)},
     {"page": "Llegendas catalanas/Los quatre dons", "titol": "Els quatre dons", "autor": "Llegendes catalanes (s. XIX)", "tipus": "llegenda", "epoca": "tradicio_oral", "hints": ["fantasia"], "edat": (6, 8)},
 ]
@@ -883,7 +1042,7 @@ WIKISOURCE_PAGES: list[dict[str, Any]] = [
 def modernitza_text(text: str) -> str:
     for pat, rep in ORTHO_FIXES:
         text = re.sub(pat, rep, text)
-    return re.sub(r"\s+", " ", text).strip()
+    return clean_typography(text)
 
 
 def scrape_viquitexts(limit: int = 20) -> list[dict[str, Any]]:
@@ -902,7 +1061,6 @@ def scrape_viquitexts(limit: int = 20) -> list[dict[str, Any]]:
             print(f"[viquitexts] {cfg['page']} failed: {err}", file=sys.stderr)
             continue
 
-        # Drop Wikisource header/nav boxes and tables.
         cleaned = re.sub(r"<table[^>]*>.*?</table>", "", raw_html, flags=re.S | re.I)
         cleaned = re.sub(r'<div[^>]*class=["\'][^"\']*(?:ws-noexport|headertemplate|navbox)[^"\']*["\'][^>]*>.*?</div>', "", cleaned, flags=re.S | re.I)
         paras = [modernitza_text(p) for p in clean_html_paragraphs(cleaned)]
@@ -927,6 +1085,7 @@ def scrape_viquitexts(limit: int = 20) -> list[dict[str, Any]]:
                 font_nom="Viquitexts",
                 font_url=page_url,
                 paragrafs=paras,
+                portada_font_url=None,
                 etiquetes=["domini públic", "viquitexts"],
             )
         )
@@ -947,7 +1106,7 @@ SCRAPERS = {
 
 
 def deduplicate_tales(tales: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Deduplicate by normalized title and ensure unique IDs."""
+    """Deduplicate by normalized title and ensure unique IDs + consistent cover paths."""
     seen_titles: set[str] = set()
     used_ids: set[str] = set()
     out: list[dict[str, Any]] = []
@@ -963,6 +1122,8 @@ def deduplicate_tales(tales: list[dict[str, Any]]) -> list[dict[str, Any]]:
             uid = f"{base_id}-{n}"
             n += 1
         t["id"] = uid
+        if "portada" in t:
+            t["portada"] = f"/static/playground/portades/{uid}.webp"
         used_ids.add(uid)
         out.append(t)
     return out
@@ -991,7 +1152,7 @@ def build_corpus(selected_sources: list[str], limits: dict[str, int]) -> dict[st
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Scrape Catalan children's stories (ages 3-8) into a pinned JSON corpus.")
+    parser = argparse.ArgumentParser(description="Scrape Catalan children's stories (ages 3-8) into a Saltacontes-ready corpus.")
     parser.add_argument(
         "--sources",
         default="viquitexts,contescat,racodecontes,contesencatala,culturapagesa",
@@ -1012,7 +1173,7 @@ def main(argv: list[str] | None = None) -> int:
         "contescat": 55,
         "racodecontes": 90,
         "contesencatala": 60,
-        "culturapagesa": 25,
+        "culturapagesa": 20,
     }
     limits = {k: (args.max_per_source or v) for k, v in defaults.items()}
 
@@ -1022,14 +1183,17 @@ def main(argv: list[str] | None = None) -> int:
     args.out.write_text(payload, encoding="utf-8")
 
     contes = corpus["contes"]
+    web_covers = sum(1 for c in contes if c.get("portada_font_url"))
+    total_pages = sum(c["n_pagines"] for c in contes)
+    total_scenes = sum(c["escenes_detectades"] for c in contes)
     print(f"\nWrote {args.out} ({len(contes)} contes, {len(payload) / 1024:.1f} KB)")
-    for dim in ("tipus", "genere", "epoca", "font_id"):
+    print(f"  portades web: {web_covers}/{len(contes)} | pagines: {total_pages} | escenes 2D detectades: {total_scenes}")
+    for dim in ("nivell", "tipus", "epoca", "font_id"):
         counts: dict[str, int] = {}
         for c in contes:
-            counts[c[dim]] = counts.get(c[dim], 0) + 1
+            k = str(c[dim])
+            counts[k] = counts.get(k, 0) + 1
         print(f"  {dim}: {dict(sorted(counts.items(), key=lambda kv: -kv[1]))}")
-    age_counts = {a: sum(1 for c in contes if c["edat_min"] <= a <= c["edat_max"]) for a in range(3, 9)}
-    print(f"  edats (3..8): {age_counts}")
     return 0
 
 
