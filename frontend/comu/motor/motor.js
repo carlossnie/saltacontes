@@ -439,6 +439,21 @@ export class Actor {
     this.vx = 0;
     this.vy = 0;
     this.centre = est.centre ?? 85; // body centre height, pivot of the lean
+    this.adorns = []; // things it wears or holds (escena.extres): {paraula, el, on, k}
+  }
+
+  /** Wear or hold something (an SVG element drawn at 100 units, centred on 0 0): pops onto the head, body or hand. */
+  porta(paraula, el, on = "ma") {
+    if (this.adorns.some((a) => a.paraula === paraula)) return null;
+    const g = document.createElementNS(NS, "g");
+    g.classList.add("adorn");
+    g.appendChild(el);
+    this.g.appendChild(g);
+    const a = {paraula, el: g, on, k: 0};
+    this.adorns.push(a);
+    this.e.anima(0.45, (e, k) => (a.k = k < 1 ? 1.12 * Math.sin((Math.PI / 2) * Math.min(1, k * 1.25)) : 1), ease.lineal);
+    this.sy.v += 2;
+    return a;
   }
 
   /** Top of the head, in stage units (marks, bubbles and «per sobre» targets start here). */
@@ -501,6 +516,13 @@ export class Actor {
       `translate(0 ${-c}) rotate(${(this.rot.x * this.dir).toFixed(2)}) translate(0 ${c}) scale(${(this.dir * this.s * this.sx.x).toFixed(4)} ${(this.s * this.sy.x * resp).toFixed(4)})`,
     );
     for (const p of Object.values(this.parts)) p.el.setAttribute("transform", `rotate(${p.rot.x.toFixed(2)} ${p.px} ${p.py})`);
+    if (this.adorns.length) {
+      const h = this.alcada * this.s * this.sy.x;
+      for (const a of this.adorns) {
+        const [x, y, mida] = {cap: [0.17 * h * this.dir, -0.98 * h, 0.34 * h], cos: [0, -0.42 * h, 0.3 * h], ma: [0.38 * h * this.dir, -0.38 * h, 0.28 * h]}[a.on] ?? [0, -0.5 * h, 0.3 * h];
+        a.el.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${((mida / 100) * a.k).toFixed(4)})`);
+      }
+    }
     const ull = Math.min(this.parpella, this.parpellaMax).toFixed(3);
     for (const u of this.ulls) u.el.setAttribute("transform", `translate(${u.c[0]} ${u.c[1]}) scale(1 ${ull}) translate(${-u.c[0]} ${-u.c[1]})`);
   }

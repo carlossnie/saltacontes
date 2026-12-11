@@ -12,8 +12,19 @@ Shared by `backend/app/domain/` (produces and validates), `features/llegir` and 
   "accions": [                                        // ≤ 4, played in order
     { "qui": "drac", "fa": "volar", "relacio": "sobre", "desti": "castell" }
   ]                                                   // qui: a character on stage; fa: accions id;
-}                                                     // relacio: relacions id or null; desti: character/place id or null
+  ,"extres": [                                        // optional, ≤ 4: things beyond the catalogue (Escriure)
+    { "paraula": "barret", "emoji": "👒", "qui": "nena", "on": "cap" }
+  ]                                                   // emoji: a sticker, or null (a sign with the word);
+}                                                     // qui: who wears/holds it, or null; on: cap|cos|ma|terra
 ```
+- `extres` (#90): what the sentence names that the catalogue does not, so Escriure can draw anything. Produced by
+  code only (`domain.dibuixos.extres`, never by the model): a word that reads as a noun (after a determiner or a
+  wearing verb) and is not a catalogue form. `emoji` comes from Unicode CLDR's Catalan names
+  (`backend/app/data/emoji_ca.json`, built by `scripts/emoji_ca.py`, with a blocklist of emoji a child never sees).
+  `qui` is set when the sentence says it is worn or held («portava», «duia», «tenia», «amb»…), from the character
+  named before it or the previous scene's; that character is then on stage. `on`: `cap` (hats, crowns, glasses),
+  `cos` (clothes, bags), `ma` (anything held), `terra` (a thing or creature on its own, which enters and hops).
+  A sentence with only extres still gets a scene. Extres never add actions.
 - Every id is in `backend/app/data/cataleg.json`; `domain.escena.valida` drops anything else (and returns `None` when
   no character and no place is left).
 - The scene shows **only** what the sentence says (product rule). Producers: `domain.escena.regles` (rules) and the
@@ -38,7 +49,8 @@ Shared by `backend/app/domain/` (produces and validates), `features/llegir` and 
 scene, plays its actions and resolves when done (~2–4 s). Calls on the same element continue one stage: the place
 stays when `lloc` is null or unchanged, characters already there stay; a new place starts with only the named
 characters. Emptying the element starts a new stage. Consecutive actions with the same verb and no target play
-together. Engine: `frontend/comu/motor/`; styles: `frontend/comu/motor/estils/` (`?estil=<id>` on the page).
+together. `pinta(el, escena, {dibuixa})`: `dibuixa(paraula)` → Promise of an SVG fragment or null, asked for an extra with no emoji
+(the sign is swapped for it, rebuilt from shapes only). Engine: `frontend/comu/motor/`; styles: `frontend/comu/motor/estils/` (`?estil=<id>` on the page).
 A camera frames each beat (establishing shot of everyone named, closer on the actor of an in-place action, wider
 for travel, a small shake on landings) and the light and sky follow the sentence's strongest emotion (`trist` → grey
 cloud over the sun and drizzle, `content` → warm light and birds, …). Both are mood only: nothing the text did not
