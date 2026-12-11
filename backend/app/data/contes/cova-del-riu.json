@@ -1,0 +1,65 @@
+{
+  "id": "cova-del-riu",
+  "titol": "El secret de la cova del riu",
+  "nivell": 3,
+  "nivell_etiqueta": "3r-4t",
+  "autor": "Equip MondongoTV (Saltacontes)",
+  "font": "https://github.com/carlossnie/saltacontes",
+  "llicencia": "CC BY-SA 4.0",
+  "frases": [
+    {"text": "Un matí assolellat de primavera, el nen i el gos surten de casa i caminen junts pel bosc."},
+    {"text": "Mentre el nen camina tranquil entre els arbres alts, el gos corre content cap al riu."},
+    {"text": "Quan arriben al riu, el nen mira l'aigua clara i escolta un soroll suau prop de les pedres."},
+    {"text": "Darrere dels arbustos, un conill molt espantat s'amaga perquè no coneix els visitants."},
+    {"text": "El gos salta davant del conill per jugar, però el conill es posa trist i no vol sortir."},
+    {"text": "Llavors el nen parla amb veu dolça i el gos s'asseu al costat del nen per fer-li confiança."},
+    {"text": "De sobte, un ocell canta una melodia alegre i vola per sobre del riu cap a una cova."},
+    {"text": "El conill surt a poc a poc, mira l'ocell amb curiositat i camina cap a la cova."},
+    {"text": "El nen i el gos arriben davant de la cova i queden sorpresos en veure-hi un niu preciós a dins."},
+    {"text": "A dins de la cova, el conill menja herba fresca mentre l'ocell canta una altra cançó."},
+    {"text": "El nen riu amb ganes i el gos salta content perquè ja són tots grans amics."},
+    {"text": "Al capvespre, el nen i el gos caminen pel bosc cap a casa cansats però molt contents."}
+  ],
+  "pagines": [
+    {"frases": [0, 1, 2]},
+    {"frases": [3, 4, 5]},
+    {"frases": [6, 7, 8]},
+    {"frases": [9, 10, 11]}
+  ],
+  "preguntes": [
+    {
+      "tipus": "literal",
+      "pregunta": "Quin animal s'amaga darrere dels arbustos prop del riu?",
+      "opcions": ["Un gat", "Un conill", "Un llop"],
+      "correcta": 1
+    },
+    {
+      "tipus": "literal",
+      "pregunta": "Què descobreixen el nen i el gos a dins de la cova?",
+      "opcions": ["Un castell antic", "Un niu preciós", "Un peix daurat"],
+      "correcta": 1
+    },
+    {
+      "tipus": "inferencia",
+      "pregunta": "Per què el conill deixa d'estar espantat i surt dels arbustos?",
+      "opcions": [
+        "Perquè el nen parla amb veu dolça i el gos es queda quiet",
+        "Perquè comença a ploure fort al bosc",
+        "Perquè es fa de nit i té molta son"
+      ],
+      "correcta": 0
+    }
+  ],
+  "glossari": {
+    "riu": {"es": "río", "en": "river", "fr": "rivière", "ar": "نهر", "uk": "річка", "ro": "râu"},
+    "cova": {"es": "cueva", "en": "cave", "fr": "grotte", "ar": "كهف", "uk": "печера", "ro": "peșteră"},
+    "conill": {"es": "conejo", "en": "rabbit", "fr": "lapin", "ar": "أرنب", "uk": "кролик", "ro": "iepure"},
+    "gos": {"es": "perro", "en": "dog", "fr": "chien", "ar": "كلب", "uk": "собака", "ro": "câine"},
+    "ocell": {"es": "pájaro", "en": "bird", "fr": "oiseau", "ar": "طائر", "uk": "птах", "ro": "pasăre"},
+    "espantat": {"es": "asustado", "en": "scared", "fr": "effrayé", "ar": "خائف", "uk": "наляканий", "ro": "speriat"},
+    "amaga": {"es": "esconde", "en": "hides", "fr": "cache", "ar": "يختبئ", "uk": "ховається", "ro": "ascunde"},
+    "niu": {"es": "nido", "en": "nest", "fr": "nid", "ar": "عش", "uk": "гніздо", "ro": "cuib"},
+    "bosc": {"es": "bosque", "en": "forest", "fr": "forêt", "ar": "غابة", "uk": "ліс", "ro": "pădure"},
+    "capvespre": {"es": "atardecer", "en": "dusk", "fr": "crépuscule", "ar": "غروب", "uk": "сутінки", "ro": "amurg"}
+  }
+}

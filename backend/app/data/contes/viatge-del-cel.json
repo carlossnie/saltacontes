@@ -1,0 +1,73 @@
+{
+  "id": "viatge-del-cel",
+  "titol": "L'ocell que va travessar el cel",
+  "nivell": 4,
+  "nivell_etiqueta": "5è-6è",
+  "autor": "Equip MondongoTV (Saltacontes)",
+  "font": "https://github.com/carlossnie/saltacontes",
+  "llicencia": "CC BY-SA 4.0",
+  "frases": [
+    {"text": "Un ocell aventurer deixa enrere el soroll de la ciutat i vola ben amunt pel cel clar de tardor."},
+    {"text": "Des del cel, l'ocell mira els teulats petits de la ciutat i sent l'emoció de començar un llarg viatge."},
+    {"text": "Quan el vent bufa fort, l'ocell vola per sobre de la muntanya cercant un refugi segur per descansar."},
+    {"text": "Dins d'una cova fosca, l'ocell descobreix un drac jove que s'amaga entre les roques perquè està espantat pels trons."},
+    {"text": "El drac se sent trist i confessa que mai no ha gosat volar lluny de la muntanya tot sol."},
+    {"text": "Llavors l'ocell canta una melodia serena i parla amb el drac per demostrar-li que junts poden superar la por."},
+    {"text": "Quan surt el sol, el drac i l'ocell surten de la cova i volen junts per sobre del mar immens."},
+    {"text": "El drac queda sorprès per la bellesa de l'aigua brillant i riu mentre l'ocell vola al costat de les seves ales."},
+    {"text": "Després de creuar la costa, el drac i l'ocell arriben volant cap a una escola envoltada d'arbres verds."},
+    {"text": "Al pati de l'escola, una nena i un nen miren el cel i aplaudeixen contents en veure aquells dos viatgers."},
+    {"text": "La nena parla amb el drac amb un somriure amable mentre el nen ofereix aigua fresca i fruita a l'ocell cansat."},
+    {"text": "Aquella tarda, el drac i l'ocell dormen tranquils prop de l'escola sabent que han trobat un lloc on sempre seran benvinguts."}
+  ],
+  "pagines": [
+    {"frases": [0, 1, 2]},
+    {"frases": [3, 4, 5]},
+    {"frases": [6, 7, 8]},
+    {"frases": [9, 10, 11]}
+  ],
+  "preguntes": [
+    {
+      "tipus": "literal",
+      "pregunta": "On troba l'ocell el drac jove durant el seu viatge?",
+      "opcions": [
+        "Dins d'una cova a la muntanya",
+        "A la platja prop del mar",
+        "Davant d'una casa de la ciutat"
+      ],
+      "correcta": 0
+    },
+    {
+      "tipus": "inferencia",
+      "pregunta": "Com ajuda l'ocell el drac a superar la seva por?",
+      "opcions": [
+        "Li porta un mapa secret de la ciutat",
+        "Canta una melodia serena, hi parla i vola al seu costat durant el viatge",
+        "Li demana que es quedi amagat fins a l'estiu"
+      ],
+      "correcta": 1
+    },
+    {
+      "tipus": "inferencia",
+      "pregunta": "Per què el drac i l'ocell se senten benvinguts quan arriben a l'escola?",
+      "opcions": [
+        "Perquè la nena i el nen els miren contents, hi parlen sense por i els ofereixen aigua i fruita",
+        "Perquè l'escola està buida i silenciosa",
+        "Perquè comença una altra tempesta al cel"
+      ],
+      "correcta": 0
+    }
+  ],
+  "glossari": {
+    "ocell": {"es": "pájaro", "en": "bird", "fr": "oiseau", "ar": "طائر", "uk": "птах", "ro": "pasăre"},
+    "ciutat": {"es": "ciudad", "en": "city", "fr": "ville", "ar": "مدينة", "uk": "місто", "ro": "oraș"},
+    "cel": {"es": "cielo", "en": "sky", "fr": "ciel", "ar": "سماء", "uk": "небо", "ro": "cer"},
+    "drac": {"es": "dragón", "en": "dragon", "fr": "dragon", "ar": "تنين", "uk": "дракон", "ro": "dragon"},
+    "cova": {"es": "cueva", "en": "cave", "fr": "grotte", "ar": "كهف", "uk": "печера", "ro": "peșteră"},
+    "espantat": {"es": "asustado", "en": "scared", "fr": "effrayé", "ar": "خائف", "uk": "наляканий", "ro": "speriat"},
+    "vola": {"es": "vuela", "en": "flies", "fr": "vole", "ar": "يطير", "uk": "летить", "ro": "zboară"},
+    "escola": {"es": "escuela", "en": "school", "fr": "école", "ar": "مدرسة", "uk": "школа", "ro": "școală"},
+    "arriben": {"es": "llegan", "en": "arrive", "fr": "arrivent", "ar": "يصلون", "uk": "прибувають", "ro": "ajung"},
+    "canta": {"es": "canta", "en": "sings", "fr": "chante", "ar": "يغني", "uk": "співає", "ro": "cântă"}
+  }
+}

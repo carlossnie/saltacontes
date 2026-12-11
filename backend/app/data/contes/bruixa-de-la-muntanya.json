@@ -1,0 +1,73 @@
+{
+  "id": "bruixa-de-la-muntanya",
+  "titol": "La bruixa del castell de la muntanya",
+  "nivell": 4,
+  "nivell_etiqueta": "5è-6è",
+  "autor": "Equip MondongoTV (Saltacontes)",
+  "font": "https://github.com/carlossnie/saltacontes",
+  "llicencia": "CC BY-SA 4.0",
+  "frases": [
+    {"text": "A l'escola de la vall, tothom explica històries sobre una bruixa enfadada que viu sola al castell de la muntanya."},
+    {"text": "Tanmateix, la princesa i el cavaller no es creuen els rumors i decideixen caminar junts cap a la muntanya per comprovar-ho."},
+    {"text": "Travessen el bosc espès mentre la princesa observa els camins antics i el cavaller mira atentament entre els arbres."},
+    {"text": "A mig camí, un llop cansat surt d'entre les branques i cau davant de la princesa perquè té una pota ferida."},
+    {"text": "Abans que el cavaller pugui reaccionar, la bruixa arriba corrent pel sender i s'agenolla prop del llop."},
+    {"text": "Amb molta cura, la bruixa abraça el llop espantat i li posa un ungüent d'herbes aromàtiques per calmar-li el dolor."},
+    {"text": "La princesa i el cavaller queden sorpresos en comprovar que la bruixa té un cor generós i ajuda els animals del bosc."},
+    {"text": "La bruixa parla amb ells amb serenitat i confessa que sovint se sent trista perquè ningú del poble no s'atreveix a visitar-la."},
+    {"text": "Aleshores la bruixa convida la princesa, el cavaller i el llop a entrar dins del castell per descansar del viatge."},
+    {"text": "Dins del castell lluminós, la bruixa, la princesa, el cavaller i el llop mengen sopa calenta i pa acabat de fer."},
+    {"text": "Quan el llop es recupera, la princesa i el cavaller riuen i ballen amb la bruixa al mig de la sala gran."},
+    {"text": "L'endemà, la princesa i el cavaller tornen a l'escola molt contents per explicar que al castell de la muntanya hi viu una amiga."}
+  ],
+  "pagines": [
+    {"frases": [0, 1, 2]},
+    {"frases": [3, 4, 5]},
+    {"frases": [6, 7, 8]},
+    {"frases": [9, 10, 11]}
+  ],
+  "preguntes": [
+    {
+      "tipus": "literal",
+      "pregunta": "Què li passa al llop quan surt d'entre les branques del bosc?",
+      "opcions": [
+        "Cau davant de la princesa perquè té una pota ferida",
+        "Corre cap a la platja per buscar menjar",
+        "S'amaga darrere d'un drac"
+      ],
+      "correcta": 0
+    },
+    {
+      "tipus": "inferencia",
+      "pregunta": "Per què la gent de la vall pensava que la bruixa estava enfadada?",
+      "opcions": [
+        "Perquè la bruixa havia visitat l'escola cridant",
+        "Perquè feien cas dels rumors sense haver-la conegut ni visitat mai",
+        "Perquè el llop havia explicat mentides al poble"
+      ],
+      "correcta": 1
+    },
+    {
+      "tipus": "inferencia",
+      "pregunta": "Quin aprenentatge s'emporten la princesa i el cavaller quan tornen a l'escola?",
+      "opcions": [
+        "Que no s'ha de caminar mai per la muntanya",
+        "Que és millor conèixer les persones abans de jutjar-les pels rumors",
+        "Que els castells sempre són llocs freds i foscos"
+      ],
+      "correcta": 1
+    }
+  ],
+  "glossari": {
+    "escola": {"es": "escuela", "en": "school", "fr": "école", "ar": "مدرسة", "uk": "школа", "ro": "școală"},
+    "bruixa": {"es": "bruja", "en": "witch", "fr": "sorcière", "ar": "ساحرة", "uk": "відьма", "ro": "vrăjitoare"},
+    "castell": {"es": "castillo", "en": "castle", "fr": "château", "ar": "قلعة", "uk": "замок", "ro": "castel"},
+    "muntanya": {"es": "montaña", "en": "mountain", "fr": "montagne", "ar": "جبل", "uk": "гора", "ro": "munte"},
+    "princesa": {"es": "princesa", "en": "princess", "fr": "princesse", "ar": "أميرة", "uk": "принцеса", "ro": "prințesă"},
+    "cavaller": {"es": "caballero", "en": "knight", "fr": "chevalier", "ar": "فارس", "uk": "лицар", "ro": "cavaler"},
+    "llop": {"es": "lobo", "en": "wolf", "fr": "loup", "ar": "ذئب", "uk": "вовк", "ro": "lup"},
+    "enfadada": {"es": "enfadada", "en": "angry", "fr": "fâchée", "ar": "غاضبة", "uk": "сердита", "ro": "supărată"},
+    "cau": {"es": "cae", "en": "falls", "fr": "tombe", "ar": "يسقط", "uk": "падає", "ro": "cade"},
+    "abraça": {"es": "abraza", "en": "hugs", "fr": "serre dans ses bras", "ar": "يعانق", "uk": "обіймає", "ro": "îmbrățișează"}
+  }
+}
