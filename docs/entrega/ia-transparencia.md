@@ -1,13 +1,15 @@
 # Transparència sobre l'ús d'IA
 
 Secció «Ús d'IA (transparència)» per incloure al `README.md` i a la presentació, tal com exigeixen les bases:
-separant les eines d'ajuda al desenvolupament dels components de la solució (i recursos d'avaluació, si n'hi ha).
+separant les eines d'ajuda al desenvolupament dels components i dades de la solució i dels recursos d'avaluació.
 El text en català sota la línia es pot copiar directament al `README.md` un cop confirmats els `TODO-humà`.
 
 ## Pendents abans de l'entrega (`TODO-humà`)
 
 - Confirmar dissabte abans de les 12:00 si algun membre ha usat altres eines d'IA de desenvolupament (Copilot, ChatGPT o models de programació de HelmCode) i ajustar la taula `a)`.
-- Actualitzar la secció `c)` només si es fa alguna avaluació amb dades externes dissabte al matí.
+- Verificar els drets de reutilització i atribució dels 206 contes actius i 144 portades web recopilats dels quatre portals externs sense llicència explícita al repositori (`Racó de Contes`, `Contes en Català`, `Contes.cat`, `Cultura Pagesa`), i decidir amb els mentors si es mantenen a la demo, si les portades web se substitueixen per portades procedurals (`scripts/genera_portades.py --only-generated`) o si es limita la biblioteca publicada als contes propis i de domini públic (`Viquitexts`).
+- Confirmar la llicència pròpia de «El drac petit» (`backend/app/data/contes/drac-petit.json`, actualment sense camp `llicencia`) i la versió exacta de `cldr-annotations-full` usada per generar `backend/app/data/emoji_ca.json`.
+- Actualitzar la secció `c)` si es fan proves d'avaluació amb veus reals de l'equip (`scripts/reading_trials.py`) o amb dades externes dissabte al matí.
 - Copiar el bloc sota la línia al `README.md` un cop revisats els punts anteriors.
 
 ---
@@ -24,32 +26,46 @@ codi i contingut que aquestes eines han ajudat a generar.
 | Gemini / Antigravity (Google), assistent de codi | Implementació de funcionalitats, estils visuals del catàleg, documentació d'entrega i revisió | Revisió humana en *pull requests*, proves automàtiques i contrast amb l'estat real del projecte (`docs/estat.md`) |
 | TODO-humà (altres eines, si n'hi ha) | Confirmar dissabte abans de les 12:00 si algun membre ha usat Copilot, ChatGPT o models de programació de HelmCode, i eliminar aquesta fila si no aplica | Revisió per part de l'equip |
 
-**b) Components de la solució.** Tots els models d'Aina s'invoquen exclusivament des del backend mitjançant la
-passarel·la API de l'esdeveniment (sense distribuir pesos ni exposar la clau al navegador). El codi controla tot el
-flux: decideix les transicions, valida i ancora les sortides dels models contra el catàleg i les regles del domini,
-i ofereix camins alternatius basats en regles (i glossari propi) perquè cap fallada de xarxa o del model deixi
-l'infant sense resposta.
+**b) Components de la solució (models d'IA i dades del producte).** Tots els models d'Aina s'invoquen exclusivament
+des del backend mitjançant la passarel·la API de l'esdeveniment (sense distribuir pesos ni exposar la clau al
+navegador). El codi controla tot el flux: decideix les transicions, valida i ancora les sortides dels models contra
+el catàleg i les regles del domini, saneja qualsevol SVG generat i ofereix camins alternatius basats en regles (i
+glossari o cartells propis) perquè cap fallada de xarxa o del model deixi l'infant sense resposta.
 
 | Model (id a l'API) | Origen | Funció i fluxos | Llicència |
 | --- | --- | --- | --- |
 | `whisper-large-v3-ca` (`BSC-LT/whisper-large-v3-ca-punctuated-3370h`) | Projecte Aina (BSC) | Transcripció de la lectura en veu alta en català a **Llegir** (per frase i seguiment en directe `segueix`, amb alineació tolerant al backend) i de la reexplicació i respostes orals a **Parlar** | Apache 2.0 |
-| `alia-40b` (`BSC-LT/ALIA-40b-fc-2607`, configurable a `prelude-9b` via `GATEWAY_LLM_MODEL`) | Projecte Aina (BSC) | Interpretació d'històries escrites en un guió d'escenes JSON estructurat a **Escriure** (validat i ancorat al text contra el catàleg) i generació de respostes amables i avaluació oral a **Parlar** (amb alternativa per regles a tots dos fluxos) | Per confirmar (fitxa no pública) |
+| `alia-40b` (`BSC-LT/ALIA-40b-fc-2607`, configurable a `prelude-9b` via `GATEWAY_LLM_MODEL`) | Projecte Aina (BSC) | A **Escriure**: interpretació d'històries en un guió d'escenes JSON estructurat (`/api/escriure/escenes`, validat i ancorat al text contra el catàleg, amb alternativa per regles) i dibuix d'adhesius SVG senzills per a paraules sense emoji (`/api/escriure/dibuix`, sanejat a formes vectorials bàsiques i desat a la memòria cau de sessió; si falla o és en mode `mock`, es manté un cartell amb la paraula). A **Parlar**: generació de respostes amables i avaluació oral (amb alternativa per regles) | Per confirmar (fitxa no pública) |
 | `salamandra-ta-7b` (`BSC-LT/salamandraTA-7b-instruct`) | Projecte Aina (BSC) | Traducció sota demanda de paraules o frases del conte del català a la llengua materna de l'infant a **Llegir** (mode guiat i «Lectura lliure», amb glossari integrat com a alternativa) | GPL-3.0 |
 | `matxa-tts-ca` (`BSC-LT/matxa-tts-v2-ca-central-graphemes`) | Projecte Aina (BSC) | Lectura en veu alta de paraules, pàgines i respostes en català central a **Llegir** («Escolta el conte» i paraules tocades), **Jocs** (repàs de vocabulari) i **Parlar** (veu del personatge). El backend també admet `projecte-aina/matxa-tts-cat-multiaccent` (CC BY-NC) en local (`TTS_PROVIDER=local`) per als 4 accents del perfil | GPL-3.0; segons les FAQ d'Aina, només ús no comercial |
 
 **Resum de models per flux:**
-- **Llegir** (biblioteca, lectura guiada amb seguiment en directe, «Escolta el conte» i «Lectura lliure»): `whisper-large-v3-ca`, `salamandra-ta-7b`, `matxa-tts-ca`.
-- **Escriure**: `alia-40b` (validat i ancorat al catàleg; alternativa per regles).
+- **Llegir** (biblioteca unificada de 226 contes, lectura guiada amb seguiment en directe, «Escolta el conte» i «Lectura lliure»): `whisper-large-v3-ca`, `salamandra-ta-7b`, `matxa-tts-ca`.
+- **Escriure** (escenes del catàleg, adhesius emoji fora de línia i dibuix SVG sota demanda): `alia-40b` per a escenes JSON (validat i ancorat al catàleg; alternativa per regles) i per a adhesius SVG de paraules sense emoji (`/api/escriure/dibuix`, sanejat per codi i en memòria cau; alternativa: cartell amb la paraula). Per a substantius fora del catàleg amb emoji conegut, s'usen adhesius instantanis fora de línia sense cridar cap model (`emoji_ca.json`, amb llista de bloqueig infantil).
 - **Parlar** (reexplicar el conte al protagonista i respondre preguntes per veu): `whisper-large-v3-ca`, `alia-40b`, `matxa-tts-ca` (alternativa per regles).
-- **Jocs** (comprensió i repàs de vocabulari): `matxa-tts-ca` (preguntes fixades al repositori).
+- **Jocs** (comprensió i repàs de vocabulari): `matxa-tts-ca` (preguntes fixades als contes curats i generades determinísticament per codi per als contes del corpus).
 - **Mestres** (informe de classe i assignació de contes) i **Famílies** (informe només lectura d'un infant): sense models d'IA (agregació al backend en memòria).
 
 > **Nota sobre altres models del repositori:** el codi conté un client preparat per a `catdecide-1`
 > (`fabriciocarraro/CatDecide-1`), però **no s'utilitza en cap flux actiu** de la versió entregada (previst com a
 > evolució futura).
 
-**c) Avaluació (no forma part de la solució).**
+**Dades i recursos integrats a la solució (fixats al repositori; cap dependència externa en directe a la demo):**
+
+| Recurs | Origen | Funció al producte | Llicència / estat de drets |
+| --- | --- | --- | --- |
+| Contes curats propis (8 contes a `backend/app/data/contes/`) | Equip MondongoTV (Saltacontes) | Contes destacats a **Llegir**, **Jocs**, **Parlar**, **Mestres** i **Famílies**, amb escenes 2D, preguntes i glossari propis | `CC BY 4.0` (3 contes) i `CC BY-SA 4.0` (4 contes) documentades als JSON; `drac-petit.json` sense camp `llicencia` *(TODO-humà: confirmar llicència pròpia)* |
+| Contes de domini públic de Viquitexts (1 curat + 11 actius del corpus; 12 al JSON del corpus) | Viquitexts (`https://ca.wikisource.org`), recopilats fora de línia amb `scripts/scrape_corpus_contes.py` | Biblioteca unificada (clàssics, faules i llegendes en català) | Domini públic (obres originals); edició Viquitexts `CC BY-SA 4.0` (documentada a `la-princesa-i-el-pesol.json`) |
+| Corpus de contes de 4 portals catalans (206 contes actius a `backend/app/data/corpus_contes.json`) | Recopilats fora de línia amb `scripts/scrape_corpus_contes.py` de `Racó de Contes` (`racodecontes.cat`, 88), `Contes en Català` (`contesencatala.com`, 54), `Contes.cat` (`contes.cat`, 52) i `Cultura Pagesa` (`culturapagesa.cat`, 12) | Biblioteca ampliada (226 contes totals amb els 9 curats) integrada a **Llegir**, **Jocs**, **Parlar**, **Mestres** i **Famílies** | **No verificada al repositori** (només consten `font_nom` i `font_url`). *(TODO-humà: verificar drets de reutilització i atribució amb l'equip/mentors abans de publicar)* |
+| Portades de la biblioteca (226 imatges 400×400 WebP a `frontend/comu/portades/`) | Generades fora de línia amb `scripts/genera_portades.py` (Pillow, sense IA generativa): 82 il·lustracions procedurals pròpies (9 curats + 73 del corpus) i 144 harmonitzades de portades web dels portals (`portada_origen: "web"`) | Targetes de biblioteca, selectors de contes i fons de suport a **Llegir** quan una pàgina del corpus no té escena 2D | Les 82 procedurals són pròpies de l'equip; per a les 144 d'origen web, **drets no verificats** *(TODO-humà: validar permisos o regenerar-les procedurals amb `--only-generated`)* |
+| Diccionari català d'adhesius emoji (`backend/app/data/emoji_ca.json`, 4.986 entrades) | Generat fora de línia amb `scripts/emoji_ca.py` a partir d'Unicode CLDR en català (`cldr-annotations-full`, `annotations/ca/annotations.json`), amb filtre infantil (`BLOC`) i preferències pròpies (`PREFERIT`) | Adhesius emoji instantanis i fora de línia per a paraules fora del catàleg a **Escriure** (`domain/dibuixos.py`) | Unicode License v3 (CLDR) *(TODO-humà: confirmar la versió exacta del paquet CLDR usat i incloure'n l'atribució si escau)* |
+| Catàleg visual 2D i glossari de suport (`backend/app/data/cataleg.json`, `domain/corpus.py`) | Equip MondongoTV (Saltacontes) | Personatges, llocs, accions, emocions, estils vectorials propis i traduccions bàsiques de suport fora de línia | Codi i recursos propis de l'equip |
+
+**c) Avaluació (no forma part de la solució).** Aquests recursos s'usen només per provar i verificar l'aplicació, no
+es distribueixen com a dades del producte final ni s'envien a tercers.
 
 | Recurs | Per a què | Llicència |
 | --- | --- | --- |
-| Cap conjunt de dades extern | Les proves automàtiques (`tests/`) funcionen amb dobles deterministes (*mocks*) i les comprovacions en viu (`scripts/aina_check.py --live`) utilitzen el conte propi «El drac petit». *(TODO-humà: actualitzar si es fa alguna avaluació amb dades externes dissabte al matí.)* | Codi i contes propis de l'equip |
+| Dobles deterministes (*mocks*) i contes curats del repositori (`tests/`, `scripts/mobil.py`) | Proves automàtiques (`pytest`, sense xarxa) i comprovacions visuals mòbils sobre la biblioteca fixada | Codi i contes propis de l'equip (i Viquitexts CC BY-SA 4.0 per a «La princesa i el pèsol») |
+| Sondes sintètiques de connectivitat (`scripts/aina_check.py --live`) | Comprovació en viu dels 4 components Aina a la passarel·la amb frases mínimes («Respon només: ok», «Bon dia») i 1 s d'àudio de silenci sintètic | Codi propi de l'equip |
+| Plantilla de proves de lectura de l'equip (`scripts/reading_trials.py`) | Genera un qüestionari fora de línia a partir dels 9 contes curats per registrar proves manuals de veu; no emmagatzema àudio al repositori. *(TODO-humà: actualitzar aquesta taula si s'afegeix algun conjunt de dades extern o registre de proves dissabte al matí.)* | Codi propi de l'equip |
