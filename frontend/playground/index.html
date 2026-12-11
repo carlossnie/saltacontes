@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Explorador de contes (3–8 anys) · Saltacontes</title>
+  <link rel="stylesheet" href="/static/comu/comu.css">
+  <link rel="stylesheet" href="/static/playground/playground.css">
+</head>
+<body>
+  <main class="pg-main">
+    <header>
+      <a href="/"><h1>Saltacontes</h1></a>
+      <strong>Explorador de contes (3–8 anys)</strong>
+      <span id="estat" class="estat"></span>
+    </header>
+    <p class="nota">
+      Corpus de contes infantils en català recopilats de diverses fonts, tipus, gèneres i èpoques.
+      Filtra per edat, estil o paraula clau i obre qualsevol relat per llegir-lo o escoltar-lo.
+    </p>
+
+    <section class="targeta pg-filtres" aria-label="Filtres del corpus">
+      <div class="pg-cerca-fila">
+        <label class="pg-camp pg-cerca">
+          <span>Cerca</span>
+          <input id="q" type="search" placeholder="Títol, personatge, autor o paraula..." autocomplete="off">
+        </label>
+        <label class="pg-camp">
+          <span>Ordena</span>
+          <select id="ordena">
+            <option value="edat">Per edat</option>
+            <option value="titol">Títol (A–Z)</option>
+            <option value="curts">Més curts primer</option>
+            <option value="llargs">Més llargs primer</option>
+            <option value="epoca">Època (antiguitat → avui)</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="pg-edats" role="group" aria-label="Filtra per edat">
+        <span class="pg-etiqueta-grup">Edat:</span>
+        <div id="edats-botons" class="pg-pills"></div>
+      </div>
+
+      <div class="pg-selects">
+        <label class="pg-camp">
+          <span>Tipus</span>
+          <select id="tipus"><option value="">Tots els tipus</option></select>
+        </label>
+        <label class="pg-camp">
+          <span>Gènere</span>
+          <select id="genere"><option value="">Tots els gèneres</option></select>
+        </label>
+        <label class="pg-camp">
+          <span>Època</span>
+          <select id="epoca"><option value="">Totes les èpoques</option></select>
+        </label>
+        <label class="pg-camp">
+          <span>Font</span>
+          <select id="font"><option value="">Totes les fonts</option></select>
+        </label>
+      </div>
+
+      <div class="pg-barra-accions">
+        <p id="resum-comptador" class="nota pg-comptador" aria-live="polite">Carregant contes…</p>
+        <div class="pg-accions">
+          <button type="button" id="atzar" class="secundari">🎲 A l'atzar</button>
+          <button type="button" id="neteja" class="secundari">Neteja filtres</button>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="Resultats de contes">
+      <p id="buit" class="targeta nota" hidden>
+        Cap conte coincideix amb aquests filtres. Prova de treure algun filtre o canviar la cerca.
+      </p>
+      <ul id="llista" class="pg-graella"></ul>
+    </section>
+  </main>
+
+  <dialog id="lector" class="pg-dialog" closedby="any" aria-labelledby="lector-titol">
+    <div class="pg-dialog-cap">
+      <div>
+        <h1 id="lector-titol" class="pg-dialog-titol"></h1>
+        <p id="lector-autor" class="nota pg-dialog-autor"></p>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="secundari" aria-label="Tanca el conte" autofocus>Tanca</button>
+      </form>
+    </div>
+    <div id="lector-meta" class="pg-badges"></div>
+    <div class="pg-dialog-eines">
+      <button type="button" id="lector-escolta" class="secundari">🔊 Escolta un fragment</button>
+      <a id="lector-font" class="boto secundari" target="_blank" rel="noopener noreferrer">Font original ↗</a>
+    </div>
+    <article id="lector-cos" class="pg-dialog-cos"></article>
+  </dialog>
+
+  <script type="module" src="/static/playground/playground.js"></script>
+</body>
+</html>
