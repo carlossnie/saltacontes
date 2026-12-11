@@ -38,9 +38,9 @@ Demo: Sat 12 Dec, AINA Hack 2026. Milestones are in priority order: finish M1 be
       in `scripts/` fetches and converts a source so it can be repeated. Pinned in the repo (no live scraping in the demo).
 - [ ] **Library page**: the child sees their tales (assigned by the teacher + free choice), with level and progress.
 - [ ] **Free mode («Lectura lliure»)**: read without the word-by-word check (no amber marks, no metrics).
-- [ ] **The 2D engine looks like a picture book**: drawn assets replace the emoji placeholders (same
+- [x] **The 2D engine looks like a picture book**: drawn assets replace the emoji placeholders (same
       `pinta(el, escena)` contract), with every action in the catalogue; the catalogue covers the library's tales.
-- [ ] **Reading report**: per child, words correct per minute, accuracy, words looked up, words missed, pages
+- [x] **Reading report**: per child, words correct per minute, accuracy, words looked up, words missed, pages
       read, time; teacher view per class code; **export as PDF or printable page** to send to a teacher or a speech
       therapist (logopeda). No personal data beyond nickname + class code.
 - [ ] Plan-B demo video rendered (`video/`, skill `demo-video`), in case the venue network fails.
