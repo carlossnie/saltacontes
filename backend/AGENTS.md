@@ -20,6 +20,7 @@ repo root: `python -m pytest -q tests`. Endpoint shapes: `docs/API.md` (read it 
 | `features/escriure/` | Story → scenes (`escriure_escenes` + `valida`, rules fallback), word filter | Writing flow |
 | `features/jocs/` | Pinned questions, answers, review words | Games |
 | `features/mestre/` | Class report | Teacher view |
+| `features/parlar/` | Retell a tale to its character, 2-3 questions, kind feedback (ALIA, rules fallback) | Speaking flow |
 | `data/` | `cataleg.json`, `contes/*.json` (pinned, invented by the team) | Content |
 | `prompts/*.txt` | One Catalan system prompt per LLM task, `<feature>_<task>.txt` | Tuning for ALIA |
 | `core/llm.py` | `ask` → `None` on failure; `ask_json(..., required=...)` extracts and checks one JSON object | — |

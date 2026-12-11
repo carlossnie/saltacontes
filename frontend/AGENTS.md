@@ -13,7 +13,7 @@ vendor any library into the folder that uses it (the demo must work without CDNs
 | `comu/sprites.json` | Emoji of every catalogue id: last-resort puppet/prop (`dibuixat` draws every id and other styles borrow it); must cover `backend/app/data/cataleg.json` (tested) |
 | `comu/comu.css` | Storybook palette, buttons, reading text, stage and emotion faces |
 | `galeria/` | Review pages (not a feature): `index.html` plays the demo tale and every action in any style; `cataleg.html` shows every character and place still |
-| `llegir/` `escriure/` `jocs/` `mestre/` | One page per feature: `index.html` + `<feature>.js` |
+| `llegir/` `escriure/` `jocs/` `mestre/` `parlar/` | One page per feature: `index.html` + `<feature>.js` |
 | `llegir/biblioteca.*` | Library (home's 📖 Llegir): tales with level and pages read, assigned first; opens `llegir/index.html?conte=<id>` |
 | `mestre/mestre.css` | Teacher report layout: stacked cards under 800 px, print CSS (no navigation) for paper/PDF |
 
