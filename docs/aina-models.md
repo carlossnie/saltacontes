@@ -37,6 +37,32 @@ real environment variable wins over the file; an agent worktree without its own 
 
 An explicit `AINA_<PIECE>_URL` (older per-model endpoints) still wins over the gateway for that piece.
 
+## Multi-accent TTS (`TTS_PROVIDER=local`)
+The child's profile stores their Catalan accent (`central`, `balear`, `nord-occidental`, `valencia`), and every
+`POST /api/tts` call (listen mode, tapped words, games) sends that `accent` (default `DEFAULT_ACCENT=central`).
+
+`TTS_PROVIDER` selects how `/api/tts` synthesises audio:
+- `mock` (default): `MockTTS` returns silent WAV bytes with no network.
+- `aina`: `GatewayTTS` calls the event gateway (`matxa-tts-ca`, voices `"0"`–`"7"` via `GATEWAY_TTS_VOICE`). The
+  gateway only speaks the **central** accent; any other `accent` in the request is accepted and read in central.
+- `local`: `HTTPMatxaTTS` calls a local `projecte-aina/matxa-tts-cat-multiaccent` server at `LOCAL_TTS_URL` (default
+  `http://localhost:8082/tts`). Set in `.env`:
+  ```
+  TTS_PROVIDER=local
+  LOCAL_TTS_URL=http://localhost:8082/tts
+  DEFAULT_ACCENT=central
+  ```
+  `HTTPMatxaTTS` sends `POST <LOCAL_TTS_URL>` with JSON `{"text", "voice", "accent", "type": "text"}` and expects WAV
+  bytes (`RIFF...`). Default Matxa speakers per accent (`MATXA_VOICES`):
+  - `central` → `grau`
+  - `balear` → `quim`
+  - `nord-occidental` → `pere`
+  - `valencia` → `lluc`
+
+If `TTS_PROVIDER=local` has an empty `LOCAL_TTS_URL`, `build_models` falls back to `MockTTS` with a warning. If the
+local server is unreachable or returns an error, `HTTPMatxaTTS` raises `ModelError`, `/api/tts` answers 503, and listen
+mode falls back to silent word-by-word highlighting.
+
 ## Calling the LLM from a feature
 `core.llm.ask(llm, "<feature>_<task>", user_text)` loads `backend/app/prompts/<feature>_<task>.txt` as the system
 prompt and returns `None` on any failure; `ask_json(..., required=(...))` also extracts and validates one JSON object.

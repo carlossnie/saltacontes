@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from ...core.api import asr_unavailable, read_audio
 from ...core.audio_conv import transcriu as transcriu_robust
 from ...core.context import Context
-from ...core.models import ModelError
+from ...core.models import MATXA_VOICES, ModelError
 from ...core.security import heavy
 from ...domain import contes
 from ...domain.alineacio import alinea, segueix
@@ -31,7 +31,8 @@ class Pista(BaseModel):
 
 
 class Perfil(BaseModel):
-    llengua: str
+    llengua: Optional[str] = None
+    accent: Optional[str] = None
     alumne: str = "anonim"
     classe: str = "DEMO"
 
@@ -133,9 +134,15 @@ def router(ctx: Context) -> APIRouter:
 
     @r.post("/api/llegir/perfil")
     def desa_perfil(p: Perfil):
-        if p.llengua not in contes.LLENGUES:
+        if p.llengua is not None and p.llengua not in contes.LLENGUES:
             raise HTTPException(400, "Aquesta llengua no hi és.")
-        PROGRES.alumne(p.classe, p.alumne).llengua = p.llengua
-        return {"llengua": p.llengua}
+        if p.accent is not None and p.accent not in MATXA_VOICES:
+            raise HTTPException(400, "Aquest accent no hi és.")
+        a = PROGRES.alumne(p.classe, p.alumne)
+        if p.llengua is not None:
+            a.llengua = p.llengua
+        if p.accent is not None:
+            a.accent = p.accent
+        return {"llengua": a.llengua, "accent": a.accent}
 
     return r

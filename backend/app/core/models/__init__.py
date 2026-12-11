@@ -85,7 +85,7 @@ def _mt(s) -> MT:
 def _tts(s) -> TTS:
     from .http_models import GatewayTTS, HTTPMatxaTTS
 
-    if s.tts_provider == "local":
+    if s.tts_provider == "local" and s.local_tts_url:
         return HTTPMatxaTTS(s.local_tts_url, None, s.request_timeout)
     if s.tts_provider == "aina":
         if s.aina_tts_url:
