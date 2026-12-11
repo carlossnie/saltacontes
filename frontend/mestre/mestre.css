@@ -1,0 +1,25 @@
+.resum { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .6rem; margin: 1rem 0; }
+.resum div { background: var(--card); border-radius: 1rem; padding: .6rem .9rem; box-shadow: 0 2px 0 #e5d6b8; }
+.resum b { display: block; font-size: 1.6rem; }
+.resum span { color: var(--muted); font-size: .85rem; }
+#informe { width: 100%; border-collapse: collapse; }
+#informe th, #informe td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid #e5d6b8; vertical-align: top; }
+#informe tr.triat { background: #f6ead0; }
+#informe a { color: var(--tomaquet); cursor: pointer; font-weight: bold; }
+#detall h3 { margin-top: 0; }
+.nomes-imprimir { display: none; }
+@media screen and (max-width: 800px) {
+  #informe thead { display: none; }
+  #informe tr { display: block; padding: .4rem 0; border-bottom: 2px solid #e5d6b8; }
+  #informe td { display: flex; justify-content: space-between; gap: 1rem; border: 0; padding: .15rem 0; }
+  #informe td::before { content: attr(data-etiqueta); color: var(--muted); }
+}
+@media print {
+  body { background: #fff; font-size: 12pt; }
+  .no-imprimir, .nota button { display: none !important; }
+  .nomes-imprimir { display: block; }
+  .targeta, .resum div { box-shadow: none; border: 1px solid #bbb; }
+  #informe tr { break-inside: avoid; }
+  #informe a { color: inherit; text-decoration: none; }
+  main { max-width: none; margin: 0; padding: 0; }
+}
