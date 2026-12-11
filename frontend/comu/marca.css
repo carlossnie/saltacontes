@@ -1,0 +1,57 @@
+/* Saltacontes brand: vendored fonts (SIL OFL, from Google Fonts) and the palette tokens of the redesign.
+   Used by the night pages (benvinguda/, entrar/) and, later, by the paper pages that replace comu.css.
+
+   Palette built on the golden ratio (φ = 1.618…):
+   - Hues: six steps of the golden angle (360°/φ² ≈ 137.5°) from girasol's 42°:
+       42 girasol → 179.5 salvia → 317 malva → 94.5 fulla → 232 nit → 9.5 tomaquet
+     The golden angle spreads the hues as far apart as possible, so they never clash or blur together.
+   - Lightness of the neutrals climbs by φ: 14% → 22.6% → 36.6% → 59.3% → 95.9%
+     (nit, nit-2, the deep tones, the mid tones, paper). Paper keeps girasol's hue (42°).
+   - Area: 61.8% dominant (nit or paper), 23.6% secondary (covers, pastels), 14.6% accents
+     (1/φ + 1/φ³ + 1/φ⁴ = 1). The login splits its width 1.618fr / 1fr.
+   - Type scale: half steps of φ from 18px (×√φ ≈ 1.272): 18, 22.9, 29.1, 37, 47.1, 59.9, 76.2. */
+
+@font-face { font-family: "Andika"; font-weight: 400; font-display: swap;
+  src: url(/static/comu/fonts/andika-400-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Andika"; font-weight: 400; font-display: swap;
+  src: url(/static/comu/fonts/andika-400-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Andika"; font-weight: 700; font-display: swap;
+  src: url(/static/comu/fonts/andika-700-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Andika"; font-weight: 700; font-display: swap;
+  src: url(/static/comu/fonts/andika-700-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Bagel Fat One"; font-weight: 400; font-display: swap;
+  src: url(/static/comu/fonts/bagel-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Bagel Fat One"; font-weight: 400; font-display: swap;
+  src: url(/static/comu/fonts/bagel-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+2C60-2C7F, U+A720-A7FF; }
+
+:root {
+  /* neutrals (lightness ×φ) */
+  --nit: hsl(232 42% 14%);        /* #151933 night ink: landing and login background */
+  --nit-2: hsl(232 40% 22.6%);    /* #22284F raised night surfaces, input fields */
+  --paper: hsl(42 76% 95.9%);     /* #FCF6E8 the page */
+  --tinta: hsl(28 28% 13%);       /* #2B2118 text on paper (brown-black ink, as in the scenes) */
+  --tinta-suau: hsl(28 14% 36.6%);
+  /* golden-angle hues */
+  --girasol: hsl(42 88% 59.3%);   /* stars, focus ring */
+  --salvia: hsl(179.5 30% 59.3%);
+  --salvia-fosc: hsl(179.5 34% 36.6%);
+  --malva: hsl(317 34% 59.3%);
+  --malva-fosc: hsl(317 30% 36.6%);
+  --fulla: hsl(94.5 42% 36.6%);
+  --tomaquet: hsl(9.5 72% 50%);   /* the call to action */
+  --tomaquet-fosc: hsl(9.5 72% 36.6%);
+  /* pastels for paper (61.8% paper, 38.2% hue): the book colours of the cover */
+  --salvia-pastel: color-mix(in srgb, var(--salvia) 38.2%, var(--paper));
+  --malva-pastel: color-mix(in srgb, var(--malva) 38.2%, var(--paper));
+  --girasol-pastel: color-mix(in srgb, var(--girasol) 38.2%, var(--paper));
+
+  --lletra: "Andika", system-ui, sans-serif;
+  --titol: "Bagel Fat One", "Andika", system-ui, sans-serif;
+  --t0: 1.125rem; --t1: 1.431rem; --t2: 1.82rem; --t3: 2.315rem; --t4: 2.944rem; --t5: 3.745rem; --t6: 4.764rem;
+}
