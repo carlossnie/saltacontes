@@ -1,6 +1,6 @@
 ---
 name: demo-video
-description: Make or edit videos with code for the AinaHack demo — teasers, the plan-B demo video, pitch intros, animated maps and data, motion graphics of the product, captions or soundtrack — using the Remotion project in video/. Use whenever someone asks for a video, teaser, trailer, animation, motion graphics, explainer, screen-recording edit, demo recording or "something visual that moves" for our AinaHack 2026 project, even if they do not name Remotion. Covers the story for the current idea (docs/idea.md), the AinaHack visual style, drawing and flying over the real map of Catalonia, showing sourced figures, scripting in Catalan, beat-grid timing, synthesised sound, review stills, rendering and the event rules a video must respect.
+description: Make or edit videos with code for the AinaHack demo — teasers, the plan-B demo video, pitch intros, animated maps and data, motion graphics of the product, captions or soundtrack — using the Remotion project in video/. Use whenever someone asks for a video, teaser, trailer, animation, motion graphics, explainer, screen-recording edit, demo recording or "something visual that moves" for Saltacontes, our AinaHack 2026 project, even if they do not name Remotion. Covers the story for the current idea (docs/idea.md), the AinaHack visual style, drawing and flying over the real map of Catalonia, showing sourced figures, scripting in Catalan, beat-grid timing, synthesised sound, review stills, rendering and the event rules a video must respect.
 ---
 
 # Demo videos with code

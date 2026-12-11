@@ -1,4 +1,4 @@
-# [Nom del projecte]
+# Saltacontes
 
 _[Una frase: què fa, per a qui, en català.]_ Projecte de l'Equip 15 (MondongoTV) a l'**AINA Hack 2026**.
 

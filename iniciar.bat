@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title AinaHack 2026 - servidor
+title Saltacontes - servidor
 cd /d "%~dp0"
 
 rem Busca Python (primer el llançador "py", després "python").

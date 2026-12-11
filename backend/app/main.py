@@ -29,7 +29,7 @@ perf.instrumenta(ctx.models)
 
 _pub = ctx.settings.public
 # Public deploys expose no interactive API docs or schema.
-app = FastAPI(title="AinaHack 2026", version="0.1.0", docs_url=None if _pub else "/docs",
+app = FastAPI(title="Saltacontes", version="0.1.0", docs_url=None if _pub else "/docs",
               redoc_url=None if _pub else "/redoc", openapi_url=None if _pub else "/openapi.json")
 
 app.add_middleware(

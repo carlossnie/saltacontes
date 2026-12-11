@@ -1,4 +1,4 @@
-# The current idea
+# The current idea: Saltacontes
 
 _Template: fill it in as soon as the idea is settled; agents and the master read it for product context. Keep it
 short (one screen). Changing idea = rewrite this file, update `GOAL.md`, add a feature folder._
