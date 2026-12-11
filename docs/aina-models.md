@@ -23,7 +23,7 @@ real environment variable wins over the file; an agent worktree without its own 
    If a model id is not in `GET /models`, override it in `.env`: `GATEWAY_ASR_MODEL`, `GATEWAY_LLM_MODEL`,
    `GATEWAY_MT_MODEL`, `GATEWAY_TTS_MODEL`, `GATEWAY_TTS_VOICE` (`"0"`–`"7"`), `GATEWAY_DECIDE_MODEL` (`""` = off).
    Defaults: `whisper-large-v3-ca`, `alia-40b`, `salamandra-ta-7b`, `matxa-tts-ca`, `0`, `catdecide-1`.
-3. Restart the server (`python scripts/serve.py`); `GET /api/estat` shows the real model names (the example page
+3. Restart the server (`python scripts/serve.py`); `GET /api/estat` shows the real model names (every page
    says «Models de proves» only on mock).
 
 ## What each piece does on the gateway (already coded in `backend/app/core/models/`)

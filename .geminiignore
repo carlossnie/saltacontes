@@ -1,2 +1,8 @@
 *.png
-video/node_modules/
+docs/idea-original.pdf
+docs/event/sources/aina-kit-full.md
+video/src/mapa/geo.json
+video/package-lock.json
+video/public/
+docs/event/sources/*.html
+docs/entrega/plantilles/

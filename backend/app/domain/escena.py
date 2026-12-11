@@ -1,0 +1,154 @@
+"""Scene scripts: what the 2D engine plays. Shape and rules: contracts/escena.md.
+
+`regles(text)` builds them with no model, word by word against the catalogue; `valida(d)` cleans a model's answer.
+Both keep the product promise: the scene shows what the text says, nothing more.
+"""
+
+from __future__ import annotations
+
+from typing import Optional
+
+from .cataleg import formes, ids
+from .text import frases, parells
+
+MAX_FORMA = 3  # tokens in the longest multi-word form ("per sobre")
+MAX_PERSONATGES = 4
+MAX_ACCIONS = 4
+NOMS = ("personatges", "llocs")  # what an article points to
+# Verbs whose next character is their target even without a relation word ("la nena mira el drac").
+TRANSITIUS = {"mirar", "abracar", "menjar"}
+ARTICLES = {"el", "la", "l", "els", "les", "un", "una", "al", "als", "del", "dels", "pel", "pels", "seu", "seva"}
+# Function words never reported as "words I cannot draw yet".
+STOP = ARTICLES | {
+    "i", "o", "a", "de", "d", "en", "per", "amb", "que", "qui", "com", "on", "quan", "va", "van", "vaig", "vas",
+    "es", "s", "se", "si", "no", "molt", "mes", "tambe", "era", "eren", "hi", "havia", "ha", "han", "he", "li", "ho",
+    "ja", "tot", "tots", "tota", "totes", "seus", "seves", "aquest", "aquesta", "aquell", "aquella", "dia", "vegada",
+    "despres", "llavors", "pero", "perque", "mentre", "fins", "des", "sense", "entre", "cap", "estava", "estaven",
+    "tenia", "tenien", "posar", "ell", "ella", "ells", "elles", "em", "et", "ens", "us", "els", "lo", "uns", "unes",
+}
+
+
+def _troba(frase: str) -> tuple[list[tuple[str, str]], list[str]]:
+    """Catalogue items named in a sentence, in order (unknown content words as ("desconegut", word)), and the
+    unknown words alone."""
+    idx, ps = formes(), parells(frase)
+    toks = [n for n, _ in ps]
+    out: list[tuple[str, str]] = []
+    no: list[str] = []
+    i = 0
+    while i < len(toks):
+        for n in range(MAX_FORMA, 0, -1):
+            cands = idx.get(tuple(toks[i:i + n])) if i + n <= len(toks) else None
+            if cands:
+                noun = i > 0 and toks[i - 1] in ARTICLES
+                tria = next((c for c in cands if (c[0] in NOMS) == noun), cands[0])
+                out.append(tria)
+                i += n
+                break
+        else:
+            if toks[i] not in STOP and len(toks[i]) > 2 and not toks[i].isdigit():
+                no.append(ps[i][1])
+                out.append(("desconegut", ps[i][1]))
+            i += 1
+    return out, no
+
+
+def escena_de(frase: str, anterior: Optional[dict] = None) -> tuple[Optional[dict], list[str]]:
+    """One sentence -> one scene by rules. `anterior` carries the place and the protagonist across sentences."""
+    trobats, no = _troba(frase)
+    pers: list[dict] = []
+    lloc = None
+    accions: list[dict] = []
+    segment: list[str] = []  # characters named since the last verb
+    ultim = None  # last action, waiting for a relation and a target
+    relacio = None
+    desconegut = False  # an unknown word since the last verb: it may be the subject we cannot draw
+    prota = anterior["personatges"][0]["id"] if anterior and anterior["personatges"] else None
+
+    def afegeix(pid: str) -> None:
+        if pid not in [p["id"] for p in pers] and len(pers) < MAX_PERSONATGES:
+            pers.append({"id": pid, "emocio": None})
+
+    for tipus, id_ in trobats:
+        if tipus == "desconegut":
+            desconegut = desconegut or not segment
+        elif tipus == "llocs":
+            lloc = lloc or id_
+            if ultim and relacio and not ultim["desti"]:
+                ultim["desti"] = id_
+        elif tipus == "personatges":
+            afegeix(id_)
+            if ultim and not ultim["desti"] and (relacio or ultim["fa"] in TRANSITIUS):
+                ultim["desti"] = id_
+            else:
+                segment.append(id_)
+        elif tipus == "relacions":
+            relacio = id_
+            if ultim:
+                ultim["relacio"] = id_
+        elif tipus == "accions":
+            # No named subject: the last character on stage, else the previous protagonist, unless an unknown word
+            # stood where the subject goes ("Un unicorn menja": never make someone else eat).
+            implicit = [] if desconegut else ([pers[-1]["id"]] if pers else ([prota] if prota else []))
+            subjectes = segment or implicit
+            for s in subjectes:
+                afegeix(s)
+                if len(accions) < MAX_ACCIONS:
+                    accions.append({"qui": s, "fa": id_, "relacio": None, "desti": None})
+            ultim = accions[-1] if accions and accions[-1]["fa"] == id_ else None
+            segment, relacio, desconegut = [], None, False
+        elif tipus == "emocions":
+            target = pers[-1]["id"] if pers else prota
+            if target:
+                afegeix(target)
+                next(p for p in pers if p["id"] == target)["emocio"] = id_
+    lloc = lloc or (anterior or {}).get("lloc")
+    if not pers and not lloc:
+        return None, no
+    return {"text": frase, "lloc": lloc, "personatges": pers, "accions": accions}, no
+
+
+def continua(anterior: Optional[dict], e: Optional[dict]) -> Optional[dict]:
+    """What the next sentence inherits: the latest place and the latest scene that had characters."""
+    if not e:
+        return anterior
+    if e["personatges"] or not anterior:
+        return e
+    return {**anterior, "lloc": e["lloc"]}
+
+
+def regles(text: str) -> tuple[list[Optional[dict]], list[str]]:
+    """Every sentence of a text -> its scene (None when it names nothing drawable), plus the unknown words."""
+    escenes: list[Optional[dict]] = []
+    no: list[str] = []
+    anterior = None
+    for f in frases(text):
+        e, n = escena_de(f, anterior)
+        escenes.append(e)
+        anterior = continua(anterior, e)
+        no += [w for w in n if w.lower() not in {x.lower() for x in no}]
+    return escenes, no
+
+
+def valida(d: object, text: str = "") -> Optional[dict]:
+    """A model's scene, cleaned: unknown ids dropped, actions only by characters on stage. None if nothing is left."""
+    if not isinstance(d, dict):
+        return None
+    P, L, A, E, R = (ids(t) for t in ("personatges", "llocs", "accions", "emocions", "relacions"))
+    lloc = d.get("lloc") if d.get("lloc") in L else None
+    pers: list[dict] = []
+    for p in d.get("personatges") or []:
+        if isinstance(p, dict) and p.get("id") in P and p["id"] not in [x["id"] for x in pers]:
+            pers.append({"id": p["id"], "emocio": p.get("emocio") if p.get("emocio") in E else None})
+    pers = pers[:MAX_PERSONATGES]
+    noms = {p["id"] for p in pers}
+    accions = []
+    for a in d.get("accions") or []:
+        if isinstance(a, dict) and a.get("fa") in A and a.get("qui") in noms:
+            accions.append({"qui": a["qui"], "fa": a["fa"],
+                            "relacio": a.get("relacio") if a.get("relacio") in R else None,
+                            "desti": a.get("desti") if a.get("desti") in P | L else None})
+    if not pers and not lloc:
+        return None
+    return {"text": (text or str(d.get("text", "")))[:300], "lloc": lloc, "personatges": pers,
+            "accions": accions[:MAX_ACCIONS]}

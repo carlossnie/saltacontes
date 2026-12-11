@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Escriure · Saltacontes</title>
+  <link rel="stylesheet" href="/static/comu/comu.css">
+</head>
+<body>
+  <main>
+    <header><a href="/"><h1>Saltacontes</h1></a><strong>Escriure</strong><span id="estat" class="estat"></span></header>
+    <p class="nota">Escriu la teva història. Es mourà exactament com l’escriguis: si vols que el drac voli per sobre del castell, escriu-ho!</p>
+    <form id="form">
+      <textarea id="text" rows="4" style="width:100%" aria-label="La teva història">El drac vola per sobre del castell. La nena riu.</textarea>
+      <div class="fila"><button>✨ Fes-ho moure</button><span id="via" class="nota"></span></div>
+    </form>
+    <div id="escenari" class="escenari"></div>
+    <p id="missatge" class="nota" aria-live="polite"></p>
+  </main>
+  <script type="module" src="/static/escriure/escriure.js"></script>
+</body>
+</html>

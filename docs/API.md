@@ -20,7 +20,7 @@ Health check; open even behind the access code.
 { "models": { "asr": "whisper-large-v3-ca|mock", "llm": "alia-40b|mock", "mt": "salamandra-ta-7b|mock",
               "tts": "matxa-tts-ca|mock", "decisor": "catdecide-1|regles" },
   "accents": ["central", "nord-occidental", "valencia", "balear"],
-  "features": ["exemple"] }
+  "features": ["llegir", "escriure", "jocs", "mestre"] }
 ```
 Any `"mock"` means that piece answers without a model (the page says «Models de proves»).
 
@@ -32,6 +32,43 @@ long, 503 `{"error"}` when the ASR is down (the page should offer to type).
 Text cut at 2,000 characters. `accent` only matters with a local multi-accent Matxa (`TTS_PROVIDER=local`); the event
 voice is central, `veu` `"0"`–`"7"` picks its speaker. 503 when the voice is down (show the text anyway).
 
-## Example (`exemple`)
-### `POST /api/exemple/pregunta` (JSON `{ "text" }`) → `{ "resposta", "via": "model|regles" }`
-`via: "regles"` = the LLM did not answer (mock or outage) and the rule-based reply was used. 400 on empty text.
+## Saltacontes features
+`escena` = a scene script (`contracts/escena.md`). `alumne` (nickname, default `"anonim"`) and `classe` (class code,
+default `"DEMO"`) key the in-memory progress; nothing is stored. Children are never shown a score.
+
+### Llegir (`llegir`)
+#### `GET /api/llegir/contes` → `{ "contes": [{ "id", "titol", "nivell", "frases" }], "llengues": { "es": "castellà", … } }`
+#### `GET /api/llegir/contes/{id}` → `{ "id", "titol", "nivell", "frases": [{ "text", "escena" }] }` (404 unknown)
+Questions and glossary are not sent.
+
+#### `POST /api/llegir/intent` (multipart: `conte`, `frase` (index), `audio` **or** `text`, `durada_ms?`, `alumne?`, `classe?`)
+```jsonc
+{ "paraules": [{ "text": "drac", "estat": "ok|aprox|falta" }], "encerts": 10, "total": 11,
+  "llegida": true,             // ≥ 70 % of the words read: the scene plays
+  "sentit": "what Whisper heard", "ppm": 110.0,    // words correct per minute, null without durada_ms
+  "escena": { … } }            // null when not llegida
+```
+`text` is the no-microphone mode (and tests). 400 neither audio nor text, 404 unknown tale/sentence, 503 `{"error"}`
+ASR down (offer the typed mode).
+
+#### `POST /api/llegir/pista` (JSON `{ "conte", "frase", "text", "llengua", "alumne?", "classe?" }`)
+→ `{ "traduccio": "…|null", "via": "model|glossari|cap", "pistes_restants": 4 }`. `text` = a word or phrase of that
+sentence (else 400); `llengua` in `llengues` (else 400). 409 before an attempt at that sentence («Primer prova de
+llegir-la en català.») or when the tale's 5 hints are spent. A hint with no translation is not counted.
+
+### Escriure (`escriure`)
+#### `POST /api/escriure/escenes` (JSON `{ "text" }`) → `{ "escenes": [ … ], "via": "model|regles", "no_entes": ["unicorn"] }`
+One scene per sentence that names something drawable (≤ 12 sentences, 2,000 chars). `no_entes` = content words the
+catalogue does not know. 400 empty, 422 inappropriate words (`{"detail"}` to show as is).
+
+### Jocs (`jocs`)
+#### `GET /api/jocs/preguntes/{conte}` → `{ "preguntes": [{ "tipus": "literal|inferencia", "pregunta", "opcions" }] }`
+#### `POST /api/jocs/resposta` (JSON `{ "conte", "pregunta", "opcio", "alumne?", "classe?" }`) → `{ "correcta", "solucio" }`
+#### `GET /api/jocs/repas?alumne=&classe=` → `{ "consultades": ["amics"], "encallades": ["trist"] }`
+
+### Mestre (`mestre`)
+#### `GET /api/mestre/informe?classe=DEMO`
+```jsonc
+{ "classe": "DEMO", "alumnes": [{ "alumne": "Aya", "frases_llegides": 6, "intents": 9, "ppm": 42.5,
+  "comprensio": 0.75, "paraules_consultades": ["amics"], "encallades": ["trist"] }] }
+```

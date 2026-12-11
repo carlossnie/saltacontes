@@ -1,0 +1,87 @@
+// Llegir: one sentence at a time; reading it aloud (recognised by Whisper + tolerant alignment) plays its scene.
+// Touching a word after an attempt asks for a limited hint in the child's language (SalamandraTA).
+import { $, api, digues, estat, mantenPerGravar, perfil } from "/static/comu/api.js";
+import { pinta } from "/static/comu/escena.js";
+
+const p = perfil();
+let conte = null, i = 0, intentat = false;
+
+function mostraFrase(paraules) {
+  $("frase").innerHTML = "";
+  const ws = paraules || conte.frases[i].text.split(" ").map((text) => ({ text, estat: "" }));
+  for (const w of ws) {
+    const s = document.createElement("span");
+    s.textContent = w.text + " ";
+    s.className = w.estat;
+    s.onclick = () => demanaPista(w.text);
+    $("frase").appendChild(s);
+  }
+}
+
+async function obre(id) {
+  conte = (await api(`/api/llegir/contes/${id}`)).data;
+  i = 0;
+  posa();
+}
+
+function posa() {
+  intentat = false;
+  $("seguent").disabled = true;
+  $("missatge").textContent = "";
+  $("escenari").innerHTML = "";
+  mostraFrase();
+}
+
+async function resultat(r) {
+  if (!r.ok) { $("missatge").textContent = r.error; return; }
+  intentat = true;
+  mostraFrase(r.data.paraules);
+  if (r.data.llegida) {
+    const ultima = i >= conte.frases.length - 1;
+    $("missatge").textContent = ultima ? "Has acabat el conte! Ara pots anar als jocs." : "Molt bé! Mira què passa…";
+    await pinta($("escenari"), r.data.escena, { text: false });
+    $("seguent").disabled = ultima;
+  } else {
+    $("missatge").textContent = "Gairebé! Escolta-la i torna-ho a provar.";
+  }
+}
+
+function forma(extra) {
+  const f = new FormData();
+  f.append("conte", conte.id);
+  f.append("frase", i);
+  f.append("alumne", p.alumne);
+  f.append("classe", p.classe);
+  for (const [k, v] of Object.entries(extra)) f.append(k, v);
+  return f;
+}
+
+async function demanaPista(paraula) {
+  if (!intentat) { $("missatge").textContent = "Primer prova de llegir-la en català."; return; }
+  const text = paraula.replace(/[.,;:!?«»]/g, "").trim();
+  const r = await api("/api/llegir/pista", { json: { conte: conte.id, frase: i, text, llengua: p.llengua, alumne: p.alumne, classe: p.classe } });
+  if (!r.ok) { $("missatge").textContent = r.error; return; }
+  const b = document.createElement("span");
+  b.className = "bombolla";
+  b.textContent = `${text} → ${r.data.traduccio || "(ara mateix no hi ha pista)"}`;
+  $("missatge").replaceChildren(b);
+  $("pistes").textContent = `Pistes que et queden: ${r.data.pistes_restants}`;
+}
+
+$("escolta").onclick = () => digues(conte.frases[i].text);
+$("seguent").onclick = () => { i++; posa(); };
+$("escrit").onsubmit = async (e) => {
+  e.preventDefault();
+  resultat(await api("/api/llegir/intent", { form: forma({ text: $("text").value }) }));
+};
+mantenPerGravar($("llegeix"), async (blob, ms) => {
+  $("missatge").textContent = "Escoltant…";
+  const audio = new File([blob], "veu.webm", { type: blob.type });
+  resultat(await api("/api/llegir/intent", { form: forma({ audio, durada_ms: Math.round(ms) }) }));
+}, (msg) => ($("missatge").textContent = msg));
+
+const { data } = await api("/api/llegir/contes");
+for (const c of data.contes) $("conte").add(new Option(`${c.titol} (nivell ${c.nivell})`, c.id));
+$("conte").onchange = () => obre($("conte").value);
+estat($("estat"));
+if (data.contes.length) obre(data.contes[0].id);

@@ -1,0 +1,40 @@
+# Contract: scene scripts, catalogue and tales
+
+Shared by `backend/app/domain/` (produces and validates), `features/llegir` and `features/escriure` (serve), and
+`frontend/comu/escena.js` (plays). Change it only together with all of them and their tests.
+
+## Scene (`escena`)
+```jsonc
+{
+  "text": "El drac vola per sobre del castell.",     // the sentence it comes from
+  "lloc": "castell",                                  // llocs id, or null (keep the previous place)
+  "personatges": [{ "id": "drac", "emocio": null }],  // personatges ids, ≤ 4, unique; emocio: emocions id or null
+  "accions": [                                        // ≤ 4, played in order
+    { "qui": "drac", "fa": "volar", "relacio": "sobre", "desti": "castell" }
+  ]                                                   // qui: a character on stage; fa: accions id;
+}                                                     // relacio: relacions id or null; desti: character/place id or null
+```
+- Every id is in `backend/app/data/cataleg.json`; `domain.escena.valida` drops anything else (and returns `None` when
+  no character and no place is left).
+- The scene shows **only** what the sentence says (product rule). Producers: `domain.escena.regles` (rules) and the
+  `escriure_escenes` prompt (ALIA), always passed through `valida`.
+
+## Catalogue
+- `backend/app/data/cataleg.json`: `{tipus: {id: [Catalan word forms]}}` for `personatges`, `llocs`, `accions`,
+  `emocions`, `relacions`. Forms are matched normalised (lower case, no accents; multi-word allowed: "per sobre").
+- `frontend/comu/sprites.json`: `{personatges|llocs|emocions: {id: look}}`. A test fails if a drawable id has no look.
+- Adding an id: add it to both files (+ a CSS animation in `comu/comu.css` for a new action).
+
+## Engine (frontend)
+`import { pinta } from "/static/comu/escena.js"` → `await pinta(stageElement, escena, { text: true })` draws the
+scene, plays its actions and resolves when done (~2.5 s). A new engine keeps this signature.
+
+## Tale (`backend/app/data/contes/<id>.json`)
+```jsonc
+{ "id": "drac-petit", "titol": "El drac petit", "nivell": 1,
+  "frases": [{ "text": "...", "escena": { /* optional; missing = rule parser, carrying place and protagonist */ } }],
+  "preguntes": [{ "tipus": "literal|inferencia", "pregunta": "...", "opcions": ["...", "..."], "correcta": 0 }],
+  "glossari": { "drac": { "es": "dragón", "uk": "дракон" } } }   // hint fallback when SalamandraTA is down
+```
+Tales are invented by the team (or public domain), short sentences, Catalan reviewed by a person. A test checks every
+sentence gets a scene and every question is valid.

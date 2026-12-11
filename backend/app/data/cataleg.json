@@ -1,0 +1,66 @@
+{
+  "_": "Scene library, language side: id -> Catalan word forms that name it (the id itself counts). Looks: frontend/comu/sprites.json. Contract: contracts/escena.md",
+  "personatges": {
+    "drac": ["dracs", "drago", "dragons"],
+    "princesa": ["princeses"],
+    "cavaller": ["cavallers"],
+    "bruixa": ["bruixes"],
+    "nena": ["nenes", "noia", "noies"],
+    "nen": ["nens", "noi", "nois"],
+    "gat": ["gats", "gata", "gates", "gatet"],
+    "gos": ["gossos", "gossa", "gosset"],
+    "ocell": ["ocells", "ocellet"],
+    "peix": ["peixos", "peixet"],
+    "llop": ["llops"],
+    "conill": ["conills", "conillet"]
+  },
+  "llocs": {
+    "castell": ["castells"],
+    "bosc": ["boscos"],
+    "mar": [],
+    "platja": ["platges"],
+    "muntanya": ["muntanyes"],
+    "casa": ["cases", "caseta"],
+    "escola": ["escoles"],
+    "ciutat": ["ciutats", "poble"],
+    "riu": ["rius"],
+    "cova": ["coves"],
+    "cel": []
+  },
+  "accions": {
+    "volar": ["vola", "volen", "volava", "volaven"],
+    "caminar": ["camina", "caminen", "caminava", "caminaven", "passeja", "passejar", "passejava"],
+    "correr": ["corre", "corren", "corria", "corrien"],
+    "saltar": ["salta", "salten", "saltava", "saltaven"],
+    "nedar": ["neda", "neden", "nedava", "nedaven"],
+    "dormir": ["dorm", "dormen", "dormia", "dormien"],
+    "menjar": ["menja", "mengen", "menjava", "menjaven"],
+    "parlar": ["parla", "parlen", "parlava", "parlaven", "diu", "deia"],
+    "cantar": ["canta", "canten", "cantava", "cantaven"],
+    "ballar": ["balla", "ballen", "ballava", "ballaven"],
+    "riure": ["riu", "riuen", "reia", "reien"],
+    "plorar": ["plora", "ploren", "plorava", "ploraven"],
+    "amagar": ["amaga", "amaguen", "amagava", "amagaven"],
+    "mirar": ["mira", "miren", "mirava", "miraven"],
+    "abracar": ["abraca", "abracen", "abracava", "abracaven"],
+    "arribar": ["arriba", "arriben", "arribava", "arribaven"],
+    "caure": ["cau", "cauen", "queia", "queien"]
+  },
+  "emocions": {
+    "content": ["contenta", "contents", "contentes", "felic", "felicos", "felices", "alegre", "alegres"],
+    "trist": ["trista", "tristos", "tristes"],
+    "enfadat": ["enfadada", "enfadats", "enfadades"],
+    "espantat": ["espantada", "espantats", "espantades", "por"],
+    "sorpres": ["sorpresa", "sorpresos", "sorpreses"],
+    "cansat": ["cansada", "cansats", "cansades"]
+  },
+  "relacions": {
+    "sobre": ["per sobre", "damunt", "per damunt"],
+    "sota": ["per sota"],
+    "dins": ["a dins", "dintre"],
+    "cap_a": [],
+    "al_costat": ["prop"],
+    "davant": ["al davant"],
+    "darrere": ["darrera", "al darrere"]
+  }
+}

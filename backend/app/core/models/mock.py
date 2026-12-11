@@ -24,8 +24,9 @@ def wav_seconds(data: bytes) -> float | None:
 
 class MockASR(ASR):
     name = "mock"
-    # What the mock ASR "hears". Change it to a sentence the current idea's rules understand.
-    TEXT = "Bon dia, això és una prova."
+    # What the mock ASR "hears": the first sentence of the demo tale (data/contes/drac-petit.json), so the reading
+    # flow works end to end on mock.
+    TEXT = "Hi havia una vegada un drac petit que vivia al bosc."
 
     def transcribe(self, data: bytes, mime: str = "audio/wav") -> str:
         if not data:

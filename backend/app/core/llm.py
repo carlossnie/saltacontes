@@ -21,7 +21,7 @@ log = logging.getLogger(__name__)
 @lru_cache(maxsize=None)
 def prompt(task: str) -> str:
     """The system prompt of a task: `backend/app/prompts/<task>.txt` (Catalan). Feature-only tasks are prefixed
-    with the feature name (`exemple_resposta`)."""
+    with the feature name (`escriure_escenes`)."""
     return (PROMPTS_DIR / f"{task}.txt").read_text(encoding="utf-8").strip()
 
 

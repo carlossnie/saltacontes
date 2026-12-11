@@ -1,20 +1,22 @@
-# Slide outline — 5 min + 2 min questions (template)
+# Slide outline — 5 min + 2 min questions
 
-Slide text in Catalan, notes in English. Few words per slide: the demo carries the weight. The scoring criterion each
-slide answers is in brackets (`docs/event/rules.md`, criteria 1–10). Demo steps follow `docs/estat.md` «How to demo».
-Two rounds: mentors at 14:00, then the top 5 present to the jury at 16:35 (same 5 + 2 min).
+Build the deck on the **official template** `plantilles/Presentacio_Equip_XX.pptx` (8 slides, order fixed by the
+organisers). Slide text in Catalan, notes in English. Few words per slide: the demo carries the weight. The scoring
+criterion each slide answers is in brackets (`docs/event/rules.md`, criteria 1–10). Two rounds: mentors at 14:00, then
+the top 5 present to the jury at 16:35 (same 5 + 2 min). Facts and models: `docs/idea.md`; what really works:
+`docs/estat.md`.
 
-| # | Time | Slide (Catalan, on screen) | Notes |
-| --- | --- | --- | --- |
-| 1 | 0:00–0:25 | **[Una xifra que fa mal]** · «[què vol dir]» · Font: [font, any] | The problem in one sourced figure. [10] |
-| 2 | 0:25–0:40 | **Saltacontes: [què fa en 5 paraules].** · [pas 1] · [pas 2] · [pas 3] | One line per step. [1, 7] |
-| 3 | 0:40–2:30 | *Demo* | The main flow of `docs/idea.md`, spoken in Catalan. Say what the model does and what the code checks. [1, 3, 6] |
-| 4 | 2:30–3:30 | *Demo:* el moment «wow» | The second flow or the surprising detail. [6] |
-| 5 | 3:30–4:10 | **Ho hem mesurat.** · [precisió / latència / proves] | Only measured numbers; say the limits in one sentence. [3, 8] |
-| 6 | 4:10–4:35 | **Aina al centre** · Whisper · ALIA · CatDecide · SalamandraTA · Matxa | One line per model with its job; same list as `ia-transparencia.md`. [3] |
-| 7 | 4:35–5:00 | **[Futur en una frase].** · [qui ho faria servir demà] | Future items marked as future. [4, 5, 10] |
+| # | Template slide | Time | On screen (Catalan) | Notes |
+| --- | --- | --- | --- | --- |
+| 1 | Títol | 0:00–0:10 | **Saltacontes** · *Contes que es mouen amb la teva veu* · Equip 15 · [noms] | Names of everyone on stage. [9] |
+| 2 | Descripció del projecte | 0:10–0:40 | El problema (comprensió lectora, alumnat nouvingut, mestres sense temps per escoltar) · la idea en una frase | A sourced figure only if we have one. [10] |
+| 3 | Repte o reptes | 0:40–1:00 | Repte 1: creació de continguts en català · els infants creen i llegeixen contes · grau d'assoliment | Say what is done vs. planned; strengths and drawbacks in one line each. [1, 2] |
+| 4 | Models Aina o altres | 1:00–1:30 | Whisper (escolta) · ALIA (text → escena) · SalamandraTA (pistes) · Matxa (veu) | Same list as `ia-transparencia.md`; development aids are named apart. [3] |
+| 5 | Disseny funcional | 1:30–2:00 | Llegir → l'escena es mou · Escriure → es mou com ho escrius · Jocs · Mestres | Pedagogy: animation is the reward; hints after trying in Catalan. [6, 7] |
+| 6 | Disseny tècnic | 2:00–2:30 | Veu → Whisper → alineació tolerant → escena · Text → ALIA → guió validat (catàleg) → motor 2D · fallback per regles | Code drives, model fills a slot; privacy (memory only, no audio stored). [7, 8] |
+| 7 | Demo en viu | 2:30–4:40 | *Demo* | `docs/idea.md` → Flow: read «El drac petit», hint in Ukrainian, write «el drac vola per sobre del castell», teacher report. [1, 6] |
+| 8 | Moltes gràcies | 4:40–5:00 | Pilot a una aula d'acollida · gratuït per a mestres | Future items marked as future. [4, 5, 10] |
 
-Backup slides (only for questions): architecture (input → AINA model (validated) → code → voice) [7, 8]; cost per
-query and what scales [4, 5]; limits (`docs/estat.md`); team and roles [9].
+Backup (questions only): measured numbers (reading tolerance, latency), limits (`docs/estat.md`), cost per session.
 
-Plan B: if the live demo fails, play the recorded video (same order as slides 3–4) and keep talking over it.
+Plan B: if the live demo fails, play the recorded video (`video/`) at slide 7 and keep talking over it.

@@ -40,7 +40,7 @@ def test_instrumenta_models_is_idempotent(mock_models):
 def test_server_timing_header_on_a_feature():
     from app.main import app
 
-    r = TestClient(app).post("/api/exemple/pregunta", json={"text": "Hola"})
+    r = TestClient(app).post("/api/escriure/escenes", json={"text": "El drac vola."})
     assert r.status_code == 200
     st = r.headers.get("server-timing", "")
     assert "total;dur=" in st and "llm-chat;dur=" in st  # the model call is timed even when it fails (mock)
@@ -50,6 +50,6 @@ def test_server_timing_hidden_in_public_mode(monkeypatch):
     import app.main as main_mod
 
     monkeypatch.setattr(main_mod, "_pub", True)
-    r = TestClient(main_mod.app).post("/api/exemple/pregunta", json={"text": "Hola"})
+    r = TestClient(main_mod.app).post("/api/escriure/escenes", json={"text": "El drac vola."})
     assert r.status_code == 200
     assert "server-timing" not in {k.lower() for k in r.headers}

@@ -1,0 +1,29 @@
+{
+  "id": "drac-petit",
+  "titol": "El drac petit",
+  "nivell": 1,
+  "_": "Invented tale for the demo. `escena` per sentence is optional: missing ones come from the rule parser (domain/escena.py).",
+  "frases": [
+    {"text": "Hi havia una vegada un drac petit que vivia al bosc."},
+    {"text": "El drac estava trist perquè no tenia amics."},
+    {"text": "Un dia, una nena va arribar al bosc."},
+    {"text": "La nena va riure i el drac es va posar content."},
+    {"text": "Llavors el drac va saltar molt alt."},
+    {"text": "Després, el drac va volar per sobre del castell."},
+    {"text": "La nena mirava el drac des de la muntanya."},
+    {"text": "El drac i la nena van ballar junts tota la tarda."}
+  ],
+  "preguntes": [
+    {"tipus": "literal", "pregunta": "On vivia el drac?", "opcions": ["Al bosc", "Al mar", "Al castell"], "correcta": 0},
+    {"tipus": "literal", "pregunta": "Com estava el drac al principi?", "opcions": ["Content", "Trist", "Enfadat"], "correcta": 1},
+    {"tipus": "inferencia", "pregunta": "Per què creus que el drac es va posar content?", "opcions": ["Perquè plovia", "Perquè tenia gana", "Perquè la nena va riure amb ell"], "correcta": 2},
+    {"tipus": "literal", "pregunta": "Per sobre de què va volar el drac?", "opcions": ["De l'escola", "Del castell", "De la muntanya"], "correcta": 1}
+  ],
+  "glossari": {
+    "drac": {"es": "dragón", "en": "dragon", "ar": "تنين", "uk": "дракон", "ro": "dragon"},
+    "bosc": {"es": "bosque", "en": "forest", "ar": "غابة", "uk": "ліс", "ro": "pădure"},
+    "castell": {"es": "castillo", "en": "castle", "ar": "قلعة", "uk": "замок", "ro": "castel"},
+    "nena": {"es": "niña", "en": "girl", "ar": "بنت", "uk": "дівчинка", "ro": "fetiță"},
+    "trist": {"es": "triste", "en": "sad", "ar": "حزين", "uk": "сумний", "ro": "trist"}
+  }
+}

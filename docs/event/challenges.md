@@ -33,9 +33,12 @@ The event web pages (`sources/eurecat-ainahack-2026-ca.txt`) still show an older
 
 The 3 Dec workshop slides show only the 4 challenges above, so the web list is outdated and **there is no public-sector challenge this year** (unless announced on site). Still worth asking at Inception.
 
-## Fit with our project (current idea, `docs/idea.md`)
-_Fill in once the idea is settled: which challenge(s) it answers, which example project it is closest to, and which AINA models it uses for each step._
-- Challenge:
-- Why it fits:
-- AINA models per step:
-- Open: may one project answer two challenges? Ask the mentors at the Inception.
+## Fit with our project (Saltacontes, `docs/idea.md`)
+- Challenge: **1, AI tools to create content in Catalan**: children create Catalan stories that come alive, dub
+  their characters, hear tales in Catalan voices; translation supports newcomers without replacing Catalan.
+- Why it fits: it produces and spreads Catalan content (stories read and written by children) and uses exactly the
+  models the challenge recommends (Whisper, SalamandraTA, Catalan voices), plus ALIA for text → scene.
+- AINA models per step: Whisper (hear the reading), ALIA/Prelude (story → scene script), SalamandraTA (hints),
+  Matxa (read aloud, character voices), CatDecide (planned: judge retelling answers).
+- Open: it is also an education tool, not a listed example: say early in the pitch why it is "content creation"
+  (children are the creators). Ask the mentors at the Inception if it may also count for another challenge.

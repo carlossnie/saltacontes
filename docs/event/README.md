@@ -28,7 +28,7 @@ Read the digest you need, not the sources. Digests are in English; `sources/` ho
 ## Sources (`sources/`; refresh with `python scripts/fetch_event_docs.py`, and `--local` for the PDFs in `COSAS-DE-AINA/`)
 | File | Original | Notes |
 | --- | --- | --- |
-| `guia-models-ainahack-2026-ca.txt` | https://storage.cdn.eurecat.org/PDF/AinaHack/aina-hack-2026-guia-models.html | **Official models guide** (API usage, examples) |
+| `guia-models-ainahack-2026-ca.txt` | https://storage.cdn.eurecat.org/PDF/AinaHack/aina-hack-2026-guia-models.html | **Official models guide** (API usage, examples). The original page is `guia-models-ainahack-2026-ca.html` (694 KB with images): never read it, grep the `.txt` |
 | `workshop-participants-2026-12-03-ca.txt` | `COSAS-DE-AINA/PPT_AinaHack_Workshop_Participants.pdf` | Workshop slides: agenda, mentoring, challenges, model table |
 | `workshop-participants-2026-12-03-video-ca.txt` | `COSAS-DE-AINA/Aina Hack 2026 - Workshop per participants.mp4` | Softcatalà transcript of the workshop video (46 min); errors likely; digest in `workshop-video.md` |
 | `team-info-ca.txt` | `COSAS-DE-AINA/AinaHack-Info-Equips-Equip15.pdf` | Team info pack: team number, schedule, meals, Discord |

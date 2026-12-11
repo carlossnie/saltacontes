@@ -4,40 +4,28 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Saltacontes</title>
+  <link rel="stylesheet" href="/static/comu/comu.css">
   <style>
-    :root { --fg: #1d1d1f; --muted: #6e6e73; --accent: #c8102e; --bg: #fafafa; --card: #fff; }
-    * { box-sizing: border-box; }
-    body { margin: 0; font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); }
-    main { max-width: 40rem; margin: 0 auto; padding: 2.5rem 1.25rem; }
-    h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
-    .estat { color: var(--muted); font-size: .9rem; margin-bottom: 2rem; }
-    .estat.proves::before { content: "● "; color: #d08700; }
-    .estat.reals::before { content: "● "; color: #1a7f37; }
-    form { display: flex; gap: .5rem; }
-    input { flex: 1; font: inherit; padding: .7rem .9rem; border: 1px solid #d2d2d7; border-radius: .6rem; }
-    button { font: inherit; padding: .7rem 1rem; border: 0; border-radius: .6rem; background: var(--accent); color: #fff; cursor: pointer; }
-    button.secundari { background: #e8e8ed; color: var(--fg); }
-    button[aria-pressed="true"] { background: #1d1d1f; }
-    .resposta { margin-top: 1.5rem; padding: 1rem 1.2rem; background: var(--card); border-radius: .8rem; box-shadow: 0 1px 3px rgba(0,0,0,.08); min-height: 3rem; }
-    .via { color: var(--muted); font-size: .8rem; margin-top: .5rem; }
+    .menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+    .menu a { font-size: 1.3rem; text-align: center; padding: 1.4rem 1rem; }
   </style>
 </head>
 <body>
   <main>
-    <h1>Saltacontes</h1>
-    <p id="estat" class="estat">Comprovant els models…</p>
-
-    <form id="form">
-      <input id="text" placeholder="Escriu una pregunta…" autocomplete="off" aria-label="Pregunta">
-      <button type="button" id="parla" class="secundari" aria-pressed="false" title="Mantén premut per parlar">🎙 Parla</button>
-      <button type="submit">Pregunta</button>
+    <header><h1>Saltacontes</h1><span id="estat" class="estat"></span></header>
+    <p>Contes que es mouen amb la teva veu.</p>
+    <form id="perfil" class="targeta fila">
+      <label>Nom <input id="alumne" autocomplete="off" size="10"></label>
+      <label>Codi de classe <input id="classe" autocomplete="off" size="8"></label>
+      <label>La meva llengua <select id="llengua"></select></label>
     </form>
-
-    <div class="resposta" aria-live="polite">
-      <div id="resposta"></div>
-      <div id="via" class="via"></div>
-    </div>
+    <nav class="menu">
+      <a class="boto" href="/static/llegir/index.html">📖 Llegir</a>
+      <a class="boto" href="/static/escriure/index.html">✏️ Escriure</a>
+      <a class="boto" href="/static/jocs/index.html">🎲 Jocs</a>
+      <a class="boto secundari" href="/static/mestre/index.html">🍎 Mestres</a>
+    </nav>
   </main>
-  <script src="/static/app.js"></script>
+  <script type="module" src="/static/inici.js"></script>
 </body>
 </html>

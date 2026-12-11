@@ -23,7 +23,11 @@
       "Bash(python3 scripts/aina_check.py:*)"
     ],
     "deny": [
-      "Read(./docs/event/sources/aina-kit-full.md)"
+      "Read(./docs/event/sources/aina-kit-full.md)",
+      "Read(./video/src/mapa/geo.json)",
+      "Read(./video/package-lock.json)",
+      "Read(./docs/idea-original.pdf)",
+      "Read(./docs/event/sources/guia-models-ainahack-2026-ca.html)"
     ]
   },
   "hooks": {

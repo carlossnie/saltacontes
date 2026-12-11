@@ -1,0 +1,55 @@
+/* Shared look of every page. Storybook palette (same tokens as the video skill). */
+:root { --paper: #FBF4E4; --ink: #2B2118; --muted: #7a6a58; --tomaquet: #E4572E; --girasol: #F3B33D;
+        --fulla: #6BAA4B; --cel: #7FB7D9; --pruna: #8E5BA8; --card: #fffaf0; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 18px/1.5 "Andika", system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+main { max-width: 52rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+header { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+header a { color: inherit; text-decoration: none; }
+h1 { font-size: 1.7rem; margin: 0; }
+.estat { color: var(--muted); font-size: .85rem; }
+.estat.proves::before { content: "● "; color: var(--girasol); }
+.estat.reals::before { content: "● "; color: var(--fulla); }
+button, .boto { font: inherit; padding: .65rem 1.1rem; border: 0; border-radius: .8rem; background: var(--tomaquet);
+                color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
+button.secundari { background: #efe3c8; color: var(--ink); }
+button[aria-pressed="true"] { background: var(--pruna); }
+button:disabled { opacity: .45; cursor: default; }
+input, select, textarea { font: inherit; padding: .6rem .8rem; border: 2px solid #e5d6b8; border-radius: .7rem; background: #fff; }
+.fila { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin: .8rem 0; }
+.targeta { background: var(--card); border-radius: 1rem; padding: 1rem 1.2rem; box-shadow: 0 2px 0 #e5d6b8; }
+.nota { color: var(--muted); font-size: .9rem; }
+/* Reading text: big, one sentence at a time. Missed words get a gentle amber underline, never red. */
+.frase { font-size: 2rem; line-height: 1.6; margin: 1rem 0; }
+.frase span { cursor: pointer; border-radius: .3rem; padding: 0 .1rem; }
+.frase .ok, .frase .aprox { color: var(--fulla); }
+.frase .falta { text-decoration: underline wavy var(--girasol); text-underline-offset: .3em; }
+.bombolla { background: #fff; border: 2px solid var(--cel); border-radius: 1rem; padding: .4rem .8rem; display: inline-block; }
+
+/* Stage of the 2D engine (comu/escena.js). */
+.escenari { position: relative; height: 320px; border-radius: 1.2rem; overflow: hidden;
+            background: linear-gradient(#d8ecf7, #fdf6e6 70%, #e7d8b5); }
+.escenari .lloc { position: absolute; right: 6%; bottom: 8%; font-size: 120px; opacity: .85; }
+.escenari .actor { position: absolute; bottom: 12%; font-size: 72px; transition: left .9s, bottom .9s; }
+.escenari .actor .emocio { position: absolute; top: -18px; right: -18px; font-size: 32px; }
+.escenari .text { position: absolute; left: 0; right: 0; top: 0; padding: .4rem .8rem; background: #fffaf0cc; font-size: 1.1rem; }
+@keyframes volar { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-40px) rotate(-6deg) } }
+@keyframes saltar { 0%,100% { transform: translateY(0) scale(1,1) } 20% { transform: scale(1.2,.8) } 50% { transform: translateY(-90px) scale(.9,1.1) } }
+@keyframes caminar { 0%,100% { transform: rotate(-4deg) } 50% { transform: rotate(4deg) translateY(-6px) } }
+@keyframes ballar { 0%,100% { transform: rotate(-15deg) } 50% { transform: rotate(15deg) scale(1.1) } }
+@keyframes riure { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-5px) } 75% { transform: translateX(5px) } }
+@keyframes plorar { 0%,100% { transform: translateY(0) } 50% { transform: translateY(6px) scale(.95) } }
+@keyframes dormir { 0%,100% { transform: rotate(80deg) scale(.95) } 50% { transform: rotate(80deg) scale(1) } }
+@keyframes amagar { to { transform: scale(.3); opacity: .3 } }
+@keyframes caure { 0% { transform: translateY(-120px) } 70% { transform: translateY(0) scale(1.2,.8) } 100% { transform: none } }
+@keyframes respirar { 0%,100% { transform: scale(1) } 50% { transform: scale(1.04) } }
+.fa-volar { animation: volar 1.2s ease-in-out infinite; }
+.fa-saltar { animation: saltar .9s cubic-bezier(.3,1.6,.5,1) 2; }
+.fa-caminar, .fa-correr, .fa-arribar, .fa-nedar { animation: caminar .4s ease-in-out infinite; }
+.fa-ballar { animation: ballar .5s ease-in-out infinite; }
+.fa-riure, .fa-parlar, .fa-cantar { animation: riure .25s linear infinite; }
+.fa-plorar { animation: plorar .8s ease-in-out infinite; }
+.fa-dormir { animation: dormir 2s ease-in-out infinite; }
+.fa-amagar { animation: amagar 1s forwards; }
+.fa-caure { animation: caure .8s ease-in 1; }
+.quiet { animation: respirar 2.5s ease-in-out infinite; }

@@ -1,19 +1,22 @@
 # frontend/ — web pages (HTML/CSS/JS, no build)
 
-Served by the backend: `/` → `HOME_PAGE`, else the `PAGE` of the first feature in `FEATURES`, else `index.html`;
-`/static/*` → this folder. No npm, no bundler; vendor any library into the folder that uses it (the demo must work
-without CDNs).
+Served by the backend: `/` → `index.html` (menu); `/static/*` → this folder. Plain ES modules, no npm, no bundler;
+vendor any library into the folder that uses it (the demo must work without CDNs). Reply shapes: `docs/API.md`.
 
 ## Files
-- `index.html` + `app.js`: the `exemple` feature's page. Shows which models answer (`/api/estat`: «Models de proves»
-  on mock), sends a typed question to `/api/exemple/pregunta`, hold-to-talk with `MediaRecorder` → `/api/transcriu`,
-  and speaks the answer with `/api/tts` (Matxa). Copy it as the starting point of a new feature's page
-  (`frontend/<feature>/index.html`).
+| Path | What |
+| --- | --- |
+| `index.html` + `inici.js` | Home: nickname, class code, home language (localStorage), menu |
+| `comu/api.js` | `$`, `api(path, {json|form})` → `{ok, status, data, error}`, `perfil()`, `estat(el)`, `digues(text)` (Matxa), `mantenPerGravar(button, onAudio(blob, ms))` |
+| `comu/escena.js` | 2D engine: `await pinta(stage, escena)` (`contracts/escena.md`). **Placeholder** (emoji + CSS): the real engine replaces it, same signature |
+| `comu/sprites.json` | Look of every catalogue id (emoji for now); must cover `backend/app/data/cataleg.json` (tested) |
+| `comu/comu.css` | Storybook palette, buttons, reading text, stage and one `@keyframes`/`.fa-<action>` per action |
+| `llegir/` `escriure/` `jocs/` `mestre/` | One page per feature: `index.html` + `<feature>.js` |
 
 ## Rules
-- **No inline scripts**: the CSP (`backend/app/core/security.py`) only allows script files from this origin (and
-  `cdnjs.cloudflare.com`). Put JS in `.js` files; inline `style` is allowed. A page that needs an external host
-  (tiles, fonts, an API) adds it to `CSP` in the same PR.
-- All UI text in Catalan. Readable and usable without sound and without the microphone (text always first).
-- The AINA key never reaches the browser: the page only calls our `/api/*`.
-- Reply shapes: `docs/API.md`.
+- **No inline scripts** (CSP in `backend/app/core/security.py`): JS in `.js` files; inline `style` is fine. A page that
+  needs an external host adds it to `CSP` in the same PR.
+- All UI text in Catalan, for children: short, warm, never a red ✗ or a score shown to the child. Missed words are amber.
+- Usable without sound and without microphone (typed mode in Llegir). Set text with `textContent`, never `innerHTML`
+  with data.
+- The AINA key never reaches the browser: pages only call our `/api/*`. No analytics, no third-party requests.

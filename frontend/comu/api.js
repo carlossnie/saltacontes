@@ -1,0 +1,58 @@
+// Shared helpers of every page: API calls, model status, the child's profile, Matxa voice, hold-to-talk.
+// Plain ES modules, no build. Inline scripts are blocked by the CSP: keep code in files.
+export const $ = (id) => document.getElementById(id);
+
+export function perfil() {
+  return { alumne: localStorage.alumne || "anonim", classe: localStorage.classe || "DEMO", llengua: localStorage.llengua || "es" };
+}
+
+export async function api(path, { json, form } = {}) {
+  const opts = json ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(json) }
+    : form ? { method: "POST", body: form } : {};
+  const r = await fetch(path, opts);
+  const data = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, data, error: data.detail || data.error || "Alguna cosa ha fallat." };
+}
+
+export async function estat(el) {
+  try {
+    const { data } = await api("/api/estat");
+    const proves = Object.values(data.models).includes("mock");
+    el.textContent = proves ? "Models de proves" : "Models AINA";
+    el.className = "estat " + (proves ? "proves" : "reals");
+  } catch { el.textContent = "Sense servidor"; }
+}
+
+export async function digues(text) {
+  const r = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+  if (!r.ok) return;
+  const a = new Audio(URL.createObjectURL(await r.blob()));
+  await a.play().catch(() => {});
+  return new Promise((ok) => { a.onended = ok; a.onerror = ok; });
+}
+
+// Hold the button to record; on release calls onAudio(blob, durationMs).
+export function mantenPerGravar(boto, onAudio, onError) {
+  let rec = null, trossos = [], t0 = 0;
+  async function comenca() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      trossos = []; t0 = performance.now();
+      rec = new MediaRecorder(stream);
+      rec.ondataavailable = (e) => trossos.push(e.data);
+      rec.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        onAudio(new Blob(trossos, { type: rec.mimeType || "audio/webm" }), performance.now() - t0);
+      };
+      rec.start();
+      boto.setAttribute("aria-pressed", "true");
+    } catch { onError && onError("Cal permís per fer servir el micròfon."); }
+  }
+  function para() {
+    if (rec && rec.state === "recording") rec.stop();
+    boto.setAttribute("aria-pressed", "false");
+  }
+  boto.addEventListener("pointerdown", comenca);
+  boto.addEventListener("pointerup", para);
+  boto.addEventListener("pointerleave", para);
+}

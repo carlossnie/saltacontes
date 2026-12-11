@@ -1,45 +1,92 @@
-# The current idea: Saltacontes
+# The idea: Saltacontes
 
-_Template: fill it in as soon as the idea is settled; agents and the master read it for product context. Keep it
-short (one screen). Changing idea = rewrite this file, update `GOAL.md`, add a feature folder._
+Digest of the team's pitch (`docs/idea-original.pdf`, Spanish: do not read it, everything useful is here).
 
 ## In one sentence
-_What it does, for whom, in Catalan if that is how we will pitch it._
+*«Contes que es mouen amb la teva veu»*: a Catalan storybook platform where what a child **reads aloud** and
+**writes** visibly moves the tale. For learning to read and write in Catalan, first in *aules d'acollida*.
 
 ## Problem and users
-- Who has the problem:
-- What they do today:
-- Why AINA / Catalan matters here:
+- Many pupils in Catalonia finish compulsory school with poor reading comprehension; newcomer children must learn
+  Catalan fast to follow lessons. Teachers have no time to hear each child read regularly, which is what best shows
+  where each one gets stuck.
+- Users: children 6–12 (first: *aules d'acollida*, newcomer classes; then primary school), their teachers, families.
+- Why AINA: Catalan speech recognition tolerant of child voices and foreign accents, Catalan voices, Catalan LLM,
+  translation from Catalan into the children's languages.
 
 ## Challenge
-- AinaHack challenge it answers (`docs/event/challenges.md`):
-- Closest example project of that challenge:
+- AinaHack **Repte 1: AI tools to create content in Catalan** (children create and dub Catalan stories; tales read
+  in dialect voices; translation). See `docs/event/challenges.md`.
+
+## The three pieces (same mechanic: your Catalan has visible consequences)
+1. **Llegir** — the child reads a sentence aloud; when the system recognises it, the scene animates. The animation is
+   the reward for reading, never a substitute. Misreadings get a gentle amber underline, never a red ✗.
+2. **Escriure** — the child writes a story and sees it animated *exactly* as written: «el drac vola» → it flies;
+   «per sobre del castell» → over the castle. Precision, vocabulary and connectors have a direct effect.
+3. **Jocs** — comprehension questions (literal and inference) per tale; review of words looked up or missed.
+
+Plus: **hints** for newcomers (below), **speaking** (retell the tale to a character who asks questions, dub your own
+characters), and the **teacher** view.
+
+## Hints for children without Catalan (never a shortcut)
+- No permanent translation: tap a word or phrase, **limited hints per tale** (`PISTES_PER_CONTE`).
+- **Listen and try in Catalan first**: a hint is only given after an attempt at that sentence.
+- Help is withdrawn as the child levels up (parked). Looked-up words come back in the games.
+- The home-language version also lets families follow the tales (parked).
+
+## Teachers
+- Weekly report per child: words correct per minute, comprehension, words looked up, where they get stuck.
+- Assign tales and writing tasks; whiteboard mode (whole class reads, the scene moves for all); class code login
+  without e-mail; Google Classroom link (all parked except the report and class codes).
 
 ## Flow (what the demo shows)
-1.
-2.
-3.
+1. Home: nickname + class code + home language. **Llegir** «El drac petit»: the child reads, the dragon moves.
+2. A word is missed → amber underline → «Escolta» (Matxa) → tries again → tap «trist» → hint in Ukrainian.
+3. **Escriure**: «El drac vola per sobre del castell» → it flies over the castle; change the sentence, the scene
+   changes. An unknown word («unicorn») is reported kindly: «Encara no sé dibuixar: unicorn».
+4. **Jocs**: questions on the tale; review the looked-up words. **Mestres**: the class report fills in live.
 
 ## AINA models per step
 | Step | Model (gateway id) | Fallback without model |
 | --- | --- | --- |
-| Speech → text | `whisper-large-v3-ca` | type the text |
-| Understanding / generation | `alia-40b` or `prelude-9b` | rules |
-| Translation | `salamandra-ta-7b` | — |
-| Decide (yes/no, pick one) | `catdecide-1` | rules or ask the user |
-| Text → speech | `matxa-tts-ca` (central accent) | text only |
+| Hear the child read | `whisper-large-v3-ca` + tolerant alignment with the expected sentence (`domain/alineacio.py`) | type what was read (no-mic mode) |
+| Text → scene script | `alia-40b` (or `prelude-9b`) over our catalogue (`escriure_escenes` prompt) | rule parser over the catalogue (`domain/escena.py`) |
+| Hints in the home language | `salamandra-ta-7b` | pinned glossary of the tale |
+| Read tales and words aloud | `matxa-tts-ca` | text only |
+| Retell / speak to a character (planned) | Whisper + ALIA (+ `catdecide-1` to judge answers) | multiple-choice questions |
+| Level tales, generate questions (planned, offline with human review) | ALIA | pinned tales and questions |
+
+The event Whisper returns text only, so "forced alignment" is word alignment of the ASR text against the expected
+sentence, tolerant (accents, near words). Say so honestly if asked.
+
+## Product rules specific to this idea (bind like `AGENTS.md`)
+1. **The scene shows exactly what the text says**: never add characters, actions, places or emotions the sentence
+   does not state; ids outside the catalogue are dropped; an unknown subject is never replaced by another character.
+2. **Kind to the child**: no red ✗, buzzers or scores shown to the child; misread words are amber and modelled by
+   the voice; tolerance set so as not to frustrate.
+3. **Hints are limited and come after trying in Catalan** (enforced by the backend, not only the page).
+4. **Privacy (minors)**: children are a nickname + class code, no e-mail; progress lives in memory only; audio is
+   processed and dropped, never stored or logged; no third-party analytics or CDNs.
+5. **Safe writing**: children's text passes a filter before it is animated; tales and questions are pinned and
+   reviewed by people.
+6. **The animation engine is 2D over our own library** (no generative video): fast, cheap, consistent, safe.
+
+## Data (pinned in the repo)
+- `backend/app/data/cataleg.json`: scene library, language side (ids + Catalan word forms).
+- `frontend/comu/sprites.json`: how each id looks (emoji placeholders until drawn assets land).
+- `backend/app/data/contes/*.json`: tales (invented by the team): sentences, optional pinned scenes, questions,
+  glossary. Format: `contracts/escena.md`.
 
 ## Features and front ends
 | Feature (`backend/app/features/`) | Page (`frontend/`) | Status |
 | --- | --- | --- |
-| `exemple` | `index.html` | Pattern to copy; drop it from `FEATURES` once the real one exists |
-
-## Product rules specific to this idea
-_Rules that bind like the ones in `AGENTS.md` (e.g. "the model never writes a figure without a source")._
--
-
-## Data
-_What data the product needs, where it comes from (open data portal, licence) and how it is pinned in the repo._
+| `llegir` | `llegir/` | Works on mock: read (voice or typed), align, scene, limited hints |
+| `escriure` | `escriure/` | Works on mock (rules) and with ALIA (validated); filter |
+| `jocs` | `jocs/` | Pinned questions + review of words |
+| `mestre` | `mestre/` | Class report from in-memory progress |
+| `parlar` (to create) | `parlar/` | Retell the tale to a character |
 
 ## Out of scope / parked
--
+Accounts, persistence, Google Classroom, assignments, whiteboard mode, levels that withdraw help, family view,
+multi-accent voices (need a local Matxa), generated tales. Pitch only: EU servers, DPA with each school, parental
+consent under 14, 6–8 week pilot measuring fluency and comprehension, free for teachers at first.

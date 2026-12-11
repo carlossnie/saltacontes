@@ -1,7 +1,8 @@
 # Closing sheet ("Fitxa de tancament de la presentació") — template
 
 Upload to Discord and email to events@eurecat.org on **Sat 12 Dec, 12:00–14:00** (`docs/event/rules.md`; email
-template: `email-organitzacio.md`). Never claim a result we did not measure: re-read the briefing against
+template: `email-organitzacio.md`). Official slide to fill: `plantilles/Fitxa_tancament_EquipXX.pptx` (one slide: team
+number and name, 200-word briefing, selfie, presentation/code/demo-video/models URLs). Never claim a result we did not measure: re-read the briefing against
 `docs/estat.md` and cut whatever does not work with the real models.
 
 ## Fields
@@ -10,7 +11,7 @@ template: `email-organitzacio.md`). Never claim a result we did not measure: re-
 | --- | --- | --- |
 | Team number and name | Equip 15 · MondongoTV | done |
 | Project name | Saltacontes | done |
-| Challenge | _Repte N (nom del repte)_ | from `docs/idea.md` |
+| Challenge | Repte 1 (Eines d'IA per a la creació de continguts en català) | done |
 | Project briefing (≤ 200 words, Catalan) | below | to write |
 | Team selfie | — | take it Saturday morning (everyone, readable faces) |
 | Demo video URL | — | YouTube or Vimeo, **unlisted**; render from `video/` |
