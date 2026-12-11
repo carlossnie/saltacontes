@@ -30,7 +30,8 @@ class Alumne:
     def registra_lectura(self, conte: str, frase: int, res: dict, durada_s: Optional[float]) -> Optional[float]:
         v = ppm(res["encerts"], durada_s)
         self.lectures.append({"conte": conte, "frase": frase, "encerts": res["encerts"], "total": res["total"],
-                              "llegida": res["llegida"], "ppm": v, "durada": durada_s or 0.0})
+                              "llegida": res["llegida"], "assistida": res.get("assistida", False),
+                              "aprox": sum(p["estat"] == "aprox" for p in res["paraules"]), "ppm": v, "durada": durada_s or 0.0})
         self.intents.add((conte, frase))
         self.encallades.update(p["text"].strip(".,;:!?«»").lower() for p in res["paraules"] if p["estat"] == "falta")
         return v
@@ -60,6 +61,8 @@ class Alumne:
         return {
             "frases_llegides": len({(x["conte"], x["frase"]) for x in self.lectures if x["llegida"]}),
             "intents": len(self.lectures),
+            "avancos_assistits": sum(x["assistida"] for x in self.lectures),
+            "paraules_aproximades": sum(x["aprox"] for x in self.lectures),
             "ppm": round(median(vs), 1) if vs else None,
             "precisio": round(encerts / total, 2) if total else None,
             "ppm_global": ppm(encerts, temps),
