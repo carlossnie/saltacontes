@@ -42,31 +42,50 @@ export async function digues(text) {
 }
 
 // Hold the button to record; on release calls onAudio(blob, durationMs).
+// Works with mouse, pen and touch: the pointer is captured (a finger sliding off the button keeps recording), a
+// long press opens no context menu, and releasing before the microphone is ready cancels the recording.
 export function mantenPerGravar(boto, onAudio, onError, onProgres) {
-  let rec = null, trossos = [], t0 = 0;
-  async function comenca() {
+  let rec = null, trossos = [], t0 = 0, premut = false;
+  async function comenca(e) {
+    if (e.button > 0 || premut) return;
+    e.preventDefault();
+    premut = true;
+    try { boto.setPointerCapture(e.pointerId); } catch { /* old browsers: pointerleave still stops */ }
+    boto.setAttribute("aria-pressed", "true");
+    let stream;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      trossos = []; t0 = performance.now();
-      rec = new MediaRecorder(stream);
-      rec.ondataavailable = (e) => {
-        trossos.push(e.data);
-        // live follow: the audio so far (chunks of one recording are not decodable alone)
-        if (onProgres && rec.state === "recording") onProgres(new Blob(trossos, { type: rec.mimeType || "audio/webm" }), performance.now() - t0);
-      };
-      rec.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
-        onAudio(new Blob(trossos, { type: rec.mimeType || "audio/webm" }), performance.now() - t0);
-      };
-      rec.start(onProgres ? 1500 : undefined);
-      boto.setAttribute("aria-pressed", "true");
-    } catch { onError && onError("Cal permís per fer servir el micròfon."); }
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      premut = false;
+      boto.setAttribute("aria-pressed", "false");
+      onError && onError("Cal permís per fer servir el micròfon.");
+      return;
+    }
+    if (!premut) { stream.getTracks().forEach((t) => t.stop()); return; } // released while asking for the mic
+    trossos = []; t0 = performance.now();
+    rec = new MediaRecorder(stream);
+    rec.ondataavailable = (ev) => {
+      trossos.push(ev.data);
+      // live follow: the audio so far (chunks of one recording are not decodable alone)
+      if (onProgres && rec.state === "recording") onProgres(new Blob(trossos, { type: rec.mimeType || "audio/webm" }), performance.now() - t0);
+    };
+    rec.onstop = () => {
+      stream.getTracks().forEach((t) => t.stop());
+      onAudio(new Blob(trossos, { type: rec.mimeType || "audio/webm" }), performance.now() - t0);
+    };
+    rec.start(onProgres ? 1500 : undefined);
   }
   function para() {
+    if (!premut) return;
+    premut = false;
     if (rec && rec.state === "recording") rec.stop();
     boto.setAttribute("aria-pressed", "false");
   }
+  boto.classList.add("mantenir");
   boto.addEventListener("pointerdown", comenca);
   boto.addEventListener("pointerup", para);
-  boto.addEventListener("pointerleave", para);
+  boto.addEventListener("pointercancel", para);
+  boto.addEventListener("lostpointercapture", para);
+  boto.addEventListener("pointerleave", (e) => { if (!boto.hasPointerCapture?.(e.pointerId)) para(); });
+  boto.addEventListener("contextmenu", (e) => e.preventDefault());
 }
