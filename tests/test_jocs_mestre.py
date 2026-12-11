@@ -25,3 +25,36 @@ def test_review_and_report_follow_the_child():
     inf = client.get("/api/mestre/informe", params={"classe": "t2"}).json()
     (a,) = inf["alumnes"]
     assert a["alumne"] == "Ivan" and a["intents"] == 1 and a["frases_llegides"] == 0 and a["ppm"] == 60.0
+
+
+def test_report_metrics_pages_and_class_view():
+    from app.domain.alineacio import alinea
+    from app.domain.contes import conte
+    from app.domain.progres import PROGRES
+    t = conte(C)
+    pg = t["pagines"][0]
+    for i in pg["frases"]:
+        txt = t["frases"][i]["text"]
+        PROGRES.registra_lectura("t9", "Noa", C, i, alinea(txt, txt), 6.0)
+    PROGRES.registra_lectura("t9", "Noa", C, len(t["frases"]) - 1, alinea("a b c d", "a b"), 6.0)  # half right
+    PROGRES.registra_lectura("t9", "Leo", C, 0, alinea("a b", "a b"), None)
+    inf = client.get("/api/mestre/informe", params={"classe": "t9"}).json()
+    noa = next(a for a in inf["alumnes"] if a["alumne"] == "Noa")
+    n = len(pg["frases"])
+    assert noa["pagines_llegides"] == 1 and noa["temps_s"] == 6.0 * (n + 1)
+    assert noa["paraules_encertades"] > 0 and 0 < noa["precisio"] < 1
+    leo = next(a for a in inf["alumnes"] if a["alumne"] == "Leo")
+    assert leo["ppm_global"] is None and leo["pagines_llegides"] == 0
+    assert inf["classe_resum"]["alumnes"] == 2 and inf["classe_resum"]["pagines_llegides"] == 1
+    one = client.get("/api/mestre/alumne", params={"alumne": "Noa", "classe": "t9"}).json()
+    assert one["alumne"] == "Noa" and one["pagines_llegides"] == 1
+    assert client.get("/api/mestre/alumne", params={"alumne": "Zzz", "classe": "t9"}).status_code == 404
+
+
+def test_ppm_global_maths():
+    from app.domain.progres import Alumne
+    a = Alumne()
+    a.registra_lectura("x", 0, {"encerts": 3, "total": 4, "llegida": True, "paraules": []}, 6.0)
+    a.registra_lectura("x", 1, {"encerts": 3, "total": 4, "llegida": True, "paraules": []}, 6.0)
+    r = a.resum()
+    assert r["ppm_global"] == 30.0 and r["precisio"] == 0.75 and r["temps_s"] == 12.0

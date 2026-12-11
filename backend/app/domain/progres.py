@@ -12,6 +12,7 @@ from statistics import median
 from threading import Lock
 from typing import Optional
 
+from . import contes
 from .alineacio import ppm
 
 
@@ -27,7 +28,7 @@ class Alumne:
     def registra_lectura(self, conte: str, frase: int, res: dict, durada_s: Optional[float]) -> Optional[float]:
         v = ppm(res["encerts"], durada_s)
         self.lectures.append({"conte": conte, "frase": frase, "encerts": res["encerts"], "total": res["total"],
-                              "llegida": res["llegida"], "ppm": v})
+                              "llegida": res["llegida"], "ppm": v, "durada": durada_s or 0.0})
         self.intents.add((conte, frase))
         self.encallades.update(p["text"].strip(".,;:!?«»").lower() for p in res["paraules"] if p["estat"] == "falta")
         return v
@@ -36,12 +37,29 @@ class Alumne:
         if paraula not in self.consultades:
             self.consultades.append(paraula)
 
+    def pagines_llegides(self) -> int:
+        """Pages whose sentences were all read (per tale), counted once."""
+        fets = {(x["conte"], x["frase"]) for x in self.lectures if x["llegida"]}
+        n = 0
+        for id_ in {c for c, _ in fets}:
+            t = contes.conte(id_)
+            n += sum(all((id_, i) in fets for i in p["frases"]) for p in t["pagines"]) if t else 0
+        return n
+
     def resum(self) -> dict:
+        encerts = sum(x["encerts"] for x in self.lectures)
+        total = sum(x["total"] for x in self.lectures)
+        temps = sum(x["durada"] for x in self.lectures)
         vs = [x["ppm"] for x in self.lectures if x["ppm"]]
         return {
             "frases_llegides": len({(x["conte"], x["frase"]) for x in self.lectures if x["llegida"]}),
             "intents": len(self.lectures),
             "ppm": round(median(vs), 1) if vs else None,
+            "precisio": round(encerts / total, 2) if total else None,
+            "ppm_global": ppm(encerts, temps),
+            "temps_s": round(temps, 1),
+            "pagines_llegides": self.pagines_llegides(),
+            "paraules_encertades": encerts,
             "comprensio": round(sum(self.respostes) / len(self.respostes), 2) if self.respostes else None,
             "paraules_consultades": list(self.consultades),
             "encallades": [w for w, _ in self.encallades.most_common(5)],
@@ -60,6 +78,11 @@ class Progres:
     def alumne(self, classe: str, alumne: str) -> Alumne:
         with self._lock:
             return self._d.setdefault(self._clau(classe, alumne), Alumne())
+
+    def registra_lectura(self, classe: str, alumne: str, conte: str, frase: int, res: dict,
+                         durada_s: Optional[float]) -> Optional[float]:
+        """Record one reading attempt (`res` = `alinea` result); returns words correct per minute."""
+        return self.alumne(classe, alumne).registra_lectura(conte, frase, res, durada_s)
 
     def classe(self, classe: str) -> dict[str, Alumne]:
         c = self._clau(classe, "x")[0]
