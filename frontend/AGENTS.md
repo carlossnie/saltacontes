@@ -6,7 +6,7 @@ vendor any library into the folder that uses it (the demo must work without CDNs
 ## Files
 | Path | What |
 | --- | --- |
-| `index.html` + `inici.js` | Home: nickname, class code, home language and accent (localStorage), menu |
+| `index.html` + `inici.js` | Home: nickname, class code, home language, accent and drawing style (localStorage; style previewed live), menu |
 | `comu/api.js` | `$`, `api(path, {json|form})` → `{ok, status, data, error}`, `perfil()`, `estat(el)`, `veu(text, accent?)` (Matxa `<audio>` or null), `digues(text, accent?)`, `mantenPerGravar(button, onAudio(blob, ms))` |
 | `comu/escena.js` | 2D engine entry: `await pinta(stage, escena)` (`contracts/escena.md`). Keeps the stage between sentences, plans relations, picks the style (`?estil=`) |
 | `comu/motor/motor.js`, `comu/motor/estils/*.js` | The engine (springs, rigs, one method per action) and the four style packs (`dibuixat` default, `paper`, `plastilina`, `ombres`). Skills: `animacio-escenes` + `estil-*` |

@@ -12,7 +12,15 @@ const DIBUIX = dibuixat; // the style that draws every catalogue id: the look ot
 
 export const ESTILS = { dibuixat, paper, plastilina, ombres };
 const params = new URLSearchParams(location.search);
-let estilId = ESTILS[params.get("estil")] ? params.get("estil") : "dibuixat";
+// ?estil= (gallery, demos) wins over the child's choice in the home profile
+const desat = (() => {
+  try {
+    return localStorage.estil;
+  } catch {
+    return null;
+  }
+})();
+let estilId = ESTILS[params.get("estil")] ? params.get("estil") : ESTILS[desat] ? desat : "dibuixat";
 /** Style for stages created from now on (a stage keeps its style until the page empties it). */
 export function triaEstil(id) {
   if (ESTILS[id]) estilId = id;
