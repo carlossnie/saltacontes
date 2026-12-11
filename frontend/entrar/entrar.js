@@ -31,6 +31,7 @@ $("entra").addEventListener("submit", async (e) => {
   $("boto-entra").disabled = true;
   localStorage.alumne = alumne;
   localStorage.classe = classe;
+  localStorage.sessio = "1";
   await api("/api/llegir/perfil", { json: { alumne, classe, llengua: p.llengua, accent: p.accent } });
   location.href = "/";
 });

@@ -36,7 +36,7 @@ python -m pytest -q tests                 # always before opening a PR
 python scripts/serve.py --reload          # http://127.0.0.1:8000 (port 8000 + task number in a task worktree)
 python scripts/aina_check.py --live       # are the AINA models answering?
 python scripts/agentes/cola.py lista      # open tasks
-./probar  (Windows: .\probar.ps1)         # people: run the newest release in ../<repo>-prova
+./probar  (Windows: .\probar.ps1)         # people: run the newest of release/main in ../<repo>-prova
 ```
 Everything runs on `*_PROVIDER=mock` (default, no GPU, no network). Real models: `.env` in the person's main checkout
 (`cp .env.example .env`, providers `aina`; **the person pastes the key** into `HELMCODE_API_KEY`), then

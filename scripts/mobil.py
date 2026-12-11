@@ -72,7 +72,7 @@ def main() -> int:
             br = pw.chromium.launch(args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"])
             ctx = br.new_context(viewport={"width": 375, "height": 812}, device_scale_factor=2, is_mobile=True,
                                  has_touch=True, permissions=["microphone"])
-            ctx.add_init_script("localStorage.setItem('alumne','Aya');localStorage.setItem('classe','4A');")
+            ctx.add_init_script("localStorage.setItem('alumne','Aya');localStorage.setItem('classe','4A');localStorage.setItem('sessio','1');")
             page = ctx.new_page()
 
             page.goto(url + "/")

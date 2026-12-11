@@ -142,9 +142,10 @@ señal 10 minutos, su tarea vuelve a la cola sola.
 
 ## Probar la última versión
 Un comando, desde tu carpeta del repo: **Windows** `.\probar.ps1` · **Mac/Linux** `./probar`. Descarga la versión
-más reciente (`vN` de *Releases*, o `main` si no hay), la pone en una carpeta aparte (`../saltacontes-prova`, sin
+más reciente (`vN` de *Releases*, o `main` si va por delante o no hay release), la pone en una carpeta aparte (`../saltacontes-prova`, sin
 tocar tu trabajo ni el de tus agentes) y arranca la web en http://127.0.0.1:8000 con tu `.env` (modelos AINA si
-tienes la clave). Otro puerto: `.\probar.ps1 8100` / `./probar 8100`. Ctrl+C para parar.
+tienes la clave). Otro puerto: `.\probar.ps1 8100` / `./probar 8100`. Ctrl+C para parar. Sin sesión, `/` lleva a la portada
+(landing → entrar); para volver a verla, abre http://127.0.0.1:8000/?sessio=0.
 
 ## Trabajar tú, uno a uno con tu agente, mientras la cola sigue
 Los agentes de fondo abren PRs; el despachador (dentro de `M`) las fusiona tras revisión cruzada y CI; el maestro
