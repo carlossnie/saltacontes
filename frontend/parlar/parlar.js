@@ -56,7 +56,7 @@ $("escrit").onsubmit = (e) => {
 };
 mantenPerGravar($("parla"), (blob) => {
   if ($("parla").disabled) return;
-  envia({ audio: new File([blob], "veu.webm", { type: blob.type }) });
+  return envia({ audio: new File([blob], "veu.webm", { type: blob.type }) });
 }, (msg) => ($("missatge").textContent = msg));
 
 const { data } = await api("/api/llegir/contes");

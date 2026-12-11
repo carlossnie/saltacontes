@@ -98,10 +98,10 @@ async function demanaPista(paraula, frase) {
 
 // Live follow while the button is held: highlight the word being read, amber «Escolta» underline on misread ones.
 let seq = 0;
-async function segueix(blob) {
+async function segueix(blob, signal) {
   const n = ++seq, audio = new File([blob], "veu.webm", { type: blob.type });
-  const r = await api("/api/llegir/segueix", { form: forma({ audio }) });
-  if (!r.ok || n < seq) return; // a newer chunk or the final attempt wins
+  const r = await api("/api/llegir/segueix", { signal, form: forma({ audio }) });
+  if (signal.aborted || !r.ok || n < seq) return; // a newer chunk or the final attempt wins
   const d = r.data;
   mostraFrase(d.paraules.map((w, k) => ({ text: w.text, estat: w.estat === "pendent" ? "" : w.estat, actual: k === d.actual && !d.acabada })));
   if (d.paraules.some((w) => w.estat === "escolta")) $("missatge").textContent = "Toca la paraula subratllada i escolta-la.";
