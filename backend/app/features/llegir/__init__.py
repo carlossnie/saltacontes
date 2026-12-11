@@ -17,7 +17,7 @@ from ...core.context import Context
 from ...core.models import ModelError
 from ...core.security import heavy
 from ...domain import contes
-from ...domain.alineacio import alinea
+from ...domain.alineacio import alinea, segueix
 from ...domain.progres import PROGRES
 from ...domain.text import tokens
 
@@ -87,6 +87,23 @@ def router(ctx: Context) -> APIRouter:
         res = alinea(f["text"], sentit)
         ppm = PROGRES.alumne(classe, alumne).registra_lectura(conte, frase, res, durada_ms / 1000 or None)
         return {**res, "sentit": sentit, "ppm": ppm, "escena": f["escena"] if res["llegida"] else None}
+
+    @r.post("/api/llegir/segueix")
+    async def segueix_veu(conte: str = Form(...), frase: int = Form(...), audio: Optional[UploadFile] = File(None),
+                          text: str = Form("")):
+        """Live word-by-word follow: the audio recorded so far (or typed text) -> where the child is. Stores nothing."""
+        _, f = _frase(conte, frase)
+        if audio is not None:
+            data = await read_audio(audio)
+            try:
+                sentit = transcriu_robust(ctx.models.asr, data, audio.content_type or "audio/webm")
+            except ModelError:
+                return asr_unavailable()
+        elif text.strip():
+            sentit = text.strip()[:500]
+        else:
+            raise HTTPException(400, "Llegeix la frase en veu alta.")
+        return {**segueix(f["text"], sentit), "sentit": sentit}
 
     @r.post("/api/llegir/pista")
     def demana_pista(p: Pista):

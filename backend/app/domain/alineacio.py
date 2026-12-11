@@ -41,6 +41,25 @@ def alinea(esperat: str, sentit: str, tolerancia: float = TOLERANCIA) -> dict:
     }
 
 
+def segueix(esperat: str, sentit: str) -> dict:
+    """Live follow-along: align what has been heard so far with the sentence.
+
+    Words up to the last one heard are `ok|aprox`, or `escolta` when skipped/misread (amber underline); words after
+    it are `pendent`. `actual` is the index of the word to read next (== total when the sentence is finished).
+    """
+    res = alinea(esperat, sentit)
+    ws = res["paraules"]
+    last = max((i for i, w in enumerate(ws) if w["estat"] != "falta"), default=-1)
+    for i, w in enumerate(ws):
+        if i > last:
+            w["estat"] = "pendent"
+        elif w["estat"] == "falta":
+            w["estat"] = "escolta"
+    res["actual"] = last + 1
+    res["acabada"] = bool(ws) and last == len(ws) - 1
+    return res
+
+
 def ppm(encerts: int, durada_s: Optional[float]) -> Optional[float]:
     """Words correct per minute (reading fluency), or None without a duration."""
     if not durada_s or durada_s <= 0:
