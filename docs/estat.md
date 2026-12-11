@@ -5,7 +5,9 @@ _Update it whenever a flow starts or stops working; the master and the people pr
 ## Works (on `mock`, no network: `python scripts/serve.py` → http://127.0.0.1:8000/)
 - Home: nickname, class code and home language (stored in the browser only), menu of the four pages.
 - **Llegir** «El drac petit»: hold to read (mock ASR always "hears" sentence 1) or type what was read ("Sense
-  micròfon"); words marked ok/aprox/falta; a read sentence plays its scene; «Escolta» calls Matxa; tapping a word
+  micròfon"); words marked ok/aprox/falta; a read sentence plays its scene; «Escolta el conte» has Matxa read the whole page
+  and highlights each word (timing shared out of the audio length by letters, no timestamps; with no voice or the
+  mock's silence the same highlight runs silently at ~0.5 s per word); tapping a word
   after an attempt gives a hint (mock MT answers `[es] word`; glossary on MT outage), 5 per tale.
 - **Llegir, live follow:** while the button is held the page sends the audio recorded so far every 1.5 s to
   `/api/llegir/segueix`; the word to read next is highlighted, skipped/misread words get an amber wavy underline

@@ -1,7 +1,7 @@
 // Llegir: one page (1-3 sentences) at a time; each sentence is read aloud (Whisper + tolerant alignment) and, once the
 // whole page is read, its scene plays beside the text.
 // Touching a word asks for a translation, any time, in the child's language (SalamandraTA).
-import { $, api, digues, estat, mantenPerGravar, perfil } from "/static/comu/api.js";
+import { $, api, digues, estat, mantenPerGravar, perfil, veu } from "/static/comu/api.js";
 import { pinta } from "/static/comu/escena.js";
 
 const p = perfil();
@@ -31,6 +31,7 @@ async function obre(id) {
 }
 
 function posa() {
+  paraEscolta();
   $("seguent").disabled = true;
   $("missatge").textContent = "";
   mostraFrase();
@@ -87,7 +88,71 @@ async function segueix(blob) {
   if (d.paraules.some((w) => w.estat === "escolta")) $("missatge").textContent = "Toca la paraula subratllada i escolta-la.";
 }
 
-$("escolta").onclick = () => digues(conte.frases[i].text);
+// Listen mode «Escolta el conte»: Matxa reads the whole page, sentence by sentence, and each word lights up as it is
+// said. Matxa gives no timestamps, so every word gets a share of the audio length by its letters (plus a pause after
+// punctuation). If the voice is down or silent (mock), the same highlight runs silently at a calm reading pace.
+const RITME = 0.07; // seconds per weight unit without a voice (~0.5 s for a 5-letter word)
+const pesos = (ws) => ws.map((w) => w.replace(/[«»"()]/g, "").length + 2 + (/[.,;:!?…]$/.test(w) ? 3 : 0));
+let escolta = 0, audio = null; // escolta: token of the running listen; bump it to stop
+
+function paraEscolta() {
+  escolta++;
+  if (audio) audio.pause();
+  audio = null;
+  $("escolta").textContent = "🔊 Escolta el conte";
+  $("escolta").setAttribute("aria-pressed", "false");
+}
+
+async function escoltaFrase(j, id) {
+  const ws = conte.frases[j].text.split(" "), pes = pesos(ws), total = pes.reduce((a, b) => a + b, 0);
+  const a = await veu(conte.frases[j].text);
+  if (id !== escolta) return;
+  // a voice shorter than ~0.15 s per word is the mock's silence (or broken audio): use the reading pace instead
+  const amb = a && isFinite(a.duration) && a.duration >= 0.15 * ws.length;
+  audio = amb ? a : null;
+  const durada = amb ? a.duration : total * RITME;
+  let acc = 0;
+  const fins = pes.map((x) => (acc += x) / total * durada); // when each word ends, in seconds
+  let t0 = performance.now(), sona = false;
+  if (audio) sona = await audio.play().then(() => true, () => false);
+  if (id !== escolta) return;
+  if (!sona) { audio = null; t0 = performance.now(); }
+  let k = -1;
+  await new Promise((fet) => {
+    const pas = () => {
+      if (id !== escolta) return fet();
+      const t = audio ? audio.currentTime : (performance.now() - t0) / 1000;
+      const ara = fins.findIndex((f) => t < f);
+      if (ara === -1 || (audio && audio.ended)) return fet();
+      if (ara !== k) {
+        k = ara;
+        mostraFrase(ws.map((text, n) => ({ text, estat: "", actual: n === k })));
+      }
+      requestAnimationFrame(pas);
+    };
+    pas();
+  });
+}
+
+async function escoltaPagina() {
+  if ($("escolta").getAttribute("aria-pressed") === "true") { paraEscolta(); mostraFrase(); return; }
+  paraEscolta();
+  const id = escolta;
+  $("escolta").textContent = "⏹ Para";
+  $("escolta").setAttribute("aria-pressed", "true");
+  $("missatge").textContent = "Escolta i segueix les paraules.";
+  for (const j of pagina().frases) {
+    if (id !== escolta) return;
+    await escoltaFrase(j, id);
+  }
+  if (id !== escolta) return;
+  paraEscolta();
+  mostraFrase(); // back to the sentence the child is reading
+  $("missatge").textContent = "Ara llegeix-ho tu!";
+}
+
+$("escolta").onclick = escoltaPagina;
+$("llegeix").addEventListener("pointerdown", () => { if (audio || $("escolta").getAttribute("aria-pressed") === "true") { paraEscolta(); mostraFrase(); } });
 $("seguent").onclick = () => { pg++; i = pagina().frases[0]; posa(); };
 $("escrit").onsubmit = async (e) => {
   e.preventDefault();
