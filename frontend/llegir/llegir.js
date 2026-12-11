@@ -1,13 +1,16 @@
-// Llegir: one sentence at a time; reading it aloud (recognised by Whisper + tolerant alignment) plays its scene.
+// Llegir: one page (1-3 sentences) at a time; each sentence is read aloud (Whisper + tolerant alignment) and, once the
+// whole page is read, its scene plays beside the text.
 // Touching a word after an attempt asks for a limited hint in the child's language (SalamandraTA).
 import { $, api, digues, estat, mantenPerGravar, perfil } from "/static/comu/api.js";
 import { pinta } from "/static/comu/escena.js";
 
 const p = perfil();
-let conte = null, i = 0, intentat = false;
+let conte = null, pg = 0, i = 0, intentat = false;
+const pagina = () => conte.pagines[pg];
 
 function mostraFrase(paraules) {
-  $("frase").innerHTML = "";
+  $("frase").replaceChildren();
+  $("progres").textContent = `Pàgina ${pg + 1} de ${conte.pagines.length}`;
   const ws = paraules || conte.frases[i].text.split(" ").map((text) => ({ text, estat: "" }));
   for (const w of ws) {
     const s = document.createElement("span");
@@ -20,7 +23,8 @@ function mostraFrase(paraules) {
 
 async function obre(id) {
   conte = (await api(`/api/llegir/contes/${id}`)).data;
-  i = 0;
+  pg = 0;
+  i = pagina().frases[0];
   $("escenari").replaceChildren(); // a new tale starts on a new stage; within a tale the scene carries on
   posa();
 }
@@ -37,9 +41,16 @@ async function resultat(r) {
   intentat = true;
   mostraFrase(r.data.paraules);
   if (r.data.llegida) {
-    const ultima = i >= conte.frases.length - 1;
+    const fs = pagina().frases, k = fs.indexOf(i);
+    if (k < fs.length - 1) { // more sentences on this page: read the next one before the scene moves
+      i = fs[k + 1];
+      posa();
+      $("missatge").textContent = "Molt bé! Ara la frase següent.";
+      return;
+    }
+    const ultima = pg >= conte.pagines.length - 1;
     $("missatge").textContent = ultima ? "Has acabat el conte! Ara pots anar als jocs." : "Molt bé! Mira què passa…";
-    await pinta($("escenari"), r.data.escena, { text: false });
+    await pinta($("escenari"), pagina().escena, { text: false });
     $("seguent").disabled = ultima;
   } else {
     $("missatge").textContent = "Gairebé! Escolta-la i torna-ho a provar.";
@@ -69,7 +80,7 @@ async function demanaPista(paraula) {
 }
 
 $("escolta").onclick = () => digues(conte.frases[i].text);
-$("seguent").onclick = () => { i++; posa(); };
+$("seguent").onclick = () => { pg++; i = pagina().frases[0]; posa(); };
 $("escrit").onsubmit = async (e) => {
   e.preventDefault();
   resultat(await api("/api/llegir/intent", { form: forma({ text: $("text").value }) }));
