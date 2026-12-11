@@ -5,17 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Escriure · Saltacontes</title>
   <link rel="stylesheet" href="/static/comu/comu.css">
+  <style>
+    .escriptura { display: block; width: 100%; min-height: 9.5rem; resize: vertical; margin: .6rem 0;
+      font-size: 1.6rem; line-height: 1.5; background: #fffdf6; border-style: dashed; }
+    .escriptura:focus { outline: 3px solid color-mix(in srgb, var(--girasol) 60%, transparent); border-style: solid; }
+    .pagines { justify-content: space-between; align-items: center; }
+    .pagines #numero { font-weight: 700; }
+    #pensant { min-height: 1.4em; }
+    @media (max-width: 480px) { .escriptura { font-size: 1.3rem; min-height: 8rem; } .pagines > button { flex: 1 1 auto; } }
+  </style>
 </head>
 <body>
   <main>
     <header><a href="/"><h1>Saltacontes</h1></a><strong>Escriure</strong><span id="estat" class="estat"></span></header>
-    <p class="nota">Escriu la teva història. Es mourà exactament com l’escriguis: si vols que el drac voli per sobre del castell, escriu-ho!</p>
-    <form id="form">
-      <textarea id="text" rows="4" style="width:100%" aria-label="La teva història">El drac vola per sobre del castell. La nena riu.</textarea>
-      <div class="fila"><button>✨ Fes-ho moure</button><span id="via" class="nota"></span></div>
-    </form>
-    <div id="escenari" class="escenari"></div>
-    <p id="missatge" class="nota" aria-live="polite"></p>
+    <div class="pagina">
+      <div id="escenari" class="escenari"></div>
+      <div class="pagina-text">
+        <p class="nota">Escriu la teva història. Quan acabis una frase amb un punt, es mourà tal com l’has escrit: si vols que el drac voli per sobre del castell, escriu-ho!</p>
+        <textarea id="text" class="escriptura" rows="4" autocomplete="off" spellcheck="true"
+          aria-label="La teva història, pàgina 1" placeholder="Hi havia una vegada un drac…"></textarea>
+        <p id="pensant" class="nota" aria-live="polite"></p>
+        <div class="fila pagines">
+          <button type="button" id="enrere" class="secundari" disabled>◀ Enrere</button>
+          <span id="numero" class="nota">Pàgina 1</span>
+          <button type="button" id="nova">Pàgina nova ▶</button>
+        </div>
+        <p id="missatge" class="nota" aria-live="polite"></p>
+      </div>
+    </div>
   </main>
   <script type="module" src="/static/escriure/escriure.js"></script>
 </body>
