@@ -69,7 +69,9 @@ PINNED_STORIES = [
     ], id="relation-and-punctuation"),
     pytest.param([
         scene("Al castell, el drac canta.", "castell", [("drac", None)], action("drac", "cantar")),
-        scene("Un unicorn dorm trist i salta.", "castell", []),
+        # beyond the catalogue: the unicorn is drawn as a sticker (team decision 11 Dec, #90), with no actions
+        {**scene("Un unicorn dorm trist i salta.", "castell", []),
+         "extres": [{"paraula": "unicorn", "emoji": "🦄", "qui": None, "on": "terra"}]},
     ], id="unknown-subject"),
 ]
 

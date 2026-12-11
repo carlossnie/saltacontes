@@ -3,7 +3,7 @@
 // reads as one animated story. Motion: ./motor/motor.js; looks: ./motor/estils/*.js (skill animacio-escenes).
 // Ids a style does not draw yet borrow the «Conte dibuixat» drawing (which covers the whole catalogue), moved by the
 // same engine; the emoji in sprites.json is only the last resort.
-import { Escena, TERRA, W, clamp, lerp } from "/static/comu/motor/motor.js";
+import { Escena, NS, TERRA, W, clamp, lerp } from "/static/comu/motor/motor.js";
 import dibuixat from "/static/comu/motor/estils/dibuixat.js";
 import paper from "/static/comu/motor/estils/paper.js";
 import plastilina from "/static/comu/motor/estils/plastilina.js";
@@ -85,7 +85,75 @@ export function pinta(el, escena, opts = {}) {
   return torn;
 }
 
-async function juga(e, escena, { text = true } = {}) {
+// ── extres: things the sentence names beyond the catalogue (contracts/escena.md) ──
+const SVG_OK = new Set(["g", "path", "circle", "ellipse", "rect", "polygon", "polyline", "line"]);
+const ATTR_OK = new Set(["d", "cx", "cy", "r", "rx", "ry", "x", "y", "x1", "y1", "x2", "y2", "width", "height", "points",
+  "transform", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "opacity", "fill-opacity", "stroke-opacity"]);
+/** A model drawing (already reduced to shapes by the backend) rebuilt here from allowed tags and attributes only. */
+function dibuixNet(frag) {
+  const doc = new DOMParser().parseFromString(`<svg xmlns="${NS}">${frag}</svg>`, "image/svg+xml");
+  if (doc.querySelector("parsererror")) return null;
+  const copia = (el) => {
+    if (!SVG_OK.has(el.localName)) return null;
+    const c = document.createElementNS(NS, el.localName);
+    for (const at of el.attributes) if (ATTR_OK.has(at.name) && !/url|[<>"']/i.test(at.value)) c.setAttribute(at.name, at.value);
+    for (const f of el.children) { const x = copia(f); if (x) c.appendChild(x); }
+    return c;
+  };
+  const g = document.createElementNS(NS, "g");
+  g.setAttribute("transform", "translate(-50 -50)"); // drawn in a 0-100 box, centred here
+  for (const f of doc.documentElement.children) { const x = copia(f); if (x) g.appendChild(x); }
+  return g.childNodes.length ? g : null;
+}
+
+/** A sticker 100 units wide centred on 0 0: the emoji, else a small sign with the word (until a drawing arrives). */
+function adhesiu(ex, tinta = "#2B2118") {
+  const g = document.createElementNS(NS, "g");
+  if (ex.emoji) {
+    const t = document.createElementNS(NS, "text");
+    t.textContent = ex.emoji;
+    for (const [k, v] of Object.entries({ "font-size": 92, "text-anchor": "middle", "dominant-baseline": "central", y: 4 })) t.setAttribute(k, v);
+    g.appendChild(t);
+    return g;
+  }
+  const amplada = clamp(ex.paraula.length * 15 + 34, 80, 220);
+  g.innerHTML = `<rect x="${-amplada / 2}" y="-30" width="${amplada}" height="52" rx="12" fill="#FFF6DC" stroke="${tinta}" stroke-width="4"/>` +
+    `<path d="M -6 22 L -6 48 M 6 22 L 6 48" stroke="${tinta}" stroke-width="5" stroke-linecap="round"/>`;
+  const t = document.createElementNS(NS, "text");
+  t.textContent = ex.paraula; // the child's word: text only, never markup
+  for (const [k, v] of Object.entries({ "font-size": 26, "font-weight": 700, "text-anchor": "middle", y: 5, fill: tinta })) t.setAttribute(k, v);
+  g.appendChild(t);
+  return g;
+}
+
+/** Put the scene's extres on stage; a sign is swapped for the model's drawing when `dibuixa` brings one. */
+async function posaExtres(e, escena, s, dibuixa) {
+  const nous = [];
+  for (const ex of escena.extres ?? []) {
+    const amo = ex.qui && actor(e, ex.qui);
+    const el = adhesiu(ex, e.estil.tinta);
+    let lloc;
+    if (amo) lloc = amo.porta(ex.paraula, el, ex.on)?.el;
+    else {
+      const id = `extra:${ex.paraula.toLowerCase()}`;
+      if (actor(e, id)) continue;
+      const a = entra(e, id, s, false, el);
+      nous.push(a.apareix().then(() => a.salta(70)));
+      lloc = a.g.querySelector(".generic");
+    }
+    if (lloc && !ex.emoji && dibuixa) {
+      dibuixa(ex.paraula).then((frag) => {
+        const d = frag && dibuixNet(frag);
+        if (!d) return;
+        const vell = lloc.querySelector("g") ?? lloc.firstElementChild;
+        vell?.replaceWith(d);
+      }).catch(() => {});
+    }
+  }
+  await Promise.all(nous);
+}
+
+async function juga(e, escena, { text = true, dibuixa = null } = {}) {
   const s = await carrega();
   e.svg.setAttribute("aria-label", escena.text || "");
   let t = e.el.querySelector(":scope > .text");
@@ -128,11 +196,12 @@ async function juga(e, escena, { text = true } = {}) {
     if (p.emocio) a.emocio(p.emocio);
     else if (!a.dormint) a.emocio("neutre");
   }
+  await posaExtres(e, escena, s, dibuixa);
   // the light and the sky follow the strongest emotion the sentence names
   const emos = escena.personatges.map((p) => p.emocio).filter(Boolean);
   e.ambient(PES.find((m) => emos.includes(m)) ?? "neutre");
   // establishing shot: everyone the sentence names, and the place's hero object
-  const nomenats = ids.map((id) => actor(e, id));
+  const nomenats = [...ids, ...(escena.extres ?? []).filter((x) => !x.qui).map((x) => `extra:${x.paraula.toLowerCase()}`)].map((id) => actor(e, id));
   e.enfoca(e.enquadra(nomenats, {caixa: heroi(e), zmax: 1.3}));
   await e.espera(0.3);
 
@@ -182,13 +251,20 @@ async function posaLloc(e, id, s) {
   await e.anima(0.35, (k) => opacitat(k));
 }
 
-function entra(e, id, s, arriba) {
+function entra(e, id, s, arriba, adhesiuEl = null) {
   const lliure = SLOTS.find((x) => !e.actors.some((a) => Math.abs(a.x - x) < 120)) ?? 600;
-  const dibuixat = !!e.estil.personatges?.[id];
-  const m = dibuixat || DIBUIX.personatges[id] ? MIDA[id] ?? TITELLA : TITELLA;
+  const dibuixat = !adhesiuEl && !!e.estil.personatges?.[id];
+  const m = adhesiuEl ? { s: 1.3, alcada: 120 } : dibuixat || DIBUIX.personatges[id] ? MIDA[id] ?? TITELLA : TITELLA;
   const dir = lliure < W / 2 ? 1 : -1;
   const x = arriba ? (lliure < W / 2 ? -140 : W + 140) : lliure;
-  const a = e.afegeix(id, { x, s: m.s, alcada: m.alcada, dir, svg: dibuixat ? undefined : titella(id, s) });
+  // a thing or creature beyond the catalogue: its sticker as a puppet (the springs still squash and hop it)
+  const svg = adhesiuEl ? `<ellipse cx="0" cy="-2" rx="40" ry="7" fill="#000" opacity=".12"/><g data-part="cap" data-pivot="0 -10"><g class="generic" transform="translate(0 -52)"></g></g>`
+    : dibuixat ? undefined : titella(id, s);
+  const a = e.afegeix(id, { x, s: m.s, alcada: m.alcada, dir, svg });
+  if (adhesiuEl) {
+    a.g.querySelector(".generic").appendChild(adhesiuEl);
+    a.dir = 1; // a sticker (and a sign's word) is never drawn mirrored
+  }
   a.lloc = lliure;
   return a;
 }

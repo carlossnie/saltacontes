@@ -76,9 +76,15 @@ Stores the child's home language (`es`, `ar`, `uk`, `ur`, `zh`, `ro`, `en`, `fr`
 (`central`, `balear`, `nord-occidental`, `valencia`; else 400). Memory only.
 
 ### Escriure (`escriure`)
-#### `POST /api/escriure/escenes` (JSON `{ "text" }`) → `{ "escenes": [ … ], "via": "model|regles", "no_entes": ["unicorn"] }`
-One scene per sentence that names something drawable (≤ 12 sentences, 2,000 chars). `no_entes` = content words the
-catalogue does not know. 400 empty, 422 inappropriate words (`{"detail"}` to show as is).
+#### `POST /api/escriure/escenes` (JSON `{ "text" }`) → `{ "escenes": [ … ], "via": "model|regles", "no_entes": ["pintava"] }`
+One scene per sentence that names something drawable (≤ 12 sentences, 2,000 chars). Things beyond the catalogue come
+as `escena.extres` (emoji sticker or a sign, worn or on their own: `contracts/escena.md`). `no_entes` = content words
+the scene still does not show (mostly unknown verbs; drawn words, wearing verbs and adjectives are not listed).
+400 empty, 422 inappropriate words (`{"detail"}` to show as is).
+#### `POST /api/escriure/dibuix` (JSON `{ "paraula" }`) → `{ "paraula", "svg": "<path …/>…" | null }`
+A sticker for a word with no emoji, drawn by the LLM (`escriure_dibuix` prompt) in a 0–100 box and reduced by code to
+plain shapes (`g path circle ellipse rect polygon polyline line`, no text, links, scripts or `url()`). Cached per word
+for the process. `null` (mock or outage): keep the sign. 400 empty or inappropriate word.
 
 ### Jocs (`jocs`)
 #### `GET /api/jocs/preguntes/{conte}` → `{ "preguntes": [{ "tipus": "literal|inferencia", "pregunta", "opcions" }] }`

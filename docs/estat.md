@@ -20,6 +20,11 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   «Pàgina nova» starts a new page and scene, «Enrere»/«Següent» replay earlier pages. The page sends the page's
   finished sentences (ALIA when configured, else rules, validated against the catalogue) and plays only the new ones,
   matched by `escena.text`. Unknown words listed, rude words refused. The story lives in the page's memory only.
+- **Escriure draws anything (#90):** a noun the catalogue lacks becomes a sticker: its emoji from Unicode CLDR's Catalan
+  names (~5,000 words, pinned), worn on the head/body or held when the sentence says so («La nena que portava
+  barret» → 👒 on her head; «Portava una corona.» → on the previous scene's character), else on the ground with a hop
+  («Hi havia un unicorn» → 🦄). No emoji: a small sign with the word, swapped for an SVG sticker drawn by the LLM
+  (`/api/escriure/dibuix`, shapes only, cached); on mock the sign stays. Not checked yet: the real ALIA drawing quality.
 - **Jocs**: pinned multiple-choice questions; review list of looked-up and missed words with «Escolta».
 - **Mestres**: per class code, per child: sentences read, words/minute, comprehension, looked up, stuck at.
 - **Famílies**: read-only report of one child (nickname + class code), same numbers plus tales read.

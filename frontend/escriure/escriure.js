@@ -16,6 +16,12 @@ let generacio = 0; // bumps on every page change, so a late answer for another p
 let ocupat = false;
 let pendent = false;
 let rellotge = null;
+// stickers the model draws for words with no emoji (asked once per word; null keeps the sign)
+const dibuixos = new Map();
+const dibuixa = (paraula) => {
+  if (!dibuixos.has(paraula)) dibuixos.set(paraula, api("/api/escriure/dibuix", { json: { paraula } }).then((r) => (r.ok ? r.data.svg : null)));
+  return dibuixos.get(paraula);
+};
 
 /** Finished sentences, split as the backend does (after . ! ? + space, or at a line break). */
 function acabades(text) {
@@ -56,7 +62,7 @@ async function processa() {
       $("missatge").textContent = r.error;
       return;
     }
-    $("missatge").textContent = r.data.no_entes?.length ? `Encara no sé dibuixar: ${r.data.no_entes.join(", ")}.` : "";
+    $("missatge").textContent = r.data.no_entes?.length ? `Encara no sé animar: ${r.data.no_entes.join(", ")}.` : "";
     const disponibles = [...r.data.escenes];
     for (const f of noves) {
       const i = disponibles.findIndex((e) => mateixa(e, f));
@@ -64,7 +70,7 @@ async function processa() {
       pg.jugades.push(f);
       if (!escena) continue; // the sentence names nothing to draw: nothing moves, nothing is wrong
       pg.escenes.push(escena);
-      pinta($("escenari"), escena, { text: false }); // queues on the page's stage: characters stay, new ones enter (the sentence is already beside it)
+      pinta($("escenari"), escena, { text: false, dibuixa }); // queues on the page's stage: characters stay, new ones enter (the sentence is already beside it)
     }
   } finally {
     $("pensant").textContent = "";
@@ -87,7 +93,7 @@ function mostra() {
   $("missatge").textContent = "";
   $("pensant").textContent = "";
   nouEscenari();
-  for (const e of pg.escenes) pinta($("escenari"), e, { text: false }); // the page's scene plays again
+  for (const e of pg.escenes) pinta($("escenari"), e, { text: false, dibuixa }); // the page's scene plays again
 }
 
 $("text").addEventListener("input", () => {
