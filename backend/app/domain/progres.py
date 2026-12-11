@@ -37,14 +37,18 @@ class Alumne:
         if paraula not in self.consultades:
             self.consultades.append(paraula)
 
-    def pagines_llegides(self) -> int:
-        """Pages whose sentences were all read (per tale), counted once."""
+    def pagines_per_conte(self) -> dict[str, int]:
+        """Per tale, the pages whose sentences were all read, counted once."""
         fets = {(x["conte"], x["frase"]) for x in self.lectures if x["llegida"]}
-        n = 0
+        n = {}
         for id_ in {c for c, _ in fets}:
             t = contes.conte(id_)
-            n += sum(all((id_, i) in fets for i in p["frases"]) for p in t["pagines"]) if t else 0
+            n[id_] = sum(all((id_, i) in fets for i in p["frases"]) for p in t["pagines"]) if t else 0
         return n
+
+    def pagines_llegides(self) -> int:
+        """Pages whose sentences were all read (per tale), counted once."""
+        return sum(self.pagines_per_conte().values())
 
     def resum(self) -> dict:
         encerts = sum(x["encerts"] for x in self.lectures)
@@ -69,6 +73,7 @@ class Alumne:
 class Progres:
     def __init__(self) -> None:
         self._d: dict[tuple[str, str], Alumne] = {}
+        self._assignats: dict[str, list[str]] = {}  # class code -> tale ids the teacher assigned
         self._lock = Lock()
 
     @staticmethod
@@ -89,9 +94,22 @@ class Progres:
         with self._lock:
             return {k[1]: v for k, v in self._d.items() if k[0] == c}
 
+    def assigna(self, classe: str, ids: list[str]) -> list[str]:
+        """Replace the tales assigned to a class (unknown ids dropped, order kept); returns the stored list."""
+        c = self._clau(classe, "x")[0]
+        ok = [i for i in dict.fromkeys(ids) if contes.conte(i)]
+        with self._lock:
+            self._assignats[c] = ok
+        return list(ok)
+
+    def assignats(self, classe: str) -> list[str]:
+        with self._lock:
+            return list(self._assignats.get(self._clau(classe, "x")[0], []))
+
     def esborra(self) -> None:
         with self._lock:
             self._d.clear()
+            self._assignats.clear()
 
 
 PROGRES = Progres()

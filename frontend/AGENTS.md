@@ -14,6 +14,7 @@ vendor any library into the folder that uses it (the demo must work without CDNs
 | `comu/comu.css` | Storybook palette, buttons, reading text, stage and emotion faces |
 | `galeria/` | Review page (not a feature): plays the demo tale and every action in any style |
 | `llegir/` `escriure/` `jocs/` `mestre/` | One page per feature: `index.html` + `<feature>.js` |
+| `llegir/biblioteca.*` | Library (home's 📖 Llegir): tales with level and pages read, assigned first; opens `llegir/index.html?conte=<id>` |
 
 ## Rules
 - **No inline scripts** (CSP in `backend/app/core/security.py`): JS in `.js` files; inline `style` is fine. A page that
