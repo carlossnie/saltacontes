@@ -42,9 +42,74 @@ function detall(a) {
   d.hidden = false;
 }
 
+let totsContes = null;
+let assignatsIds = [];
+let assignatsSeq = 0;
+
+function textAssignats(classe, n) {
+  if (!n) return `Cap conte assignat a la classe ${classe}.`;
+  return n === 1 ? `1 conte assignat a la classe ${classe}.` : `${n} contes assignats a la classe ${classe}.`;
+}
+
+function pintaContes(classe) {
+  const ul = $("llista-contes");
+  ul.replaceChildren();
+  const marcats = new Set(assignatsIds);
+  for (const c of totsContes || []) {
+    const li = el("li");
+    const lab = el("label", null, "conte-opcio");
+    const chk = el("input");
+    chk.type = "checkbox";
+    chk.value = c.id;
+    chk.checked = marcats.has(c.id);
+    chk.onchange = async () => {
+      const abans = [...assignatsIds];
+      const seg = chk.checked
+        ? (assignatsIds.includes(c.id) ? assignatsIds : [...assignatsIds, c.id])
+        : assignatsIds.filter((x) => x !== c.id);
+      assignatsIds = seg;
+      const seq = ++assignatsSeq;
+      const r = await api("/api/mestre/assignats", { json: { classe, contes: seg } });
+      if (seq !== assignatsSeq) return;
+      if (!r.ok) {
+        chk.checked = !chk.checked;
+        assignatsIds = abans;
+        $("assignats-estat").textContent = r.error;
+        return;
+      }
+      assignatsIds = r.data?.contes || seg;
+      $("assignats-estat").textContent = `Desat · ${textAssignats(classe, assignatsIds.length)}`;
+    };
+    const info = el("span", null, "conte-info");
+    const meta = el("span", null, "conte-meta");
+    meta.append(el("span", c.nivell_etiqueta || `Nivell ${c.nivell}`, "etiqueta"), el("span", `${c.pagines} pàg.`));
+    info.append(el("strong", c.titol), meta);
+    lab.append(chk, info);
+    li.append(lab);
+    ul.append(li);
+  }
+  $("assignats-estat").textContent = textAssignats(classe, assignatsIds.length);
+}
+
+async function carregaAssignats(classe) {
+  const [rc, ra] = await Promise.all([
+    totsContes ? Promise.resolve({ ok: true, data: { contes: totsContes } }) : api("/api/llegir/contes"),
+    api(`/api/mestre/assignats?${new URLSearchParams({ classe })}`),
+  ]);
+  if (!rc.ok) { $("assignats-estat").textContent = rc.error; return; }
+  totsContes = rc.data?.contes || [];
+  if (!ra.ok) { $("assignats-estat").textContent = ra.error; return; }
+  assignatsIds = ra.data?.contes || [];
+  pintaContes(classe);
+}
+
 async function informe() {
-  const classe = $("classe").value;
-  const { data } = await api(`/api/mestre/informe?${new URLSearchParams({ classe })}`);
+  const classe = $("classe").value.trim() || perfil().classe;
+  $("classe").value = classe;
+  const [{ data }] = await Promise.all([
+    api(`/api/mestre/informe?${new URLSearchParams({ classe })}`),
+    carregaAssignats(classe),
+  ]);
   const alumnes = (data && data.alumnes) || [];
   $("titol").textContent = `Informe de lectura · classe ${classe}`;
   resum(alumnes.length ? data.classe_resum : null);
