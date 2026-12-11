@@ -39,6 +39,11 @@ scene, plays its actions and resolves when done (~2–4 s). Calls on the same el
 stays when `lloc` is null or unchanged, characters already there stay; a new place starts with only the named
 characters. Emptying the element starts a new stage. Consecutive actions with the same verb and no target play
 together. Engine: `frontend/comu/motor/`; styles: `frontend/comu/motor/estils/` (`?estil=<id>` on the page).
+A camera frames each beat (establishing shot of everyone named, closer on the actor of an in-place action, wider
+for travel, a small shake on landings) and the light and sky follow the sentence's strongest emotion (`trist` → grey
+cloud over the sun and drizzle, `content` → warm light and birds, …). Both are mood only: nothing the text did not
+say is added. Reduced motion keeps a fixed wide shot. A style pack may set `ambient: false` (no sky life or mood
+light; `ombres` uses its own light) and `nuvol(scale)` (its drawing of a drifting cloud).
 
 ## Tale (`backend/app/data/contes/<id>.json`)
 ```jsonc

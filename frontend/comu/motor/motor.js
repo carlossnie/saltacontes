@@ -84,14 +84,134 @@ export class Escena {
     this.svg = document.createElementNS(NS, "svg");
     this.svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     this.svg.setAttribute("role", "img");
-    this.svg.innerHTML = `<defs>${estil.defs ?? ""}</defs><g class="fons"></g><g class="actors"></g><g class="davant"></g><g class="fx"></g>`;
+    // the world (place, sky life, actors, effects) sits inside a camera; rain and the mood light are screen space
+    this.svg.innerHTML = `<defs>${estil.defs ?? ""}</defs><g class="camera"><g class="fons"></g><g class="cel"></g>` +
+      `<g class="actors"></g><g class="davant"></g><g class="fx"></g></g><g class="pluja"></g>` +
+      `<rect class="llum" x="-10" y="-10" width="${W + 20}" height="${H + 20}" fill="#000" opacity="0" pointer-events="none"/>`;
     el.appendChild(this.svg);
     this.capa = (nom) => this.svg.querySelector(`.${nom}`);
     this.actors = [];
     this.tweens = [];
     this.t = 0;
     this.pas = this.pas.bind(this);
+    // camera: critically damped springs follow a framing target (enfoca), so moves start and stop softly
+    this.cam = {x: new Molla(W / 2, 1.1, 1), y: new Molla(H / 2, 1.1, 1), z: new Molla(1, 0.8, 1)};
+    this.focus = null;
+    this.sac = 0; // shake amplitude (px), decays
+    this.ambientOn = estil.ambient !== false;
+    this.mood = "neutre";
+    this.gotes = [];
+    this.ocells = [];
+    if (this.ambientOn) this.cel();
     this.estil.prepara?.(this);
+  }
+
+  // ── camera ──
+  /** Frame something: `fn()` returns {x, y, z} each step (null = the whole stage). Ignored with reduced motion. */
+  enfoca(fn) {
+    this.focus = this.reduit ? null : fn;
+  }
+  /** A framing that keeps `actors` (and an optional box {x, cim, amplada}) in view, zoomed in at most `zmax`. */
+  enquadra(actors, {caixa = null, zmax = 1.4} = {}) {
+    return () => {
+      const vius = actors.filter((a) => a && !a.amagat);
+      if (!vius.length && !caixa) return null;
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity;
+      for (const a of vius) {
+        const h = a.alcada * a.s;
+        x0 = Math.min(x0, a.x - 0.55 * h);
+        x1 = Math.max(x1, a.x + 0.55 * h);
+        y0 = Math.min(y0, a.y + a.alt - h);
+      }
+      if (caixa) {
+        x0 = Math.min(x0, caixa.x - caixa.amplada / 2);
+        x1 = Math.max(x1, caixa.x + caixa.amplada / 2);
+        y0 = Math.min(y0, caixa.cim);
+      }
+      y0 -= 50; // headroom: a jump or a flight never touches the top of the frame
+      const y1 = TERRA + 40;
+      const z = Math.min(zmax, (W * 0.8) / Math.max(x1 - x0, 260), (H * 0.78) / Math.max(y1 - y0, 200));
+      return {x: (x0 + x1) / 2, y: (y0 + y1) / 2 - 10, z: Math.max(1, z)};
+    };
+  }
+  /** A small screen shake (landings, a fall). */
+  sacseja(px = 5) {
+    if (!this.reduit) this.sac = Math.max(this.sac, px);
+  }
+
+  // ── sky life and mood (styles opt out with `ambient: false`) ──
+  cel() {
+    const cel = this.capa("cel");
+    const nuvol = (s) => this.estil.nuvol?.(s) ??
+      `<g transform="scale(${s})"><path d="M -90 20 C -110 20 -112 -10 -88 -14 C -86 -44 -46 -50 -32 -30 C -22 -62 30 -62 38 -30 C 60 -44 96 -30 88 -6 C 112 -2 110 20 88 20 Z" fill="#FFFDF6" opacity=".9"/></g>`;
+    this.nuvols = [[420, 70, 0.55, 7], [760, 135, 0.42, 5], [1060, 85, 0.62, 9]].map(([x, y, s, v]) => {
+      const g = document.createElementNS(NS, "g");
+      g.innerHTML = nuvol(s);
+      cel.appendChild(g);
+      return {g, x, y, v};
+    });
+    // the mood cloud: a grey one that slides over the sun when the scene turns sad or scary
+    this.nuvolGris = document.createElementNS(NS, "g");
+    this.nuvolGris.innerHTML = `<g transform="scale(1.15)"><path d="M -90 20 C -110 20 -112 -10 -88 -14 C -86 -44 -46 -50 -32 -30 C -22 -62 30 -62 38 -30 C 60 -44 96 -30 88 -6 C 112 -2 110 20 88 20 Z" fill="#9AA6B2" stroke="${this.estil.tinta ?? TINTA}" stroke-width="${this.estil.id === "dibuixat" ? 4 : 0}"/></g>`;
+    this.nuvolGris.setAttribute("opacity", "0");
+    cel.appendChild(this.nuvolGris);
+    this.gris = {x: -200, o: 0};
+  }
+
+  /** The light, sky and weather follow the strongest emotion of the sentence (mood, not an extra character). */
+  ambient(nom) {
+    if (!this.ambientOn || nom === this.mood) return;
+    this.mood = nom;
+    const LLUM = {neutre: ["#000", 0], content: ["#FFC94D", 0.1], trist: ["#34507A", 0.17], espantat: ["#2A1D44", 0.24],
+      enfadat: ["#C2402F", 0.1], cansat: ["#6B4C8A", 0.2], sorpres: ["#FFF3C4", 0.06]};
+    const [color, o] = LLUM[nom] ?? LLUM.neutre;
+    const llum = this.capa("llum");
+    const o0 = +llum.getAttribute("opacity");
+    if (o > 0) llum.setAttribute("fill", color);
+    this.anima(1.1, (e) => llum.setAttribute("opacity", lerp(o0, o, e).toFixed(3)));
+    const fosc = nom === "trist" || nom === "espantat";
+    const g0 = {...this.gris};
+    this.anima(1.6, (e) => {
+      this.gris.x = lerp(g0.x, fosc ? 160 : -220, e);
+      this.gris.o = lerp(g0.o, fosc ? 1 : 0, e);
+    });
+    this.pluja(nom === "trist");
+    if (nom === "content") this.volen();
+  }
+
+  pluja(on) {
+    const capa = this.capa("pluja");
+    if (!on || this.reduit) {
+      this.gotes.forEach((g) => g.el.remove());
+      this.gotes = [];
+      return;
+    }
+    if (this.gotes.length) return;
+    for (let i = 0; i < 16; i++) {
+      const el = document.createElementNS(NS, "path");
+      el.setAttribute("d", "M 0 0 L -4 18");
+      el.setAttribute("stroke", "#7FB7D9");
+      el.setAttribute("stroke-width", "3");
+      el.setAttribute("stroke-linecap", "round");
+      el.setAttribute("opacity", ".7");
+      capa.appendChild(el);
+      this.gotes.push({el, x: hash(i + 1) * W, y: hash(i + 7) * H - H, v: 380 + 120 * hash(i + 3)});
+    }
+  }
+
+  volen() {
+    if (this.reduit) return;
+    const cel = this.capa("cel");
+    for (let i = 0; i < 3; i++) {
+      const el = document.createElementNS(NS, "path");
+      el.setAttribute("d", "M -14 0 Q -7 -8 0 0 Q 7 -8 14 0");
+      el.setAttribute("fill", "none");
+      el.setAttribute("stroke", this.estil.tinta ?? TINTA);
+      el.setAttribute("stroke-width", "3.5");
+      el.setAttribute("stroke-linecap", "round");
+      cel.appendChild(el);
+      this.ocells.push({el, x: -60 - i * 55, y: 120 + i * 28 - (i === 1 ? 40 : 0), v: 120 + 15 * i, f: hash(i + 5) * 6});
+    }
   }
 
   /** Draw a place; `extra` is SVG the caller adds (a fallback prop for places the style does not draw). */
@@ -154,9 +274,56 @@ export class Escena {
       }
     }
     for (const a of this.actors) a.pas(dt);
+    // camera target: the framing function, clamped so the view never leaves the drawn world
+    const f = this.focus?.() ?? {x: W / 2, y: H / 2, z: 1};
+    const z = clamp(f.z, 1, 1.6);
+    this.cam.z.t = z;
+    this.cam.x.t = clamp(f.x, W / (2 * z), W - W / (2 * z));
+    this.cam.y.t = clamp(f.y, H / (2 * z), H - H / (2 * z));
+    for (const m of Object.values(this.cam)) m.pas(dt);
+    this.sac *= Math.exp(-dt * 7);
+    if (this.ambientOn && !this.reduit) {
+      for (const n of this.nuvols) n.x = n.x > W + 140 ? -140 : n.x + n.v * dt;
+      for (const g of this.gotes) {
+        g.y += g.v * dt;
+        g.x -= g.v * 0.2 * dt;
+        if (g.y > H + 20) {
+          g.y = -30;
+          g.x = Math.random() * (W + 100);
+        }
+      }
+      for (const o of this.ocells) o.x += o.v * dt;
+      this.ocells = this.ocells.filter((o) => (o.x < W + 80 ? true : (o.el.remove(), false)));
+    }
+  }
+
+  pintaCamera() {
+    const z = this.cam.z.x;
+    const half = W / (2 * z), halfH = H / (2 * z);
+    const cx = clamp(this.cam.x.x, half, W - half);
+    const cy = clamp(this.cam.y.x, halfH, H - halfH);
+    const sx = this.sac ? this.sac * soroll(this.t * 30, 3) : 0;
+    const sy = this.sac ? this.sac * soroll(this.t * 30, 8) : 0;
+    const tr = `translate(${W / 2} ${H / 2}) scale(${z.toFixed(4)}) translate(${(-cx + sx).toFixed(2)} ${(-cy + sy).toFixed(2)})`;
+    if (tr !== this._cam) {
+      this._cam = tr;
+      this.capa("camera").setAttribute("transform", tr);
+    }
+    if (!this.ambientOn) return;
+    // sky life: far layer, so it drifts at half the camera's pan (parallax)
+    const px = (cx - W / 2) * 0.5, py = (cy - H / 2) * 0.5;
+    for (const n of this.nuvols) n.g.setAttribute("transform", `translate(${(n.x + px).toFixed(1)} ${(n.y + py).toFixed(1)})`);
+    this.nuvolGris.setAttribute("transform", `translate(${(this.gris.x + px).toFixed(1)} ${(105 + py).toFixed(1)})`);
+    this.nuvolGris.setAttribute("opacity", this.gris.o.toFixed(3));
+    for (const g of this.gotes) g.el.setAttribute("transform", `translate(${g.x.toFixed(1)} ${g.y.toFixed(1)})`);
+    for (const o of this.ocells) {
+      const ala = 0.55 + 0.45 * Math.sin(this.t * 2 * Math.PI * 2.6 + o.f);
+      o.el.setAttribute("transform", `translate(${(o.x + px).toFixed(1)} ${(o.y + py + 6 * Math.sin(this.t * 2 + o.f)).toFixed(1)}) scale(1 ${ala.toFixed(3)})`);
+    }
   }
 
   pinta() {
+    this.pintaCamera(); // the camera moves smoothly even in stop-motion styles
     // stop-motion styles render "on twos/threes": the simulation stays smooth, only the drawing is quantised
     const n = this.estil.passos;
     if (n) {
@@ -396,6 +563,7 @@ export class Actor {
     this.alt = 0;
     this.sy.v -= 7; // squash on landing, the spring wobbles it back
     this.sx.v += 5;
+    if (h >= 120) this.e.sacseja(3 + h / 80);
   }
 
   /** Fly along an arc from here to `fins`, through `control` (the relation planner chooses it). */
@@ -416,6 +584,7 @@ export class Actor {
     if (this.y >= TERRA - 1) {
       this.sy.v -= 6;
       this.sx.v += 4;
+      this.e.sacseja(3);
     }
   }
 
@@ -577,6 +746,7 @@ export class Actor {
     this.alt = 0;
     this.sy.v -= 8;
     this.sx.v += 6;
+    this.e.sacseja(7);
     for (let i = 0; i < 3; i++) this.e.marca(hx + (i - 1) * 30, hy + 30, "✦", {color: "#F3B33D", mida: 28, dx: (i - 1) * 20, dy: -40, dur: 1});
     await this.e.espera(0.6);
     this.inclina = 8; // sits up, a bit dizzy but fine

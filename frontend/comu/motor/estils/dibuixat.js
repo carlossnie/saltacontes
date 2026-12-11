@@ -374,6 +374,7 @@ export default {
   </g>`,
   /** The hero object alone, without the sky and ground (escena.js uses it as the prop in other styles). */
   objecte: (lloc) => OBJECTES[lloc]?.() ?? "",
+  nuvol: (s) => nuvol(0, 0, s), // drifting sky clouds (engine's sky layer)
   espurna: (i) => forma("M 0 -16 Q 3 -3 16 0 Q 3 3 0 16 Q -3 3 -16 0 Q -3 -3 0 -16 Z", i % 2 ? C.girasol : C.rosa, 2.5),
   llocs: Object.keys(OBJECTES), // every catalogue place
   personatges: {drac, nena, nen, princesa, cavaller, bruixa, gat, gos, llop, conill, ocell, peix}, // every catalogue character
