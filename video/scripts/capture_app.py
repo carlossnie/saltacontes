@@ -1,10 +1,10 @@
-import os
 """Record the working app (mock models, invented data) for the plan-B demo video.
 
 Usage: python scripts/capture_app.py [base_url]   (backend already running; default http://127.0.0.1:8000)
 Writes public/demo/app.mp4 and src/demo/marks.json (second at which each scene starts in the recording).
 """
 import json
+import os
 import subprocess
 import sys
 import time
