@@ -1,11 +1,11 @@
 // Llegir: one page (1-3 sentences) at a time; each sentence is read aloud (Whisper + tolerant alignment) and, once the
 // whole page is read, its scene plays beside the text.
-// Touching a word after an attempt asks for a limited hint in the child's language (SalamandraTA).
+// Touching a word asks for a translation, any time, in the child's language (SalamandraTA).
 import { $, api, digues, estat, mantenPerGravar, perfil } from "/static/comu/api.js";
 import { pinta } from "/static/comu/escena.js";
 
 const p = perfil();
-let conte = null, pg = 0, i = 0, intentat = false;
+let conte = null, pg = 0, i = 0;
 const pagina = () => conte.pagines[pg];
 
 function mostraFrase(paraules) {
@@ -16,7 +16,8 @@ function mostraFrase(paraules) {
     const s = document.createElement("span");
     s.textContent = w.text + " ";
     s.className = w.estat;
-    s.onclick = () => demanaPista(w.text);
+    if (w.actual) s.className += " actual";
+    s.onclick = () => { if (w.estat === "escolta") digues(w.text.replace(/[.,;:!?«»]/g, "")); demanaPista(w.text); };
     $("frase").appendChild(s);
   }
 }
@@ -30,7 +31,6 @@ async function obre(id) {
 }
 
 function posa() {
-  intentat = false;
   $("seguent").disabled = true;
   $("missatge").textContent = "";
   mostraFrase();
@@ -38,7 +38,6 @@ function posa() {
 
 async function resultat(r) {
   if (!r.ok) { $("missatge").textContent = r.error; return; }
-  intentat = true;
   mostraFrase(r.data.paraules);
   if (r.data.llegida) {
     const fs = pagina().frases, k = fs.indexOf(i);
@@ -68,7 +67,6 @@ function forma(extra) {
 }
 
 async function demanaPista(paraula) {
-  if (!intentat) { $("missatge").textContent = "Primer prova de llegir-la en català."; return; }
   const text = paraula.replace(/[.,;:!?«»]/g, "").trim();
   const r = await api("/api/llegir/pista", { json: { conte: conte.id, frase: i, text, llengua: p.llengua, alumne: p.alumne, classe: p.classe } });
   if (!r.ok) { $("missatge").textContent = r.error; return; }
@@ -76,7 +74,17 @@ async function demanaPista(paraula) {
   b.className = "bombolla";
   b.textContent = `${text} → ${r.data.traduccio || "(ara mateix no hi ha pista)"}`;
   $("missatge").replaceChildren(b);
-  $("pistes").textContent = `Pistes que et queden: ${r.data.pistes_restants}`;
+}
+
+// Live follow while the button is held: highlight the word being read, amber «Escolta» underline on misread ones.
+let seq = 0;
+async function segueix(blob) {
+  const n = ++seq, audio = new File([blob], "veu.webm", { type: blob.type });
+  const r = await api("/api/llegir/segueix", { form: forma({ audio }) });
+  if (!r.ok || n < seq) return; // a newer chunk or the final attempt wins
+  const d = r.data;
+  mostraFrase(d.paraules.map((w, k) => ({ text: w.text, estat: w.estat === "pendent" ? "" : w.estat, actual: k === d.actual && !d.acabada })));
+  if (d.paraules.some((w) => w.estat === "escolta")) $("missatge").textContent = "Toca la paraula subratllada i escolta-la.";
 }
 
 $("escolta").onclick = () => digues(conte.frases[i].text);
@@ -87,9 +95,10 @@ $("escrit").onsubmit = async (e) => {
 };
 mantenPerGravar($("llegeix"), async (blob, ms) => {
   $("missatge").textContent = "Escoltant…";
+  seq++; // drop live answers still in flight
   const audio = new File([blob], "veu.webm", { type: blob.type });
   resultat(await api("/api/llegir/intent", { form: forma({ audio, durada_ms: Math.round(ms) }) }));
-}, (msg) => ($("missatge").textContent = msg));
+}, (msg) => ($("missatge").textContent = msg), segueix);
 
 const { data } = await api("/api/llegir/contes");
 for (const c of data.contes) $("conte").add(new Option(`${c.titol} (nivell ${c.nivell})`, c.id));

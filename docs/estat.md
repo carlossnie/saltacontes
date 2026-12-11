@@ -7,6 +7,9 @@ _Update it whenever a flow starts or stops working; the master and the people pr
 - **Llegir** «El drac petit»: hold to read (mock ASR always "hears" sentence 1) or type what was read ("Sense
   micròfon"); words marked ok/aprox/falta; a read sentence plays its scene; «Escolta» calls Matxa; tapping a word
   after an attempt gives a hint (mock MT answers `[es] word`; glossary on MT outage), 5 per tale.
+- **Llegir, live follow:** while the button is held the page sends the audio recorded so far every 1.5 s to
+  `/api/llegir/segueix`; the word to read next is highlighted, skipped/misread words get an amber wavy underline
+  (tap = hear it + hint). Releasing runs the usual `intent` (decides, records). No chunk is stored.
 - **Escriure**: story → scenes by rules (ALIA when configured, validated against the catalogue), unknown words listed,
   rude words refused.
 - **Jocs**: pinned multiple-choice questions; review list of looked-up and missed words with «Escolta».
@@ -23,6 +26,10 @@ _Update it whenever a flow starts or stops working; the master and the people pr
 _Fill in: the exact clicks and sentences of the demo, in order, and the plan B for each step (`docs/idea.md` → Flow)._
 
 ## Known limits
+- Live-follow latency: each `segueix` call is one Whisper call (~0.9 s measured live on 11 Dec for a short sentence,
+  `aina_check.py --live`) and chunks arrive every 1.5 s, so the highlight trails the voice by ~1.5-2.5 s; it was not
+  timed in a browser with a child's microphone. The audio sent grows with the sentence (sentences are short), as
+  webm chunks are not decodable alone. On ASR failure the page silently keeps the per-sentence reading.
 - ALIA adds things the text does not say (seen live: a place nobody named, an action from no sentence).
   `domain.escena.ancora` drops them and falls back to the rules' scene, so ALIA only improves who-does-what; words
   outside the catalogue forms are never drawn, even when ALIA understands them (add forms to `data/cataleg.json`).
