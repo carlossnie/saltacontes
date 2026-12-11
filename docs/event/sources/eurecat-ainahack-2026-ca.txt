@@ -1,0 +1,224 @@
+<!-- source: https://eurecat.org/calendari/aina-hack-2026/ | retrieved: 2026-12-08 -->
+
+Aina Hack 2026 | 2a edició - Eurecat
+
+Skip to content
+
+# Aina Hack 2026 | 2a edició
+
+# Aina Hack 2026 | 2a edició
+
+Desenvolupa solucions innovadores d’intel·ligència artificial en català per donar resposta a reptes reals.Dia i hora11-12-2026 | 12-12-2026LocalitzacióCOAC – Col·legi d’Arquitectes de Catalunya
+
+## Tens una idea per transformar el futur de la intel·ligència artificial en català?
+Arriba la 2a edició de l'Aina Hack, una hackató que reuneix talent tecnològic, creativitat i innovació per desenvolupar solucions d'intel·ligència artificial que donin resposta a reptes reals.
+L'Aina Hack 2026 planteja desafiaments vinculats a l'ús del català en l'entorn digital amb l'objectiu d'impulsar noves aplicacions i serveis basats en IA que contribueixin a reforçar-ne la presència.
+L'impulsa la Generalitat de Catalunya a través de la Secretaria de Polítiques Digitals del Departament d'Empresa i Treball, i està organitzada per Eurecat, amb la col·laboració del BSC-CNS, d'Accent Obert i del CIDAI.   
+Èxit de convocatòria!
+
+Les inscripcions a la 2a edició de l'Aina Hack ja estan tancades. Moltes gràcies per la gran acollida i per sumar-vos al repte de crear solucions d'intel·ligència artificial en català!
+INSCRIPCIONS TANCADES
+
+## Com participar en l'Aina Hack?
+
+Llegeix bé les instruccions i posa especial atenció a les bases de participació. Segueix aquests sis passos per participar en la competició.
+
+👥 PAS 01
+### Forma el teu equip
+Reuneix un equip de 2 a 4 persones amb coneixements en intel·ligència artificial, programació, ciència de dades, desenvolupament o disseny UX/UI.
+També hi poden participar estudiants amb els coneixements adequats i equips que representin empreses.
+
+📖 PAS 02
+### Consulta les bases
+Descobreix les bases de participació per conèixer-ne tots els requisits i les condicions.
+BASES →
+
+📝 PAS 03
+### Inscriu-t'hi
+Cada membre de l'equip haurà de completar individualment el formulari d'inscripció, indicant el nom del seu equip.
+Data límit: 1 de desembre de 2026 a les 12.00 h.
+L'organització revisarà les sol·licituds i comunicarà l'admissió dels equips per correu electrònic.
+INSCRIPCIONS TANCADES
+
+📅 PAS 04
+### Participa en la competició
+11 i 12 de desembre de 2026
+Els equips es trobaran al Col·legi d'Arquitectes de Catalunya (COAC), a Barcelona, per desenvolupar les seves propostes.
+Durant la competició disposaran d'un espai de treball, connexió Wi-Fi i sessions de mentoria amb professionals especialitzats.
+
+💻 PAS 05
+### Presenta la teva solució
+El dissabte 12 de desembre, a partir de les 16.30 h, els equips finalistes presentaran les seves propostes davant d'un jurat especialitzat.
+Cada equip finalista disposarà d'un màxim de 5 minuts per explicar la seva solució, el desenvolupament realitzat i l'ús dels components de l'Aina Kit.
+
+🏆 PAS 06
+### Opta als premis!
+Un jurat valorarà les propostes segons la seva innovació, qualitat tècnica, funcionalitat, usabilitat, escalabilitat i integració de l'Aina Kit, entre altres criteris.
+
+1r premi
+4.000 €
+
+2n premi
+2.000 €
+Els equips guanyadors es donaran a conèixer el dissabte 12 de desembre, després de la deliberació del jurat.
+
+## Coneix el Projecte Aina
+El Projecte Aina, impulsat per la Generalitat de Catalunya amb la col·laboració del Barcelona Supercomputing Center (BSC), té com a objectiu potenciar la presència del català en el món digital mitjançant el desenvolupament de recursos i models d'intel·ligència artificial.
+El projecte posa a disposició de les empreses i la comunitat tecnològica eines que faciliten la creació d'aplicacions, serveis i solucions d'IA en català.
+DESCOBREIX EL PROJECTE AINA →
+
+## Què és l'Aina Kit?
+L'Aina Kit és un conjunt de recursos oberts, models d'intel·ligència artificial, dades i documentació que faciliten el desenvolupament de tecnologies del llenguatge en català.
+Durant l'Aina Hack, els equips hauran d'incorporar, com a mínim, un dels seus components a la solució que desenvolupin.
+EXPLORA L'AINA KIT →
+
+## Els reptes de l'Aina Hack 2026
+REPTES I RECOMANACIONS →
+
+01
+SECTOR PRIVAT
+### Agents especialitzats en la realitat normativa i territorial de Catalunya
+Desenvolupa agents d'intel·ligència artificial especialitzats en la normativa i la realitat institucional i territorial de Catalunya.
+L'objectiu és crear eines capaces de respondre consultes amb informació fiable, adaptada al context català i amb referències a fonts oficials, en àmbits com el dret, l'urbanisme, les subvencions, la fiscalitat o l'educació.
+
+02
+SECTOR PRIVAT
+### Visibilitat del contingut en català als assistents d'IA (GEO)
+Com podem aconseguir que els continguts en català tinguin més presència en les respostes dels assistents d'intel·ligència artificial?
+Aquest repte proposa desenvolupar eines per analitzar com sistemes com ChatGPT, Claude o Gemini interpreten, utilitzen i citen informació en català, amb l'objectiu de millorar-ne la visibilitat.
+
+03 / 04
+SECTOR PÚBLIC
+### Reptes del sector públic
+Properament es donaran a conèixer els reptes del sector públic d'aquesta edició.
+
+## Preguntes freqüents
+
+Què és l'Aina Hack?
+És una competició presencial de 24 hores ininterrompudes en què els equips participants desenvolupen aplicacions d'intel·ligència artificial en català per resoldre reptes reals dels sectors públic i privat, mitjançant arquitectures, demostradors, proves de concepte o MVP (productes mínims viables). Per fer-ho, han d'utilitzar components generats en el marc del Projecte Aina.
+
+Què és l'Aina Kit?
+És el recull de documentació i recursos, com models de llenguatge i conjunts de dades, que el Projecte Aina posa a disposició de les persones desenvolupadores de productes i serveis d'intel·ligència artificial i tecnologies del llenguatge en català.
+
+On i quan se celebra l'Aina Hack?
+Seu: COAC – Col·legi d'Arquitectes de Catalunya, plaça Nova, 5, 08002 Barcelona.
+
+Dates: divendres 11 i dissabte 12 de desembre de 2026.
+
+Inici de l'esdeveniment: divendres 11 de desembre a les 15.00 h.
+
+Presentacions dels equips finalistes al jurat: dissabte 12 de desembre, a partir de les 16.30 h, amb un màxim de 5 minuts per equip.
+
+Qui hi pot participar?
+Equips de 2 a 4 persones, integrats per experts/es en intel·ligència artificial o ciència de dades, desenvolupadors/es UX/UI, programadors/es, entre d'altres.
+La persona participant haurà de ser major de 18 anys i haurà de disposar de DNI o passaport, en vigor, o un altre document que, d'acord amb la legislació espanyola, acrediti la seva identitat i la seva edat. Més informació al punt 4 de les bases.
+
+Puc inscriure-m'hi com a equip individual?
+No, si vols buscar un equip amb el qual participar-hi, posa't en contacte amb l'Organització: events@eurecat.org
+
+Puc formar un equip amb treballadors/es de la meva empresa?
+Sí, les empreses poden inscriure participants a la competició.
+
+M'hi he inscrit i finalment no puc assistir. Puc participar-hi en remot?
+No, la participació de tot l'equip ha de ser presencial.
+
+La inscripció garanteix la participació?
+No. Un cop feta la inscripció, rebràs un correu electrònic de confirmació de la sol·licitud. Aquesta confirmació no garanteix la participació: l'organització revisarà les inscripcions i comunicarà posteriorment si l'equip ha estat acceptat.
+
+Com sabré si s'ha confirmat la participació del meu equip en l'Aina Hack?
+L'organització de l'Aina Hack enviarà un email a tot l'equip o bé amb la confirmació de la participació o bé la no acceptació d'aquesta.
+
+Què necessito portar per participar-hi?
+Cada participant ha de portar els dispositius i el material que necessiti per desenvolupar la proposta durant les 24 hores, com ara l'ordinador portàtil, el carregador i els perifèrics que vulgui utilitzar.
+
+Quins recursos facilita l'organització?
+L'organització oferirà als equips participants:
+- Connectivitat: Wi-Fi
+- 3 punts de llum per participant
+- Àpats i begudes al llarg de les 24 h de la competició (no energètiques ni alcohòliques)
+- Espai de descans comú
+- Espai de treball i servei de mentoria
+
+No puc ser-hi a l'hora d'inici del divendres 11 de desembre. Puc arribar més tard?
+A les 15.00h del divendres 11 de desembre hi ha de ser com a mínim 1 dels membres de l'equip. Si és necessari, la resta de l'equip s'hi pot anar incorporant en funció de la seva disponibilitat.
+
+Puc sortir de l'Aina Hack durant unes hores i tornar després?
+Si és absolutament necessari, sí, però sempre hi haurà d'haver com a mínim 1 participant de l'equip al COAC
+
+Té premis l'Aina Hack?
+Hi haurà dos equips guanyadors. El primer rebrà 4.000 euros i el segon, 2.000 euros.
+La dotació econòmica dels premis estarà subjecta a la corresponent retenció que estableix la normativa vigent.
+
+Qui formarà part del jurat?
+El jurat estarà integrat per representants de les entitats impulsora, organitzadores i col·laboradores.
+
+Quins criteris s'utilitzaran per escollir els equips guanyadors?
+El jurat valorarà els criteris següents:
+- Ús d'un dels components de l'Aina Kit
+- Cost i replicabilitat de la proposta
+- Usabilitat
+- Disseny funcional de la idea
+- Qualitat de la implementació
+
+És obligatori utilitzar l'Aina Kit?
+Sí. Totes les propostes han d'incorporar com a mínim un component del Projecte Aina. La rellevància d'aquest component dins de la solució també forma part dels criteris d'avaluació.
+
+A qui pertany la propietat de les solucions?
+Les persones participants conserven la propietat de les propostes, subjecta a les condicions de llicència i comercialització de les bases de participació. Consulta especialment els apartats 13.3 i 13.4 per conèixer-ne les condicions completes.
+
+## On se celebra?
+
+### COAC – Col·legi d'Arquitectes de Catalunya
+Plaça Nova, 5, 08002 Barcelona
+Dates: 11 i 12 de desembre de 2026
+Modalitat: Presencial
+Idioma: Català
+COM ARRIBAR-HI →
+
+### Reviu l'edició anterior de l'Aina Hack!
+Descobreix com va ser la primera edició de l'Aina Hack,
+
+celebrada el 2024, i reviu els millors moments de la
+
+competició. Inspira't amb els projectes i les experiències
+
+dels equips participants!
+
+▶ VEURE EL VÍDEO RESUM
+
+DESCOBRIR L'EDICIÓ 2024 →
+
+## Tens ganes d'acceptar el repte?
+Dona forma a les teves idees, connecta amb altres professionals i contribueix al futur de la intel·ligència artificial en català.
+Reuneix el teu equip i participa!
+INSCRIPCIONS OBERTES →
+
+Dia i hora inicialInici: 11 desembre 2026 15:00 Europe/MadridDia i hora finalFinal: 12 desembre 2026 16:30 Europe/Madrid
+Localització
+COAC – Col·legi d’Arquitectes de Catalunya
+
+Plaça Nova, 5, Ciutat Vella, 08002 BarcelonaCost:0
+Afegir aGoogle calendar
+
+## Organitza:
+
+## Amb el suport de:
+
+## Col·labora:
+
+Page load link
+
+Go to Top
+
+## Links
+http://eurecat.org
+https://cdn.eurecat.org/PDF/AinaHack/Bases_AinaHack_2026.pdf
+https://cidai.eu/ecosistemes/hackatons/ainahack/
+https://eurecat.tfaforms.net/5203120
+https://langtech-bsc.gitbook.io/aina-kit
+https://langtech-bsc.gitbook.io/aina-kit/
+https://projecteaina.cat/
+https://storage.cdn.eurecat.org//PDF/AinaHack/Reptes-i-recomanacions-AinaHack2026.pdf
+https://storage.cdn.eurecat.org/PDF/AinaHack/Bases_AinaHack_2026.pdf
+https://www.google.com/maps/search/?api=1&query=COAC+Pla%C3%A7a+Nova+5+Barcelona
+https://www.youtube.com/watch?v=_ntSBx8I4co

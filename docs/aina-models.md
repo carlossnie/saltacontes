@@ -1,0 +1,52 @@
+# AINA models: switch on, check, quirks
+
+Everything runs on `mock` by default. The event gives **one key** for the HelmCode gateway
+(`docs/event/aina-endpoints.md`). `*_PROVIDER=aina` + the key in `.env` is the whole switch. `.env` at the repo root is
+read by every way of starting the app (`python scripts/serve.py`, `iniciar.bat`, `scripts/aina_check.py`, Docker); a
+real environment variable wins over the file; an agent worktree without its own `.env` reads the main checkout's.
+
+## 1. Connect (5 minutes)
+1. `cp .env.example .env` (PowerShell: `Copy-Item .env.example .env`) in your main checkout and edit it (never commit
+   `.env`; it is git-ignored and the key lives only on the backend):
+   ```
+   HELMCODE_API_KEY=<key from the organisers>
+   ASR_PROVIDER=aina
+   LLM_PROVIDER=aina
+   MT_PROVIDER=aina
+   TTS_PROVIDER=aina
+   ```
+   `HELMCODE_BASE_URL` defaults to `https://hackathon-api.applied-intelligence.bsc.es/v1`. Do not also set
+   `*_PROVIDER` in your shell (`export`, `$env:`, `setx`): a real environment variable wins over `.env`.
+2. `python scripts/aina_check.py` (offline: which `.env` it read and which client each piece uses), then
+   `python scripts/aina_check.py --live` (`GET /models`, then one tiny request per piece, with timings). Exit code 1
+   means a piece is still on mock or a call failed.
+   If a model id is not in `GET /models`, override it in `.env`: `GATEWAY_ASR_MODEL`, `GATEWAY_LLM_MODEL`,
+   `GATEWAY_MT_MODEL`, `GATEWAY_TTS_MODEL`, `GATEWAY_TTS_VOICE` (`"0"`–`"7"`), `GATEWAY_DECIDE_MODEL` (`""` = off).
+   Defaults: `whisper-large-v3-ca`, `alia-40b`, `salamandra-ta-7b`, `matxa-tts-ca`, `0`, `catdecide-1`.
+3. Restart the server (`python scripts/serve.py`); `GET /api/estat` shows the real model names (the example page
+   says «Models de proves» only on mock).
+
+## What each piece does on the gateway (already coded in `backend/app/core/models/`)
+| Piece | Client | Gateway call | Notes |
+| --- | --- | --- | --- |
+| ASR | `GatewayASR` | multipart `POST /audio/transcriptions` (`file`, `model`, `language=ca`) | Text only (`verbose_json` returns empty text): no timestamps. ≤ ~10 min per file: chunk longer audio. Browser webm is retried as OGG (`core/audio_conv.py`, needs `ffmpeg`) |
+| LLM | `OpenAICompatLLM` | `POST /chat/completions` | Sends `chat_template_kwargs: {enable_thinking: false}` (ALIA/Prelude reason by default and eat the token budget). `prelude-9b` is faster; switch with `GATEWAY_LLM_MODEL` |
+| MT | `SalamandraTA` | `POST /chat/completions` with SalamandraTA's fixed prompt | `translate(text, src, tgt)` with ISO codes (`ca`, `es`, `en`, `fr`, `ar`, …) |
+| TTS | `GatewayTTS` | `POST /audio/speech` (`model`, `input`, `voice`, `response_format=wav`) | Central accent only, voices `"0"`–`"7"`. Other accents need a local multi-accent Matxa (`TTS_PROVIDER=local`, `LOCAL_TTS_URL`) |
+| Decide | `CatDecide` | `/systemone`, else `/chat/completions` text form | **Seen on 11 Dec:** the gateway has no `/systemone` (404); the client switches to the text form (`Text: … / Pregunta: … / Opcions: a; b`) for good and sets `decided` when the top option reaches 0.8. Use `tria(state, {id: words})`, `si_no(state, question)` |
+
+An explicit `AINA_<PIECE>_URL` (older per-model endpoints) still wins over the gateway for that piece.
+
+## Calling the LLM from a feature
+`core.llm.ask(llm, "<feature>_<task>", user_text)` loads `backend/app/prompts/<feature>_<task>.txt` as the system
+prompt and returns `None` on any failure; `ask_json(..., required=(...))` also extracts and validates one JSON object.
+Always write the rule-based path for `None` first; test the model path with `ScriptedLLM` (`tests/conftest.py`).
+
+## If something fails
+- 401 bad key · 404 `model_not_found` (wrong id) · 400 prompt + `max_tokens` over the context · 524 after ~2 min
+  (chunk the audio, cap the tokens) · 429 quota (fewer parallel calls).
+- Every client raises only `ModelError`; callers fall back to rules, so a model outage never breaks a flow. When the
+  gateway cannot even be reached, calls to that host fail at once for 30 s (circuit breaker in `http_models.py`)
+  instead of waiting for retries each time.
+- Demo laptop without network at the venue: set the providers back to `mock`, restart, and use the plan-B video.
+- Never paste the key in a chat, a commit or a screenshot; `aina_check.py` never prints it.

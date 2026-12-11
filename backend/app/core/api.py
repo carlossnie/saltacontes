@@ -1,0 +1,77 @@
+"""Endpoints every idea keeps: status, speech to text and text to speech."""
+
+from __future__ import annotations
+
+import logging
+import time
+from typing import Optional
+
+from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel
+
+from .audio_conv import transcriu as transcriu_robust
+from .context import Context
+from .models import MATXA_VOICES, ModelError
+
+log = logging.getLogger("app")
+
+MAX_AUDIO = 10 * 1024 * 1024
+
+
+class PeticioVeu(BaseModel):
+    text: str
+    accent: Optional[str] = None
+    veu: Optional[str] = None
+
+
+async def read_audio(audio: UploadFile) -> bytes:
+    data = await audio.read()
+    if not data:
+        raise HTTPException(400, "L'àudio és buit")
+    if len(data) > MAX_AUDIO:
+        raise HTTPException(413, "L'àudio és massa llarg")
+    return data
+
+
+def asr_unavailable() -> JSONResponse:
+    return JSONResponse(status_code=503, content={"error": "No t'he pogut entendre ara mateix. Prova d'escriure-ho."})
+
+
+def router(ctx: Context) -> APIRouter:
+    r = APIRouter()
+    models, settings = ctx.models, ctx.settings
+
+    @r.get("/api/estat")
+    def estat():
+        """Which model answers each piece and which features are mounted."""
+        return {
+            "models": models.describe(),
+            "accents": list(MATXA_VOICES),
+            "features": list(settings.features),
+        }
+
+    @r.post("/api/transcriu")
+    async def transcriu(audio: UploadFile = File(...)):
+        """Speech -> text (AINA Whisper). Browser webm is retried as ogg if the model refuses it."""
+        data = await read_audio(audio)
+        try:
+            t0 = time.perf_counter()
+            text = transcriu_robust(models.asr, data, audio.content_type or "audio/webm")
+        except ModelError as e:
+            log.warning("ASR: %s", e)
+            return asr_unavailable()
+        return {"text": text, "temps_asr_ms": round((time.perf_counter() - t0) * 1000)}
+
+    @r.post("/api/tts")
+    def tts(p: PeticioVeu):
+        """Catalan text -> Matxa -> WAV."""
+        accent = p.accent if p.accent in MATXA_VOICES else settings.default_accent
+        try:
+            audio = models.tts.synthesize(p.text[:2000], accent=accent, voice=p.veu)
+        except ModelError as e:
+            log.warning("TTS: %s", e)
+            raise HTTPException(503, "La veu no està disponible ara mateix")
+        return Response(content=audio, media_type="audio/wav")
+
+    return r

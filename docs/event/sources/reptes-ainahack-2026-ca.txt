@@ -1,0 +1,135 @@
+<!-- source: https://storage.cdn.eurecat.org/PDF/AinaHack/Reptes-i-recomanacions-AinaHack2026.pdf | retrieved: 2026-12-08 -->
+
+                                       2a edició | 11 i 12 de desembre de 2026
+                                  Col·legi d’Arquitectes de Catalunya (COAC)
+
+
+
+
+REPTES AINA HACK 2026
+REPTE 1: EINES D’IA PER A LA CREACIÓ DE CONTINGUTS EN CATALÀ
+
+Desenvolupar eines basades en intel·ligència artificial que ajudin mitjans locals, creadors
+de contingut i entitats a produir, adaptar i difondre continguts en català, especialment en
+aquelles fases del procés en què les solucions actuals encara presenten limitacions.
+
+Exemples de projectes:
+   • Subtitulació automàtica de vídeos i pòdcasts en català.
+   • Traducció o doblatge al català de continguts audiovisuals.
+   • Conversió d’articles en format d’àudio amb veus disponibles en diferents
+      varietats dialectals del català.
+
+Models d’Aina recomanats:
+  • SalamandraTA (traducció automàtica).
+  • Whisper-3cat (reconeixement de veu).
+  • Veus sintètiques en català central, nord-occidental, valencià i balear.
+
+
+REPTE 2: EINES PER VERIFICAR CONTINGUTS EN CATALÀ A INTERNET
+
+Desenvolupar eines que facilitin la verificació de continguts digitals en català,
+especialment en formats d’àudio i vídeo, amb l’objectiu de donar suport a periodistes,
+verificadors i professionals de la informació.
+
+Exemples de projectes:
+   • Transcripció automàtica de vídeos virals, identificació d’afirmacions verificables i
+      contrast amb fonts fiables.
+   • Localització de verificacions prèvies relacionades amb una afirmació concreta.
+   • Detecció de veus sintètiques en continguts en català.
+
+Models d’Aina recomanats:
+  • Whisper-3cat (reconeixement de veu).
+  • Models de llenguatge Salamandra i ALIA.
+  • Veus sintètiques d’Aina, útils per generar mostres de veu artificial.
+
+
+REPTE 3: ADOPCIÓ RESPONSABLE DE LA IA A LES EMPRESES
+
+Desenvolupar eines que permetin a les organitzacions avaluar la fiabilitat, la qualitat i
+l’equitat dels models d’intel·ligència artificial en català abans d’incorporar-los als seus
+processos i serveis.
+                                    2a edició | 11 i 12 de desembre de 2026
+                               Col·legi d’Arquitectes de Catalunya (COAC)
+
+
+Exemples de projectes:
+   • Eines que executin automàticament proves de biaix i veracitat sobre models de
+      llenguatge en català i que presentin els resultats de manera comprensible per a
+      usuaris no especialistes.
+   • Eines que analitzin si els sistemes de reconeixement de veu ofereixen resultats
+      homogenis per a diferents varietats dialectals, grups d’edat i gèneres.
+   • Eines que detectin biaixos de gènere en sistemes de traducció automàtica i
+      proposin alternatives més equilibrades.
+
+Models d’Aina recomanats:
+  • CaBBQ i EsBBQ (avaluació de biaixos socials).
+  • VeritasQA (avaluació de veracitat).
+  • GenEval Catalan i MuST-SHE (avaluació del biaix de gènere en traducció).
+  • Veus de Common Voice amb informació d’edat, gènere i varietat dialectal.
+  • Models Salamandra, ALIA, SalamandraTA i Whisper-3cat.
+
+
+REPTE 4: ANÀLISI DE DADES AMB LLENGUATGE NATURAL EN CATALÀ
+
+Desenvolupar eines que permetin consultar i analitzar grans volums d’informació
+emmagatzemada en bases de dades mitjançant preguntes formulades en català,
+obtenint respostes comprensibles, taules i representacions visuals.
+
+Exemples de projectes:
+   • Eines que responguin preguntes en català sobre conjunts de dades obertes i
+      mostrin els resultats en forma de taula o gràfic, indicant-ne l’origen.
+   • Eines que permetin realitzar consultes per veu i rebre les respostes també en
+      format oral.
+   • Eines que generin automàticament resums o notes informatives a partir de
+      conjunts de dades, com ara indicadors municipals.
+
+Models d’Aina recomanats:
+  • Salamandra 7B Instruct (amb capacitat de crida a eines).
+  • ALIA-40B.
+  • Per a la interacció per veu: Whisper-3cat i les veus sintètiques d’Aina.
+
+
+CONDICIONS COMUNES A TOTS ELS REPTES
+Durada i recursos
+
+Els equips disposaran de 24 hores per desenvolupar la seva proposta, amb accés als
+serveis d’inferència dels models del Projecte AINA.
+                                      2a edició | 11 i 12 de desembre de 2026
+                                 Col·legi d’Arquitectes de Catalunya (COAC)
+
+Lliurable
+
+Cada equip haurà de presentar:
+
+   •   Un prototip funcional.
+   •   El codi font de la solució s’ha de lliurar en un repositori Git accessible per al jurat i
+       l’organització, sota una llicència compatible amb les llicències dels recursos
+       utilitzats.
+   •   Una demostració breu del funcionament de la solució.
+
+INDICACIONS GENERALS PER ALS PARTICIPANTS
+1. Coneixement de la solució
+
+Durant la presentació final, cada equip haurà de demostrar un coneixement complet del
+projecte desenvolupat. Caldrà explicar-ne l’arquitectura, el funcionament dels
+components principals i les decisions tècniques adoptades durant el desenvolupament.
+
+2. Transparència en l’ús de la IA
+
+Es permet l’ús d’assistents d’intel·ligència artificial com a suport al desenvolupament. Els
+equips hauran d’identificar de manera clara les eines, els models i els recursos utilitzats,
+així com la seva finalitat, diferenciant els elements emprats durant el procés de
+desenvolupament dels que formen part de la solució presentada.
+
+3. Integració de recursos d’Aina
+
+Cada proposta haurà d’incorporar, com a mínim, un recurs del Projecte AINA. Durant la
+presentació, l’equip haurà d’explicar com s’ha integrat aquest recurs i quin valor aporta al
+resultat final.
+
+4. Ús responsable de les eines d’IA
+
+Es promou un ús conscient, responsable i transparent de les tecnologies d’intel·ligència
+artificial. Les solucions presentades hauran de tenir en compte les limitacions de les
+eines emprades, el context d’aplicació i els possibles impactes derivats del seu ús.
+

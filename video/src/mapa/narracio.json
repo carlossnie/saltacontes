@@ -1,0 +1,19 @@
+{
+ "_nota": "Narration of the map video (Catalan, for a native speaker to review). Placeholders in {} are filled by scripts/make_vo.py from dades.json, with figures written in words by code. caption=false when the words are already on screen.",
+ "veus": {
+  "narrador": {"accent": "central", "veu": "2"},
+  "periodista": {"accent": "central", "veu": "5"},
+  "resposta": {"accent": "nord-occidental", "veu": null}
+ },
+ "clips": [
+  {"id": "ganxo", "at": "ganxo.words", "qui": "narrador", "text": "{municipis} municipis. Les dades hi són, però costa trobar-les.", "caption": true},
+  {"id": "pregunta", "at": "pregunta.words", "qui": "periodista", "text": "Quant costa el lloguer a Tremp?", "caption": false},
+  {"id": "resposta", "at": "resposta.figure", "qui": "resposta", "text": "A Tremp, el lloguer mitjà és d'uns {lloguer} euros al mes. {comparacio}", "caption": true},
+  {"id": "accent", "at": "accent.words", "qui": "narrador", "text": "Respon amb l'accent de cada zona.", "caption": false},
+  {"id": "verifica", "at": "verifica.card", "qui": "narrador", "text": "Enganxa un text, i cada xifra es contrasta amb la dada oficial.", "caption": true},
+  {"id": "v1", "at": "verifica.claims.0", "offset": 34, "qui": "narrador", "text": "Coincideix.", "caption": false},
+  {"id": "v2", "at": "verifica.claims.1", "offset": 34, "qui": "narrador", "text": "Difereix.", "caption": false},
+  {"id": "v3", "at": "verifica.claims.2", "offset": 34, "qui": "narrador", "text": "Una promesa no es pot verificar.", "caption": true},
+  {"id": "final", "at": "final.title", "qui": "narrador", "text": "Acompanya'm. Cada xifra, amb la seva font.", "caption": false}
+ ]
+}

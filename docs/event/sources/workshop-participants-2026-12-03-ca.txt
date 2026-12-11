@@ -1,0 +1,367 @@
+<!-- source: COSAS-DE-AINA/PPT_AinaHack_Workshop_Participants.pdf (handed to the team) -->
+
+                 WORKSHOP PARTICIPANTS
+                 3 desembre 2026 | 18:00 h
+Organitzadors:
+          Organització logística i funcions
+          de menotria Aina Hack
+
+
+
+
+                                       NOEMI RUIZ
+
+                        Project Manager d'Esdeveniments i vinculació
+                                Departament de Comunicació
+                                          Eurecat
+
+
+Organitzadors:
+          Agenda workshop
+
+                 16:00h: Logística
+
+                       Noemi Ruiz, Project Manager d'Esdeveniments i vinculació, Departament de
+                        Comunicació, Eurecat
+
+                 16:15h: Mentoria i infraestructura
+
+                 Coordinació tècnica i de mentoring de l’Aina Hack:
+                      David Garcia, Cap de la Unitat d’Enginyeria de Software, Eurecat.
+
+                 Coordinació tècnica de la Infraestructura de l’Aina Hack:
+                      Fabrício Carraro, AI Developer Advocate & Research Engineer, BSC-CNS
+
+                 16:50h: Torn de preguntes
+
+
+
+Organitzadors:
+      Agenda divendres 11 desembre
+
+
+ 15:00 h a 15:15 h - Inici d’acreditacions
+ per als equips i arribada mentors.
+ 15:59 h - Inici Aina Hack- Compte enrere.
+ 16:00 h - Benvinguda institucional
+ 16:10 h - Instruccions Aina Hack
+             Logística (Noemi Ruiz)
+             Explicació del repte i mentoria
+              (David García)
+  16:30 h a 19:00 h - Fase d’Inception:
+  Reunions dels diferents equips amb els
+  equips de mentors per presentar el
+  projecte.
+Organitzadors:
+          Agenda dissabte 12 desembre
+
+  12.00 h - Inici de la fase de tancament                15.45 h - Avís als participants: a l'escenari per
+  Els mentors visitaran els equips taula per taula per   participar en el compte enrere final.
+  validar els projectes, resoldre possibles dubtes i
+  recordar els requisits de la presentació.              15.59 h - Compte enrere final i foto de família.
+
+  Recopilació documentació i inici tancament del         16.35 h - Publicació del rànquing amb els 5
+  projecte:                                              equips classificats.
+   Fitxa de tancament: Pujada a Discord i enviament     Inici de les presentacions finals dels equips
+     a events@eurecat.org                                classificats, de l'últim al primer
+   Preparació de la presentació prevista per a les      (posicions 5, 4, 3, 2 i 1).
+     14:00h                                              Durada de les presentacions: 5 minuts per equip
+                                                         + 2 minuts de preguntes del jurat.
+  14.00 h - Avaluació dels projectes per part dels
+  mentors                                                18.00 h - Deliberació del jurat.
+   Presentació dels projectes per part dels equips (5
+     minuts per equip) + 2 minuts de preguntes dels      18.15 h - Anunci dels dos equips guanyadors i
+     mentors                                             lliurament de premis.
+Organitzadors:
+                                                         18.30 h - Cloenda institucional i finalització de
+                                                         l’Aina Hack.
+          Seu Aina Hack: COAC
+
+   COL·LEGI D’ARQUITECTES DE CATALUNYA
+   Plaça Nova, 5, Ciutat Vella, 08002 Barcelona
+   (Plaça de la Catedral)
+
+
+
+
+Organitzadors:
+          Planta 1: ÀREA DE TREBALL
+
+                                         Espai per organització
+
+                                         Àrea de treball equips
+
+                                      Pantalla i escenari foto finish
+
+
+
+
+Organitzadors:
+          Planta 2: ÀREA D’ÀPATS
+
+
+
+
+                                       WC
+
+
+
+                                    Terrassa
+
+
+
+
+                                   Àrea d’àpats
+
+
+Organitzadors:
+          Planta 8: ÀREA DE DESCANS
+
+
+
+
+                                      WC
+
+
+                                Àrea de descans
+
+
+                              Àrea reunions mentors
+
+
+
+
+Organitzadors:
+          Mentoria
+
+ QUÈ ÉS:                                               QUÈ NO ÉS:
+
+     Orientar l’equip perquè avanci amb més              No és fer el projecte per l’equip. Les decisions i el
+      rapidesa i enfocament.                               treball són responsabilitat dels participants.
+     Aportar l’experiència tècnica o de negoci per       No és desenvolupament tècnic. Els/Les mentors/es no
+      definir i validar idees.
+                                                           programaran ni crearan els lliurables.
+     Resoldre dubtes i ajuda a superar possibles
+      bloquejos durant el desenvolupament del             No és una garantia d’èxit. La mentoria no assegura
+      projecte.                                            premis, classificacions ni millors resultats.
+     Oferir feedback sobre la viabilitat de les          No és una aprovació de les idees. El/La mentor/a dona
+      propostes i dona suport en la preparació de la       opinió i feedback, però les decisions les pren l’equip.
+      presentació final.                                  No és suport il·limitat. Els/les mentors/es estaran
+     Motivar i minimitzar l’abandonament dels
+                                                           disponibles segons els canals i horaris establerts.
+      equips.
+Organitzadors:
+            Horaris de mentoria
+ Divendres 11 de desembre
+ [16.30 h fins 19.00 h] FASE INCEPTION i SERVEI DE MENTORIA: Registre de projectes per part de l’equip de mentors fins a registrar
+ tots els equips.
+
+ Dissabte 12 de desembre
+ [12.00 h – 14.00 h] INICI FASE TANCAMENT: Els mentors visitaran tots els equips per validar els projectes, resoldre possibles
+ dubtes i recordar els requisits de la documentació final que hauran de presentar:
+
+            Fitxa de tancament: Pujada a Discord i enviament a events@eurecat.org
+            Els mentors completaran el formulari de tancament.
+            Preparació de la presentació prevista per a les 14:00h
+
+ [14.00 h – 15.45 h] INICI FASE AVALUACIÓ DELS PROJECTES:
+
+            Presentació dels projectes per part dels equips (5 minuts per equip + 2 minuts de preguntes del jurat).
+            Emplenament de la fitxa d'avaluació per part dels mentors.
+
+Organitzadors:
+ Canal de Discord
+ Fora dels horaris de mentoria presencial, estarà disponible el canal de DISCORD.
+ Teniu un canal privat per cada equip, i a través del canal públic podreu llençar preguntes als mentors per resoldre dubtes.
+          Coordinació tècnica i equip de mentors de l’Aina Hack
+
+
+
+
+                                           Eurecat
+
+
+
+
+Organitzadors:
+          Objectiu dels equips
+
+
+      Els equips participants desenvoluparan una aplicació amb intel·ligència artificial orientada a
+      resoldre un o més reptes, implementant arquitectures, demostradors, proves de concepte o
+      MVPs (Minimum Viable Product).
+
+
+      Tots aquests casos tindran com a element comú l’ús de components de l’Aina
+      Kit, desenvolupats en el marc del Projecte Aina per tal de fomentar l’ús del català a l’esfera
+      digital.
+
+
+
+Organitzadors:
+            Reptes
+
+                   1                         2                                3                              4
+
+EINES D’IA PER A LA             EINES PER VERIFICAR             ADOPCIÓ RESPONSABLE              ANÀLISI DE DADES AMB
+CREACIÓ DE CONTINGUTS           CONTINGUTS EN CATALÀ            DE LA IA A LES EMPRESES          LLENGUATGE NATURAL
+EN CATALÀ                       A INTERNET                                                       EN CATALÀ
+
+Ajudar a mitjans locals,        Facilitar eines que facilitin                                    Habilitar la consulta i
+creadors de contingut i         la verificació de continguts    Permetre a les                   l’anàlisi grans volums
+entitats a produir, adaptar i   digitals en català,             organitzacions avaluar la        d’informació
+difondre continguts en          especialment en formats         fiabilitat, la qualitat i        emmagatzemada en bases
+català, especialment en         d’àudio i vídeo, amb            l’equitat dels models            de dades mitjançant
+aquelles fases del procés       l’objectiu de donar suport      d’intel·ligència artificial en   preguntes formulades en
+en què les solucions            a periodistes, verificadors i   català abans d’incorporar-       català, obtenint respostes
+actuals encara presenten        professionals de la             los als seus processos i         comprensibles, taules i
+limitacions.                    informació.                     serveis.                         representacions visuals.
+  Organitzadors:
+            Reptes
+
+                   1
+                                EXEMPLES:
+EINES D’IA PER A LA
+                                • Subtitulació automàtica de vídeos i pòdcasts en català.
+CREACIÓ DE CONTINGUTS
+EN CATALÀ                       • Traducció o doblatge al català de continguts audiovisuals.
+Ajudar a mitjans locals,        • Conversió d’articles en format d’àudio amb veus disponibles en
+creadors de contingut i
+                                  diferents varietats dialectals del català.
+entitats a produir, adaptar i
+difondre continguts en
+català, especialment en         MODELS RECOMANATS:
+aquelles fases del procés
+en què les solucions            • Whisper Large v3 per català (reconeixement de veu)
+actuals encara presenten        • Matxa TTS v2 (Síntesi veu)
+limitacions.                    • SalamandraTA-7b-instruct (Traducció)
+  Organitzadors:
+            Reptes
+
+                   2
+                                EXEMPLES:
+EINES PER VERIFICAR
+                                • Transcripció automàtica de vídeos virals, identificació
+CONTINGUTS EN CATALÀ
+A INTERNET                         d’afirmacions verificables i contrast amb fonts fiables.
+Facilitar eines que facilitin   • Localització de verificacions prèvies relacionades amb una
+la verificació de continguts
+                                   afirmació concreta.
+digitals en català,
+especialment en formats         • Detecció de veus sintètiques en continguts en català.
+d’àudio i vídeo, amb
+l’objectiu de donar suport      MODELS RECOMANATS:
+a periodistes, verificadors i
+professionals de la             • Whisper Large v3 per Català (reconeixement de veu)
+informació.                     • ALIA-40b-fc-2607 || Prelude-9B-fc-evo-2611 (LLM)
+  Organitzadors:
+            Reptes
+
+                   3
+                                 EXEMPLES:
+ADOPCIÓ RESPONSABLE
+                                 • Proves de biaix i veracitat sobre models de llenguatge en català i
+DE LA IA A LES EMPRESES
+                                    que presentin els resultats de manera comprensible.
+                                 • Anàlisi de sistemes de reconeixement de veu: resultats homogenis
+Permetre a les
+                                    per a diferents varietats dialectals, grups d’edat i gèneres.
+organitzacions avaluar la
+fiabilitat, la qualitat i        MODELS RECOMANATS:
+l’equitat dels models
+d’intel·ligència artificial en   • Whisper Large v3 per Català (reconeixement de veu)
+català abans d’incorporar-       • ALIA-40b-fc-2607 || Prelude-9B-fc-evo-2611 (LLM)
+los als seus processos i         • SalamandraTA-7b-instruct (Traducció)
+serveis.
+  Organitzadors:
+            Reptes
+
+                   4
+                             EXEMPLES:
+ANÀLISI DE DADES AMB
+                             • Respondre preguntes en català sobre conjunts de dades obertes i
+LLENGUATGE NATURAL
+EN CATALÀ                      mostrin els resultats en forma de taula o gràfic, indicant-ne l’origen.
+Habilitar la consulta i      • Generar automàticament resums o notes informatives a partir de
+l’anàlisi grans volums
+                               conjunts de dades, com ara indicadors municipals.
+d’informació
+emmagatzemada en bases
+de dades mitjançant          MODELS RECOMANATS:
+preguntes formulades en
+català, obtenint respostes   • ALIA-40b-fc-2607 || Prelude-9B-fc-evo-2611 (LLM)
+comprensibles, taules i      • SalamandraTA-7b-instruct (Traducció)
+representacions visuals.
+  Organitzadors:
+          Mentoria
+
+
+
+
+Organitzadors:
+         Coordinació tècnica de la Infraestructura
+         i Discord de l’Aina Hack
+
+
+
+
+Organitzadors:
+          Mentoria
+
+            Recursos de treball per als participants:
+            Els participants tindran accés als models del projecte AINA, que estaran disponibles mitjançant
+            una clau d’API (API key). La clau d’API es proporcionarà als participants a l’inici de la hackató.
+            Els models disponibles són:
+
+             Tipologia      Model                            Tag                       Endpoint
+             Text - LLM     ALIA-40b-fc-2607                 alia-40b                  /v1/chat/completions
+             Text - LLM     Prelude-9B-fc-evo-2611           prelude-9b                /v1/chat/completions
+                                                                                       /v1/audio/transcription
+             Veu - ASR      Whisper Large v3 – Català        whisper-large-v3-ca
+                                                                                       s
+             Veu - TTS      Matxa TTS v2                     matxa-tts-ca              /v1/audio/speech
+             Traducció      salamandraTA-7b-instruct         salamandra-ta-7b          /v1/chat/completions
+             Decisió        CatDecide-1                      catdecide-1               /v1/systemone
+Organitzadors:
+          Mentoria
+
+           Recursos de treball per als participants:
+           Caldrà incorporar com a mínim un dels models del projecte AINA com a part del projecte desenvolupat durant
+           la hackató.
+
+           A més, si els participants volen o necessiten utilitzar eines d’intel·ligència artificial per facilitar el procés de
+           programació i generació de codi, tindran accés, mitjançant la mateixa clau d’API, a una sèrie de models de
+           pesos oberts (open-weight) de dimensions més grans, especialment adequats per a tasques de programació:
+
+           https://helmcode.com/es/docs/models
+
+
+
+
+Organitzadors:
+          Mentoria
+
+           Recursos de treball per als participants:
+           Exemple d’execució d’un model:
+
+           export HELMCODE_API_KEY="sua-api-key"
+           export BASE="https://api.helmcode.com/v1"
+
+           curl -s "$BASE/models" -H "Authorization: Bearer $HELMCODE_API_KEY“
+
+           curl -s "$BASE/chat/completions" \
+            -H "Authorization: Bearer $HELMCODE_API_KEY" -H "Content-Type: application/json" \
+            -d '{"model":"alia-40b","messages":[{"role":"user","content":"Explica en dues frases què és la Sagrada
+           Família."}],"max_tokens":1000}‘
+
+           Tota aquesta informació es pot trobar a la documentació de HelmCode: https://helmcode.com/es/docs/api
+
+
+Organitzadors:
+Organitzadors:
+Organitzadors:
+                 MOLTES GRÀCIES!
+
+
+Organitzadors:
+

@@ -1,0 +1,969 @@
+<!-- source: COSAS-DE-AINA/Aina Hack 2026 - Workshop per participants.mp4 (46 min), transcribed with https://www.softcatala.org/transcripcio/ (medium model, audio re-encoded to 24 kbps mono). Raw output: may contain recognition errors (names, "Helmcode", "Inequip" = AINA kit, "BLM" = VLM, etc.). The Spanish passages are the BSC speaker (Fabrizio). -->
+
+00:00:30 Hola.
+00:00:32 Hola, bona tarda a tothom.
+00:00:36 Hola.
+00:00:40 Bona tarda.
+00:00:42 Hola, bones.
+00:00:43 Hola.
+00:00:45 Esperem dos minuts que s'hagi connectat al màxim de temps possible i comencem.
+00:00:54 Perfecte.
+00:02:30 David, doncs si ja estàs connectat?
+00:02:33 Em sembla que sí.
+00:02:41 Estic connectat, sí.
+00:02:42 Perfecte.
+00:02:43 És que com que hi ha molta gent, com moltes persones connectades, no trobo bé.
+00:02:51 Si us sembla, com que s'està enregistrant aquesta presentació, aquesta sessió de workshop,
+00:02:58 podem començar i les persones que es connectin més tard o que es connectin en un altre...
+00:03:04 o que no es puguin connectar-se'ls podran veure la gravació en un altre moment.
+00:03:08 Llavors, abans de res, moltes gràcies per participar en aquest workshop
+00:03:15 que hem organitzat per motiu de la celebració de l'Ina Hack, els propers dies 11 i 12 de desembre.
+00:03:22 Comparteixo una presentació en la que ara us farem, si la veu tothom,
+00:03:28 bueno, com ja sabeu, l'Ina Hack se celebrarà els propers 11 i 12 de desembre
+00:03:34 i jo soc la Noemí Ruiz, soc la persona de l'organització que està en la part més logística del que serà l'Ina Hack.
+00:03:46 Teniu com a referència també la Cora Plaza, que està connectada,
+00:03:51 que és la persona que us ha enviat tots els correus i que posteriorment, quan acabi aquesta reunió,
+00:03:56 us enviarà tota una sèrie de recordatoris que s'han d'anar complint abans del dia 11
+00:04:03 i recordatoris en altres nivells.
+00:04:06 Després també us presento el David García, que és el cap de la unitat d'enginyeria del software d'Eurecat
+00:04:13 i que en l'Ina Hack farà de coordinació tècnica de mentoring.
+00:04:18 És la persona que està aquí connectada i el Fabrizio, que no sé si està connectat,
+00:04:23 que és l'Ideveloper Advocate and Research Engineer del BSC,
+00:04:26 que també farà la coordinació tècnica de la infraestructura de l'Ina Hack
+00:04:30 i que també us presentarà una part d'aquests recursos que tindreu a la vostra disposició.
+00:04:38 Si teniu dubtes, espereu fins al final de la presentació i després deixarem un torn obert de paraula.
+00:04:44 Vale.
+00:04:46 Bueno, us presento una mica l'agenda del divendres, però seré molt breu,
+00:04:50 perquè el que us interessa sobretot és la part més relacionada amb infraestructura i amb models i la parlamentoria.
+00:04:56 Llavors, us es farem el divendres dia 11 de desembre a partir de les 3 de la tarda,
+00:05:00 que és el moment en què s'obren acreditacions.
+00:05:03 És important que si no esteu abans de les 4, ens ho feu servir a l'organització
+00:05:10 i com a mínim una persona del vostre equip sí que hauria d'estar a les 4 de la tarda,
+00:05:14 que és quan tindrà a iniciar l'Ina Hack amb un compte enriirà.
+00:05:18 A les 4, un cop iniciada l'Ina Hack, es donarà una benvinguda institucional, que serà bastant breu.
+00:05:24 I us tornarem a explicar una mica les instruccions logístiques, jo mateixa,
+00:05:28 i l'explicació dels reptes i la mentoria del David,
+00:05:31 que encara que sembli repetitiu, com que a vegades sorgeixen dubtes
+00:05:36 o hi ha persones que no vénen al vídeo o que no han pogut consultar la documentació prèviament,
+00:05:40 allà in situ se'ls torna a explicar.
+00:05:43 A partir de les 4 i mitja i fins a les 7 fareu la fase de Inception,
+00:05:47 que si no heu participat mai en una hackathon,
+00:05:50 bàsicament és el registre del vostre projecte amb els mentors,
+00:05:54 però el David us donarà més detalls sobre aquest tipus de procediments.
+00:05:58 Després arribarem al dissabte i haurem passat unes quantes hores
+00:06:01 i tota la matinada que haureu estat treballant,
+00:06:04 i es comença a partir de les 12 del migdia la fase de tancament.
+00:06:08 Aquí els mentors us visitaran taula per taula
+00:06:10 per saber i validar els projectes que heu estat treballant durant tota la nit.
+00:06:15 I us demanarem una sèrie de documentacions
+00:06:18 que també us les detallarem més endavant.
+00:06:21 A partir de les dues hi haurà una primera evaluació dels projectes per part dels mentors,
+00:06:29 i a les 4 de la tarda del dissabte es farà un altre cop el compte enrere,
+00:06:36 però ja per finalitzar els projectes.
+00:06:38 Acabats a les 4 es publicarà el rànquing dels 5 millors equips
+00:06:44 i després es farà la presentació de bandajurat.
+00:06:47 Tots aquests detalls us els explicarem més endavant.
+00:06:53 No vull entretenir-me massa, però bàsicament a les 6 i mitja de la tarda
+00:06:57 ja hauríem d'haver acabat amb la clouetna institucional
+00:07:00 i l'entrega dels premis als dos millors equips.
+00:07:07 Com sabeu, a la NHK en aquesta segona edició se celebrarà el COAC,
+00:07:15 que és la seu del Col·legi d'Arquitectes de Catalunya,
+00:07:18 que està a la plaça Nova de Ciutat Vella.
+00:07:21 És la plaça de la Catedral.
+00:07:23 És un edifici que ens permetrà tenir diferents àrees de treball.
+00:07:30 La primera àrea, que és la principal,
+00:07:32 que és on estaré treballant tots els equips,
+00:07:34 aquí estarà l'escenari, aquí hi haurà les taules de treball,
+00:07:37 i aquí tindrem taules de mentoria i d'organització
+00:07:40 per a qualsevol tema de recolzament que necessiteu allà in situ.
+00:07:44 Després hi ha una següent àrea, que és l'àrea d'estinada dels àpats,
+00:07:50 que està a la segona planta i on tallen els serveis.
+00:07:52 I aquí teniu una terrassa exterior per poder també sortir a l'exterior
+00:07:56 i hi haurà també mobiliari per poder seure, etc.
+00:08:00 I per últim hi ha una zona a la planta 8, que li hem dit la zona d'àrea de descans,
+00:08:04 en què també hi haurà zona de reunions amb els mentors,
+00:08:08 que ja us explicarem què són aquestes reunions,
+00:08:12 i l'àrea de descans.
+00:08:14 També hi ha aquí un servei.
+00:08:16 Llavors, el servei de mentoria,
+00:08:20 que això us explicarà en més detall el David,
+00:08:24 però bàsicament els mentors us orienten,
+00:08:26 us aportaran la seva experiència i us ajudaran a resoldre dubtes
+00:08:32 i us motivaran perquè aconseguiu els reptes
+00:08:40 i les solucions que us hàgiu proposat.
+00:08:42 Què no és?
+00:08:44 Bàsicament és que tenir uns mentors no us garanteixen
+00:08:50 un suport il·limitat,
+00:08:54 però simplement us donaran unes pautes i unes ajudes de suport.
+00:08:58 I jo fins aquí diria que,
+00:09:00 bueno, teniu uns braris de mentoria,
+00:09:02 els mentors estarem disponibles físicament a la seu del COAC
+00:09:06 des de les 4.30, bueno, des de les 3,
+00:09:08 però des que comença la fase d'inception
+00:09:12 fins a les 7 de la tarda,
+00:09:14 després alguns mentors es quedaran una mica més d'hores,
+00:09:16 però aquestes serien les hores principals
+00:09:18 en les que s'ha de complir les fases d'inception.
+00:09:20 I el dissabte a partir de les 11 al dematí
+00:09:24 també hi haurà mentors presencials.
+00:09:28 Fora d'aquestes hores de tons que hem establert
+00:09:32 hi haurà un canal de Discord
+00:09:34 que la CORA també us farà arribar
+00:09:36 als vostres canals per a cadascun dels equips.
+00:09:38 Si no coneixeu Discord, el Fabrizio
+00:09:42 us explicarà ara en més detall
+00:09:44 com funciona i de què tracta.
+00:09:47 I li dono pas al David
+00:09:51 perquè ell és qui us ha d'explicar
+00:09:53 els reptes i els models i ja està.
+00:09:56 Moltes gràcies.
+00:09:58 David, endavant quan vulguis.
+00:10:00 Molt bé, gràcies, Noemi.
+00:10:02 Us explicaré una mica la part que correspon
+00:10:06 al mentoring que anireu rebent
+00:10:10 durant la hackathon.
+00:10:12 Si em passes a la següent,
+00:10:16 bàsicament el que volem aconseguir
+00:10:22 en aquesta hackathon
+00:10:24 és que desenvolupeu una aplicació
+00:10:26 amb intel·ligència artificial
+00:10:28 per resoldre algun dels quatre reptes
+00:10:30 que s'han proposat.
+00:10:34 Que acabeu fent una solució digital,
+00:10:36 algun tipus d'arquitectura
+00:10:38 basada en intel·ligència artificial
+00:10:40 i que sobretot acabeu construint
+00:10:43 una prova de concepte
+00:10:45 d'NVP o una petita demo
+00:10:49 del que voleu resoldre.
+00:10:53 En aquest cas i en tots els altres,
+00:10:57 l'aliment comú és,
+00:10:59 com bé diu el títol de la hackathon,
+00:11:01 que és l'AINA hack,
+00:11:03 és utilitzar components de l'AINA kit
+00:11:06 que s'han desenvolupat
+00:11:08 dintre del projecte AINA
+00:11:10 per al foment de l'ús del català
+00:11:12 en l'esfera digital.
+00:11:16 Si passem a la següent slide,
+00:11:20 veiem en més detall
+00:11:22 els quatre reptes que s'han publicat.
+00:11:26 El primer dels reptes
+00:11:28 que té a veure
+00:11:30 amb la creació de continguts en català.
+00:11:34 És un repte en el qual
+00:11:36 el que proposem
+00:11:38 és que a través
+00:11:40 d'una proposta de solució
+00:11:42 podeu ajudar
+00:11:44 mitjans locals,
+00:11:46 creadors de contingut
+00:11:48 o a diferents entitats
+00:11:50 per produir, adaptar
+00:11:52 o difondre continguts en català.
+00:11:54 El segon repte
+00:11:56 correspon a la part més
+00:11:58 de verificació
+00:12:00 de continguts en català
+00:12:02 a internet
+00:12:04 per facilitar
+00:12:06 que els continguts
+00:12:08 no estiguin barassos
+00:12:10 per fer aquesta verificació
+00:12:12 de continguts en català
+00:12:14 sobretot posant èmfasi
+00:12:16 en formats d'àudio
+00:12:18 i de vídeo.
+00:12:20 Això pot ser
+00:12:22 per donar suport
+00:12:24 a empreses
+00:12:26 o especialistes
+00:12:28 de l'àmbit
+00:12:30 del periodisme,
+00:12:32 del món audiovisual
+00:12:34 o gent que hagi de fer
+00:12:36 per a professionals que hagin de verificar
+00:12:38 o contrastar
+00:12:40 informació.
+00:12:42 Un tercer repte
+00:12:44 pensat més
+00:12:46 de cara a la part més ètica
+00:12:48 que seria l'adopció responsable
+00:12:50 de la intel·ligència artificial
+00:12:52 del que seria dintre
+00:12:54 d'una empresa o d'un context
+00:12:56 empresarial.
+00:12:58 Sobretot aquí el que
+00:13:00 es valorarà
+00:13:02 és pensar en una solució
+00:13:04 que permeti a una organització
+00:13:06 poder avaluar
+00:13:08 la fiabilitat, la qualitat
+00:13:10 i l'equitat del model
+00:13:12 d'intel·ligència artificial
+00:13:14 que s'ha de ser utilitzat
+00:13:16 en referència a tot el tema
+00:13:18 de l'ús de la llengua
+00:13:20 i del català
+00:13:22 i tenint en compte
+00:13:24 aquests processos
+00:13:26 d'adopció
+00:13:28 abans d'incorporar-los
+00:13:30 dintre de processos corporatius
+00:13:32 i empresarials.
+00:13:34 I un quart repte
+00:13:36 que estaria més pensat
+00:13:38 en la part de l'analítica de dades
+00:13:40 amb llenguatge natural en català
+00:13:42 en el que busquem
+00:13:44 algun tipus
+00:13:46 o alguna solució digital
+00:13:48 que permeti
+00:13:50 o habiliti aquesta consulta
+00:13:52 de grans volums de dades
+00:13:54 o grans volums d'informació
+00:13:56 en diferents fons de dades
+00:13:58 o en diferents bases de dades
+00:14:00 i que la formulació de preguntes
+00:14:02 en català
+00:14:04 i que les respostes que s'obtinguin
+00:14:06 siguin el més comprensibles possible
+00:14:08 i que la representació sigui
+00:14:10 el més user-friendly
+00:14:12 pel tipus d'usuari
+00:14:14 que acabi consumint
+00:14:16 aquesta informació.
+00:14:18 Si passem a la següent slide
+00:14:20 farem una mica més d'incís
+00:14:22 i donar-vos alguna pista
+00:14:24 més d'algun
+00:14:26 exemple
+00:14:28 que agradaria tractar.
+00:14:30 Per exemple,
+00:14:32 en el repte número 1
+00:14:34 podríem pensar
+00:14:36 com a aquestes eines
+00:14:38 per la creació de continguts
+00:14:40 podríeu pensar alguna solució
+00:14:42 vinculada a la subtitulació
+00:14:44 automàtica de vídeos
+00:14:46 o de podcast
+00:14:48 o alguna solució pensada
+00:14:50 per temes de traducció
+00:14:52 o per fer doblatge
+00:14:54 en català
+00:14:56 i també
+00:14:58 fer alguna conversió
+00:15:00 d'un tipus d'article
+00:15:02 amb algun format d'àudio
+00:15:04 amb diferents veus
+00:15:06 i aquí podríeu incorporar
+00:15:08 diferents varietats dialectals
+00:15:10 del català per estendre més
+00:15:12 o fer aquesta difusió
+00:15:14 de les variants
+00:15:16 o dels dialectes que hi ha
+00:15:18 en el territori.
+00:15:20 Alguns exemples de morels
+00:15:22 que podríeu utilitzar
+00:15:24 El Fabrizio sí que
+00:15:26 us explicarà quins són
+00:15:28 els models que hi hauran disponibles
+00:15:30 a la infraestructura que
+00:15:32 posem a la vostra disposició
+00:15:34 però jo aquí us vull comentar
+00:15:36 alguna recomanació
+00:15:38 ja perquè us sapigueu.
+00:15:40 Podríeu utilitzar
+00:15:42 de l'Inequip
+00:15:44 el Whisper Latch UB3
+00:15:46 per català per fer temes
+00:15:48 del reconeixement de veu,
+00:15:50 el Matja TTS UB2
+00:15:53 la síntesi de veu o per exemple
+00:15:55 el model salamandra 7b
+00:15:57 per tot el tema de traducció.
+00:15:59 Si passem a la següent
+00:16:01 slide
+00:16:05 aquí en el tema
+00:16:07 de la verificació de continguts
+00:16:09 en català, doncs per exemple
+00:16:11 se'ns ocudeix que podríeu
+00:16:13 fer algun tipus de solució per fer
+00:16:15 transcripcions automàtiques
+00:16:17 d'algun tipus de vídeo viral
+00:16:19 i que es faci algun tipus
+00:16:21 de verificació i contrast de les fonts
+00:16:23 alguna localització
+00:16:25 de verificació prèvia
+00:16:27 amb algun tipus de
+00:16:29 afirmació que es pugui fer
+00:16:31 en algun tipus de contingut
+00:16:33 o inclús
+00:16:35 podíeu pensar en algun repte
+00:16:37 vinculat amb detectar veus sintètiques
+00:16:39 en continguts en català.
+00:16:41 Per aquest tipus de repte
+00:16:43 podíeu utilitzar
+00:16:45 el model de whisper
+00:16:47 com hem dit del rap reconeixement de veu
+00:16:49 amb algun model LLM
+00:16:51 dels que hi haurà disponibles com és
+00:16:53 l'Alia 40B o un model
+00:16:55 més petit com és el Prelude 9B.
+00:16:59 Si passem al tercer repte
+00:17:01 el que està vinculat a l'adopció
+00:17:03 responsable de l'Alia a les empreses
+00:17:05 doncs se'ns ocudeixen
+00:17:07 exemples com algun tipus de prova
+00:17:09 de viatge i la veracitat
+00:17:11 del model i que els resultats
+00:17:13 es presentin d'una manera
+00:17:15 comprensible o algun tipus
+00:17:17 d'anàlisi d'un sistema de reconeixement
+00:17:19 de veu
+00:17:21 i que els resultats siguin
+00:17:23 homogènics per diferents
+00:17:25 varietats dialectals o per algun tipus
+00:17:27 de grup d'edat
+00:17:29 o de gènere.
+00:17:31 Aquí també si es fan reconeixements
+00:17:33 de veu doncs teniu disponible
+00:17:35 whisper o traducció al model de
+00:17:37 salamandra o l'LM
+00:17:39 de l'Alia o el Prelude.
+00:17:41 I el quart repte
+00:17:43 també com a exemple
+00:17:45 per tot el tema de l'anàlisi
+00:17:47 de dades
+00:17:49 podríeu accedir a algun
+00:17:51 conjunt de dades obertes
+00:17:53 i poder fer preguntes en català
+00:17:55 i que es mostrin uns resultats
+00:17:57 en format de gràfica de taula
+00:17:59 indicant l'origen
+00:18:01 o poder generar automàticament
+00:18:03 algun tipus de resum o nota
+00:18:05 informativa a partir de
+00:18:07 fons de dades obertes,
+00:18:09 indicadors municipals o altres.
+00:18:11 I per aquí també
+00:18:13 utilitzar per traducció el salamandra
+00:18:15 o també Alia i Prelude
+00:18:17 pels models de l'LM.
+00:18:19 Dic que en aquesta
+00:18:21 presentació us estem donant
+00:18:23 uns exemples. No vol dir
+00:18:25 que heu de seleccionar cap
+00:18:27 d'aquests exemples, sinó que us
+00:18:29 volem en aquesta sessió
+00:18:31 inspirar-vos
+00:18:33 perquè seleccioneu
+00:18:35 en el moment
+00:18:37 de la hackathon, seleccioneu
+00:18:39 quin és el repte que més s'encaixa
+00:18:41 i després us feu una proposta
+00:18:43 de solució.
+00:18:45 Aquests, com dic, són exemples
+00:18:47 inspiradors perquè
+00:18:49 us serveixin d'ajuda.
+00:18:51 Si passem a la següent
+00:18:53 slide,
+00:18:55 aquí veureu que
+00:18:57 tenim un exemple
+00:18:59 d'una de les
+00:19:01 fitxes que haureu
+00:19:03 de penjar també a l'hora
+00:19:05 de fer el tancament
+00:19:07 de la presentació.
+00:19:09 Us explicaran
+00:19:11 també en la hackathon
+00:19:13 que és el que volem
+00:19:15 en quant a lliurables
+00:19:17 però també els vostres mentors
+00:19:19 també us aniran dient
+00:19:21 que necessitem un prium
+00:19:23 formulari o necessitem que
+00:19:25 pengeu la fitxa. En aquest cas
+00:19:27 aquest és l'exemple de la fitxa de
+00:19:29 tancament on haureu de posar
+00:19:31 a disposició de l'organització
+00:19:33 qui sou,
+00:19:35 qui és el vostre projecte,
+00:19:37 un vídeo
+00:19:39 d'alguna demo que feu
+00:19:41 i també la documentació,
+00:19:43 el codi que hagueu generat
+00:19:45 amb algun repositori, quins són els models
+00:19:47 que heu utilitzat,
+00:19:49 copiar l'enllaç URL
+00:19:51 de hacking face del model
+00:19:53 en concret o dels models que
+00:19:55 utilitzeu o si utilitzeu alguns altres.
+00:19:59 Si passem a la següent
+00:20:01 slide,
+00:20:03 ara us deixem
+00:20:09 com he dit, jo us he explicat
+00:20:11 una part de mentoria
+00:20:15 us anirem dient que és el que esperem
+00:20:17 hi haurà una sèrie
+00:20:19 de fases que també
+00:20:21 la Noemí us ha dit, sobretot les
+00:20:23 principals era la fase d'inception
+00:20:25 que és on els mentors us ajudaran
+00:20:27 a aterrar la vostra idea
+00:20:29 i sobretot us ajudaran
+00:20:31 com també ha dit la Noemí,
+00:20:33 no anirem
+00:20:35 taula per taula
+00:20:37 a solucionar
+00:20:39 ni a codificar
+00:20:41 ni tampoc a resoldre
+00:20:43 des del punt de vista
+00:20:45 de disseny tècnic,
+00:20:47 sinó que serà un acompanyament
+00:20:49 perquè vosaltres després
+00:20:51 amb la vostra autonomia
+00:20:53 i els vostres coneixements
+00:20:55 podeu realitzar una solució
+00:20:57 dintre de les 24 hores
+00:20:59 i que us donarà la mentosa
+00:21:01 com fer la presentació
+00:21:03 perquè després se us pugui
+00:21:05 fer la evaluació pertinent
+00:21:07 i després
+00:21:09 veure si sou
+00:21:11 dintre dels 5 millors equips
+00:21:13 perquè pugueu fer la presentació
+00:21:15 davant del jurat
+00:21:19 ara us deixo amb el Fabrizio
+00:21:21 que us donarà més detall tècnic
+00:21:23 de la part d'infraestructura
+00:21:25 i dels models
+00:21:28 Juan Bolguiz
+00:21:30 Hola a tots
+00:21:32 benvinguts a tots
+00:21:34 soc el Fabrizio
+00:21:36 treballo al Barcelona Supercomputing Center
+00:21:38 entrenem els models que estaran disponibles
+00:21:40 del projecte AINA
+00:21:42 podeu continuar
+00:21:44 a la pròxima llista
+00:21:46 ja havia comentat una mica
+00:21:48 David, però
+00:21:50 tindrés que
+00:21:52 6 models que estan corrent
+00:21:54 aquí
+00:21:56 que podrieu utilitzar els vostres projectes
+00:21:58 dintre
+00:22:00 de la lògica del projecte
+00:22:02 tenim dos models
+00:22:04 de text
+00:22:06 que són el alia
+00:22:08 40B
+00:22:10 és un model més gran
+00:22:12 més potent en general
+00:22:14 però
+00:22:16 més pesat també
+00:22:18 perquè és més gran
+00:22:20 depenent de
+00:22:22 el que vulgueu fer
+00:22:24 perquè té una intel·ligència
+00:22:26 a vegades més gran
+00:22:28 però també hi ha una altra opció
+00:22:30 que és aquest prelude 9B
+00:22:32 de 9.000 milions de paràmetres
+00:22:34 que com podeu veure
+00:22:36 és un quart
+00:22:38 del tamaig de l'alia
+00:22:40 també té moltes capacitats
+00:22:42 i aquí podeu mesurar els dos
+00:22:44 qual va millor
+00:22:46 qual va pitjor
+00:22:48 els dos tenen la possibilitat
+00:22:50 d'utilitzar-se com a models
+00:22:52 com a models normales
+00:22:54 o sigui que comença a contestar
+00:22:56 ja directament
+00:22:58 però també amb reasoning
+00:23:00 amb raonament
+00:23:02 abans de donar-te una resposta
+00:23:04 jo diria que no estan
+00:23:06 100% terminats
+00:23:08 si estàs acostumbrats
+00:23:10 al que és utilitzar un Claude
+00:23:12 Opus o un GPT Astra
+00:23:14 coses així
+00:23:16 del estat de l'art
+00:23:18 no és això que trobaràs aquí
+00:23:20 hi ha molts models més petits
+00:23:22 moltíssims més petits
+00:23:24 com 20 o 50 vegades més petits
+00:23:26 que corren en local
+00:23:28 aquest prelude per exemple
+00:23:30 pot córrer en un laptop
+00:23:32 o sigui les capacitats
+00:23:34 han de ser pensades
+00:23:36 per a aquest tipus de model
+00:23:38 i el projecte al voltant
+00:23:40 també ha de ser pensat
+00:23:42 per a models petits
+00:23:44 que corren en local
+00:23:46 en una GPU com és el cas
+00:23:48 o el prelude que pot córrer
+00:23:50 fins i tot en un laptop
+00:23:52 més potent de Apple
+00:23:54 els altres tenim dos models
+00:23:56 de voz, el model de whisper
+00:23:58 català que és de
+00:24:00 ASR de reconeixement de
+00:24:02 voz, li dones un audio
+00:24:04 que et dona la transcripció bàsicament
+00:24:06 i aquest és un model
+00:24:08 que va entrenat aquí en el BSC
+00:24:10 adaptat del whisper general
+00:24:12 per dir
+00:24:14 que per català
+00:24:16 és un model de 3.300 hores
+00:24:18 de entrenament en català
+00:24:20 però per això no es pot utilitzar
+00:24:22 per a altres llengües
+00:24:24 està adaptat només al català
+00:24:26 per això si vols utilitzar-lo
+00:24:28 per a anglès, castellà
+00:24:30 o altres llengües
+00:24:32 és possible que es lligui
+00:24:34 perquè està adaptat només per a això
+00:24:36 l'altre és el matcha TTS
+00:24:38 que és text to speech
+00:24:40 li dones una entrada de text
+00:24:42 i et dona una voz
+00:24:44 un arxiu d'audio generat
+00:24:46 amb una veu en català
+00:24:48 i hi ha diferents veus
+00:24:50 que podeu triar
+00:24:52 és un català més central
+00:24:54 però té 7 veus diferents
+00:24:56 que podeu triar allà
+00:24:58 després hi ha aquest model
+00:25:00 salamandratà
+00:25:02 que és un model també petit
+00:25:04 de traducció
+00:25:06 és com si fos una LLM
+00:25:08 genera text, però no és
+00:25:10 per fer preguntes
+00:25:12 de qual és la capital de França
+00:25:14 o coses així
+00:25:16 és per traducció
+00:25:18 molt enfocada en llengües
+00:25:20 europees i llengües d'Espanya
+00:25:22 basc, usquera
+00:25:24 gallega, català, espanyol
+00:25:26 també en anglès, també en portugués
+00:25:28 també en italià
+00:25:30 té 35 llengües
+00:25:32 i està entrenat per això
+00:25:34 per ser un model molt bo
+00:25:36 de traducció
+00:25:38 pot ser millor per fer traducció
+00:25:40 però no serà per generar
+00:25:42 text
+00:25:44 més general
+00:25:46 per dir
+00:25:48 i per últim
+00:25:50 aquest model, el de decisió
+00:25:52 que no sé si us sona
+00:25:54 però va sortir fa més o menys
+00:25:56 un mes i mig o dos mes
+00:25:58 el Jef
+00:26:00 que va estrenar aquest tòpic
+00:26:02 de models de decisió
+00:26:04 perquè a vegades tens una pregunta
+00:26:06 que vols passar-li per exemple 3 opcions
+00:26:08 i saber quina és la més probable
+00:26:10 per exemple
+00:26:12 o la correcta
+00:26:14 o tens preguntes de sí o no
+00:26:16 o preguntes de puntuació
+00:26:18 em dona una puntuació de
+00:26:20 que tan segur estàs
+00:26:22 d'això
+00:26:24 això són coses que sí es pot fer
+00:26:26 amb un LLM
+00:26:28 però tarda molt més
+00:26:30 i no estan calibrats per aquest tipus de coses
+00:26:32 com a model de decisió
+00:26:34 i aquí tenim aquest CAD decide
+00:26:36 per coses del català
+00:26:38 i també està subit
+00:26:40 i es podrà utilitzar
+00:26:42 durant la hackathon
+00:26:44 pots passar a la pròxima slide
+00:26:46 per favor
+00:26:48 la part important que potser ja ho sabeu
+00:26:50 però almenys
+00:26:52 un model del projecte AENA
+00:26:54 un d'aquests 6
+00:26:56 haurà d'estar en la solució final
+00:26:58 en el projecte que vas a desenvolupar
+00:27:00 durant
+00:27:02 la hackathon
+00:27:04 per desenvolupar tot el que està al voltant
+00:27:06 el codi
+00:27:08 la part de backend
+00:27:10 tot això
+00:27:12 pots utilitzar per exemple la vostra compte
+00:27:14 de xat gpt, de codex
+00:27:16 de cloud code, de gemini
+00:27:18 no tenim cap restricció
+00:27:20 sobre això
+00:27:22 per generar el codi al voltant
+00:27:24 i també
+00:27:26 si vols utilitzar com si no tenies
+00:27:28 una compta de pagament
+00:27:30 de codex gpt
+00:27:33 aquí tenim models
+00:27:35 grans, potents
+00:27:37 que són models obertos xins
+00:27:39 que estan disponibles
+00:27:41 si vols utilitzar-los
+00:27:43 els models estan en aquest enllaç
+00:27:45 després us enviarem
+00:27:47 aquesta presentació
+00:27:49 aquí podeu veure quals són
+00:27:51 si no m'equivoco són el glm 5.3
+00:27:53 de zipo ai
+00:27:55 que és molt bo per al codi
+00:27:57 és el model que està utilitzant ara mateix
+00:27:59 el banc revolut
+00:28:01 per a molts engenyeros
+00:28:03 i hi ha algun dipzig
+00:28:05 i algun quen
+00:28:07 però de nou
+00:28:09 estos models
+00:28:11 podreis connectar-los a vostres
+00:28:13 VSCode
+00:28:15 a vostres harnest de open code
+00:28:17 de qualsevol
+00:28:19 que utilitzeu
+00:28:21 per generar la part de backend
+00:28:23 la part de codi si vols
+00:28:27 però no podra ser el model
+00:28:29 responsable por la inteligencia del proyecto final.
+00:28:33 Esto, lo que esté dentro del proyecto que se ha ofrecido,
+00:28:37 por ejemplo, a un cliente o a un usuario,
+00:28:40 esto sí tiene que ser modelos de proyecto AINA,
+00:28:44 ya sea de voz, de LLM, de decisión,
+00:28:46 alguno de los seis que enseñé ahora mismo.
+00:28:49 Y último slide, porfa.
+00:28:53 Sí, aquí es solo un ejemplo de ejecución que puse.
+00:28:58 Toda la información estará en la documentación de Helm Code,
+00:29:01 que es la empresa que está sirviendo los modelos,
+00:29:04 que tiene en sus GPUs ahí los modelos.
+00:29:07 Pero como podéis ver, si sois de programación de código,
+00:29:11 es bastante sencillo, es solo un curl normal.
+00:29:16 Os vamos a pasar una clave API, una API key.
+00:29:20 El momento que empiece la hackathon,
+00:29:23 o sea a las cuatro, si no me equivoco,
+00:29:25 tres o cuatro del sábado, perdón, del viernes,
+00:29:30 y con esta API key podréis utilizar los modelos,
+00:29:35 los seis de AINA, del proyecto AINA de Català,
+00:29:38 o los chinos, estos también para hacer programación
+00:29:42 de las cosas del proyecto.
+00:29:47 Noemí, no sé si te parece,
+00:29:50 ¿puedo compartir yo la pantalla ahora
+00:29:52 con esta presentación que había hecho?
+00:29:55 Sí, no hay problema, dejo de compartir.
+00:29:58 Perfecto, un segundo.
+00:30:04 No sé si podrás, porque creo que sí, bueno, prueba.
+00:30:12 A ver si me deja, ah, no, no puedo.
+00:30:16 ¿No puedes?
+00:30:17 No, no me deja, como está en gris el botón de compartir.
+00:30:21 Un momento, voy a ver si...
+00:30:24 ¿Me puedes poner como host o como presentador o alguien?
+00:30:27 Sí, voy a intentar esto.
+00:30:33 ¿Puedes probar ahora?
+00:30:34 Ahora sí.
+00:30:43 ¿Sí? ¿Veis la pantalla?
+00:30:46 Sí, gracias.
+00:30:47 Perfecto.
+00:30:48 Este es un documento que yo preparé, muy sencillo también,
+00:30:52 una guía de los modelos de estos seis que podéis utilizar
+00:30:56 y cómo utilizarlos, o sea,
+00:30:58 cómo en plan de... con ejemplos de código,
+00:31:01 con snippets de código.
+00:31:03 La base, esto está también en la documentación
+00:31:05 de la empresa Helm Code, pero yo la puse aquí,
+00:31:08 es esta, apihelmcode.com barra v1,
+00:31:13 los seis modelos aquí, los dos LLMs, los dos de voz,
+00:31:17 el de traducción y el de decisión,
+00:31:20 y aquí, si vais abajo,
+00:31:22 hay ejemplos de cómo poner la clave API Key,
+00:31:28 qué tenéis que instalar, por ejemplo,
+00:31:30 o cómo hacer las invocaciones.
+00:31:33 Aquí podéis pasar la API Key,
+00:31:36 que os pasaremos,
+00:31:38 eso aquí es más general,
+00:31:39 y también un poco sobre cada uno de los modelos,
+00:31:43 aquí de alias y prelude, que son los LLMs,
+00:31:47 o sea, para hacer un pedido con razonamiento,
+00:31:51 o streaming,
+00:31:53 o aquí las eignas, las herramientas,
+00:31:57 aquí ya sea para ambos,
+00:31:58 y te da la opción también en PowerShell,
+00:32:01 en Python, en Curl,
+00:32:04 solo cosas bastante generales,
+00:32:06 que son muy básicas de código,
+00:32:09 pero que podéis utilizar, copiar,
+00:32:11 también está en la documentación,
+00:32:12 pero aquí son específicas para estos modelos.
+00:32:17 El modelo de traducción aquí,
+00:32:19 Salamandrata, por ejemplo,
+00:32:20 Translate the following text,
+00:32:22 o sea, traduz el texto de O a D,
+00:32:26 o sea, de idioma O, que sería origen català,
+00:32:29 A, D, designación,
+00:32:30 que sería castellano aquí, o español, o lo que sea.
+00:32:33 Podéis elegir así.
+00:32:35 Aquí sí se hace una llamada a este modelo.
+00:32:39 Aquí el whisper de transcripción del texto.
+00:32:44 Aquí el matcha de generación de audios,
+00:32:48 de voz a partir de texto.
+00:32:50 Y aquí el que quizás es el más nuevo para todos,
+00:32:54 que es el modelo de decisión,
+00:32:56 que explica qué es un modelo de decisión,
+00:32:58 que tiene tres tipos aquí,
+00:32:59 el tipo choice, que es una elección,
+00:33:02 que puedes dar ahí como dos, tres,
+00:33:05 50 opciones y elegirá entre estas,
+00:33:08 y dando también una puntuación asociada.
+00:33:12 Este Noul, que es sí o no,
+00:33:14 es verdadero true or false,
+00:33:15 básicamente es como un booleano,
+00:33:17 y score, que es para puntuar en una escala,
+00:33:21 que puede ser numérica o no.
+00:33:23 Puede ser, por ejemplo,
+00:33:24 es una de atención al cliente, por ejemplo.
+00:33:30 Es un pedido muy grave, grave, normal,
+00:33:35 baja gravedad, cosas así,
+00:33:37 que son también de puntuar en una escala.
+00:33:40 Y así se hace el pedido.
+00:33:41 O sea, hay un poco de todo aquí con ejemplos
+00:33:44 y problemas frecuentes
+00:33:46 que podéis encontrar con esto también.
+00:33:49 Y os pasaremos este HML junto con el documento
+00:33:56 que estaba enseñando antes Noemi
+00:33:59 para que sepáis utilizar los modelos,
+00:34:01 aprendáis más o menos qué,
+00:34:02 para qué sirve,
+00:34:03 para que llegueis ahí a la hackathon ya sabiendo,
+00:34:07 ah, vale, quiero utilizar este
+00:34:08 o quiero utilizar este otro.
+00:34:10 Y tenemos también, por fin, el grupo de Discord.
+00:34:15 También voy a compartir la pantalla para esto, perdón.
+00:34:21 Aquí tenemos el grupo,
+00:34:24 el servidor de Discord del Barcelona Supercomputing Center,
+00:34:27 público, que no sé si ya os han pasado los enlaces,
+00:34:34 pero este aquí es el grupo general,
+00:34:37 pero hay un grupo específico para Ina Hack 2026
+00:34:41 que aquí tendremos un canal general de anuncios
+00:34:45 que solo nosotros podremos hablar ahí,
+00:34:48 como nosotros los organizadores.
+00:34:51 Aquí es un grupo privado de los organizadores, por ejemplo.
+00:34:55 Aquí el grupo público donde estaréis todos vosotros
+00:34:59 que para discutir, para hablar de cosas,
+00:35:02 de ideas, de lo que queráis, la verdad.
+00:35:05 Y cada equipo tendrá su propio grupo también,
+00:35:09 su propio canal privado,
+00:35:11 donde podéis hablar de cosas
+00:35:13 sin compartir con los otros grupos,
+00:35:15 con los otros equipos que estáis compitiendo.
+00:35:18 Es básicamente eso, os pasaremos el enlace.
+00:35:20 El enlace te da acceso a estos,
+00:35:24 a los canales anuncios, públic y de tu equipo.
+00:35:28 Si no es así, porfa,
+00:35:30 podéis mandarme un correo que yo cambio las cosas,
+00:35:34 un rijo si hace falta algo,
+00:35:36 pero en teoría debería funcionar bien así.
+00:35:39 Y creo que de mi parte ya está.
+00:35:42 Pues muchas gracias Fabrizio.
+00:35:46 Ahora, si os sembla, donarem pas al torn de preguntes
+00:35:50 i només recordar-vos que tota la informació
+00:35:52 que se està mostrant i que us estem explicant
+00:35:55 us la tornarà a enviar a la Cora Plaza
+00:35:58 i la tindreu tota disponible.
+00:36:00 També utilitzarem aquests canals de Discord
+00:36:02 que us ha mostrat el Fabrizio
+00:36:04 per enviar-vos també documentació.
+00:36:06 Llavors allà serà de fàcil accés per a tothom.
+00:36:09 I dit això, si teniu preguntes, David,
+00:36:13 si et pots connectar a la càmera
+00:36:16 per si hi ha alguna pregunta dirigida al Reptas
+00:36:18 o pel Fabrizio.
+00:36:19 Sofia, sisplau.
+00:36:23 Hola, moltes gràcies per la informació.
+00:36:25 Jo tinc una pregunta sobre els models disponibles.
+00:36:31 He vist que hi ha el salamandre a la paret de traducció,
+00:36:33 però no sé si també hi ha el BLM de salamandre.
+00:36:36 Està disponible o es pot utilitzar?
+00:36:40 Se puede utilizar, pero no está corriendo en el servicio
+00:36:45 que contratamos para esto, no.
+00:36:48 Si lo utilicéis, será en local o algo así.
+00:36:52 Pero el BLM no, la calidad, no sé si ja has jugado un poco con él.
+00:36:58 No.
+00:36:59 O sigui, sí, però només per fer coses de retribal i tal,
+00:37:02 però de generació, no.
+00:37:04 D'acord.
+00:37:05 No, és perquè aquest model de visió que hi ha a Aina
+00:37:09 es pot utilitzar, sí,
+00:37:11 però no ho difusem tant perquè va ser una prova d'investigació,
+00:37:18 bàsicament, que la qualitat no és tan bona per a aquest tipus de tasques.
+00:37:23 Per això ho deixem i estem esperant que es facin un model
+00:37:27 nou, entrenat per a això, molt aviat,
+00:37:29 però no serà en aquesta hackathon.
+00:37:33 D'acord, gràcies.
+00:37:40 Si no hi ha més preguntes, també els podeu passar després, sí.
+00:37:44 Ahir.
+00:37:48 Hola, bones, se m'escolta?
+00:37:51 Sí.
+00:37:53 Era per preguntar respecte al, com ja s'han tret els reptes abans,
+00:37:58 fer una planificació i fins i tot codificació
+00:38:01 abans del projecte, abans d'arribar-hi.
+00:38:04 És veritat que no tindrem, tinc entès,
+00:38:06 accés als models fins al divendres que ve,
+00:38:11 però què és respecte a tot l'altre del projecte,
+00:38:14 si seria possible desenvolupar-lo ja?
+00:38:17 Aquesta és més d'organització, crec, però la idea és que no,
+00:38:21 que arribis aquí des de zero i que el projecte
+00:38:26 es desenvolupi 100% durant les 24 hores de la hackathon.
+00:38:30 D'acord, gràcies.
+00:38:37 Podeu tenir la vostra idea del repte que us interessa més
+00:38:42 i la solució que penseu que podeu donar-li,
+00:38:46 però no podeu començar a treballar amb els models.
+00:38:50 Això és el que en principi es referia al fabritxo.
+00:38:54 Però si vosaltres, com a equip, tenim una idea
+00:38:57 de quin repte voleu treballar i ja podeu pensar,
+00:39:00 això no podem dir-vos que no ho podeu fer.
+00:39:06 Ho parlava més de que el projecte
+00:39:09 era un desenvolupament de l'aplicació al voltant del model.
+00:39:13 No, aquesta part.
+00:39:15 No, aquesta part.
+00:39:17 Vale, merci, merci.
+00:39:19 Gràcies.
+00:39:29 Joan, endavant.
+00:39:33 Podeu connectar la càmera si voleu.
+00:39:40 Joan, no t'estem escoltant.
+00:39:56 No ho sé.
+00:39:58 Joan, ve a baixar a M.
+00:40:01 Tens la matxacada, però no t'escoltem.
+00:40:04 Tens la matxacada, però no t'escoltem.
+00:40:12 Li passem el torn al Jorge.
+00:40:27 Tampoc oigo el Jorge.
+00:40:29 No, no sé, esteu silenciats.
+00:40:32 A veure, a veure.
+00:40:40 Pudeu deshaver-li. Potser és que no podeu.
+00:40:42 Hola?
+00:40:43 Ara?
+00:40:44 Escolteu.
+00:40:45 Ara sí.
+00:40:46 Sí.
+00:40:47 Si algun model d'Aina que necessitem no està en codi,
+00:40:52 llavors no hi ha cap opció d'utilitzar un cloud o així que tingueu?
+00:41:02 No, no tenim cap opció.
+00:41:04 El Helmcode és l'empresa que contractem per fer servir els models en cloud
+00:41:09 i si voleu utilitzar algun altre model que existeix d'Aina
+00:41:14 podeu dir-me quin és, però...
+00:41:17 D'acord, és que hi ha bastants també, no?
+00:41:21 És que els millors que hi ha són aquests 6,
+00:41:25 una de cada...
+00:41:26 Bàsicament, dos LMS i una de cada àrea,
+00:41:30 de cada domínio dels altres.
+00:41:32 Per això els altres que no són aquí són pitjors que els que hi ha.
+00:41:43 Gràcies.
+00:41:44 Si algú més té una pregunta...
+00:41:46 Pau.
+00:41:51 Pau, que té la mà a dalt.
+00:41:53 Hola.
+00:41:54 Hola, m'escolteu?
+00:41:56 Sí.
+00:41:57 Perfecte.
+00:41:58 Jo vinc a fer la pregunta en nom del Joan,
+00:42:01 que vaig amb ell i no se l'escolta,
+00:42:03 així que refedeu la pregunta.
+00:42:05 O són un parell, si no us sembla.
+00:42:07 Primer de tot, quin és el límit que hi ha
+00:42:11 en l'ús de tokens dels models?
+00:42:14 O podem saber algun lloc, o alguna documentació?
+00:42:18 No hi ha límit.
+00:42:20 Les CPUs estan alquilades per les 24 hores de la hackathon.
+00:42:25 Ok.
+00:42:27 Llavors, després, i dels models que tenim,
+00:42:31 ¿podem saber ja en quin tipus de format ens tornen les dades?
+00:42:37 Sí, en aquestes slides que ensenyé i les altres,
+00:42:42 ja ensenyem bàsicament què podeu...
+00:42:46 O sigui, què mandeu i què regeixeu.
+00:42:49 Però això sí que podeu fer una mirada,
+00:42:52 i està allà, amb els exemples de codi i tot.
+00:42:56 Ok.
+00:42:58 I dels models que doneu,
+00:43:00 ¿podem agafar-los, baixar-los en local
+00:43:03 per poder fer fine-tuning amb alguns altres que trobem?
+00:43:06 En teoria sí,
+00:43:08 però l'únic que crec que et donarà temps
+00:43:11 de fer un fine-tuning bo en 24 hores
+00:43:14 és el 2B.
+00:43:15 I el 2B, tal com està, no té molt bona qualitat,
+00:43:18 perquè aquesta és una versió...
+00:43:20 Fins i tot no és aquí, no ho subim,
+00:43:23 que fa dos anys, aquest 2B que estava publicat aquí.
+00:43:26 Tenim un nou que sortirà en un mes o algo així,
+00:43:29 crec, potser dos,
+00:43:31 però per als models més grans,
+00:43:34 com un Prelude 9B i un Alia 40B,
+00:43:37 fer un fine-tuning és molt difícil.
+00:43:40 O sigui, no us donarà el temps, crec.
+00:43:43 Però no hi ha GPU específica per fer aquest tipus de tràmit.
+00:43:49 No, això seria si vols pagar alguna cosa,
+00:43:52 o algun alquiler de GPU,
+00:43:54 o si vols utilitzar Google Collab per fer-ho aquí,
+00:43:59 no hi ha problema,
+00:44:01 perquè podeu intentar i veure si funciona.
+00:44:05 Ok, doncs ja està per això. Moltes gràcies.
+00:44:12 Gràcies a vosaltres.
+00:44:14 Si teniu alguna pregunta més...
+00:44:19 Doncs si no hi ha més preguntes,
+00:44:22 ho deixem aquí
+00:44:24 i us enviarem tota la documentació
+00:44:27 amb tot el detall.
+00:44:30 I si teniu més dubtes de cara des d'ara fins al proper dia 11,
+00:44:34 doncs podeu enviar un correu
+00:44:37 i us resoldrem tot el que estigui a les nostres mans.
+00:44:42 Ai, bé.
+00:44:50 Moltes gràcies.
+00:44:52 Respecte al tema del Discord,
+00:44:55 però et podrà accedir-hi.
+00:44:57 Encara no s'ha enviat cap informació, no?
+00:44:59 No, no, us ho enviarem demà, segurament.
+00:45:02 Perfecte. Merci.
+00:45:09 Digues.
+00:45:11 Ja està.
+00:45:13 Doncs ho deixem aquí, si us sembla.
+00:45:16 Sembla que no hi ha més preguntes.
+00:45:18 Moltíssimes gràcies per l'assistència.
+00:45:20 Hem registrat la reunió,
+00:45:23 per tant, també tindreu la gravació disponible,
+00:45:27 la presentació amb PPT
+00:45:29 i us passarem també els enllaços de Discord
+00:45:32 i tota la informació de logística.
+00:45:34 Us la podeu mirar amb més calma vosaltres mateixos,
+00:45:37 perquè també la CORA us ho ha fet arribar
+00:45:40 i teniu tota la informació o qualsevol dubte,
+00:45:43 ens envieu un correu.
+00:45:45 Moltíssimes gràcies.
+00:45:47 Ens veiem al Lliurengues dia 11.
+00:45:49 Gràcies.
+00:45:51 Merci, adeu.
+00:45:53 Gràcies.
+00:45:55 Que vagi bé.
+00:45:57 Vinga, gràcies, adeu.
+00:45:59 Adeu.

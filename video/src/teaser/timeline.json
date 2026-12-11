@@ -1,0 +1,18 @@
+{
+  "_doc": "Single source of timing for picture (Remotion) and sound (scripts/make_audio.py). Frames at 30 fps. 100 BPM: 1 beat = 18 frames, 1 bar = 72 frames. Scene 'marks' are frames relative to the scene start.",
+  "fps": 30,
+  "bpm": 100,
+  "durationInFrames": 1800,
+  "scenes": {
+    "hook": {"from": 0, "dur": 216, "marks": {"grid": 6, "countStart": 36, "countEnd": 96, "countTo": 64, "text": 92, "legend": 112, "source": 124}},
+    "gap": {"from": 216, "dur": 144, "marks": {"line1": 4, "line2": 72, "out": 128}},
+    "title": {"from": 360, "dur": 144, "marks": {"hit": 0, "title": 4, "sub": 22, "tagline": 54, "radarPeriod": 72},
+      "radarDots": [[24, 0.78], [68, 0.52], [118, 0.86], [163, 0.62], [212, 0.9], [251, 0.44], [298, 0.7], [334, 0.58]]},
+    "troba": {"from": 504, "dur": 216, "marks": {"head": 2, "voice": 10, "map": 62, "flags": 104, "list": 122, "source": 168}},
+    "explica": {"from": 720, "dur": 216, "marks": {"head": 2, "doc": 8, "type": 18, "typeEnd": 84, "row": 92, "slots": [104, 122, 140], "source": 168}},
+    "arriba": {"from": 936, "dur": 216, "marks": {"head": 2, "stack": 10, "fan": 44, "audio": 104, "qr": 136}},
+    "acompanya": {"from": 1152, "dur": 288, "marks": {"head": 2, "voice": 10, "facts": [44, 54, 64], "ask": 80, "rows": [110, 126], "form": 196, "fields": [210, 220, 230], "button": 244}},
+    "aina": {"from": 1440, "dur": 144, "marks": {"chips": [6, 14, 22, 30, 38, 46], "line": 72}},
+    "close": {"from": 1584, "dur": 216, "marks": {"grid": 0, "wave": 18, "waveDur": 54, "logo": 92, "motto": 122, "footer": 146, "fadeOut": 192}}
+  }
+}

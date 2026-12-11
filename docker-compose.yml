@@ -1,0 +1,66 @@
+# Public deployment (docs/desplegament.md).
+#   cp .env.example .env   # then fill ACCESS_CODE, keys, DOMAIN / TUNNEL_TOKEN
+#   docker compose up -d                       # app only, on 127.0.0.1:8000 (put your own proxy in front)
+#   docker compose --profile domain up -d      # + Caddy with automatic HTTPS on $DOMAIN
+#   docker compose --profile tunnel up -d      # + named Cloudflare Tunnel (TUNNEL_TOKEN)
+#   docker compose --profile quicktunnel up -d # + throwaway trycloudflare.com URL (no account, no domain)
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PUBLIC: "1"          # hides /docs, turns the rate limits on
+      TRUST_PROXY: "1"     # we sit behind Caddy / cloudflared: believe the forwarded client IP
+      PYTHONPATH: /srv/backend
+    ports:
+      - "127.0.0.1:8000:8000"   # never exposed to the internet directly
+    # Hardening: read-only image, scratch space in RAM-backed tmpfs, no capabilities, bounded resources.
+    read_only: true
+    tmpfs:
+      - /tmp:size=2g,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 3g
+    pids_limit: 256
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reach models served on the host (e.g. a local Matxa on :8082)
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+  caddy:
+    profiles: [domain]
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+  # Named Cloudflare tunnel: stable URL on your domain. Create it in Cloudflare Zero Trust, copy its token to .env.
+  tunnel:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    depends_on: [app]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env}
+
+  # Throwaway https://<random>.trycloudflare.com URL, no account, no domain. The URL is printed in the logs:
+  #   docker compose --profile quicktunnel up -d && docker compose logs quicktunnel | grep trycloudflare
+  quicktunnel:
+    profiles: [quicktunnel]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    depends_on: [app]
+    command: tunnel --no-autoupdate --url http://app:8000
+
+volumes:
+  caddy_data:

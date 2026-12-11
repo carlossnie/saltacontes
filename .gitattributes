@@ -1,0 +1,4 @@
+# LF everywhere (avoids fake diffs/conflicts between Windows and Linux/macOS)
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary

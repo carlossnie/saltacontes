@@ -1,0 +1,775 @@
+<!-- source: https://storage.cdn.eurecat.org/PDF/AinaHack/aina-hack-2026-guia-models.html | retrieved: 2026-12-08 -->
+
+AINA Hack 2026 · Guia dels models
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+## Els sis models
+
+Totes les crides van a la mateixa URL base i amb la mateixa clau. Només canvien el camí i el nom del model.
+
+
+
+
+ Llenguatge
+### ALIA 40B
+
+Model de llenguatge del BSC. Mode ràpid per respondre i traduir, i mode amb raonament.
+ alia-40bPOST /chat/completions
+
+Exemples ↓Fitxa ↗
+ 
+
+
+ Llenguatge i agents
+### Prelude 9B
+
+Model compacte amb raonament i crida d’eines.
+ prelude-9bPOST /chat/completions
+
+Exemples ↓Fitxa ↗
+ 
+
+
+ Traducció automàtica
+### SalamandraTA 7B
+
+Model especialitzat en traducció. En aquesta guia: català, castellà i anglès.
+ salamandra-ta-7bPOST /chat/completions
+
+Exemples ↓Fitxa ↗
+ 
+
+
+ Veu a text
+### Whisper Large v3 català
+
+Transcripció d’àudio en català, amb puntuació i majúscules.
+ whisper-large-v3-caPOST /audio/transcriptions
+
+Exemples ↓Fitxa ↗
+ 
+
+
+ Text a veu
+### Matxa TTS v2
+
+Síntesi de veu en català, amb vuit veus per triar. Les pots escoltar aquí mateix.
+ matxa-tts-caPOST /audio/speech
+
+Escolta les veus ↓Fitxa ↗
+ 
+
+
+ Decisió
+### CatDecide-1
+
+No genera text: tria, respon sí o no i puntua, amb probabilitats. Per classificar i encaminar.
+ catdecide-1POST /systemone
+
+Exemples ↓Fitxa ↗
+ 
+ 
+
+
+
+
+
+## Comença en pocs minuts
+
+Tria el teu llenguatge a qualsevol bloc de codi: la guia recorda l’elecció a tota la pàgina.
+ 
+
+- 
+
+### Desa la clau en una variable d’entorn
+
+La clau te la facilitarà l’organització. No la pugis mai a Git ni la posis en codi que s’executi al navegador.
+
+macOS / LinuxPowerShellCopiaexport HELMCODE_API_KEY="la-teva-clau" # macOS i Linux
+pip install openai requests # només per als exemples en Python$env:HELMCODE_API_KEY = "la-teva-clau" # Windows PowerShell
+pip install openai requests # només per als exemples en Python
+ 
+
+- 
+
+### Només si fas servir PowerShell: enganxa l’ajudant
+
+La funció Invoke-Helm envia i rep UTF-8 correctament. Sense ella, Windows PowerShell 5.1 pot mostrar Ã© on hi hauria d’haver é.
+
+PowerShellCopia# Enganxa-ho un cop a cada finestra de PowerShell (també arregla els accents)
+$BASE = "https://api.helmcode.com/v1"
+$H = @{ Authorization = "Bearer $env:HELMCODE_API_KEY" }
+
+function Invoke-Helm($path, $body, $outFile) {
+ $bytes = [System.Text.Encoding]::UTF8.GetBytes(($body | ConvertTo-Json -Depth 10))
+ $p = @{ Uri = "$BASE$path"; Method = "Post"; Headers = $H; Body = $bytes
+ ContentType = "application/json; charset=utf-8"; UseBasicParsing = $true }
+ if ($outFile) { Invoke-WebRequest @p -OutFile $outFile | Out-Null; return }
+ $resp = Invoke-WebRequest @p
+ [System.Text.Encoding]::UTF8.GetString($resp.RawContentStream.ToArray()) | ConvertFrom-Json
+}
+ 
+
+- 
+
+### Fes la primera crida
+
+PythoncurlPowerShellCopia
+Cal haver enganxat abans l’ajudant Invoke-Helm.import os
+from openai import OpenAI
+
+client = OpenAI(base_url="https://api.helmcode.com/v1",
+ api_key=os.environ["HELMCODE_API_KEY"],
+ timeout=180, max_retries=3)
+
+r = client.chat.completions.create(
+ model="alia-40b",
+ messages=[{"role": "user", "content": "Quina és la capital de Catalunya? Respon en una frase."}],
+ temperature=0.1,
+ max_tokens=8192,
+ extra_body={"chat_template_kwargs": {"enable_thinking": False}}, # mode ràpid
+)
+print(r.choices[0].message.content)curl -s https://api.helmcode.com/v1/chat/completions \
+ -H "Authorization: Bearer $HELMCODE_API_KEY" \
+ -H "Content-Type: application/json" \
+ -d @- <<'JSON'
+{
+ "model": "alia-40b",
+ "messages": [{"role": "user", "content": "Quina és la capital de Catalunya? Respon en una frase."}],
+ "temperature": 0.1,
+ "max_tokens": 8192,
+ "chat_template_kwargs": {"enable_thinking": false}
+}
+JSON$r = Invoke-Helm "/chat/completions" @{
+ model = "alia-40b"
+ messages = @(@{ role = "user"; content = "Quina és la capital de Catalunya? Respon en una frase." })
+ temperature = 0.1
+ max_tokens = 8192
+ chat_template_kwargs = @{ enable_thinking = $false }
+}
+$r.choices[0].message.content
+
+Resposta esperadaLa capital de Catalunya és Barcelona.
+ 
+ 
+
+
+
+
+
+## Quin model faig servir?
+
+
+
+Vull…ModelCom
+ 
+
+Respondre ràpid o triar una opcióalia-40bmode ràpid (sense raonament)
+
+Un agent que crida einesprelude-9bamb raonament
+
+Resoldre un problema de diversos passosprelude-9bamb raonament
+
+Traduirsalamandra-ta-7bformat de prompt fix
+
+Passar àudio a textwhisper-large-v3-calanguage=ca
+
+Llegir un text en veu altamatxa-tts-caveu "0" a "7"
+
+Classificar, encaminar o prioritzar, sabent fins a quin punt està segurcatdecide-1preguntes tipades
+ 
+ 
+
+
+
+
+
+## Models de llenguatge: ALIA i Prelude
+
+Tots dos fan servir /chat/completions, compatible amb OpenAI. Tots dos raonen per defecte abans de respondre, i això es pot desactivar.
+
+
+### Configuració recomanada
+
+
+
+Perfiltemperaturetop_pfrequency_penaltymax_tokensRaonamentPer a
+ 
+
+alia-40b ràpid0.1——8192norespostes directes, opció múltiple, traducció
+
+alia-40b raonament0.1—0.216384síeines, inferència lògica
+
+prelude-9b estàndard0.60.95—16384síeines, preguntes difícils
+
+prelude-9b ràpid0.60.95—8192nonomés respostes curtes
+ 
+ 
+
+El context és de 32 768 tokens per a ALIA i Prelude, i el comparteixen el prompt i max_tokens. Si la suma el supera, la petició torna un error 400: amb prompts molt llargs, abaixa max_tokens. Per a respostes llargues, fes servir streaming.
+
+
+
+Per desactivar el raonament, afegeix "chat_template_kwargs": {"enable_thinking": false} al cos de la petició. Amb l’SDK d’OpenAI per a Python, va dins d’extra_body.
+
+La resposta és a message.content. El raonament arriba a part, a message.reasoning_content.
+ 
+
+
+### Amb raonament
+
+PythoncurlPowerShellCopia
+Cal haver enganxat abans l’ajudant Invoke-Helm.import os
+from openai import OpenAI
+
+client = OpenAI(base_url="https://api.helmcode.com/v1",
+ api_key=os.environ["HELMCODE_API_KEY"],
+ timeout=180, max_retries=3)
+
+r = client.chat.completions.create(
+ model="prelude-9b",
+ messages=[{"role": "user", "content": "Tinc 3 caixes amb 24 llibres cadascuna i en regalo 17. Quants me'n queden?"}],
+ temperature=0.6,
+ top_p=0.95,
+ max_tokens=16384, # el raonament també gasta tokens
+)
+m = r.choices[0].message
+print("RAONAMENT:", (getattr(m, "reasoning_content", None) or "")[:300], "…")
+print("RESPOSTA:", m.content)
+print("finish_reason:", r.choices[0].finish_reason)curl -s https://api.helmcode.com/v1/chat/completions \
+ -H "Authorization: Bearer $HELMCODE_API_KEY" \
+ -H "Content-Type: application/json" \
+ -d @- <<'JSON'
+{
+ "model": "prelude-9b",
+ "messages": [{"role": "user", "content": "Tinc 3 caixes amb 24 llibres cadascuna i en regalo 17. Quants me'n queden?"}],
+ "temperature": 0.6,
+ "top_p": 0.95,
+ "max_tokens": 16384
+}
+JSON$r = Invoke-Helm "/chat/completions" @{
+ model = "prelude-9b"
+ messages = @(@{ role = "user"; content = "Tinc 3 caixes amb 24 llibres cadascuna i en regalo 17. Quants me'n queden?" })
+ temperature = 0.6
+ top_p = 0.95
+ max_tokens = 16384
+}
+$r.choices[0].message.content
+$r.choices[0].finish_reason
+
+
+### Resposta en temps real (streaming)
+
+Amb "stream": true el text arriba a trossos. Si el raonament està actiu, primer arriben els fragments de delta.reasoning_content i després els de delta.content.
+
+Imprescindible per a respostes llargues: sense streaming, una petició que passa d’uns 2 minuts acaba en un error 524.
+
+PythoncurlCopiaimport os
+from openai import OpenAI
+
+client = OpenAI(base_url="https://api.helmcode.com/v1",
+ api_key=os.environ["HELMCODE_API_KEY"],
+ timeout=600, max_retries=3)
+
+stream = client.chat.completions.create(
+ model="prelude-9b",
+ messages=[{"role": "user", "content": "Explica en tres frases què és un castell humà."}],
+ temperature=0.6,
+ top_p=0.95,
+ max_tokens=16384,
+ stream=True,
+)
+
+resposta_iniciada = False
+for chunk in stream:
+ if not chunk.choices:
+ continue
+ d = chunk.choices[0].delta
+ if getattr(d, "reasoning_content", None): # primer arriba el raonament
+ print(d.reasoning_content, end="", flush=True)
+ if d.content: # després, la resposta
+ if not resposta_iniciada:
+ print("\n\nRESPOSTA: ", end="")
+ resposta_iniciada = True
+ print(d.content, end="", flush=True)
+print()curl -sN https://api.helmcode.com/v1/chat/completions \
+ -H "Authorization: Bearer $HELMCODE_API_KEY" \
+ -H "Content-Type: application/json" \
+ -d @- <<'JSON'
+{
+ "model": "prelude-9b",
+ "messages": [{"role": "user", "content": "Explica en tres frases què és un castell humà."}],
+ "temperature": 0.6,
+ "top_p": 0.95,
+ "max_tokens": 16384,
+ "stream": true
+}
+JSON
+
+
+### Crida d’eines
+
+El model no executa res: et demana que cridis una funció, tu l’executes i li tornes el resultat. L’exemple en Python fa la volta sencera.
+
+PythoncurlPowerShellCopia
+Cal haver enganxat abans l’ajudant Invoke-Helm.import json, os
+from openai import OpenAI
+
+client = OpenAI(base_url="https://api.helmcode.com/v1",
+ api_key=os.environ["HELMCODE_API_KEY"],
+ timeout=180, max_retries=3)
+
+
+def temps(ciutat): # aquí aniria la teva funció de veritat
+ return {"ciutat": ciutat, "cel": "serè", "temperatura_c": 17}
+
+
+eines = [{"type": "function", "function": {
+ "name": "temps",
+ "description": "Retorna el temps actual d'una ciutat",
+ "parameters": {"type": "object",
+ "properties": {"ciutat": {"type": "string"}},
+ "required": ["ciutat"]},
+}}]
+
+missatges = [{"role": "user", "content": "Quin temps fa ara a Girona?"}]
+params = dict(model="prelude-9b", tools=eines, temperature=0.6, top_p=0.95, max_tokens=16384)
+
+r = client.chat.completions.create(messages=missatges, **params)
+m = r.choices[0].message
+
+if m.tool_calls:
+ missatges.append({"role": "assistant", "content": m.content or "",
+ "tool_calls": [t.model_dump() for t in m.tool_calls]})
+ for t in m.tool_calls:
+ print("EINA:", t.function.name, t.function.arguments)
+ resultat = temps(**json.loads(t.function.arguments))
+ missatges.append({"role": "tool", "tool_call_id": t.id,
+ "content": json.dumps(resultat, ensure_ascii=False)})
+ m = client.chat.completions.create(messages=missatges, **params).choices[0].message
+
+print(m.content)# Primera volta: el model respon amb "tool_calls"
+curl -s https://api.helmcode.com/v1/chat/completions \
+ -H "Authorization: Bearer $HELMCODE_API_KEY" \
+ -H "Content-Type: application/json" \
+ -d @- <<'JSON'
+{
+ "model": "prelude-9b",
+ "messages": [{"role": "user", "content": "Quin temps fa ara a Girona?"}],
+ "tools": [{"type": "function", "function": {
+ "name": "temps",
+ "description": "Retorna el temps actual d'una ciutat",
+ "parameters": {"type": "object", "properties": {"ciutat": {"type": "string"}}, "required": ["ciutat"]}
+ }}],
+ "temperature": 0.6,
+ "top_p": 0.95,
+ "max_tokens": 16384
+}
+JSON# Primera volta: el model respon amb "tool_calls"
+$eina = @{ type = "function"; function = @{
+ name = "temps"
+ description = "Retorna el temps actual d'una ciutat"
+ parameters = @{ type = "object"; properties = @{ ciutat = @{ type = "string" } }; required = @("ciutat") }
+} }
+$r = Invoke-Helm "/chat/completions" @{
+ model = "prelude-9b"
+ messages = @(@{ role = "user"; content = "Quin temps fa ara a Girona?" })
+ tools = @($eina)
+ temperature = 0.6
+ top_p = 0.95
+ max_tokens = 16384
+}
+$r.choices[0].message.tool_calls[0].function
+
+ 
+
+- Dona-li margeSi content surt buit i finish_reason és length, el raonament s’ha menjat tots els tokens. Augmenta max_tokens.
+
+- Eines amb raonamentSense raonament, Prelude sovint demana confirmació en lloc de cridar l’eina.
+
+- ALIA i la penalitzacióFes servir frequency_penalty només amb raonament, i no per traduir: empitjora les traduccions.
+
+- Lògica, amb raonamentEn mode ràpid, ALIA és poc fiable a l’hora de decidir si una frase es dedueix d’una altra.
+ 
+
+
+
+
+
+## Traducció: SalamandraTA
+
+Funciona amb /chat/completions, però espera un prompt amb un format concret: missatge de sistema buit, temperature 0 i els noms dels idiomes en anglès (Catalan, Spanish, English).
+
+PythoncurlPowerShellCopia
+Cal haver enganxat abans l’ajudant Invoke-Helm.import os
+from openai import OpenAI
+
+client = OpenAI(base_url="https://api.helmcode.com/v1",
+ api_key=os.environ["HELMCODE_API_KEY"],
+ timeout=180, max_retries=3)
+
+IDIOMES = {"ca": "Catalan", "es": "Spanish", "en": "English"}
+
+
+def tradueix(text, origen, desti):
+ o, d = IDIOMES[origen], IDIOMES[desti]
+ r = client.chat.completions.create(
+ model="salamandra-ta-7b",
+ messages=[
+ {"role": "system", "content": ""},
+ # Respecta el format exacte, espais inclosos
+ {"role": "user", "content": f"Translate the following text from {o} into {d}.\n{o}: {text} \n{d}: "},
+ ],
+ temperature=0.0,
+ max_tokens=4096,
+ )
+ return r.choices[0].message.content.strip()
+
+
+print(tradueix("The meeting has been moved to Friday afternoon.", "en", "ca"))
+print(tradueix("Demà obrirem a les nou del matí.", "ca", "es"))curl -s https://api.helmcode.com/v1/chat/completions \
+ -H "Authorization: Bearer $HELMCODE_API_KEY" \
+ -H "Content-Type: application/json" \
+ -d @- <<'JSON'
+{
+ "model": "salamandra-ta-7b",
+ "messages": [
+ {"role": "system", "content": ""},
+ {"role": "user", "content": "Translate the following text from English into Catalan.\nEnglish: The meeting has been moved to Friday afternoon. \nCatalan: "}
+ ],
+ "temperature": 0.0,
+ "max_tokens": 4096
+}
+JSON$text = "The meeting has been moved to Friday afternoon."
+$r = Invoke-Helm "/chat/completions" @{
+ model = "salamandra-ta-7b"
+ messages = @(
+ @{ role = "system"; content = "" },
+ @{ role = "user"; content = "Translate the following text from English into Catalan.`nEnglish: $text `nCatalan: " }
+ )
+ temperature = 0.0
+ max_tokens = 4096
+}
+$r.choices[0].message.content
+ 
+
+- Format exacteTranslate the following text from X into Y.\nX: text \nY: amb els espais tal com surten.
+
+- Textos llargsEl context és de 8 192 tokens, entre el prompt i max_tokens (4096). Tradueix els documents llargs per parts.
+
+- Més idiomesConsulta la fitxa del model per veure la llista completa.
+ 
+
+
+
+
+
+## Veu a text: Whisper català
+
+Envia el fitxer d’àudio com a multipart/form-data. Han funcionat bé WAV, MP3 i OGG/Opus.
+
+
+
+CampValor
+ 
+
+modelwhisper-large-v3-ca
+
+languageca
+
+filel’àudio
+ 
+ 
+
+PythoncurlPowerShellCopia
+Cal haver enganxat abans l’ajudant Invoke-Helm.import os
+from openai import OpenAI
+
+client = OpenAI(base_url="https://api.helmcode.com/v1",
+ api_key=os.environ["HELMCODE_API_KEY"],
+ timeout=180, max_retries=3)
+
+with open("audio.wav", "rb") as f:
+ r = client.audio.transcriptions.create(
+ model="whisper-large-v3-ca",
+ file=f,
+ language="ca",
+ )
+print(r.text)curl -s https://api.helmcode.com/v1/audio/transcriptions \
+ -H "Authorization: Bearer $HELMCODE_API_KEY" \
+ -F model=whisper-large-v3-ca \
+ -F language=ca \
+ -F file=@audio.wav# curl.exe ve inclòs a Windows
+curl.exe -s "$BASE/audio/transcriptions" `
+ -H "Authorization: Bearer $env:HELMCODE_API_KEY" `
+ -F model=whisper-large-v3-ca -F language=ca -F "file=@audio.wav" `
+ -o transcripcio.json
+(Get-Content transcripcio.json -Raw -Encoding UTF8 | ConvertFrom-Json).text
+
+
+
+No facis servir response_format=verbose_json: ara mateix torna el text buit. El format per defecte (json) funciona.
+
+Els àudios de fins a 10 minuts es transcriuen sencers. Si són més llargs o el fitxer pesa molt, la petició torna un error 400: talla’ls abans d’enviar-los.
+ 
+
+TerminalCopia# Talla un àudio llarg en trossos de 9 minuts (cal ffmpeg)
+ffmpeg -i llarg.wav -f segment -segment_time 540 -ac 1 -c:a libopus -b:a 32k part_%03d.ogg
+
+
+
+
+
+## Text a veu: Matxa
+
+Escriu en català i rebràs l’àudio directament (no un JSON). Escolta les vuit veus i queda’t amb el número que t’agradi.
+
+
+
+Totes diuen: «Bon dia! Soc una veu de Matxa. Amb mi, la teva aplicació pot parlar en català.»
+
+
+
+ParàmetreValor
+ 
+
+modelmatxa-tts-ca
+
+inputel text en català
+
+voiceuna cadena de "0" a "7"
+
+response_formatwav (per defecte, 22 050 Hz) o mp3
+
+speedopcional; 1 és la velocitat normal, 1.5 va més ràpid
+ 
+ 
+
+PythoncurlPowerShellCopia
+Cal haver enganxat abans l’ajudant Invoke-Helm.import os
+from openai import OpenAI
+
+client = OpenAI(base_url="https://api.helmcode.com/v1",
+ api_key=os.environ["HELMCODE_API_KEY"],
+ timeout=180, max_retries=3)
+
+r = client.audio.speech.create(
+ model="matxa-tts-ca",
+ voice="2", # de "0" a "7"
+ input="Bon dia! Benvinguts a l'Aina Hack.",
+ response_format="wav", # o "mp3"
+)
+r.write_to_file("salutacio.wav")
+print("Àudio desat a salutacio.wav")curl -s https://api.helmcode.com/v1/audio/speech \
+ -H "Authorization: Bearer $HELMCODE_API_KEY" \
+ -H "Content-Type: application/json" \
+ --output salutacio.wav \
+ -d @- <<'JSON'
+{"model": "matxa-tts-ca", "voice": "2", "input": "Bon dia! Benvinguts a l'Aina Hack.", "response_format": "wav"}
+JSONInvoke-Helm "/audio/speech" @{
+ model = "matxa-tts-ca"
+ voice = "2"
+ input = "Bon dia! Benvinguts a l'Aina Hack."
+ response_format = "wav"
+} "salutacio.wav"
+Get-Item salutacio.wav # per escoltar-lo: Invoke-Item salutacio.wav
+ 
+
+- Només catalàEl model no genera veu intel·ligible en altres idiomes.
+
+- Dates i horesLlegeix els números, però 12/12 sona «dotze dotze». Escriu «12 de desembre».
+
+- Frase a frasePer a textos llargs, envia una frase cada vegada i comença a reproduir abans.
+ 
+
+
+
+
+
+## Decisió: CatDecide-1
+
+Li passes un state (un text o un JSON) i preguntes tipades. No redacta res: torna una resposta per pregunta, amb la probabilitat de cada opció. Es crida a /systemone, que no és a l’SDK d’OpenAI, i no porta temperature ni max_tokens.
+
+
+
+typePer a quècriteriachoice a la resposta
+ 
+
+choicetriar una opcióobjecte id: descripció, 2 opcions o mésl’id més probable
+
+noulsí o nono en porta"true" o "false"
+
+scorepuntuar en una escalallista de nivells, de menys a mésl’índex del nivell ("0" és el primer)
+ 
+ 
+
+PythoncurlPowerShellCopia
+Cal haver enganxat abans l’ajudant Invoke-Helm.import os
+import requests # /systemone no és a l'SDK d'OpenAI
+
+r = requests.post(
+ "https://api.helmcode.com/v1/systemone",
+ headers={"Authorization": f"Bearer {os.environ['HELMCODE_API_KEY']}"},
+ timeout=60,
+ json={
+ "model": "catdecide-1",
+ "state": "Hola, el comptador no marca res des d'ahir i no tinc llum.",
+ "questions": {
+ "area": {"type": "choice",
+ "instructions": "A quina àrea s'ha d'enviar l'`estat`?",
+ "criteria": {"avaries": "Problemes tècnics o avaries",
+ "factures": "Cobraments i factures",
+ "altres": "Cap de les anteriors"}},
+ "queixa": {"type": "noul",
+ "instructions": "L'`estat` descriu un problema que cal resoldre?"},
+ "urgencia": {"type": "score",
+ "instructions": "Amb quina urgència cal respondre?",
+ "criteria": ["Sense termini", "Aquesta setmana", "Avui", "Risc per a una persona"]},
+ },
+ },
+)
+r.raise_for_status()
+for nom, a in r.json()["answers"].items():
+ print(f"{nom:10} {a['choice']:10} confiança {a['confidence']:.2f} decidit: {a['decided']}")curl -s https://api.helmcode.com/v1/systemone \
+ -H "Authorization: Bearer $HELMCODE_API_KEY" \
+ -H "Content-Type: application/json" \
+ -d @- <<'JSON'
+{
+ "model": "catdecide-1",
+ "state": "Hola, el comptador no marca res des d'ahir i no tinc llum.",
+ "questions": {
+ "area": {"type": "choice", "instructions": "A quina àrea s'ha d'enviar l'`estat`?",
+ "criteria": {"avaries": "Problemes tècnics o avaries", "factures": "Cobraments i factures", "altres": "Cap de les anteriors"}},
+ "queixa": {"type": "noul", "instructions": "L'`estat` descriu un problema que cal resoldre?"},
+ "urgencia": {"type": "score", "instructions": "Amb quina urgència cal respondre?",
+ "criteria": ["Sense termini", "Aquesta setmana", "Avui", "Risc per a una persona"]}
+ }
+}
+JSON# Cometes simples: així PowerShell respecta els accents greus (`estat`)
+$r = Invoke-Helm "/systemone" @{
+ model = "catdecide-1"
+ state = "Hola, el comptador no marca res des d'ahir i no tinc llum."
+ questions = @{
+ area = @{ type = "choice"; instructions = 'A quina àrea s''ha d''enviar l''`estat`?'
+ criteria = [ordered]@{ avaries = "Problemes tècnics o avaries"; factures = "Cobraments i factures"; altres = "Cap de les anteriors" } }
+ queixa = @{ type = "noul"; instructions = 'L''`estat` descriu un problema que cal resoldre?' }
+ urgencia = @{ type = "score"; instructions = "Amb quina urgència cal respondre?"
+ criteria = @("Sense termini", "Aquesta setmana", "Avui", "Risc per a una persona") }
+ }
+}
+$r.answers.PSObject.Properties | ForEach-Object {
+ "{0,-10} {1,-10} confiança {2:N2} decidit: {3}" -f $_.Name, $_.Value.choice, $_.Value.confidence, $_.Value.decided
+}
+
+
+### Com es llegeix la resposta
+
+Aquesta és una resposta real per a l’estat «Hola, el comptador no marca res des d’ahir i no tinc llum.» La ratlla vertical marca el llindar calibrat.
+
+
+ 
+ 
+
+avaries
+
+97,0%
+
+factures
+
+0,4%
+
+altres
+
+2,6%
+
+decided: false · 97,0% no arriba al llindar de 98,6%. Convé revisar-ho.
+ 
+ 
+ 
+
+true
+
+96,3%
+
+false
+
+3,7%
+
+decided: true · 96,3% supera el llindar de 96,0%.
+ 
+ 
+ 
+
+0 Sense termini
+
+1,1%
+
+1 Setmana
+
+12,1%
+
+2 Avui
+
+71,1%
+
+3 Risc
+
+15,6%
+
+decided: true · en les escales compta l’encert amb un nivell de marge (within_one): 98,9%, per sobre de 98,5%.
+ 
+ 
+ 
+
+- decidedtrue: pots actuar automàticament. false: demana més dades o passa-ho a una persona.
+
+- Una sola cridaFes totes les preguntes sobre un mateix state alhora.
+
+- Opcions amb paraulesDescriu cada opció (no «E1»), i si el text pot no dir-ho, ofereix «El text no ho diu».
+
+- Entrada no fiableEl text del state pot influir en la resposta. Les decisions delicades, que les revisi una persona.
+ 
+
+
+
+
+
+## Problemes freqüents
+ La resposta surt buida i finish_reason és length
+El model ha gastat tots els tokens raonant. Fes servir max_tokens de 16384, o desactiva el raonament si la pregunta és senzilla.
+ El raonament es repeteix sense parar
+Passa amb alguns prompts. Posa sempre max_tokens, comprova finish_reason i torna-ho a provar. Amb ALIA ajuda frequency_penalty: 0.2; també pots desactivar el raonament.
+ Veig Ã© en lloc d’é a PowerShell
+Fes servir l’ajudant Invoke-Helm, que llegeix i envia UTF-8.
+ 401 Invalid API key
+Comprova que HELMCODE_API_KEY està definida en aquest mateix terminal i que no s’hi han colat cometes o espais.
+ 404 model_not_found
+Copia l’identificador exacte de les targetes. Recorda que catdecide-1 només respon a /systemone.
+ Error 524 en una resposta llarga
+Sense streaming, les peticions que passen d’uns 2 minuts es tallen. Envia "stream": true (exemple) o abaixa max_tokens.
+ La transcripció torna un error 400 o surt buida
+Si dona error, talla l’àudio en trossos de menys de 10 minuts o comprimeix-lo. Si surt buida, no demanis verbose_json.
+ La connexió es talla sense resposta
+Pot passar de manera puntual. Amb un timeout i un reintent normalment n’hi ha prou. Si es repeteix, avisa l’organització.
+
+## Links
+https://huggingface.co/BSC-LT/ALIA-40b-fc-2607
+https://huggingface.co/BSC-LT/matxa-tts-v2-ca-central-graphemes
+https://huggingface.co/BSC-LT/salamandraTA-7b-instruct
+https://huggingface.co/BSC-LT/whisper-large-v3-ca-punctuated-3370h
+https://huggingface.co/fabriciocarraro/CatDecide-1
+https://huggingface.co/langtech-innovation/Prelude-9B-fc-evo-2611

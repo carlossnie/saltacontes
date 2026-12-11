@@ -1,0 +1,11 @@
+{
+  "_ayuda": "Copia este archivo a .agents/local.json (no se sube al repo) y deja solo los agentes de esta máquina. cli: claude | codex | gemini | agy. modelo vacío = el de tu CLI por defecto. Opcional por agente: tipos, comando, timeout_min, trabajo (carpeta del worktree), limite_regex.",
+  "agentes": {
+    "C1": { "cli": "claude", "modelo": "sonnet" },
+    "X1": { "cli": "codex", "modelo": "" },
+    "G1": { "cli": "agy", "modelo": "" },
+    "M":  { "cli": "claude", "modelo": "sonnet", "modelo_grande": "opus", "maestro": true }
+  },
+  "intervalo_s": 60,
+  "timeout_min": 60
+}

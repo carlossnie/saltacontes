@@ -1,0 +1,17 @@
+{
+  "_doc": "Timing for the AinaHack-style teaser (picture + scripts/make_audio_aina.py). 30 fps, 100 BPM: beat 18 frames, bar 72. Marks are scene-relative frames.",
+  "fps": 30,
+  "bpm": 100,
+  "durationInFrames": 1800,
+  "wipes": [430, 576, 1512],
+  "scenes": {
+    "xifra": {"from": 0, "dur": 216, "marks": {"pre": 8, "countStart": 26, "countEnd": 86, "countTo": 64, "line": 86, "source": 116}},
+    "perque": {"from": 216, "dur": 144, "marks": {"l1": 4, "l2": 40, "l3": 80}},
+    "gir": {"from": 360, "dur": 216, "marks": {"q": 6, "title": 76, "sub": 98, "tag": 124}},
+    "trobar": {"from": 576, "dur": 216, "marks": {"panel": 6, "ask": 16, "askEnd": 64, "map": 82, "hit": 122, "label": 136}},
+    "arribar": {"from": 792, "dur": 216, "marks": {"panel": 0, "poster": 4, "langs": [84, 138], "qr": 40, "audio": 56}},
+    "acompanyar": {"from": 1008, "dur": 360, "marks": {"panel": 0, "said": 6, "saidEnd": 58, "ask": 82, "answer": 112, "result": 144, "form": 200, "fields": [214, 222, 230], "button": 250, "last": 266}},
+    "aina": {"from": 1368, "dur": 144, "marks": {"head": 2, "box": 10, "items": [20, 26, 32, 38, 44, 50], "line": 84}},
+    "final": {"from": 1512, "dur": 288, "marks": {"bars": 10, "title": 16, "sub": 40, "motto": 76, "box": 108, "fadeOut": 262}}
+  }
+}

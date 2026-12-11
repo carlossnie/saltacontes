@@ -1,0 +1,12 @@
+{
+ "fps": 30, "bpm": 100, "durationInFrames": 1044,
+ "scenes": {
+  "ganxo":     {"from": 0,   "dur": 144, "marks": {"draw": 4, "count": 24, "words": 30, "line2": 92}},
+  "pregunta":  {"from": 144, "dur": 72,  "marks": {"bubble": 146, "voice": [152, 212], "words": 156}},
+  "vol":       {"from": 216, "dur": 108, "marks": {"fly": [216, 270], "dim": 232, "comarca": 262, "town": 272, "pulse": 280, "label": 290}},
+  "resposta":  {"from": 324, "dur": 144, "marks": {"card": 326, "figure": 338, "bars": 366, "source": 404, "out": 456}},
+  "accent":    {"from": 468, "dur": 144, "marks": {"fly": [462, 510], "ripple": 500, "words": 520, "legend": 548}},
+  "verifica":  {"from": 612, "dur": 324, "marks": {"fly": [604, 648], "card": 630, "claims": [672, 756, 840], "out": 924}},
+  "final":     {"from": 936, "dur": 108, "marks": {"fly": [924, 980], "title": 952, "motto": 972}}
+ }
+}

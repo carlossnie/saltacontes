@@ -1,0 +1,180 @@
+<!-- source: https://helmcode.com/es/docs/models | retrieved: 2026-12-08 -->
+
+Modelos — Helmcode Docs 
+
+ Saltar al contenido 
+
+ ⌘K 
+
+# Modelos 
+ Helmcode sirve diez modelos open-weight tras una sola API compatible con OpenAI en https://api.helmcode.com/v1. Cada modelo funciona igual: solo cambia el id de model . Nueve están cubiertos por tu plan; GLM 5.3 es un add-on por key y tiene su propia sección más abajo. Usa el id exactamente como se muestra. Para límites y cuotas, consulta Rate limits.
+
+## Modelos de lenguaje 
+
+ Z glm5.3 sota flagship 744B MoE · 40B active · NVFP4 · 1M context 
+El modelo abierto más potente que servimos, y empata con el open-weight de mayor puntuación que existe: coding agéntico de horizonte largo sobre un repo real, además de matemática de competición. Es multimodal: acepta texto, imágenes, vídeo y audio. Se contrata por key a 150 € al mes en vez de ir cubierto por tu plan, y tiene su propia sección más abajo. 
+CapacidadesTool calling · razonamiento (low · medium · high · max) · visión · vídeo · audio · streaming (SSE) 
+Ideal paraCoding agéntico, orquestación de agentes, análisis de contexto largo 
+Fichahuggingface.co/zai-org/GLM-5.3 ↗ 
+ Z glm5.3-flash 320B MoE · 18B active · NVFP4 · 1M context 
+El modelo ligero de la familia GLM 5.3, con una fracción de sus pesos: lee imágenes y vídeo además de texto, tiene ventana de 1M y lo cubre tu plan, dentro de la misma cuota mensual que deepseek-v4-flash. Nuestra opción por defecto para agentes de código. 
+CapacidadesTool calling · razonamiento (low · medium · high · max) · visión · vídeo · streaming (SSE) 
+Ideal paraCoding agéntico, capturas y documentos, análisis de contexto largo 
+Fichahuggingface.co/zai-org/GLM-5.3-Flash ↗ 
+ deepseek-v4-flash sota flagship 552B MoE · 8B-16B active · NVFP4 · 1M context 
+DeepSeek V4.1 Flash, servido con el mismo id. Flagship para trabajo complejo y agéntico: documentos largos, codebases grandes y uso de herramientas en varios pasos. 
+CapacidadesTool calling · razonamiento (adaptivo, none a max) · streaming (SSE) 
+Ideal paraRazonamiento, agentes, análisis de contexto largo 
+Fichahuggingface.co/deepseek-ai/DeepSeek-V4.1-Flash ↗ 
+ qwen3.6 35B MoE · 3B active · NVFP4 · 256K context 
+Pensado para rendimiento: el speculative decoding entrega ~2× tokens por segundo. 
+CapacidadesTool calling (XML) · razonamiento (none · low · medium · high · max) · visión · streaming 
+Ideal paraRAG de alto volumen, clasificación, autocompletado de código 
+Fichahuggingface.co/Qwen/Qwen3.6-35B-A3B ↗ 
+ qwen4-35b-a3b 35B MoE · 3B active · 262K context 
+Qwen4 de Alibaba, la siguiente generación de qwen3.6: mejor razonamiento con los mismos 3B activos por token, y sin cargo por token en ningún plan. Las respuestas llegan hasta 65.536 tokens, razonamiento incluido. La salida estructurada admite json_schema, y json_object cuando el prompt menciona JSON. 
+CapacidadesTool calling · salida estructurada · razonamiento (activo por defecto, none lo apaga) · visión 
+Ideal paraRazonamiento sobre documentos e imágenes, extracción estructurada, agentes 
+Fichahuggingface.co/Qwen/Qwen4-35B-A3B ↗ 
+ gemma4 26B MoE · 4B active · NVFP4 · 256K context 
+La arquitectura abierta de Google, pensada para funcionar de forma eficiente — visión y razonamiento incluidos. 
+CapacidadesTool calling (XML) · razonamiento (none · low · medium · high · max) · visión · streaming 
+Ideal paraAsistentes internos, trabajo con documentos 
+Fichahuggingface.co/google/gemma-4-26B-A4B-it ↗ 
+
+## Embeddings y reranking 
+
+ Qw qwen3-embedding 8B · 4096 dimensions · Float32 · MMTEB 70.58 
+Embeddings semánticos multilingües para recuperación y búsqueda. 
+Capacidades100+ idiomas · 60 rpm · lote 32 
+Ideal paraRecuperación RAG, búsqueda semántica, clasificación 
+Fichahuggingface.co/Qwen/Qwen3-Embedding-8B ↗ 
+ Re rerank Qwen3-Reranker-8B · BF16 · /v1/rerank 
+Reranking translingüe: reordena los pasajes recuperados por relevancia real. 
+Capacidades100+ idiomas · 1000 rpm 
+Ideal paraEl paso intermedio de RAG (embedding → rerank → LLM) 
+Fichahuggingface.co/Qwen/Qwen3-Reranker-8B ↗ 
+
+## Voz 
+
+ Ko kokoro 82M params · <1s latency · 67 voices 
+Texto a voz en tiempo real con latencia por debajo del segundo. 
+CapacidadesVoces incl. ef_dora (ES), em_alex (ES), af_heart (EN) · 15 rpm 
+Ideal paraAgentes en vivo, IVR, interfaces de voz 
+Fichahuggingface.co/hexgrad/Kokoro-82M ↗ 
+ whisper 99+ languages · 3.2% WER (Spanish) 
+Voz a texto con detección automática de idioma. 
+Capacidades25MB / ~2 min por petición · 10 rpm · OGG/Opus, MP3 
+Ideal paraTranscripción, notas de reunión, búsqueda por voz 
+Fichahuggingface.co/openai/whisper-large-v3 ↗ 
+En los planes Dedicated y On-premise también puedes correr modelos custom o fine-tuned en hardware reservado para ti. Mira Ejemplos para ver cómo llamar a cada familia. 
+
+add-on · 150 € por key al mes · corre en la UE 
+## GLM 5.3, se contrata por key 
+El modelo open-weight más potente que servimos, y el que el catálogo de arriba no describe bien: corre en nuestro hardware en la UE con zero logs, como todo lo anterior, pero ningún plan lo cubre. Añades tantas keys con GLM 5.3 como necesites, a 150 € al mes cada una, sobre cualquier plan enterprise. Es el add-on por key desde el 3 de septiembre de 2026, al mismo precio y con los mismos límites por key, y con el contexto servido subido al millón entero. 
+### Qué incluye una key 
+Precio150 € por key al mes, sobre cualquier plan enterprise. Una key consolidada se factura por asiento
+Requests por minuto200 rpm
+Concurrencia20 procesos concurrentes
+Tokens por minuto4M tpm
+Contexto1M por petición 
+El modelo admite 1M de contexto y servimos el millón entero por petición; antes servíamos hasta 500K. GLM 5.3 es multimodal: además de texto acepta imágenes, vídeo y audio. 
+### El cupo mensual es el de tu organización, no el de la key 
+El volumen se limita por organización y se comparte entre todas las keys de la cuenta, aparte de la cuota de plan que cubre los modelos de arriba. 
+No es posible ampliar el cupo mensual. 
+Por qué lo servimos, cuánto cuesta frente a pagar por token y dónde no es tu mejor opción 
+
+## Controlar el razonamiento 
+Todos los modelos de chat de arriba razonan antes de responder, y el razonamiento llega separado de la respuesta, en `message.reasoning_content`. Cuánto puede pensar cada modelo se elige por petición con el parámetro `reasoning_effort`, y cada modelo lo aplica distinto: la tabla es el contrato. deepseek-v4-flash razona de forma adaptativa: `none` apaga la fase de razonamiento y los demás niveles orientan cuánto piensa — lo guían, no lo acotan. 
+Modelovalores de reasoning_effortQué hace 
+glm5.3 · glm5.3-flashlow, medium, high, maxControl total. Valores más altos dejan que el modelo razone más antes de responder; max es el más profundo.
+qwen3.6none, minimal, low, medium, high, maxnone y minimal se saltan por completo la fase de razonamiento. Los otros cuatro la acotan: low 2.048, medium 8.192, high 16.384, max 32.768 tokens.
+qwen4-35b-a3bnoneRazona por defecto. none se salta por completo la fase de razonamiento. El razonamiento cuenta dentro del límite de 65.536 tokens de respuesta.
+gemma4none, minimal, low, medium, high, maxIgual que qwen3.6: apagado, o un presupuesto de razonamiento entre 2.048 y 32.768 tokens.
+deepseek-v4-flashnone, minimal, low, medium, high, maxnone se salta por completo la fase de razonamiento. En los demás niveles el modelo sigue siendo adaptativo: minimal a max orientan cuánto razona, pero son pistas, no presupuestos estrictos de tokens. 
+Sin parámetro, cada modelo usa su propio valor por defecto (razonamiento activo en qwen3.6 y gemma4, con presupuesto de 16.384 tokens; adaptativo en deepseek-v4-flash). Más razonamiento cuesta latencia y cuenta dentro de `max_tokens`; nunca cuesta configuración adicional. 
+### Ejemplo curl https://api.helmcode.com/v1/chat/completions \
+ -H "Authorization: Bearer $HELMCODE_API_KEY" \
+ -H "Content-Type: application/json" \
+ -d '{
+ "model": "glm5.3",
+ "reasoning_effort": "high",
+ "messages": [{"role": "user", "content": "Prove that the square root of 2 is irrational."}]
+ } 
+Con qwen3.6 y gemma4, "none" da la respuesta más rápida: la fase de razonamiento se omite por completo. 
+
+oferta aparte · se paga con crédito · corre fuera de la UE 
+## Modelos de frontera de OpenAI, Anthropic y Google 
+La misma API sirve además nueve modelos de frontera de tres proveedores estadounidenses. Es una oferta aparte del catálogo open-weight de arriba, y se diferencian en las dos cosas que deciden un modelo para casi cualquier comprador: quién opera el hardware y qué paga los tokens. 
+Nada de lo anterior cambia. Nuestros modelos siguen corriendo en hardware que operamos en la UE, y el plan mensual sigue cubriéndolos a tarifa plana. 
+
+Corren en la infraestructura del proveedor, en Estados Unidos 
+Cada uno de estos modelos corre en Anthropic, Google u OpenAI. Tus mensajes, tus adjuntos y las respuestas se envían al que de ellos sirva el modelo que elijas, y se procesan en la infraestructura de ese proveedor, fuera de la UE. Nuestros modelos corren en hardware que operamos en la UE y nada sale de ahí. La consola muestra el mismo aviso junto al modelo que estás eligiendo, porque ese es el momento en que se toma la decisión. 
+
+Se pagan por token, desde crédito prepago 
+Ningún plan mensual los cubre, en ningún nivel, ni aunque le quede cuota mensual sin consumir. Una organización con plan y sin crédito los sigue viendo y puede seleccionarlos, y la petición se rechaza hasta que recargue el saldo. La cuota de tu plan queda intacta y sigue funcionando con nuestros modelos. 
+
+Precio de lista del proveedor, sin margen sobre la inferencia 
+En entrada, salida y lecturas de caché pasamos el precio de lista de cada proveedor sin añadir nada. Lo que publicamos es exactamente lo que cobramos, y eso es lo que te permite reconciliar un extracto contra la lista de tarifas línea a línea. Nuestro ingreso en estos modelos es la comisión al comprar crédito, no tu consumo. 
+### Los nueve modelos 
+El mismo catálogo y la misma clave que todo lo anterior. El endpoint que lista modelos los devuelve junto a los nuestros, y lo único que cambia es el id. 
+
+ Modelo Proveedor 
+ claude-fable-5 Anthropic US 
+ claude-opus-5 Anthropic US 
+ claude-sonnet-5 Anthropic US 
+ claude-haiku-4-5 Anthropic US 
+ gpt-5.6-sol OpenAI US 
+ gpt-5.6-terra OpenAI US 
+ gpt-5.6-luna OpenAI US 
+ gemini-3.6-flash Google US 
+ gemini-3.5-flash-lite Google US Los nueve aparecen en la misma lista de modelos que los nuestros, en la consola. 
+### Dónde está el precio, y por qué se mueve 
+Las tarifas no se publican aquí, y es deliberado. Una tarifa vive en un solo sitio, y ese sitio es lo que la cobra: tu consola, en Créditos, pestaña Private models. Ahí tienes la lista de precios completa, las cuatro tarifas de cada modelo (entrada, salida, entrada en caché y escritura de caché) y lo que te ha costado cada uno hasta ahora. La lista de precios en la consola: nueve modelos, su proveedor, la marca de residencia US y las cuatro tarifas. Ese es el precio al que se cobran tus peticiones. 
+Abrir la lista de precios en la consola 
+Esas tarifas se mueven, y conviene saber por qué para que un cambio no parezca un capricho nuestro. Pasamos el precio de lista de cada proveedor sin margen, o sea que no somos nosotros quienes lo fijamos: cuando un proveedor lo cambia, el nuestro lo sigue el mismo día. Y como cobramos en euros mientras los proveedores publican en dólares, el importe en euros sigue además al tipo de cambio euro-dólar. Las dos cosas están fuera de nuestro control, y por eso el número tiene que estar en un único sitio siempre actualizado y no en una página que se queda vieja en silencio entre despliegues. 
+### Anthropic cobra por escribir en la caché de prompt, los otros dos no 
+Una caché de prompt permite a un modelo releer un prefijo largo (un system prompt, un documento, un codebase) sin volver a pagar por él la tarifa de entrada completa. OpenAI y Google cobran una tarifa reducida por leerla y nada en absoluto por crearla. Anthropic cobra un recargo por escribir y un descuento por leer, lo que convierte la escritura en una cuarta clase facturable y no en un descuento, y por eso la lista de precios lleva una columna de escritura de caché que en los otros seis modelos está vacía. 
+Publicamos y cobramos una sola tarifa de escritura de caché en Anthropic, sea cual sea la vida de la entrada. Anthropic cobra menos por una caché de vida corta, así que en esas escrituras nuestra tarifa queda por encima de la suya. La publicamos en lugar de disolverla en la tarifa de entrada, porque una tarifa que cobramos y no mostramos sería un margen con otro nombre. Tu extracto lista las cuatro cantidades por separado, así que la cuenta se puede comprobar: cantidad por tarifa publicada, en cada una de las cuatro, suma lo que se cobró. 
+### Cómo se llama a uno 
+La misma URL base, la misma clave, el mismo cuerpo de petición. Solo cambia el id del modelo. curl https://api.helmcode.com/v1/chat/completions \
+ -H "Authorization: Bearer $HELMCODE_API_KEY" \
+ -H "Content-Type: application/json" \
+ -d '{
+ "model": "claude-sonnet-5",
+ "messages": [{"role": "user", "content": "Hello"}]
+ }' 
+Si el saldo se agota, la API responde 402 credits_exhausted y solo se rechazan estos modelos: todo lo que cubre tu plan sigue respondiendo, así que un rechazo no es una caída. El saldo nunca baja de cero. Cuando una petición cuesta más de lo que queda, cobramos lo que había y absorbemos la diferencia. 
+Cómo funciona el crédito: comprarlo, la comisión, agotarlo y reconciliarlo 
+En esta página 
+- Modelos de lenguaje
+- glm5.3
+- glm5.3-flash
+- deepseek-v4-flash
+- qwen3.6
+- qwen4-35b-a3b
+- gemma4
+- Embeddings y reranking
+- qwen3-embedding
+- rerank
+- Voz
+- kokoro
+- whisper
+- GLM 5.3, se contrata por key
+- Modelos de frontera de OpenAI, Anthropic y Google
+- Los nueve modelos
+- Dónde está el precio, y por qué se mueve
+- Cómo se llama a uno
+
+## Links
+https://cloud.helmcode.com
+https://huggingface.co/Qwen/Qwen3-Embedding-8B
+https://huggingface.co/Qwen/Qwen3-Reranker-8B
+https://huggingface.co/Qwen/Qwen3.6-35B-A3B
+https://huggingface.co/Qwen/Qwen4-35B-A3B
+https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash
+https://huggingface.co/google/gemma-4-26B-A4B-it
+https://huggingface.co/hexgrad/Kokoro-82M
+https://huggingface.co/openai/whisper-large-v3
+https://huggingface.co/zai-org/GLM-5.3
+https://huggingface.co/zai-org/GLM-5.3-Flash

@@ -1,0 +1,3 @@
+#!/usr/bin/env sh
+# Watcher of one agent: ./vigilante --agente C1   (see docs/agents.md)
+exec python3 "$(dirname "$0")/scripts/agentes/vigilante.py" "$@"

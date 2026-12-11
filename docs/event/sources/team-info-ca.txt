@@ -1,0 +1,214 @@
+<!-- source: COSAS-DE-AINA/AinaHack-Info-Equips-Equip15.pdf (handed to the team) -->
+
+Informació per als equips
+participants
+11 i 12 de desembre de 2026
+Hackató presencial
+Col·legi d'Arquitectes de Catalunya (COAC)
+
+
+
+  MondongoTV
+           EL VOSTRE NÚMERO D'EQUIP
+
+
+
+
+              EQUIP 14
+     Durant l'Aina Hack ens referirem a cada
+              equip pel seu número.                       Cada equip haurà de designar a
+                                                          un Team Leader, encarregat de
+                                                          realitzar la presentació final.
+
+
+
+AGENDA
+Divendres 11 de desembre
+                                Acreditacions
+     15.00 – 15.15 h
+                                Recepció dels equips participants.
+
+
+         15.59 h
+                                Inici de l'Aina Hack
+                                Compte enrere de 24 hores.
+
+
+         16.00 h                Benvinguda institucional
+
+                                Instruccions de l'Aina Hack
+         16.10 h
+                                Aspectes logístics i procés de mentoria.
+
+                                Fase d'Inception
+     16.30 – 19.00 h
+                                Registre dels projectes per part dels mentors i orientacions
+                                inicials als equips.
+
+
+
+
+               IMPORTANT
+
+   A les 16:00 h del divendres hi ha d'haver com a mínim un membre de
+   l'equip. La resta us hi podeu anar incorporant segons la vostra disponibilitat.
+   Els qui no hi sigueu a les 16 h, comuniqueu-nos la vostra previsió
+   d'arribada.
+
+
+
+
+                                                                                               2
+Aina Hack 2026 · Informació per als equips participants
+Dissabte 12 de desembre · Tancament
+
+
+         12.00 h                                               14.00 h
+
+
+   Inici de la fase de tancament                          Avaluació dels projectes
+   Els mentors visitaran cada taula per                   Els equips presenten el projecte als
+   validar els projectes, resoldre dubtes i               mentors.
+   recordar els requisits de la
+   presentació final.
+
+   Documentació i tancament:                              Format:
+   •     Pujada de la fitxa del projecte                  •    5 minuts per equip
+         al Discord + enviar-la a:                        •    Fitxa d'avaluació amb
+         events@eurecat.org                                    valoracions ponderades
+   •     Els mentors completen el
+         formulari de tancament
+   •     Preparació de la presentació
+         final prevista per les 14:00h
+
+
+
+Dissabte 12 de desembre · Final
+                                Avís als participants
+         15.45 h
+                                Cal dirigir-se a l'escenari per al compte enrere final.
+
+                                Compte enrere final
+         15.59 h
+                                Tots els participants reunits a l'escenari.
+
+                                Rànquing i presentacions finals
+         16.35 h
+                                Dels equips classificats, de l'últim al primer. 5 minuts per equip.
+
+                                Deliberació del jurat
+         18.00 h
+
+
+                                Anunci dels dos equips guanyadors
+         18.15 h
+
+
+                                Cloenda institucional
+         18.30 h
+                                Finalització de la hackató.
+
+
+
+
+                                                                                                 3
+Aina Hack 2026 · Informació per als equips participants
+Acreditació i espai de treball
+En arribar us acreditareu i us conduirem al vostre espai de treball. Disposareu de:
+
+
+             Taules i
+                                                  Connectivitat            Energia
+             cadires
+
+   Un espai de treball per             Xarxa Wi-Fi.               3 punts de llum per
+   a cada equip.                                                  participant.
+
+
+
+
+                                                                           Snacks i
+             Àrea de descans
+                                                                           begudes
+
+   Es disposarà d'una zona de descans amb alguns pufs i           Durant les 24 h de
+   butaques, però no hi haurà places de descans per a             competició
+   tothom. Si teniu previst descansar o dormir durant la          (no energètiques ni
+   hackató, recomanem que porteu una colxoneta, una               alcohòliques).
+   màrfega, un llit inflable o qualsevol altre element
+   que resulti còmode.
+
+
+
+Àpats i accessibilitat
+
+             Sopar                                Esmorzar                 Dinar*
+
+
+   20:30 h                             7:30 h                     12:00 h
+   Divendres 11                        Dissabte 12                Dissabte 12
+
+ *El dinar es posa a disposició a les 12:00h. Us podeu organitzar com preferiu per dinar.
+
+
+   Puc sortir de l'Aina Hack durant unes hores i tornar després?
+   Si és absolutament necessari, sí, però sempre hi haurà d’haver com a mínim 1
+   participant de l’equip a la COAC.
+
+
+
+                Accessibilitat a l'espai
+                Accés en transport públic i aparcament a la zona, ambdós privats.
+                L'Organització no es farà càrrec de les despeses d'aparcament.
+
+
+
+                                                                                            4
+Aina Hack 2026 · Informació per als equips participants
+Participació
+
+
+
+
+   Workshop                                                              Comunicació:
+                                       Servei de mentoria
+   informatiu                                                            Discord
+
+   El 3 de desembre, de                El divendres 11, a partir         En les properes hores
+   18 h a 19 h, tindrà lloc            de les 16:30 h,                   rebreu una invitació per
+   un workshop informatiu.             registrareu el vostre             registrar-vos al Discord.
+                                       projecte amb un equip             Perquè us puguem
+   Recomanem que
+                                       de mentors.                       identificar, poseu nom +
+   almenys un membre de
+                                                                         número d'equip:
+   cada equip pugui                    •     S'escoltaran les
+   participar.                               idees de cada               Xavier Susquell –
+                                             equip                       Equip 32
+   Enllaç al workshop                  •     Rebreu
+                                             assessorament
+                                             dels mentors
+
+
+
+
+Bases i reptes                                            Dubtes?
+
+                                                          Consulteu la pàgina web de
+   Consulta les bases                                     l'esdeveniment:
+                                                          eurecat.org/calendari/aina-hack-2026
+
+                                                          O adreceu-vos a nosalltres respondent
+   Consulta els reptes                                    al correu: events@eurecat.org.
+
+
+
+
+       Gràcies, ens veiem el divendres 11 de desembre!
+
+
+
+
+                                                                                                     5
+Aina Hack 2026 · Informació per als equips participants
+

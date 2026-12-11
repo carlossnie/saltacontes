@@ -1,0 +1,118 @@
+// Every word that appears on screen, in one place, so a Catalan speaker can review it without reading code.
+// Figures: only the hook figure is real, and it carries its source. Everything else is labelled illustrative.
+
+export const COPY = {
+  hook: {
+    pre: 'A Catalunya,',
+    line1: "de les llars amb dret a l'ingrés mínim vital",
+    line2: "no l'han demanat.",
+    legendIn: "l'han demanat",
+    legendOut: "no l'han demanat",
+    source: "Font: AIReF, 5a Opinió sobre l'IMV (2026), gràfic 11 · dades de 2025",
+  },
+  gap: {
+    line1: 'Els ajuts existeixen.',
+    line2: 'No arriben.',
+    left: 'Ajut',
+    right: 'Persona',
+  },
+  title: {
+    name: "Acompanya'm",
+    sub: 'Radar de drets',
+    tagline: 'Trobem on es perden els drets i acompanyem cada persona a recuperar-los.',
+  },
+  steps: ['Troba', 'Explica', 'Arriba', 'Acompanya'],
+  troba: {
+    head: 'Troba on es perden els drets.',
+    body: 'Serveis socials pregunta en català, amb la veu. Aina tria la consulta; el codi la fa.',
+    question: 'A quins municipis hi ha més gent sota el llindar i menys perceptors?',
+    mapTitle: 'Índex de cobertura per municipi',
+    listTitle: 'On cal informar primer',
+    places: ['Municipi A', 'Municipi B', 'Municipi C'],
+    source: "Cada xifra, amb la seva fila d'origen",
+    tag: 'Dades il·lustratives',
+    models: ['whisper-large-v3-ca', 'prelude-9b', 'matxa-tts-ca'],
+  },
+  explica: {
+    head: 'Explica-ho en una nota.',
+    body: 'El model redacta. El codi hi posa les xifres.',
+    docTitle: 'Nota informativa · Municipi A',
+    // Sentence with slots: strings are text, objects are slots filled by code from the data row.
+    sentence: [
+      'Al ',
+      {slot: 'Municipi A'},
+      ' hi ha ',
+      {slot: '1.240'},
+      ' persones sota el llindar de pobresa, però només ',
+      {slot: '310'},
+      ' cobren la renda garantida.',
+    ] as (string | {slot: string})[],
+    row: [
+      ['municipi', 'Municipi A'],
+      ['sota_llindar', '1.240'],
+      ['perceptors', '310'],
+    ],
+    rowSource: 'font: dades obertes',
+    tag: 'Dades il·lustratives',
+    models: ['alia-40b'],
+  },
+  arriba: {
+    head: 'Arriba en la llengua de cada barri.',
+    body: 'Lectura fàcil, traducció, àudio i un QR que obre l’Acompanyant.',
+    cards: [
+      {code: 'CA', label: 'Lectura fàcil', text: 'Pots tenir dret a ajuts.'},
+      {code: 'ES', label: 'Castellano', text: 'Puedes tener derecho a ayudas.'},
+      {code: 'RO', label: 'Română', text: 'Poți avea dreptul la ajutoare.'},
+    ],
+    listen: 'Escolta',
+    models: ['salamandra-ta-7b', 'matxa-tts-ca'],
+  },
+  acompanya: {
+    head: "Acompanya fins a l'últim clic.",
+    body: 'Tres preguntes, no quaranta camps. Quan no n’està segur, pregunta.',
+    last: "L'últim clic sempre és de la persona.",
+    said: 'Visc sola amb la meva filla de 8 anys i ara no tinc feina.',
+    facts: [
+      {label: 'llar monoparental', sure: true},
+      {label: 'filla menor', sure: true},
+      {label: 'ingressos', sure: false},
+    ],
+    sure: 'segur',
+    unsure: 'dubte',
+    ask: 'Quants diners entren a casa cada mes?',
+    rows: [
+      {name: 'Títol de família monoparental', state: 'green', note: 'Pots tenir-hi dret'},
+      {name: 'Renda garantida de ciutadania', state: 'grey', note: 'Em falta saber: ingressos'},
+    ],
+    font: 'font',
+    formTitle: 'Sol·licitud · Títol de família monoparental',
+    url: 'tramit-de-demostracio',
+    fields: [
+      ['Persones a la llar', '2'],
+      ['Fills menors', '1'],
+      ['Situació laboral', 'Sense feina'],
+    ],
+    button: 'Enviar sol·licitud',
+    pointer: 'Revisa-ho i envia-ho tu.',
+    tag: 'Exemple il·lustratiu',
+    models: ['whisper-large-v3-ca', 'catdecide-1', 'matxa-tts-ca'],
+  },
+  aina: {
+    head: "Sis models d'Aina, cadascun amb una feina.",
+    chips: [
+      ['whisper-large-v3-ca', 'escolta'],
+      ['prelude-9b', 'tria la consulta'],
+      ['alia-40b', 'redacta'],
+      ['salamandra-ta-7b', 'tradueix'],
+      ['matxa-tts-ca', 'parla'],
+      ['catdecide-1', 'sap quan dubta'],
+    ],
+    line: 'La IA entén i redacta. Les regles decideixen.',
+  },
+  close: {
+    name: "Acompanya'm",
+    sub: 'Radar de drets',
+    motto: 'Cap dret sense reclamar.',
+    footer: 'AinaHack 2026 · Repte 4 · Equip 15',
+  },
+};

@@ -1,0 +1,52 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m pytest:*)",
+      "Bash(python3 -m pytest:*)",
+      "Bash(python scripts/agentes/cola.py:*)",
+      "Bash(python3 scripts/agentes/cola.py:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(python scripts/serve.py:*)",
+      "Bash(python scripts/context.py:*)",
+      "Bash(python3 scripts/serve.py:*)",
+      "Bash(python3 scripts/context.py:*)",
+      "Bash(pip install -r requirements.txt)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git fetch:*)",
+      "Bash(git worktree:*)",
+      "Bash(git branch:*)",
+      "Bash(git show:*)",
+      "Bash(python scripts/aina_check.py:*)",
+      "Bash(python3 scripts/aina_check.py:*)"
+    ],
+    "deny": [
+      "Read(./docs/event/sources/aina-kit-full.md)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/hooks/session_start.sh"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/hooks/stop_tests.sh",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}

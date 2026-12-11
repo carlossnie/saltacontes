@@ -1,0 +1,24 @@
+__pycache__/
+*.pyc
+.env
+.venv/
+.pytest_cache/
+# Model weights (if anyone serves a model locally); backend/app/core/models/ is code and IS committed.
+/models/
+# Personal agent settings
+.claude/settings.local.json
+.claude/worktrees/
+# Raw files handed out by the organisers (the workshop video exceeds GitHub's limit).
+# Their text lives in docs/event/sources/ (python scripts/fetch_event_docs.py --local).
+/COSAS-DE-AINA
+# Recorded voice clips (personal data)
+/tests/data/audio/*.wav
+/tests/data/audio/*.ogg
+/tests/data/audio/*.mp3
+/tests/data/audio/*.webm
+/tests/data/audio/*.m4a
+# Multi-agent watcher: per-machine config, logs, memory, review scratch
+.agents/local.json
+.agents/logs/
+.agents/estado-*.json
+.revision.md

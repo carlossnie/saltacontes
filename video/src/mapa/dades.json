@@ -1,0 +1,314 @@
+{
+ "252347": {
+  "nom": "Tremp",
+  "font": "Idescat, EMEX",
+  "indicadors": {
+   "poblacio": {
+    "valor": 6182,
+    "any": 2026,
+    "comarca": 13740,
+    "catalunya": 8206276,
+    "unitat_emex": "",
+    "url": "https://www.idescat.cat/pub/?id=censph&n=538&geo=mun:252347"
+   },
+   "densitat": {
+    "valor": 20.4,
+    "any": 2026,
+    "comarca": 10.2,
+    "catalunya": 255.6,
+    "unitat_emex": "hab./km²",
+    "url": "https://www.idescat.cat/pub/?id=inddt&n=396&geo=mun:252347"
+   },
+   "poblacio_estrangera": {
+    "valor": 1177,
+    "any": 2025,
+    "comarca": 2238,
+    "catalunya": 1522819,
+    "unitat_emex": "",
+    "url": "https://www.idescat.cat/pub/?id=censph&n=479&geo=mun:252347"
+   },
+   "atur": {
+    "valor": 211.5,
+    "any": 2025,
+    "comarca": 423.1,
+    "catalunya": 325084.3,
+    "unitat_emex": "mitjanes anuals",
+    "url": "https://www.idescat.cat/pub/?id=atureg&n=4299&geo=mun:252347"
+   },
+   "renda": {
+    "valor": 18588,
+    "any": 2023,
+    "comarca": 17325,
+    "catalunya": 20789,
+    "unitat_emex": "€",
+    "url": "https://www.idescat.cat/pub/?id=rfdbc&n=21181&geo=mun:252347"
+   },
+   "lloguer": {
+    "valor": 411.7,
+    "any": 2025,
+    "comarca": 403.5,
+    "catalunya": 860.7,
+    "unitat_emex": "€/mes",
+    "url": "https://www.idescat.cat/pub/?id=lh&n=22999&geo=mun:252347"
+   },
+   "habitatges_lloguer": {
+    "valor": 21.6,
+    "any": 2021,
+    "comarca": 23.1,
+    "catalunya": 23.2,
+    "unitat_emex": "",
+    "url": "https://www.idescat.cat/pub/?id=censph&n=310&geo=mun:252347"
+   },
+   "participacio_municipals": {
+    "valor": 60.0,
+    "any": 2023,
+    "comarca": 62.7,
+    "catalunya": 54.8,
+    "unitat_emex": "%",
+    "url": "https://www.idescat.cat/pub/?id=elem&n=391&geo=mun:252347"
+   },
+   "index_socioeconomic": {
+    "valor": 87.5,
+    "any": 2024,
+    "comarca": 92.5,
+    "catalunya": 100.0,
+    "unitat_emex": "índex Catalunya=100",
+    "url": "https://www.idescat.cat/pub/?id=ist&n=14034&geo=mun:252347"
+   }
+  }
+ },
+ "082981": {
+  "nom": "Vic",
+  "font": "Idescat, EMEX",
+  "indicadors": {
+   "poblacio": {
+    "valor": 51154,
+    "any": 2026,
+    "comarca": 170200,
+    "catalunya": 8206276,
+    "unitat_emex": "",
+    "url": "https://www.idescat.cat/pub/?id=censph&n=538&geo=mun:082981"
+   },
+   "densitat": {
+    "valor": 1672.8,
+    "any": 2026,
+    "comarca": 167.1,
+    "catalunya": 255.6,
+    "unitat_emex": "hab./km²",
+    "url": "https://www.idescat.cat/pub/?id=inddt&n=396&geo=mun:082981"
+   },
+   "poblacio_estrangera": {
+    "valor": 15220,
+    "any": 2025,
+    "comarca": null,
+    "catalunya": 1522819,
+    "unitat_emex": "",
+    "url": "https://www.idescat.cat/pub/?id=censph&n=479&geo=mun:082981"
+   },
+   "atur": {
+    "valor": 2126.9,
+    "any": 2025,
+    "comarca": null,
+    "catalunya": 325084.3,
+    "unitat_emex": "mitjanes anuals",
+    "url": "https://www.idescat.cat/pub/?id=atureg&n=4299&geo=mun:082981"
+   },
+   "renda": {
+    "valor": 19508,
+    "any": 2023,
+    "comarca": null,
+    "catalunya": 20789,
+    "unitat_emex": "€",
+    "url": "https://www.idescat.cat/pub/?id=rfdbc&n=21181&geo=mun:082981"
+   },
+   "lloguer": {
+    "valor": 682.7,
+    "any": 2025,
+    "comarca": null,
+    "catalunya": 860.7,
+    "unitat_emex": "€/mes",
+    "url": "https://www.idescat.cat/pub/?id=lh&n=22999&geo=mun:082981"
+   },
+   "habitatges_lloguer": {
+    "valor": 29.1,
+    "any": 2021,
+    "comarca": null,
+    "catalunya": 23.2,
+    "unitat_emex": "",
+    "url": "https://www.idescat.cat/pub/?id=censph&n=310&geo=mun:082981"
+   },
+   "participacio_municipals": {
+    "valor": 49.1,
+    "any": 2023,
+    "comarca": null,
+    "catalunya": 54.8,
+    "unitat_emex": "%",
+    "url": "https://www.idescat.cat/pub/?id=elem&n=391&geo=mun:082981"
+   },
+   "index_socioeconomic": {
+    "valor": 83.4,
+    "any": 2024,
+    "comarca": null,
+    "catalunya": 100.0,
+    "unitat_emex": "índex Catalunya=100",
+    "url": "https://www.idescat.cat/pub/?id=ist&n=14034&geo=mun:082981"
+   }
+  }
+ },
+ "171143": {
+  "nom": "Olot",
+  "font": "Idescat, EMEX",
+  "indicadors": {
+   "poblacio": {
+    "valor": 39950,
+    "any": 2026,
+    "comarca": 63798,
+    "catalunya": 8206276,
+    "unitat_emex": "",
+    "url": "https://www.idescat.cat/pub/?id=censph&n=538&geo=mun:171143"
+   },
+   "densitat": {
+    "valor": 1376.2,
+    "any": 2026,
+    "comarca": 86.8,
+    "catalunya": 255.6,
+    "unitat_emex": "hab./km²",
+    "url": "https://www.idescat.cat/pub/?id=inddt&n=396&geo=mun:171143"
+   },
+   "poblacio_estrangera": {
+    "valor": 10979,
+    "any": 2025,
+    "comarca": 13479,
+    "catalunya": 1522819,
+    "unitat_emex": "",
+    "url": "https://www.idescat.cat/pub/?id=censph&n=479&geo=mun:171143"
+   },
+   "atur": {
+    "valor": 1251.0,
+    "any": 2025,
+    "comarca": 1853.3,
+    "catalunya": 325084.3,
+    "unitat_emex": "mitjanes anuals",
+    "url": "https://www.idescat.cat/pub/?id=atureg&n=4299&geo=mun:171143"
+   },
+   "renda": {
+    "valor": 19063,
+    "any": 2023,
+    "comarca": 19601,
+    "catalunya": 20789,
+    "unitat_emex": "€",
+    "url": "https://www.idescat.cat/pub/?id=rfdbc&n=21181&geo=mun:171143"
+   },
+   "lloguer": {
+    "valor": 557.0,
+    "any": 2025,
+    "comarca": 569.2,
+    "catalunya": 860.7,
+    "unitat_emex": "€/mes",
+    "url": "https://www.idescat.cat/pub/?id=lh&n=22999&geo=mun:171143"
+   },
+   "habitatges_lloguer": {
+    "valor": 23.5,
+    "any": 2021,
+    "comarca": 22.1,
+    "catalunya": 23.2,
+    "unitat_emex": "",
+    "url": "https://www.idescat.cat/pub/?id=censph&n=310&geo=mun:171143"
+   },
+   "participacio_municipals": {
+    "valor": 46.5,
+    "any": 2023,
+    "comarca": 52.4,
+    "catalunya": 54.8,
+    "unitat_emex": "%",
+    "url": "https://www.idescat.cat/pub/?id=elem&n=391&geo=mun:171143"
+   },
+   "index_socioeconomic": {
+    "valor": 80.9,
+    "any": 2024,
+    "comarca": 89.7,
+    "catalunya": 100.0,
+    "unitat_emex": "índex Catalunya=100",
+    "url": "https://www.idescat.cat/pub/?id=ist&n=14034&geo=mun:171143"
+   }
+  }
+ },
+ "250404": {
+  "nom": "Balaguer",
+  "font": "Idescat, EMEX",
+  "indicadors": {
+   "poblacio": {
+    "valor": 17841,
+    "any": 2026,
+    "comarca": 40628,
+    "catalunya": 8206276,
+    "unitat_emex": "",
+    "url": "https://www.idescat.cat/pub/?id=censph&n=538&geo=mun:250404"
+   },
+   "densitat": {
+    "valor": 311.3,
+    "any": 2026,
+    "comarca": 22.8,
+    "catalunya": 255.6,
+    "unitat_emex": "hab./km²",
+    "url": "https://www.idescat.cat/pub/?id=inddt&n=396&geo=mun:250404"
+   },
+   "poblacio_estrangera": {
+    "valor": 4460,
+    "any": 2025,
+    "comarca": 8075,
+    "catalunya": 1522819,
+    "unitat_emex": "",
+    "url": "https://www.idescat.cat/pub/?id=censph&n=479&geo=mun:250404"
+   },
+   "atur": {
+    "valor": 929.5,
+    "any": 2025,
+    "comarca": 1488.7,
+    "catalunya": 325084.3,
+    "unitat_emex": "mitjanes anuals",
+    "url": "https://www.idescat.cat/pub/?id=atureg&n=4299&geo=mun:250404"
+   },
+   "renda": {
+    "valor": 15818,
+    "any": 2023,
+    "comarca": 16203,
+    "catalunya": 20789,
+    "unitat_emex": "€",
+    "url": "https://www.idescat.cat/pub/?id=rfdbc&n=21181&geo=mun:250404"
+   },
+   "lloguer": {
+    "valor": 435.0,
+    "any": 2025,
+    "comarca": 423.6,
+    "catalunya": 860.7,
+    "unitat_emex": "€/mes",
+    "url": "https://www.idescat.cat/pub/?id=lh&n=22999&geo=mun:250404"
+   },
+   "habitatges_lloguer": {
+    "valor": 22.5,
+    "any": 2021,
+    "comarca": 20.5,
+    "catalunya": 23.2,
+    "unitat_emex": "",
+    "url": "https://www.idescat.cat/pub/?id=censph&n=310&geo=mun:250404"
+   },
+   "participacio_municipals": {
+    "valor": 55.9,
+    "any": 2023,
+    "comarca": 63.8,
+    "catalunya": 54.8,
+    "unitat_emex": "%",
+    "url": "https://www.idescat.cat/pub/?id=elem&n=391&geo=mun:250404"
+   },
+   "index_socioeconomic": {
+    "valor": 79.1,
+    "any": 2024,
+    "comarca": 86.6,
+    "catalunya": 100.0,
+    "unitat_emex": "índex Catalunya=100",
+    "url": "https://www.idescat.cat/pub/?id=ist&n=14034&geo=mun:250404"
+   }
+  }
+ }
+}

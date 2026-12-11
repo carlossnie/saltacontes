@@ -1,0 +1,314 @@
+<!-- source: https://cidai.eu/ecosistemes/hackatons/ainahack/ | retrieved: 2026-12-08 -->
+
+Aina Hack - CIDAI
+
+Vés al contingut
+
+Inici > Ecosistemes > Hackatons > Aina Hack 
+
+## Arriba la 2a edició de l’Aina Hack!
+
+11 i 12 de desembre de 2026 | COAC – Barcelona
+Torna l’Aina Hack! Dos dies de talent, creativitat i innovació per desenvolupar solucions d’intel·ligència artificial en català que donin resposta a reptes reals dels sectors públic i privat.
+👥 Equips de 2 a 4 persones | 🏆 6.000 € en premis
+Inscripcions obertes fins a l’1 de desembre! 
+
+ Descobreix els reptes i inscriu-t’hi
+
+### Revivim la primera edició 
+de l’Aina Hack 
+
+ÈXIT DE L’AINA HACK!
+8-9 novembre 2024, Espai Bital 
+
+## A l’Aina Hack han participat 20 equips, amb un total de 68 participants. 
+
+ Fotos destacades
+
+## Coneix els guanyadors i guanyadores de l'Aina Hack: 
+
+### 1r premi: dotat amb 4.000€ 
+
+Equip 12: 
+LAia
+Format per: 
+Roger Baiges | Pau Hidalgo | Abril Risso | Cai Selvas 
+
+### 2n premi: dotat amb 2.000€ 
+
+Equip 16:
+CC Lab
+Format per:
+Marcos Muñoz | Abril Serrano | Ximena Serrano 
+
+## L’Aina Hack es va celebrar de manera presencial durant 24 hores ininterrompudes 
+
+Els equips participants van desenvolupar una aplicació amb intel·ligència artificial orientada a resoldre un o més reptes de l’Administració de la Generalitat de Catalunya, implementant arquitectures, demostradors, proves de concepte o MVPs (Minimum Viable Product).
+Tots aquests casos van tenir com a element comú l’ús de components de l’Aina Kit, desenvolupats en el marc del Projecte Aina per tal de fomentar l’ús del català a l’esfera digital.
+L’Aina Hack està impulsada per la Generalitat de Catalunya (Secretaria de Polítiques Digitals i Secretaria de Telecomunicacions i Transformació Digital), organitzada pel Barcelona Supercomputing Center – Centro Nacional de Supercomputación (BSC-CNS) i Eurecat, i amb la col·laboració del Centre de Telecomunicacions i Tecnologies de la Informació de la Generalitat de Catalunya (CTTI), CIDAI, Fundació i2CAT, Google Cloud, Microsoft i NTT DATA. 
+
+### Coneix el Projecte Aina 
+
+Aina és un projecte d’intel·ligència artificial i tecnologies del llenguatge que té per objectiu potenciar el català en el món digital. 
+
+ Projecte Aina
+
+### Coneix l'Aina Kit 
+
+És el recull de documentació i recursos, com models de llenguatge i conjunts de dades, que el Projecte Aina posa a disposició de les persones desenvolupadores de productes i serveis d’intel·ligència artificial i tecnologies del llenguatge en català. 
+
+ Aina KIT
+
+## Els Reptes 
+
+La proposta de cada equip ha de resoldre un o més dels reptes següents: 
+
+### 
+
+ Simplificació i accessibilitat de la informació administrativa 
+
+ Facilitar la comprensió i l’accés a la informació administrativa per a tota la ciutadania. 
+
+### 
+
+ Assistència virtual i automatització de serveis digitals 
+
+ Millorar l’experiència de l’usuari en els serveis digitals i automatitzar processos administratius repetitius. 
+
+### 
+
+ Inclusió de dialectes del català en serveis digitals 
+
+ Millorar l’accessibilitat dels serveis digitals de l’administració tenint en compte la diversitat lingüística i cultural del territori. 
+
+### 
+
+ Personalització de continguts per a la ciutadania 
+
+ Crear continguts i experiències personalitzades per a la ciutadania, millorant la seva interacció amb l’administració pública. 
+
+## Vídeo resum 
+
+Reviu els millors moments de la primera edició de l’Aina Hack! 
+
+## Com participar en l'Aina Hack? 
+
+Llegeix bé les instruccions i posa especial atenció a les bases de participació. 
+
+### 
+
+ 1. Forma el teu equip 
+
+ Membres de 2 i fins a 4 persones. Les empreses poden inscriure els seus propis equips. Es recomana que la major part dels membres de l’equip tinguin coneixements tècnics per poder participar a la competició. 
+
+### 
+
+ 2. Consulta les bases 
+
+ Llegeix les bases i les condicions de participació. 
+
+ Bases
+
+### 
+
+ 3. Inscripcions tancades 
+
+ Omple individualment el formulari per a cada membre que participa l’equip per competir. 
+
+### 
+
+ 4. Horari de la competició 
+
+ 8 de NOVEMBRE
+
+15:00 h-16:00 Arribada dels equips
+
+16:00 h Inici de la competició! Compte enrere 24h!
+
+17:00 h-19:00 h Registre de propostes amb l’equip de mentors (Inception)
+
+21:00 h Punt de control
+
+### 
+
+ 5. Presentació de solucions i lliurament de premis 
+
+ 9 de NOVEMBRE
+
+14.30h-16.00h Preparació de la presentació al jurat
+
+16:00 h Finalització de l’Aina Hack
+
+16:30 h-18:30 h Presentació de propostes al jurat
+
+18:30 h-19:00 h Deliberació del jurat
+
+19:00 h-19:15 h Lliurament de premis 
+
+### 
+
+ 6. Els premis 
+
+ Es concediran dos premis:
+
+Un primer premi de 4.000 euros 
+
+Un segon premi de 2.000 euros 
+
+### Seu 
+
+Espai Bital
+C. de José Agustín Goytisolo, 22-28, 08908 L’Hospitalet de Llobregat 
+
+### Contacte 
+
+Si tens alguna consulta posa’t en contacte amb:
+events@eurecat.org 
+
+## Preguntes freqüents 
+
+Trobaràs tota la informació a les Bases de participació. 
+
+### Què és l’Aina Hack? 
+
+És una competició on durant 24 hores ininterrompudes i presencialment, els equips participants hauran dedesenvolupar una aplicació amb intel·ligència artificial orientada a resoldre reptes de l’Administració de la Generalitat de Catalunya, tot implementant arquitectures, demostradors, proves de concepte o MVPs (Minimum Viable Product). Per fer-ho, hauran d’utilitzar components generats en el marc del Projecte Aina. 
+
+### Què és l’Aina Kit? 
+
+És el recull de documentació i recursos com models de llenguatge i conjunts de dades, que el Projecte Aina posa a disposició de les persones desenvolupadores de productes i serveis d’intel·ligència artificial i tecnologies del llenguatge en català. 
+
+### On i quan se celebra l’Aina Hack? 
+
+Seu: Espai Bital (C. de José Agustín Goytisolo, 22-28, 08908 L’Hospitalet de Llobregat).
+Horari: Del divendres 8 de novembre a les 16:00 hores fins al diumenge 9 de novembre a les 16:00 hores. Després s’iniciaran les presentacions al jurat. 
+
+### Qui hi pot participar? 
+
+Equips de 2 a 4 persones, integrats per experts/es en intel·ligència artificial o ciència de dades, desenvolupadors/es UX/UI, programadors/es, entre d’altres.
+La persona participant haurà de ser major de 18 anys i haurà de disposar de DNI o passaport, en vigor, o un altre document que, d’acord amb la legislació espanyola, acrediti la seva identitat i la seva edat. Més informació al punt 4 de les bases. 
+
+### Puc inscriure-m’hi com a equip individual? 
+
+Puc inscriure-m’hi com a equip individual? 
+
+### Puc formar un equip amb treballadors/es de la meva empresa? 
+
+Sí, les empreses poden inscriure participants a la competició.  
+
+### M'hi he inscrit i finalment no puc assistir. Puc participar-hi en remot? 
+
+No, la participació de tot l’equip ha de ser presencial. 
+
+### Com puc confirmar que estic inscrit en l’Aina Hack? 
+
+Per saber si t’has inscrit correctament, rebràs un correu a la teva adreça de correu amb la confirmació de la inscripció. La inscripció a l’Aina Hack no confirma la participació. 
+
+### Com sabré si s'ha confirmat la participació del meu equip en l’Aina Hack? 
+
+L’organització de l’Aina Hack enviarà un email a tot l’equip o bé amb la confirmació de la participació o bé la no acceptació d’aquesta. 
+
+### Què necessito per a participar-hi? 
+
+Tot el que consideris imprescindible per a les 24h de la competició: pantalla, portàtil, teclat, mouse, etc. 
+
+### Què ofereix l'organització de l'Aina Hack? 
+
+L’organització oferirà als equips participants:
+Connecivitat: WI-FI i Ethernet
+3 punts de llum per participant
+Àpats i begudes al llarg de les 24h de la competició (no energètiques ni alcohòliques)
+Espai de descans 
+
+### No puc ser-hi a les 16:00h del divendres 8 de novembre. Puc arribar més tard? 
+
+A les 16:00h del divendres 8 de novembre hi ha de ser com a mínim 1 dels membres de l’equip. Si és necessari, la resta de l’equip s’hi pot anar incorporant en funció de la seva disponibilitat. 
+
+### Puc desplaçar-me en cotxe particular fins a la seu de l’Aina Hack? Disposaré de plaça de pàrquing? 
+
+Sí, al formulari pots indicar que el teu equip necessitarà plaça de pàrquing. Hi haurà disponible una plaça de pàrquing per equip. 
+
+### Puc sortir de l'Aina Hack durant unes hores i tornar després? 
+
+Si és absolutament necessari, sí, però sempre hi haurà d’haver com a mínim 1 participant de l’equip a l’Espai Bital. 
+
+### Té premis l'Aina Hack? 
+
+Hi haurà dos equips guanyadors. El primer rebrà 4.000 euros i el segon, 2.000 euros.
+La dotació econòmica dels premis estarà subjecta a la corresponent retenció que estableix la normativa vigent. 
+
+### Qui formarà part del jurat? 
+
+El jurat estarà integrat per representants de les entitats impulsora, organitzadores i col·laboradores.  
+
+### Quins són els criteris d’avaluació per a escollir els dos equips guanyadors? 
+
+Ús d’un dels components de l’Aina Kit
+Cost i replicabilitat de la proposta
+Usabilitat
+Disseny funcional de la idea
+Qualitat de la implementació 
+
+### Quan finalitza el termini d'inscripció? 
+
+El dia 31 d’octubre 
+
+## Impulsa 
+
+## Un esdeveniment de l'estratègia Catalonia.AI 
+
+## Organitzen 
+
+## Col·laboren 
+
+### Xarxes socials 
+
+#### Aina Hack 
+
+ X-twitter
+
+#### Secretaria de Polítiques Digitals de la Generalitat de Catalunya 
+
+ X-twitter
+
+ Linkedin-in
+
+#### CTTI - Centre de Telecomunicacions i Tecnologies de la Informació 
+
+ Linkedin-in
+
+#### CIDAI 
+
+ X-twitter
+
+ Linkedin-in
+
+#### Projecte Aina 
+
+ X-twitter
+
+ Linkedin-in
+
+## Links
+https://cidai.eu/
+https://cidai.eu/ecosistemes/
+https://cidai.eu/ecosistemes/hackatons/
+https://cidai.eu/wp-content/uploads/2025/03/Bases_de_participacio_2024.pdf
+https://cloud.google.com/?hl=es
+https://es.nttdata.com/
+https://eurecat.org/
+https://eurecat.org/calendari/aina-hack-2026/
+https://gencat.cat
+https://langtech-bsc.gitbook.io/aina-kit
+https://projecteaina.cat/
+https://www.bsc.es/
+https://www.flickr.com/photos/eurecat/albums/72177720321849431/
+https://www.i2cat.net/
+https://www.linkedin.com/company/cidai/posts/?feedView=all
+https://www.linkedin.com/company/ctticat/mycompany/
+https://www.linkedin.com/company/projecte-aina/
+https://www.linkedin.com/in/tic-catalunya-7730342b/
+https://www.microsoft.com/es-es
+https://x.com/cidai_eu?lang=es
+https://x.com/projecte_aina
+https://x.com/search?q=%23AinaHack&src=typed_query
+https://x.com/tic

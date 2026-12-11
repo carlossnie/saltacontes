@@ -1,0 +1,17 @@
+# Docs index
+
+Start here. One line per document; read only what the job needs.
+
+| I want to… | Read |
+| --- | --- |
+| Know what we are building and its product rules | `idea.md` |
+| Know what works, demo it, see the limits | `estat.md` |
+| Switch to the real AINA models, check them, gateway quirks | `aina-models.md` |
+| Call the backend | `API.md` |
+| Check hackathon rules, challenges, endpoints, model catalog | `event/README.md` |
+| Pick a task, run agents, the multi-agent queue | `agents.md` (`python scripts/agentes/cola.py lista`) |
+| Deploy it publicly (Docker + Caddy, tunnel, access code, limits) | `desplegament.md` |
+| Prepare the delivery (closing sheet, AI-use list, email, slides) | `entrega/` |
+
+Quick start: `pip install -r requirements.txt && python -m pytest -q tests && python scripts/serve.py` →
+http://localhost:8000/ (everything on `mock`, no network).

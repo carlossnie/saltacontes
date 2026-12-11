@@ -1,0 +1,9 @@
+# Backend
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+httpx>=0.27
+pydantic>=2.6
+# Tests
+pytest>=8.0
+# System binary (not pip): ffmpeg, to remux browser webm audio for Whisper (core/audio_conv.py).

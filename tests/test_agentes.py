@@ -1,0 +1,215 @@
+"""Rules of the multi-agent queue (scripts/agentes/modelo.py): pure functions, no network."""
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "agentes"))
+import modelo as m  # noqa: E402
+
+T = datetime(2026, 12, 10, 16, 0, tzinfo=timezone.utc)
+
+
+def issue(n, *labels, body="", updated=T):
+    return {"number": n, "title": f"t{n}", "labels": [{"name": l} for l in labels], "body": body,
+            "updated_at": m.iso(updated)}
+
+
+def agente(id, herr="claude", estado="libre", hace=1, persona="ana", tipos=None):
+    return m.Agente(id=id, herramienta=herr, persona=persona, tipos=tipos if tipos is not None else [herr, "cualquiera"],
+                    estado=estado, ts=T - timedelta(minutes=hace))
+
+
+def pr(n=50, issue_n=1, autor="C1", herr="claude", sha="abc", login="ana", labels=(), revs=(), checks="ok"):
+    return m.PR(number=n, rama=f"tarea/{issue_n}-x", sha=sha, login=login, labels=set(labels),
+                cuerpo=m.marca("autor", {"agente": autor, "herramienta": herr, "issue": issue_n}),
+                revisiones=list(revs), checks=checks)
+
+
+def etq(acc, n):
+    return [(a.poner, a.quitar) for a in acc if a.tipo == "etiquetas" and a.numero == n]
+
+
+def test_dependencias_y_marcas():
+    assert m.dependencias("bla\nDepende de: #3, #5\n**Depende de:** #7") == [3, 5, 7]
+    assert m.dependencias("no deps") == []
+    c = m.poner_marca("hola", "autor", {"agente": "C1"})
+    assert m.leer_autor(c) == {"agente": "C1"}
+    assert m.leer_autor(m.poner_marca(c, "autor", {"agente": "X1"})) == {"agente": "X1"}
+    assert m.veredicto("bla\nVEREDICTO: **aprueba**") == "aprueba"
+    assert m.veredicto("VEREDICTO: cambios") == "cambios"
+    assert m.slug("Hola, Món! 2026") == "hola-m-n-2026"
+
+
+def test_limite_de_uso():
+    assert m.limite_agotado("...\nYou've hit your session limit · resets 3pm")
+    assert m.limite_agotado("Error: 429 RESOURCE_EXHAUSTED quota")
+    assert not m.limite_agotado("all tests passed")
+    r = m.hora_reset("nothing", T)
+    assert r == T + timedelta(minutes=30)
+    assert m.hora_reset("resets 3pm", T) > T
+
+
+def test_asigna_por_tipo_y_prioridad():
+    issues = [issue(1, m.LIBRE, "tipo:codex"), issue(2, m.LIBRE, "tipo:claude"), issue(3, m.LIBRE, m.ALTA)]
+    acc = m.planificar(issues, [], [agente("C1"), agente("X1", "codex")], T)
+    assert ([m.ASIGNADA, "agente:C1"], [m.LIBRE]) in etq(acc, 3)  # high priority first, any type
+    assert ([m.ASIGNADA, "agente:X1"], [m.LIBRE]) in etq(acc, 1)
+    assert etq(acc, 2) == []  # nobody left
+
+
+def test_otro_tipo_solo_tras_espera_y_sin_agente_del_tipo():
+    reciente = [issue(1, m.LIBRE, "tipo:gemini", updated=T - timedelta(minutes=5))]
+    assert etq(m.planificar(reciente, [], [agente("C1")], T), 1) == []
+    viejo = [issue(1, m.LIBRE, "tipo:gemini", updated=T - timedelta(minutes=20))]
+    assert etq(m.planificar(viejo, [], [agente("C1")], T), 1)
+    # a gemini agent exists but is busy: wait for it instead of giving it away
+    ocupado = viejo + [issue(2, m.ASIGNADA, "agente:G1")]
+    assert etq(m.planificar(ocupado, [], [agente("C1"), agente("G1", "gemini")], T), 1) == []
+
+
+def test_no_asigna_a_desconectados_sin_uso_ni_maestro_ni_humano():
+    issues = [issue(1, m.LIBRE), issue(2, m.LIBRE, m.HUMANO)]
+    ags = [agente("C1", hace=30), agente("X1", "codex", estado="sin-uso"), agente("M", tipos=[])]
+    ags[1].hasta = T + timedelta(hours=1)
+    assert m.planificar(issues, [], ags, T) == []
+
+
+def test_dependencias_bloquean_y_desbloquean():
+    issues = [issue(1, m.LIBRE, body="Depende de: #2"), issue(2, m.ASIGNADA, "agente:C1"),
+              issue(3, m.BLOQUEADA, "agente:X1", body="Depende de: #9")]
+    acc = m.planificar(issues, [], [agente("C1")], T)
+    assert ([m.BLOQUEADA], [m.LIBRE]) in etq(acc, 1)
+    assert ([m.LIBRE], [m.BLOQUEADA, "agente:X1"]) in etq(acc, 3)  # #9 is closed
+
+
+def test_libera_trabajo_de_agente_caido():
+    acc = m.planificar([issue(1, m.ASIGNADA, "agente:C1")], [], [agente("C1", hace=11)], T)
+    assert ([m.LIBRE], [m.ASIGNADA, "agente:C1"]) in etq(acc, 1)
+    assert any(a.tipo == "comentar" and a.numero == 1 for a in acc)
+
+
+def test_revision_cruzada_prefiere_otra_herramienta():
+    issues = [issue(1, m.EN_REVIEW, "agente:C1")]
+    ags = [agente("C1"), agente("C2"), agente("X1", "codex")]
+    acc = m.planificar(issues, [pr()], ags, T)
+    assert (["revisa:X1"], []) in etq(acc, 50)
+    # only same-tool agents: another person's claude is fine, the same person's is not
+    acc = m.planificar(issues, [pr()], [agente("C1"), agente("C2", persona="ana")], T)
+    assert etq(acc, 50) == []
+    acc = m.planificar(issues, [pr()], [agente("C1"), agente("C2", persona="bea")], T)
+    assert (["revisa:C2"], []) in etq(acc, 50)
+
+
+def test_fusiona_con_revision_valida_y_ci_ok():
+    rev = m.Revision("bea", "X1", "codex", "aprueba", "abc")
+    acc = m.planificar([issue(1, m.EN_REVIEW, "agente:C1")], [pr(revs=[rev])], [], T)
+    assert [a.tipo for a in acc] == ["fusionar"]
+    # stale review (older commit), or self-review with the same tool and person: no merge
+    viejo = m.Revision("bea", "X1", "codex", "aprueba", "old")
+    propio = m.Revision("ana", "C2", "claude", "aprueba", "abc")
+    for r in (viejo, propio):
+        assert not any(a.tipo == "fusionar" for a in m.planificar([issue(1, m.EN_REVIEW)], [pr(revs=[r])], [], T))
+    # pending CI waits
+    assert m.planificar([issue(1, m.EN_REVIEW)], [pr(revs=[rev], checks="pendiente")], [], T) == []
+
+
+def test_cambios_o_ci_rota_vuelven_al_autor():
+    rev = m.Revision("bea", "X1", "codex", "cambios", "abc")
+    acc = m.planificar([issue(1, m.EN_REVIEW, "agente:C1")], [pr(revs=[rev])], [agente("C1")], T)
+    assert ([m.ASIGNADA], [m.EN_REVIEW]) in etq(acc, 1)
+    acc = m.planificar([issue(1, m.EN_REVIEW, "agente:C1")], [pr(checks="falla")], [agente("C1", hace=30)], T)
+    assert ([m.LIBRE], [m.EN_REVIEW, "agente:C1"]) in etq(acc, 1)  # author gone: back to the queue
+
+
+def test_revisor_caido_suelta_la_pr():
+    acc = m.planificar([issue(1, m.EN_REVIEW)], [pr(labels=["revisa:X1"])], [agente("X1", "codex", hace=20)], T)
+    assert ([], ["revisa:X1"]) in etq(acc, 50)
+
+
+def test_checks():
+    assert m.checks_de([]) == "ninguno"
+    assert m.checks_de([{"status": "completed", "conclusion": "success"}]) == "ok"
+    assert m.checks_de([{"status": "in_progress"}]) == "pendiente"
+    assert m.checks_de([{"status": "completed", "conclusion": "failure"}]) == "falla"
+
+
+def test_maestro_solo_con_eventos_y_sin_repetir():
+    ags = [agente("C1")]
+    idea = issue(9, m.IDEA)
+    mot, mem = m.motivos_maestro([idea, issue(1, m.ASIGNADA)], [], ags, T, {})
+    assert mot and "#9" in mot[0]
+    # throttled for 10 minutes
+    assert m.motivos_maestro([idea], [], ags, T + timedelta(minutes=5), mem)[0] == []
+    # idle agents with nothing to do wake it once, not every cycle
+    mot, mem = m.motivos_maestro([], [], ags, T, {})
+    assert mot
+    assert m.motivos_maestro([], [], ags, T + timedelta(minutes=30), mem)[0] == []
+    # an agent that was just assigned work is not idle even if its heartbeat still says "libre"
+    assert m.motivos_maestro([issue(1, m.ASIGNADA, "agente:C1")], [], ags, T, {})[0] == []
+    assert m.motivos_maestro([issue(1, m.EN_REVIEW)], [], ags, T, {}, [pr(labels=["revisa:C1"])])[0] == []
+    # nothing happening: sleeps
+    assert m.motivos_maestro([issue(1, m.LIBRE)], [], [agente("C1", estado="trabajando")], T, {})[0] == []
+    # /goal comments, once each
+    mot, mem = m.motivos_maestro([], [{"id": 1, "body": "/goal ship it"}], [], T, {})
+    assert "ship it" in mot[0]
+    assert m.motivos_maestro([], [{"id": 1, "body": "/goal ship it"}], [], T + timedelta(hours=1), mem)[0] == []
+
+
+def test_sin_sesion():
+    assert m.sin_sesion("Failed to authenticate: this login reached its time limit. Run `claude auth login`")
+    assert m.sin_sesion("Error: Not logged in. Please run codex login")
+    assert not m.sin_sesion("12 passed in 3.1s")
+
+
+def test_corrige_listado_con_retraso():
+    esperadas = {48: ({m.ASIGNADA, "agente:C1"}, T)}
+    viejo = [issue(48, m.LIBRE), issue(53, m.LIBRE)]
+    m.corregir_retraso(viejo, esperadas, T + timedelta(seconds=60))
+    assert m.etiquetas(viejo[0]) == {m.ASIGNADA, "agente:C1"}
+    # with the stale listing corrected, the same agent does not get a second task
+    acc = m.planificar(viejo, [], [agente("C1")], T)
+    assert etq(acc, 53) == []
+    # once the listing catches up, or after a few minutes, the listing wins again
+    al_dia = [issue(48, m.ASIGNADA, "agente:C1")]
+    m.corregir_retraso(al_dia, esperadas, T + timedelta(seconds=90))
+    assert esperadas == {}
+    esperadas = {48: ({m.ASIGNADA}, T)}
+    otra = [issue(48, m.LIBRE)]
+    m.corregir_retraso(otra, esperadas, T + timedelta(minutes=5))
+    assert m.etiquetas(otra[0]) == {m.LIBRE}
+
+
+def test_repara_estados_a_medias():
+    viejo = T - timedelta(minutes=5)
+    acc = m.planificar([issue(1, m.ASIGNADA, "tipo:codex", updated=viejo)], [], [], T)
+    assert ([m.LIBRE], [m.ASIGNADA]) in etq(acc, 1)
+    # a stopped watcher was giving the task back: libre wins and the agent label goes
+    acc = m.planificar([issue(2, m.LIBRE, m.ASIGNADA, "agente:C1", updated=viejo)], [], [agente("C1", estado="trabajando")], T)
+    assert ([], [m.ASIGNADA, "agente:C1"]) in etq(acc, 2)
+    # an agent was marking it as needing a person: bloqueada wins, the agent stays
+    acc = m.planificar([issue(3, m.ASIGNADA, m.BLOQUEADA, m.HUMANO, "agente:G1", updated=viejo)], [], [], T)
+    assert ([], [m.ASIGNADA]) in etq(acc, 3)
+    # no state at all (the race seen on #58)
+    acc = m.planificar([issue(4, "tipo:gemini", m.HUMANO, "agente:G1", updated=viejo)], [], [], T)
+    assert ([m.BLOQUEADA], []) in etq(acc, 4)
+    # a change in flight (updated seconds ago) is left alone
+    assert m.planificar([issue(5, m.ASIGNADA, m.BLOQUEADA, m.HUMANO, "agente:G1")], [], [agente("G1")], T) == []
+
+
+def test_etiqueta_de_agente_caducada():
+    """An agent that handed its task to a person (`cola.py humano`) left `agente:G1` behind (#57, #58, #61)."""
+    viejo = T - timedelta(minutes=5)
+    acc = m.planificar([issue(1, m.BLOQUEADA, m.HUMANO, "agente:G1", updated=viejo),
+                        issue(2, m.EN_REVIEW, "agente:X1", updated=viejo),
+                        issue(3, m.ASIGNADA, "agente:C1", updated=viejo)], [], [agente("C1"), agente("X1", "codex")], T)
+    assert ([], ["agente:G1"]) in etq(acc, 1)
+    assert etq(acc, 2) == [] and etq(acc, 3) == []
+    assert m.planificar([issue(4, m.BLOQUEADA, "agente:G1")], [], [], T) == []  # in flight: wait
+
+
+def test_paso_humano_queda_libre_al_cerrar_dependencia():
+    viejo = T - timedelta(minutes=5)
+    acc = m.planificar([issue(7, m.BLOQUEADA, m.HUMANO, body="Depende de: #6", updated=viejo)], [], [agente("C1")], T)
+    assert ([m.LIBRE], [m.BLOQUEADA]) in etq(acc, 7)
+    assert any(a.tipo == "comentar" and "persona" in a.texto for a in acc)
+    assert not any(a.tipo == "etiquetas" and "agente:C1" in a.poner for a in acc)  # never given to an agent

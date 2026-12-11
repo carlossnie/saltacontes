@@ -1,0 +1,81 @@
+"""FastAPI app and web server.
+
+Only wiring lives here: core endpoints plus every feature listed in FEATURES.
+"""
+
+from __future__ import annotations
+
+import importlib
+import logging
+import time
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from .core import api as core_api
+from .core import perf
+from .core.config import FRONTEND_DIR
+from .core.context import get_context
+from .core.security import install as install_security
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("app")
+
+ctx = get_context()
+perf.instrumenta(ctx.models)
+
+_pub = ctx.settings.public
+# Public deploys expose no interactive API docs or schema.
+app = FastAPI(title="AinaHack 2026", version="0.1.0", docs_url=None if _pub else "/docs",
+              redoc_url=None if _pub else "/redoc", openapi_url=None if _pub else "/openapi.json")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origin_regex=r"^http://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_origins=list(ctx.settings.cors_origins),
+    allow_methods=["GET", "POST", "DELETE"],
+    allow_headers=["*"],
+)
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=5)
+install_security(app, ctx.settings)  # outermost: access code, rate limits, body caps, security headers
+
+
+@app.middleware("http")
+async def timing(request, call_next):
+    t0 = time.perf_counter()
+    fases = perf.inicia()  # phases and model calls of this request (core/perf.py)
+    response = await call_next(request)
+    ms = (time.perf_counter() - t0) * 1000
+    response.headers["X-Temps-ms"] = f"{ms:.0f}"
+    if not _pub:  # developer tool: public deploys do not reveal their inner timings
+        response.headers["Server-Timing"] = perf.capcalera(fases, ms)
+    return response
+
+
+@app.get("/api/salut")
+def salut():
+    """Health check for the proxy/orchestrator: open even behind the access code, reveals nothing."""
+    return {"ok": True}
+
+
+app.include_router(core_api.router(ctx))
+home = None
+for name in ctx.settings.features:
+    feature = importlib.import_module(f".features.{name}", __package__)
+    app.include_router(feature.router(ctx))
+    home = home or getattr(feature, "PAGE", None)
+    log.info("Feature mounted: %s", name)
+
+
+if FRONTEND_DIR.exists():
+    app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
+
+    @app.get("/")
+    def index():
+        start = ctx.settings.home_page
+        if start and (FRONTEND_DIR / start).is_file():
+            return FileResponse(FRONTEND_DIR / start)
+        return FileResponse(FRONTEND_DIR / (home or "index.html"))

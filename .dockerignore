@@ -1,0 +1,15 @@
+.git
+.github
+.claude
+.env
+**/__pycache__
+**/.pytest_cache
+video
+docs
+tests
+models
+COSAS-DE-AINA
+*.pdf
+.venv
+.agents
+node_modules

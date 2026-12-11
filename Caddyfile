@@ -1,0 +1,15 @@
+# Used by `docker compose --profile domain up -d`. Set DOMAIN in .env (e.g. app.example.org).
+# Caddy gets and renews the HTTPS certificate by itself; the DNS A/AAAA record must point at this machine.
+{$DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 60MB   # a little above MAX_UPLOAD_MB; the app enforces the real cap
+	}
+	reverse_proxy app:8000 {
+		flush_interval -1          # do not buffer streamed responses (SSE)
+		transport http {
+			response_header_timeout 15m
+		}
+	}
+	header -Server
+}
