@@ -86,7 +86,8 @@ Stores the child's home language (`es`, `ar`, `uk`, `ur`, `zh`, `ro`, `en`, `fr`
 One scene per sentence that names something drawable (≤ 12 sentences, 2,000 chars). Things beyond the catalogue come
 as `escena.extres` (emoji sticker or a sign, worn or on their own: `contracts/escena.md`). `no_entes` = content words
 the scene still does not show (mostly unknown verbs; drawn words, wearing verbs and adjectives are not listed).
-400 empty, 422 inappropriate words (`{"detail"}` to show as is).
+400 empty, 422 inappropriate words (`{"detail"}` to show as is). Scenes may carry the #132 fields (`mida`, `color`, `quants`, `no`,
+`ambient`; `contracts/escena.md`); words read as size, colour, number or weather are not in `no_entes`.
 #### `POST /api/escriure/dibuix` (JSON `{ "paraula" }`) → `{ "paraula", "svg": "<path …/>…" | null }`
 A sticker for a word with no emoji, drawn by the LLM (`escriure_dibuix` prompt) in a 0–100 box and reduced by code to
 plain shapes (`g path circle ellipse rect polygon polyline line`, no text, links, scripts or `url()`). Cached per word

@@ -15,7 +15,8 @@ from ...core.context import Context
 from ...core.llm import ask, ask_json
 from ...core.security import heavy
 from ...domain.cataleg import formes, resum
-from ...domain.dibuixos import extres, lliga, neteja_svg, no_dibuixable
+from ...domain.atributs import atributs, entesos
+from ...domain.dibuixos import extres, id_extra, lliga, neteja_svg, no_dibuixable
 from ...domain.escena import ancora, continua, regles, valida
 from ...domain.text import frases, normalitza, tokens
 
@@ -49,16 +50,36 @@ def escenes(llm, text: str) -> dict:
     peticio = f"Catàleg:\n{resum()}\n\nFrases:\n" + "\n".join(f"{i + 1}. {f}" for i, f in enumerate(fr))
     data = ask_json(llm, "escriure_escenes", peticio, required=("escenes",), max_tokens=1200)
     model = data["escenes"] if data and isinstance(data["escenes"], list) else []
-    out, del_model, anterior, dibuixades = [], 0, None, set()
+    entesos_ = entesos(no_entes)  # size, colour, numbers, weather: code reads them (domain.atributs)
+    out, del_model, anterior, dibuixades = [], 0, None, set(entesos_)
     for i, (f, r) in enumerate(zip(fr, per_regles)):
         e, es_model = ancora(valida(model[i], f) if i < len(model) else None, r, f, anterior)
-        e = amb_extres(e, f, anterior)
+        dibuixades |= set((e or {}).pop("mapejades", []))
+        e = sense_extres_orfes(atributs(f, amb_extres(e, f, anterior) or buida(f)))
+        if e and not (e["lloc"] or e["personatges"] or e.get("extres") or e.get("ambient")):
+            e = None  # nothing to draw («I llavors...»)
         dibuixades |= {normalitza(w) for x in (e or {}).get("extres", []) for w in x["paraula"].split()}
         out.append(e)
         del_model += es_model
         anterior = continua(anterior, e)
     no_entes = [w for w in no_entes if normalitza(w) not in dibuixades and not no_dibuixable(w)]
     return {"escenes": [e for e in out if e], "via": "model" if del_model else "regles", "no_entes": no_entes}
+
+
+def buida(frase: str) -> dict:
+    """A scene with nothing yet: what the sentence says about the sky («Era de nit.») may still fill it."""
+    return {"text": frase[:300], "lloc": None, "personatges": [], "accions": []}
+
+
+def sense_extres_orfes(e: Optional[dict]) -> Optional[dict]:
+    """Drop actions whose `extra:` subject or target has no sticker in the scene (a model naming a word the sticker
+    finder did not take as a thing)."""
+    if not e:
+        return e
+    hi_son = {id_extra(x) for x in e.get("extres") or []}
+    ok = lambda x: not (isinstance(x, str) and x.startswith("extra:")) or x in hi_son
+    accions = [a if ok(a["desti"]) else {**a, "desti": None, "relacio": None} for a in e["accions"] if ok(a["qui"])]
+    return {**e, "accions": accions}
 
 
 def amb_extres(e: Optional[dict], frase: str, anterior: Optional[dict]) -> Optional[dict]:

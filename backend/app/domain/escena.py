@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Optional
 
 from .cataleg import formes, ids
-from .text import frases, parells
+from .text import frases, normalitza, parells, tokens
 
 MAX_FORMA = 3  # tokens in the longest multi-word form ("per sobre")
 MAX_PERSONATGES = 4
@@ -166,12 +166,20 @@ def valida(d: object, text: str = "") -> Optional[dict]:
             pers.append({"id": p["id"], "emocio": p.get("emocio") if p.get("emocio") in E else None})
     pers = pers[:MAX_PERSONATGES]
     noms = {p["id"] for p in pers}
+    # a sticker the sentence names may act or be a target (`extra:<word>`, #116); `paraula` is the sentence's word the
+    # model read as this verb (#132), checked by `ancora`
+    paraules = {normalitza(w) for w in tokens(text)} if text else set()
+    extra = lambda x: isinstance(x, str) and x.startswith("extra:") and normalitza(x[6:]) in paraules
     accions = []
     for a in d.get("accions") or []:
-        if isinstance(a, dict) and a.get("fa") in A and a.get("qui") in noms:
-            accions.append({"qui": a["qui"], "fa": a["fa"],
-                            "relacio": a.get("relacio") if a.get("relacio") in R else None,
-                            "desti": a.get("desti") if a.get("desti") in P | L else None})
+        if isinstance(a, dict) and a.get("fa") in A and (a.get("qui") in noms or extra(a.get("qui"))):
+            ac = {"qui": a["qui"] if a["qui"] in noms else "extra:" + a["qui"][6:].lower(), "fa": a["fa"],
+                  "relacio": a.get("relacio") if a.get("relacio") in R else None,
+                  "desti": a.get("desti") if a.get("desti") in P | L else
+                  ("extra:" + a["desti"][6:].lower() if extra(a.get("desti")) else None)}
+            if isinstance(a.get("paraula"), str) and normalitza(a["paraula"]) in paraules:
+                ac["paraula"] = normalitza(a["paraula"])
+            accions.append(ac)
     if not pers and not lloc:
         return None
     return {"text": (text or str(d.get("text", "")))[:300], "lloc": lloc, "personatges": pers,
@@ -214,10 +222,23 @@ def ancora(model: Optional[dict], per_regles: Optional[dict], frase: str,
     pers = [{"id": p["id"], "emocio": p["emocio"] if p["emocio"] in noms else None}
             for p in model["personatges"] if p["id"] in noms]
     en_escena = {p["id"] for p in pers}
-    accions = [{"qui": a["qui"], "fa": a["fa"], "relacio": a["relacio"] if a["relacio"] in noms else None,
-                "desti": a["desti"] if a["desti"] in noms else None}
-               for a in model["accions"] if a["qui"] in en_escena and a["fa"] in noms]
-    e = {"text": frase, "lloc": lloc, "personatges": pers, "accions": accions} if pers or lloc else None
+    # a verb the catalogue does not know («s'enfilà», «galopava») is the model's to map to the nearest action, when it
+    # says which unknown word of the sentence it read (#132); stickers named in the sentence may act or be targets
+    no_sabudes = {normalitza(w) for w in desconeguts}
+    nom_ok = lambda x: x in noms or (isinstance(x, str) and x.startswith("extra:") and normalitza(x[6:]) in no_sabudes)
+    accions, mapejades = [], set()
+    for a in model["accions"]:
+        if not (a["qui"] in en_escena or nom_ok(a["qui"]) and a["qui"].startswith("extra:")):
+            continue
+        if a["fa"] not in noms and a.get("paraula") not in no_sabudes:
+            continue
+        if a["fa"] not in noms:
+            mapejades.add(a["paraula"])
+        accions.append({"qui": a["qui"], "fa": a["fa"], "relacio": a["relacio"] if a["relacio"] in noms else None,
+                        "desti": a["desti"] if nom_ok(a["desti"]) else None})
+    e = {"text": frase, "lloc": lloc, "personatges": pers, "accions": accions[:MAX_ACCIONS]} if pers or lloc or accions else None
+    if e is not None and mapejades:
+        e["mapejades"] = sorted(mapejades)  # read by Escriure to stop reporting these words; never sent
     if e is None or not _peces(per_regles) <= _peces(e):
         return per_regles, False
     return e, True

@@ -9,6 +9,7 @@ import dibuixat from "/static/comu/motor/estils/dibuixat.js";
 import paper from "/static/comu/motor/estils/paper.js";
 import plastilina from "/static/comu/motor/estils/plastilina.js";
 import ombres from "/static/comu/motor/estils/ombres.js";
+import { SO_ACCIO, reprodueix, so } from "/static/comu/so.js";
 const DIBUIX = dibuixat; // the style that draws every catalogue id: the look other styles borrow
 
 export const ESTILS = { drac_pintat, dibuixat, paper, plastilina, ombres };
@@ -42,6 +43,8 @@ const MIDA = {
 };
 const TITELLA = { s: 1, alcada: 160 };
 const VOLADORS = new Set(["drac", "ocell"]);
+/** «tres gats»: copies are `gat#2`, `gat#3`, drawn and moving as `gat` (#132). */
+const baseId = (id) => id.split("#")[0];
 const EMOJI_A_ESQUERRA = new Set(["drac", "gat", "gos", "conill", "ocell", "peix"]); // flipped to face right
 const SLOTS = [330, 560, 1020, 170];
 // The hero object of a place: x, top (cim), door (porta) and width, shared by every style.
@@ -111,10 +114,14 @@ function dibuixNet(frag) {
 function adhesiu(ex, tinta = "#2B2118") {
   const g = document.createElementNS(NS, "g");
   if (ex.emoji) {
-    const t = document.createElementNS(NS, "text");
-    t.textContent = ex.emoji;
-    for (const [k, v] of Object.entries({ "font-size": 92, "text-anchor": "middle", "dominant-baseline": "central", y: 4 })) t.setAttribute(k, v);
-    g.appendChild(t);
+    const n = clamp(ex.quants ?? 1, 1, 5); // «tres pomes»: a little row of them
+    for (let i = 0; i < n; i++) {
+      const t = document.createElementNS(NS, "text");
+      t.textContent = ex.emoji;
+      const x = (i - (n - 1) / 2) * 64;
+      for (const [k, v] of Object.entries({ "font-size": n > 1 ? 70 : 92, "text-anchor": "middle", "dominant-baseline": "central", x, y: 4 + (i % 2) * 10 })) t.setAttribute(k, v);
+      g.appendChild(t);
+    }
     return g;
   }
   const amplada = clamp(ex.paraula.length * 15 + 34, 80, 220);
@@ -134,11 +141,21 @@ async function posaExtres(e, escena, s, dibuixa) {
     const amo = ex.qui && actor(e, ex.qui);
     const el = adhesiu(ex, e.estil.tinta);
     let lloc;
-    if (amo) lloc = amo.porta(ex.paraula, el, ex.on)?.el;
-    else {
+    if (amo) {
+      lloc = amo.porta(ex.paraula, el, ex.on)?.el;
+      if (ex.color) amo.tenyeix(ex.color, el);
+    } else {
       const id = `extra:${ex.paraula.toLowerCase()}`;
-      if (actor(e, id)) continue;
+      const ja = actor(e, id);
+      if (ja) {
+        if (ex.color) ja.tenyeix(ex.color);
+        if (ex.mida) nous.push(ja.mida(ex.mida));
+        continue;
+      }
       const a = entra(e, id, s, false, el);
+      if (ex.color) a.tenyeix(ex.color);
+      if (ex.mida) a.mida(ex.mida);
+      so("pop");
       nous.push(a.apareix().then(() => a.salta(70)));
       lloc = a.g.querySelector(".generic");
     }
@@ -154,8 +171,10 @@ async function posaExtres(e, escena, s, dibuixa) {
   await Promise.all(nous);
 }
 
-async function juga(e, escena, { text = true, dibuixa = null } = {}) {
+async function juga(e, escena, { text = true, dibuixa = null, veu = null } = {}) {
   const s = await carrega();
+  // the Matxa voice reads the sentence while it plays (#132); the next sentence waits for it to finish
+  const parla = veu ? Promise.resolve(veu).then((a) => reprodueix(a)).catch(() => {}) : null;
   e.svg.setAttribute("aria-label", escena.text || "");
   let t = e.el.querySelector(":scope > .text");
   if (text && escena.text) {
@@ -169,7 +188,7 @@ async function juga(e, escena, { text = true, dibuixa = null } = {}) {
 
   // who leaves: in the same place, characters already there stay quietly (continuity, like a picture book);
   // a new place starts with only the characters the sentence names
-  const ids = escena.personatges.map((p) => p.id);
+  const ids = escena.personatges.flatMap((p) => [p.id, ...Array.from({ length: clamp(p.quants ?? 1, 1, 5) - 1 }, (_, i) => `${p.id}#${i + 2}`)]);
   const canvi = e.llocId === undefined || (escena.lloc && escena.lloc !== e.llocId);
   if (canvi) {
     e.enfoca(null); // a wide shot to leave and to discover the new place
@@ -187,8 +206,11 @@ async function juga(e, escena, { text = true, dibuixa = null } = {}) {
   for (const id of ids) {
     let a = actor(e, id);
     if (!a) {
-      a = entra(e, id, s, arriben.has(id));
-      if (!arriben.has(id)) pops.push(a.apareix());
+      a = entra(e, id, s, arriben.has(baseId(id)));
+      if (!arriben.has(baseId(id))) {
+        so("pop");
+        pops.push(a.apareix());
+      }
     } else if (a.amagat) {
       a.amagat = false;
       a.opacitat = 1;
@@ -196,11 +218,17 @@ async function juga(e, escena, { text = true, dibuixa = null } = {}) {
     }
   }
   await Promise.all(pops);
+  const looks = [];
   for (const p of escena.personatges) {
-    const a = actor(e, p.id);
-    if (p.emocio) a.emocio(p.emocio);
-    else if (!a.dormint) a.emocio("neutre");
+    for (const a of e.actors.filter((x) => baseId(x.id) === p.id && ids.includes(x.id))) {
+      if (p.emocio) a.emocio(p.emocio);
+      else if (!a.dormint) a.emocio("neutre");
+      if (p.color) a.tenyeix(p.color);
+      if (p.mida) looks.push(a.mida(p.mida));
+    }
   }
+  await Promise.all(looks);
+  if (escena.ambient) e.temps(escena.ambient);
   await posaExtres(e, escena, s, dibuixa);
   // the light and the sky follow the strongest emotion the sentence names
   const emos = escena.personatges.map((p) => p.emocio).filter(Boolean);
@@ -220,10 +248,13 @@ async function juga(e, escena, { text = true, dibuixa = null } = {}) {
   // one action failing must never stop the tale: log it and go on
   for (const g of grups) {
     enfocaAccio(e, g);
-    await Promise.all(g.map((ac) => fes(e, ac).catch((err) => console.error("escena:", ac, err))));
+    // copies («tres gats») do what the first one does, a beat apart
+    const tots = g.flatMap((ac) => [ac, ...e.actors.filter((x) => x.id.startsWith(ac.qui + "#")).map((x) => ({ ...ac, qui: x.id }))]);
+    await Promise.all(tots.map((ac, i) => e.espera(ac.qui.includes("#") ? 0.18 * i : 0).then(() => fes(e, ac)).catch((err) => console.error("escena:", ac, err))));
   }
   e.enfoca(e.enquadra(nomenats, {zmax: 1.25})); // settle on the characters for the last beat
   await e.espera(escena.accions.length ? 0.6 : 1.2);
+  if (parla) await parla;
 }
 
 // Mood priority when a sentence names several emotions: the strongest feeling sets the light.
@@ -258,14 +289,15 @@ async function posaLloc(e, id, s) {
 }
 
 function entra(e, id, s, arriba, adhesiuEl = null) {
-  const lliure = SLOTS.find((x) => !e.actors.some((a) => Math.abs(a.x - x) < 120)) ?? 600;
-  const dibuixat = !adhesiuEl && !!e.estil.personatges?.[id];
-  const m = adhesiuEl ? { s: 1.3, alcada: 120 } : dibuixat || DIBUIX.personatges[id] ? MIDA[id] ?? TITELLA : TITELLA;
+  const lliure = SLOTS.find((x) => !e.actors.some((a) => Math.abs(a.x - x) < 120)) ?? SLOTS[e.actors.length % SLOTS.length] ?? 600;
+  const b = baseId(id);
+  const dibuixat = !adhesiuEl && !!e.estil.personatges?.[b];
+  const m = adhesiuEl ? { s: 1.3, alcada: 120 } : dibuixat || DIBUIX.personatges[b] ? MIDA[b] ?? TITELLA : TITELLA;
   const dir = lliure < W / 2 ? 1 : -1;
   const x = arriba ? (lliure < W / 2 ? -140 : W + 140) : lliure;
   // a thing or creature beyond the catalogue: its sticker as a puppet (the springs still squash and hop it)
   const svg = adhesiuEl ? `<ellipse cx="0" cy="-2" rx="40" ry="7" fill="#000" opacity=".12"/><g data-part="cap" data-pivot="0 -10"><g class="generic" transform="translate(0 -52)"></g></g>`
-    : dibuixat ? undefined : titella(id, s);
+    : dibuixat ? (b === id ? undefined : e.estil.personatge(b)) : titella(b, s);
   const a = e.afegeix(id, { x, s: m.s, alcada: m.alcada, dir, svg });
   if (adhesiuEl) {
     a.g.querySelector(".generic").appendChild(adhesiuEl);
@@ -281,7 +313,7 @@ async function surt(e, a) {
     return e.treu(a);
   }
   const x = a.x < W / 2 ? -160 : W + 160;
-  if (VOLADORS.has(a.id)) await a.volaPer([(a.x + x) / 2, TERRA - 260], [x, TERRA - 120], 1.2);
+  if (VOLADORS.has(baseId(a.id))) await a.volaPer([(a.x + x) / 2, TERRA - 260], [x, TERRA - 120], 1.2);
   else await a.caminaFins(x, { vel: 420 });
   e.treu(a);
 }
@@ -372,7 +404,7 @@ const ICONES = { llegir: "📖", escriure: "✏️", pintar: "🎨", cuinar: "�
   plantar: "🌱", pescar: "🎣", celebrar: "🎉", fotografiar: "📷", telefonar: "📞", cosir: "🧵", musica: "🎵", comprar: "🛍️" };
 const VIATGES = new Set(["arribar", "caminar", "correr", "volar", "saltar", "nedar", "entrar", "sortir", "jugar", "buscar"]);
 const esExtra = (a) => a?.id?.startsWith("extra:");
-const vola_ = (a) => VOLADORS.has(a.id) || esExtra(a); // any sticker may fly: a plane, a balloon, a kite…
+const vola_ = (a) => VOLADORS.has(baseId(a.id)) || esExtra(a); // any sticker may fly: a plane, a balloon, a kite…
 
 /** Up onto a character, a sticker or a place's hero object; on an actor it rides along. */
 async function puja(e, a, t, rel) {
@@ -482,6 +514,12 @@ async function fes(e, ac) {
   if (ac.fa === "volar") a.sobre = null;
   const t = objectiu(e, ac.desti, a);
   const rel = ac.relacio;
+  if (ac.no) { // «el drac no vola»: it does not; it shakes its head
+    if (t) await a.miraA(t.x);
+    so("nega");
+    return a.nega();
+  }
+  so(SO_ACCIO[ac.fa] ?? (ICONES[ac.fa] ? "espurna" : null));
   if (ICONES[ac.fa]) {
     if (t) await camina(e, a, t, "al_costat", false);
     return a.activitat(ICONES[ac.fa]);
@@ -517,7 +555,7 @@ async function fes(e, ac) {
       return empeny(e, a, t);
     case "arribar": {
       const x = t ? punt(a, t, rel) : a.lloc;
-      if (VOLADORS.has(a.id)) {
+      if (VOLADORS.has(baseId(a.id))) {
         a.y = TERRA - 160;
         return a.volaPer([(a.x + x) / 2, TERRA - 240], [x, TERRA], 1.8);
       }

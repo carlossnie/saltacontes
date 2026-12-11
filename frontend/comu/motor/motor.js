@@ -87,6 +87,7 @@ export class Escena {
     // the world (place, sky life, actors, effects) sits inside a camera; rain and the mood light are screen space
     this.svg.innerHTML = `<defs>${estil.defs ?? ""}</defs><g class="camera"><g class="fons"></g><g class="cel"></g>` +
       `<g class="actors"></g><g class="davant"></g><g class="fx"></g></g><g class="pluja"></g>` +
+      `<rect class="hora" x="-10" y="-10" width="${W + 20}" height="${H + 20}" fill="#1B2346" opacity="0" pointer-events="none"/>` +
       `<rect class="llum" x="-10" y="-10" width="${W + 20}" height="${H + 20}" fill="#000" opacity="0" pointer-events="none"/>`;
     el.appendChild(this.svg);
     this.capa = (nom) => this.svg.querySelector(`.${nom}`);
@@ -177,8 +178,61 @@ export class Escena {
       this.gris.x = lerp(g0.x, fosc ? 160 : -220, e);
       this.gris.o = lerp(g0.o, fosc ? 1 : 0, e);
     });
-    this.pluja(nom === "trist");
+    this.pluja(nom === "trist" || this.plou);
     if (nom === "content") this.volen();
+  }
+
+  /** Time of day and weather the sentence names (#132): `{hora: nit|vespre|dia|null, temps: pluja|neu|vent|sol|null}`.
+   * They stay until a later sentence changes them (a new page starts a new stage). */
+  temps({hora = null, temps = null} = {}) {
+    if (hora) {
+      const [color, o] = {nit: ["#1B2346", 0.42], vespre: ["#E07A3F", 0.2], dia: ["#000", 0]}[hora];
+      const r = this.capa("hora");
+      const o0 = +r.getAttribute("opacity");
+      if (o) r.setAttribute("fill", color);
+      this.anima(1.4, (e) => r.setAttribute("opacity", lerp(o0, o, e).toFixed(3)));
+      this.estrelles(hora === "nit");
+    }
+    if (temps) {
+      this.plou = temps === "pluja";
+      this.pluja(this.plou);
+      this.neva(temps === "neu");
+      this.vent = temps === "vent" ? 4 : 1;
+      if (temps === "vent") this.fullesAmbient(true);
+      if (temps === "sol") this.volen();
+    }
+  }
+
+  /** Stars and a moon in the sky layer (screen space, above the night tint so they shine). */
+  estrelles(on) {
+    this.svg.querySelector(".estrelles")?.remove();
+    if (!on) return;
+    const g = document.createElementNS(NS, "g");
+    g.setAttribute("class", "estrelles");
+    g.setAttribute("pointer-events", "none");
+    let s = `<path transform="translate(${W - 150} 95)" d="M 10 -44 A 44 44 0 1 0 10 44 A 34 34 0 1 1 10 -44 Z" fill="#FFF6D5" stroke="#E8D9A0" stroke-width="2"/>`;
+    for (let i = 0; i < 22; i++) {
+      const x = hash(i + 31) * W, y = 20 + hash(i + 47) * 260, r = 1.6 + 2.4 * hash(i + 53);
+      s += `<path d="M ${x} ${y - r * 2} L ${x + r * 0.6} ${y} L ${x} ${y + r * 2} L ${x - r * 0.6} ${y} Z M ${x - r * 2} ${y} L ${x} ${y - r * 0.6} L ${x + r * 2} ${y} L ${x} ${y + r * 0.6} Z" fill="#FFF3B0" opacity="${(0.55 + 0.45 * hash(i + 61)).toFixed(2)}"/>`;
+    }
+    g.innerHTML = s;
+    this.capa("hora").after(g);
+  }
+
+  neva(on) {
+    this.flocs?.forEach((f) => f.el.remove());
+    this.flocs = [];
+    if (!on || this.reduit) return;
+    const capa = this.capa("pluja");
+    for (let i = 0; i < 34; i++) {
+      const el = document.createElementNS(NS, "circle");
+      el.setAttribute("r", (3 + 4 * hash(i + 71)).toFixed(1));
+      el.setAttribute("fill", "#FFFFFF");
+      el.setAttribute("stroke", "#8FA6BF");
+      el.setAttribute("stroke-width", "2");
+      capa.appendChild(el);
+      this.flocs.push({el, x: hash(i + 73) * W, y: hash(i + 79) * H - H, v: 45 + 40 * hash(i + 83), ph: i * 0.7});
+    }
   }
 
   pluja(on) {
@@ -304,7 +358,15 @@ export class Escena {
     for (const m of Object.values(this.cam)) m.pas(dt);
     this.sac *= Math.exp(-dt * 7);
     if (this.ambientOn && !this.reduit) {
-      for (const n of this.nuvols) n.x = n.x > W + 140 ? -140 : n.x + n.v * dt;
+      for (const n of this.nuvols) n.x = n.x > W + 140 ? -140 : n.x + n.v * (this.vent ?? 1) * dt;
+      for (const f of this.flocs ?? []) {
+        f.y += f.v * dt;
+        f.x += Math.sin(this.t * 1.3 + f.ph) * 22 * dt;
+        if (f.y > H + 10) {
+          f.y = -12;
+          f.x = Math.random() * W;
+        }
+      }
       for (const g of this.gotes) {
         g.y += g.v * dt;
         g.x -= g.v * 0.2 * dt;
@@ -316,7 +378,7 @@ export class Escena {
       for (const o of this.ocells) o.x += o.v * dt;
       this.ocells = this.ocells.filter((o) => (o.x < W + 80 ? true : (o.el.remove(), false)));
       for (const f of this.fulles) {
-        f.x = f.x > W + 30 ? -30 : f.x + (f.vx + Math.sin(this.t * 2 + f.ph) * 14) * dt;
+        f.x = f.x > W + 30 ? -30 : f.x + (f.vx * (this.vent ?? 1) + Math.sin(this.t * 2 + f.ph) * 14) * dt;
         f.y = f.y > TERRA + 20 ? -20 : f.y + f.vy * dt;
       }
     }
@@ -341,6 +403,7 @@ export class Escena {
     this.nuvolGris.setAttribute("transform", `translate(${(this.gris.x + px).toFixed(1)} ${(105 + py).toFixed(1)})`);
     this.nuvolGris.setAttribute("opacity", this.gris.o.toFixed(3));
     for (const g of this.gotes) g.el.setAttribute("transform", `translate(${g.x.toFixed(1)} ${g.y.toFixed(1)})`);
+    for (const f of this.flocs ?? []) f.el.setAttribute("transform", `translate(${f.x.toFixed(1)} ${f.y.toFixed(1)})`);
     for (const o of this.ocells) {
       const ala = 0.55 + 0.45 * Math.sin(this.t * 2 * Math.PI * 2.6 + o.f);
       o.el.setAttribute("transform", `translate(${(o.x + px).toFixed(1)} ${(o.y + py + 6 * Math.sin(this.t * 2 + o.f)).toFixed(1)}) scale(1 ${ala.toFixed(3)})`);
@@ -745,6 +808,46 @@ export class Actor {
     this.e.marca(hx + 30 * this.dir, hy - 20, "?", {mida: 44, dy: -40, dur: 1});
     await this.e.espera(0.8);
     this.base("cap", 0);
+  }
+
+  /** «El drac no vola»: it shakes its head instead of doing it (a calm no, never a scolding). */
+  async nega() {
+    const [hx, hy] = this.cap;
+    this.e.marca(hx + 30 * this.dir, hy, "✋", {mida: 40, dx: 10 * this.dir, dy: -40, dur: 1.2});
+    await this.e.anima(1.1, (e, k) => {
+      const w = Math.sin(k * Math.PI * 2 * 3) * (1 - k);
+      this.base("cap", 16 * w);
+      this.inclina = 4 * w;
+    }, ease.lineal);
+    this.base("cap", 0);
+    this.inclina = 0;
+  }
+
+  /** Colour from the sentence («un gat blau»): a luminance tint, so ink lines stay dark and paper takes the colour. */
+  tenyeix(color, el = this.arrel) {
+    if (!/^#[0-9A-Fa-f]{6}$/.test(color ?? "")) return;
+    const id = `tint-${color.slice(1).toLowerCase()}`;
+    if (!this.e.svg.getElementById(id)) {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255);
+      const fila = (c) => `${(c * 0.3 * 1.15).toFixed(3)} ${(c * 0.59 * 1.15).toFixed(3)} ${(c * 0.11 * 1.15).toFixed(3)} 0 0`;
+      const f = document.createElementNS(NS, "filter");
+      f.setAttribute("id", id);
+      f.setAttribute("color-interpolation-filters", "sRGB");
+      f.innerHTML = `<feColorMatrix type="matrix" values="${fila(r)} ${fila(g)} ${fila(b)} 0 0 0 1 0"/>`;
+      this.e.svg.querySelector("defs").appendChild(f);
+    }
+    el.setAttribute("filter", `url(#${id})`);
+  }
+
+  /** Size from the sentence («un drac gegant», «un gat petit»): grows or shrinks with a springy pop. */
+  async mida(quina) {
+    const f = {gran: 1.55, petit: 0.6}[quina];
+    if (!f) return;
+    this.s0 ??= this.s;
+    const s0 = this.s, s1 = this.s0 * f;
+    if (Math.abs(s1 - s0) < 0.01) return;
+    await this.e.anima(0.5, (e) => (this.s = lerp(s0, s1, e)));
+    this.sy.v += f > 1 ? 4 : -3;
   }
 
   async esperaQuiet() {

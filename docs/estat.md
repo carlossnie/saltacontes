@@ -29,6 +29,12 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   and are targets («El gat va pujar a l'avió. L'avió vola.»: the cat climbs on and flies with it), riding («La nena
   puja al drac i el drac vola»), giving and taking things, eating them. Not yet: adjectives (colour, size), numbers
   («tres gats»), negation («no vola»); a verb outside the table still shows «Encara no sé animar: …».
+- **Escriure tells the tale (#132):** the Matxa voice reads each sentence as it plays, with synthesised sounds
+  (WebAudio: whoosh, boing, munch…; «🔊 Veu i sons» turns both off, kept in the browser). Size, colour, «tres gats»,
+  «no vola», night, dusk, rain, snow and wind are drawn (`domain/atributs.py`). ALIA can map a verb the catalogue lacks
+  («galopava» → run) and make stickers act. «🎬 He acabat: fes-ne un vídeo» replays every page and records it in the
+  browser (canvas + MediaRecorder, narration and sounds, the sentence as a subtitle): `.mp4` in Chrome/Edge, `.webm`
+  elsewhere; nothing is uploaded. Not checked yet: the real Matxa voice timing with long sentences.
 - **Jocs**: pinned multiple-choice questions; review list of looked-up and missed words with «Escolta».
 - **Mestres**: per class code, per child: sentences read, words/minute, comprehension, looked up, stuck at.
 - **Famílies**: read-only report of one child (nickname + class code), same numbers plus tales read.
