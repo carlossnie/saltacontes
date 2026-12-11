@@ -2,7 +2,7 @@
   "id": "drac-petit",
   "titol": "El drac petit",
   "nivell": 1,
-  "_": "Invented tale for the demo. `escena` per sentence is optional: missing ones come from the rule parser (domain/escena.py).",
+  "autor": "Equip MondongoTV (Saltacontes)",
   "frases": [
     {"text": "Hi havia una vegada un drac petit que vivia al bosc."},
     {"text": "El drac estava trist perquè no tenia amics."},
