@@ -21,6 +21,7 @@ function mostraFrase(paraules) {
 async function obre(id) {
   conte = (await api(`/api/llegir/contes/${id}`)).data;
   i = 0;
+  $("escenari").replaceChildren(); // a new tale starts on a new stage; within a tale the scene carries on
   posa();
 }
 
@@ -28,7 +29,6 @@ function posa() {
   intentat = false;
   $("seguent").disabled = true;
   $("missatge").textContent = "";
-  $("escenari").innerHTML = "";
   mostraFrase();
 }
 

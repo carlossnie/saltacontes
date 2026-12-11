@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Galeria d'escenes · Saltacontes</title>
+  <link rel="stylesheet" href="/static/comu/comu.css">
+</head>
+<body>
+  <main>
+    <header><a href="/"><h1>Saltacontes</h1></a><strong>Galeria d'escenes</strong></header>
+    <p class="nota">Per revisar el motor: cada estil, el conte de prova i totes les accions del catàleg.</p>
+    <div class="fila" id="estils" role="group" aria-label="Estil"></div>
+    <div class="fila"><select id="mostra" aria-label="Escenes"></select><button type="button" id="juga">▶ Juga</button></div>
+    <div id="escenari" class="escenari"></div>
+    <p id="frase" class="frase" aria-live="polite"></p>
+  </main>
+  <script type="module" src="/static/galeria/galeria.js"></script>
+</body>
+</html>

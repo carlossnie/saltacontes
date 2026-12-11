@@ -26,12 +26,17 @@ Shared by `backend/app/domain/` (produces and validates), `features/llegir` and 
 ## Catalogue
 - `backend/app/data/cataleg.json`: `{tipus: {id: [Catalan word forms]}}` for `personatges`, `llocs`, `accions`,
   `emocions`, `relacions`. Forms are matched normalised (lower case, no accents; multi-word allowed: "per sobre").
-- `frontend/comu/sprites.json`: `{personatges|llocs|emocions: {id: look}}`. A test fails if a drawable id has no look.
-- Adding an id: add it to both files (+ a CSS animation in `comu/comu.css` for a new action).
+- `frontend/comu/sprites.json`: `{personatges|llocs|emocions: {id: emoji}}`, the fallback look. A test fails if a
+  drawable id has none.
+- Adding an id: add it to both files (+ a method in `comu/motor/motor.js` and a case in `comu/escena.js` for a new
+  action; drawings in `comu/motor/estils/` when ready, the emoji puppet until then).
 
 ## Engine (frontend)
 `import { pinta } from "/static/comu/escena.js"` → `await pinta(stageElement, escena, { text: true })` draws the
-scene, plays its actions and resolves when done (~2.5 s). A new engine keeps this signature.
+scene, plays its actions and resolves when done (~2–4 s). Calls on the same element continue one stage: the place
+stays when `lloc` is null or unchanged, characters already there stay; a new place starts with only the named
+characters. Emptying the element starts a new stage. Consecutive actions with the same verb and no target play
+together. Engine: `frontend/comu/motor/`; styles: `frontend/comu/motor/estils/` (`?estil=<id>` on the page).
 
 ## Tale (`backend/app/data/contes/<id>.json`)
 ```jsonc

@@ -77,7 +77,8 @@ sentence, tolerant (accents, near words). Say so honestly if asked.
 
 ## Data (pinned in the repo)
 - `backend/app/data/cataleg.json`: scene library, language side (ids + Catalan word forms).
-- `frontend/comu/sprites.json`: how each id looks (emoji placeholders until drawn assets land).
+- `frontend/comu/motor/estils/*.js`: how each id looks in each style; `frontend/comu/sprites.json` (emoji) is the
+  fallback for ids not drawn yet.
 - `backend/app/data/contes/*.json`: tales (invented by the team): sentences, optional pinned scenes, questions,
   glossary. Format: `contracts/escena.md`.
 

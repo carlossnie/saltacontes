@@ -1,0 +1,626 @@
+// Scene animation engine. Style-agnostic: a style pack (./estils/*.js) draws the parts, this file moves them.
+// Plain ES module, no dependencies, works under the app's CSP (no inline scripts, no eval).
+// Natural motion = springs (follow-through, overshoot) + tweens along arcs (deliberate travel) + procedural layers
+// (breathing, blinking, gaze, cycles driven by distance). Skill: .claude/skills/animacio-escenes (references/moviment.md).
+// ../escena.js turns a scene script into calls on this engine.
+
+export const NS = "http://www.w3.org/2000/svg";
+export const W = 1200;
+export const H = 600;
+export const TERRA = 500; // ground line in stage units
+
+// ── maths ─────────────────────────────────────────────────────────────────────────────────────────
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+export const ease = {
+  inOut: (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2),
+  out: (t) => 1 - (1 - t) ** 3,
+  in: (t) => t * t * t,
+  lineal: (t) => t,
+};
+const hash = (n) => {
+  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return s - Math.floor(s);
+};
+/** Smooth 1D value noise in [-1, 1]. */
+export const soroll = (x, seed = 0) => {
+  const i = Math.floor(x);
+  const f = x - i;
+  const u = f * f * (3 - 2 * f);
+  return (hash(i + seed * 57.3) * (1 - u) + hash(i + 1 + seed * 57.3) * u) * 2 - 1;
+};
+/** Point on a quadratic Bézier. */
+export const bez = (p0, p1, p2, t) => {
+  const m = 1 - t;
+  return {
+    x: m * m * p0[0] + 2 * m * t * p1[0] + t * t * p2[0],
+    y: m * m * p0[1] + 2 * m * t * p1[1] + t * t * p2[1],
+  };
+};
+
+/**
+ * Damped spring, tuned by frequency (Hz) and damping ratio ζ (1 = no overshoot, 0.5 = one visible bounce,
+ * 0.25 = jelly). Integrated with semi-implicit Euler at a fixed 240 Hz step, so it is stable and frame-rate independent.
+ */
+export class Molla {
+  constructor(x = 0, f = 2, z = 0.6) {
+    this.x = x;
+    this.v = 0;
+    this.t = x;
+    this.ajusta(f, z);
+  }
+  ajusta(f, z) {
+    const w = 2 * Math.PI * f;
+    this.k = w * w;
+    this.c = 2 * z * w;
+    return this;
+  }
+  pas(dt) {
+    this.v += (-this.k * (this.x - this.t) - this.c * this.v) * dt;
+    this.x += this.v * dt;
+  }
+}
+
+const TINTA = "#2B2118";
+const GOTA = "M 0 -9 C 4 -3 6 1 6 4 A 6 6 0 0 1 -6 4 C -6 1 -4 -3 0 -9 Z";
+
+// ── the stage ─────────────────────────────────────────────────────────────────────────────────────
+export class Escena {
+  /** @param {HTMLElement} el  @param {object} estil  a style pack (contract: animacio-escenes/references/estils.md) */
+  constructor(el, estil, {moviment = "auto"} = {}) {
+    this.el = el;
+    this.estil = estil;
+    // prefers-reduced-motion: travel becomes a short move, holds stay. "ple" forces full motion (review tools only)
+    this.reduit = moviment === "reduit" || (moviment === "auto" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (estil.css && !document.querySelector(`style[data-estil="${estil.id}"]`)) {
+      const st = document.createElement("style"); // style-src allows inline <style>; scripts stay in files
+      st.dataset.estil = estil.id;
+      st.textContent = estil.css;
+      document.head.appendChild(st);
+    }
+    el.replaceChildren();
+    for (const c of [...el.classList]) if (c.startsWith("estil-")) el.classList.remove(c);
+    el.classList.add("escenari", `estil-${estil.id}`);
+    this.svg = document.createElementNS(NS, "svg");
+    this.svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    this.svg.setAttribute("role", "img");
+    this.svg.innerHTML = `<defs>${estil.defs ?? ""}</defs><g class="fons"></g><g class="actors"></g><g class="davant"></g><g class="fx"></g>`;
+    el.appendChild(this.svg);
+    this.capa = (nom) => this.svg.querySelector(`.${nom}`);
+    this.actors = [];
+    this.tweens = [];
+    this.t = 0;
+    this.pas = this.pas.bind(this);
+    this.estil.prepara?.(this);
+  }
+
+  /** Draw a place; `extra` is SVG the caller adds (a fallback prop for places the style does not draw). */
+  lloc(id, extra = "") {
+    this.capa("fons").innerHTML = this.estil.fons(id) + extra;
+    this.capa("davant").innerHTML = this.estil.davant?.(id) ?? "";
+  }
+
+  afegeix(id, opts) {
+    const a = new Actor(this, id, opts);
+    this.actors.push(a);
+    return a;
+  }
+  treu(a) {
+    this.actors.splice(this.actors.indexOf(a), 1);
+    a.g.remove();
+  }
+
+  /** Tween over `dur` seconds of simulation time; resolves when done. */
+  anima(dur, fn, e = ease.inOut) {
+    if (this.reduit) dur = Math.min(dur, 0.15);
+    return new Promise((ok) => this.tweens.push({t0: this.t, dur, fn, e, ok}));
+  }
+  /** A hold: kept even with reduced motion (the eye still needs time to read the pose). */
+  espera(s) {
+    return new Promise((ok) => this.tweens.push({t0: this.t, dur: s, fn: () => {}, e: ease.lineal, ok}));
+  }
+
+  // fixed-step simulation, then one render per animation frame
+  engega() {
+    const STEP = 1 / 240;
+    let prev = performance.now();
+    let acc = 0;
+    const frame = (now) => {
+      if (this.aturat) return;
+      if (!this.svg.isConnected) return this.atura(); // the page emptied or dropped the stage
+      acc += Math.min(0.05, (now - prev) / 1000); // a hidden tab resumes without a jump
+      prev = now;
+      while (acc >= STEP) {
+        this.pas(STEP);
+        acc -= STEP;
+      }
+      this.pinta();
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
+  atura() {
+    this.aturat = true;
+  }
+
+  pas(dt) {
+    this.t += dt;
+    for (const tw of [...this.tweens]) {
+      const k = clamp((this.t - tw.t0) / tw.dur, 0, 1);
+      tw.fn(tw.e(k), k);
+      if (k >= 1) {
+        this.tweens.splice(this.tweens.indexOf(tw), 1);
+        tw.ok();
+      }
+    }
+    for (const a of this.actors) a.pas(dt);
+  }
+
+  pinta() {
+    // stop-motion styles render "on twos/threes": the simulation stays smooth, only the drawing is quantised
+    const n = this.estil.passos;
+    if (n) {
+      const q = Math.floor(this.t * n);
+      if (q === this.q) return;
+      this.q = q;
+    }
+    for (const a of this.actors) a.pinta();
+    this.estil.tick?.(this);
+  }
+
+  /** Short celebratory burst drawn by the style (stars, paper confetti, clay dots, sparks of light). */
+  espurnes(x, y, n = 7) {
+    if (this.reduit) return;
+    const fx = this.capa("fx");
+    for (let i = 0; i < n; i++) {
+      const g = document.createElementNS(NS, "g");
+      g.innerHTML = this.estil.espurna(i);
+      fx.appendChild(g);
+      const a = (i / n) * Math.PI * 2 + hash(i) * 0.6;
+      const d = 70 + 60 * hash(i + 9);
+      this.anima(0.7 + 0.2 * hash(i + 3), (e, k) => {
+        const s = Math.sin(Math.PI * Math.min(1, k * 1.2));
+        g.setAttribute("transform", `translate(${x + Math.cos(a) * d * e} ${y + Math.sin(a) * d * e - 30 * k}) rotate(${k * 160}) scale(${s})`);
+        if (k >= 1) g.remove();
+      }, ease.out);
+    }
+  }
+
+  /** A floating mark (z, ♪, !, ♥…): plain text set with textContent, rises and fades. */
+  marca(x, y, text, {color = this.estil.tinta ?? TINTA, mida = 44, dx = 0, dy = -70, dur = 1.2} = {}) {
+    const t = document.createElementNS(NS, "text");
+    t.textContent = text;
+    t.setAttribute("text-anchor", "middle");
+    t.setAttribute("font-size", mida);
+    t.setAttribute("font-weight", "700");
+    t.setAttribute("fill", color);
+    this.capa("fx").appendChild(t);
+    return this.anima(dur, (e, k) => {
+      t.setAttribute("transform", `translate(${(x + dx * e).toFixed(1)} ${(y + dy * e).toFixed(1)}) scale(${(0.6 + 0.4 * Math.min(1, k * 4)).toFixed(3)})`);
+      t.setAttribute("opacity", (k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3).toFixed(3));
+      if (k >= 1) t.remove();
+    }, ease.out);
+  }
+
+  /** A falling drop (tear, splash). */
+  gota(x, y, color = "#7FB7D9") {
+    const p = document.createElementNS(NS, "path");
+    p.setAttribute("d", GOTA);
+    p.setAttribute("fill", color);
+    this.capa("fx").appendChild(p);
+    return this.anima(0.7, (e, k) => {
+      p.setAttribute("transform", `translate(${x.toFixed(1)} ${(y + 70 * e).toFixed(1)})`);
+      p.setAttribute("opacity", (1 - k * k).toFixed(3));
+      if (k >= 1) p.remove();
+    }, ease.in);
+  }
+}
+
+// ── an actor: a rig of parts with springs ─────────────────────────────────────────────────────────
+const DEFECTE = {f: 2.4, z: 0.45};
+
+export class Actor {
+  /**
+   * @param {string} id catalogue id. `svg` overrides the style's drawing (the fallback puppet);
+   * `alcada` is the drawing's height at scale 1, used to place marks, bubbles, rods and relation targets.
+   */
+  constructor(escena, id, {x = 200, y = TERRA, s = 1, dir = 1, svg, alcada = 240} = {}) {
+    this.e = escena;
+    this.id = id;
+    this.x = x;
+    this.y = y;
+    this.s = s;
+    this.dir = dir;
+    this.alcada = alcada;
+    this.alt = 0; // hop height (negative = up)
+    this.inclina = 0; // extra lean (degrees) for poses: dancing, falling, sleeping
+    this.tremola = 0; // tremble amplitude (px): scared
+    this.parpellaMax = 1; // eyelid opening: 1 open, .45 tired, .08 asleep
+    this.opacitat = 1;
+    this.seed = hash(x + id.length * 7.7) * 100;
+    const est = escena.estil;
+    this.g = document.createElementNS(NS, "g");
+    this.g.classList.add("actor");
+    this.g.dataset.id = id;
+    this.g.dataset.emocio = this.emo = "neutre";
+    this.g.innerHTML = `<g class="arrel">${svg ?? est.personatge(id)}</g>`;
+    escena.capa("actors").appendChild(this.g);
+    this.arrel = this.g.querySelector(".arrel");
+    this.teBoca = !!this.g.querySelector(".boca");
+    this.parts = {};
+    for (const el of this.g.querySelectorAll("[data-part]")) {
+      const [px, py] = el.dataset.pivot.split(" ").map(Number);
+      const cfg = est.molles?.[el.dataset.part] ?? DEFECTE;
+      this.parts[el.dataset.part] = {el, px, py, rot: new Molla(0, cfg.f, cfg.z), base: 0};
+    }
+    this.ulls = [...this.g.querySelectorAll("[data-ull]")].map((el) => ({el, c: el.dataset.ull.split(" ").map(Number)}));
+    const cos = est.molles?.cos ?? {f: 3, z: 0.35};
+    this.sx = new Molla(1, cos.f, cos.z);
+    this.sy = new Molla(1, cos.f, cos.z);
+    this.rot = new Molla(0, 1.6, 0.7);
+    this.mira = new Molla(0, 2.5, 0.8); // gaze -1 … 1
+    this.fase = 0; // walk cycle, advanced by distance so feet never slide
+    this.camina = false;
+    this.corre = false;
+    this.vola = false;
+    this.dormint = false;
+    this.parpella = 1;
+    this.properParpelleig = 1 + 3 * hash(this.seed);
+    this.properaZ = 0;
+    this.px = x;
+    this.py = y;
+    this.vx = 0;
+    this.vy = 0;
+    this.centre = est.centre ?? 85; // body centre height, pivot of the lean
+  }
+
+  /** Top of the head, in stage units (marks, bubbles and «per sobre» targets start here). */
+  get cap() {
+    return [this.x + 0.18 * this.alcada * this.s * this.dir, this.y + this.alt - this.alcada * this.s];
+  }
+
+  pas(dt) {
+    const t = this.e.t;
+    // velocity (smoothed) drives the secondary motion
+    const ax = (this.x - this.px) / dt;
+    const ay = (this.y + this.alt - this.py) / dt;
+    this.vx = lerp(this.vx, ax, 0.08);
+    this.vy = lerp(this.vy, ay, 0.08);
+    this.px = this.x;
+    this.py = this.y + this.alt;
+    const P = this.parts;
+    const fwd = this.vx * this.dir;
+    if (this.camina) this.fase += ((Math.abs(ax) * dt) / (this.corre ? 140 : 95)) * Math.PI; // a step every ~95 px
+    const sw = Math.sin(this.fase);
+    const pas = this.corre ? 40 : 28;
+    const set = (nom, v) => P[nom] && (P[nom].rot.t = P[nom].base + v);
+    set("cua", clamp(-fwd * 0.05 + this.vy * 0.03, -35, 35) + 7 * soroll(t * 0.45, this.seed));
+    set("ala", this.vola ? 38 * Math.sin(t * 2 * Math.PI * 3.2) - 10 : 5 * soroll(t * 0.35, this.seed + 2));
+    set("cap", this.mira.x * 6 + clamp(this.vy * 0.015, -14, 14) + (this.camina ? 3 * Math.sin(this.fase * 2) : 0));
+    set("pota-e", this.camina ? pas * sw : this.vola ? -25 : 0);
+    set("pota-d", this.camina ? -pas * sw : this.vola ? -15 : 0);
+    set("braç-e", this.camina ? -22 * sw : 3 * soroll(t * 0.3, this.seed + 4));
+    set("braç-d", this.camina ? 22 * sw : -3 * soroll(t * 0.3, this.seed + 5));
+    const marxa = this.camina ? (this.corre ? 10 : 4) * this.dir : 0;
+    this.rot.t = (this.vola ? clamp((Math.atan2(this.vy, Math.abs(this.vx) + 1) * 180) / Math.PI, -40, 40) * 0.45 : marxa) + this.inclina;
+    for (const p of Object.values(P)) p.rot.pas(dt);
+    this.sx.pas(dt);
+    this.sy.pas(dt);
+    this.rot.pas(dt);
+    this.mira.pas(dt);
+    // blink: random interval 2–5 s, sometimes a double blink
+    if (t > this.properParpelleig) {
+      const k = (t - this.properParpelleig) / 0.16;
+      this.parpella = k < 1 ? Math.abs(1 - 2 * k) : 1;
+      if (k >= 1) this.properParpelleig = t + 2 + 3 * hash(t) - (hash(t + 1) < 0.2 ? 1.8 : 0);
+    }
+    if (this.dormint && t > this.properaZ && !this.e.reduit) {
+      this.properaZ = t + 1.3;
+      const [hx, hy] = this.cap;
+      this.e.marca(hx + 20 * this.dir, hy + 10, "z", {mida: 34, dx: 30 * this.dir, dy: -60, dur: 1.6});
+    }
+  }
+
+  pinta() {
+    const t = this.e.t;
+    const resp = 1 + (this.dormint ? 0.04 : 0.022) * Math.sin(t * 2 * Math.PI * (this.dormint ? 0.2 : 0.32) + this.seed);
+    const bob = this.camina ? -Math.abs(Math.sin(this.fase)) * (this.corre ? 14 : 9) : this.vola ? 6 * Math.sin(t * 2 * Math.PI * 3.2 + 1.2) : 0;
+    const tr = this.tremola ? this.tremola * soroll(t * 24, this.seed + 9) : 0;
+    const c = this.centre * this.s;
+    this.g.setAttribute("transform", `translate(${(this.x + tr).toFixed(1)} ${(this.y + this.alt + bob).toFixed(1)})`);
+    if (this.g.getAttribute("opacity") !== String(this.opacitat)) this.g.setAttribute("opacity", String(this.opacitat));
+    this.arrel.setAttribute(
+      "transform",
+      `translate(0 ${-c}) rotate(${(this.rot.x * this.dir).toFixed(2)}) translate(0 ${c}) scale(${(this.dir * this.s * this.sx.x).toFixed(4)} ${(this.s * this.sy.x * resp).toFixed(4)})`,
+    );
+    for (const p of Object.values(this.parts)) p.el.setAttribute("transform", `rotate(${p.rot.x.toFixed(2)} ${p.px} ${p.py})`);
+    const ull = Math.min(this.parpella, this.parpellaMax).toFixed(3);
+    for (const u of this.ulls) u.el.setAttribute("transform", `translate(${u.c[0]} ${u.c[1]}) scale(1 ${ull}) translate(${-u.c[0]} ${-u.c[1]})`);
+  }
+
+  // ── building blocks ──
+  async apareix() {
+    this.sx.x = this.sy.x = 0.2;
+    this.sx.t = this.sy.t = 1;
+    this.opacitat = 1;
+    await this.e.espera(0.35);
+  }
+  async desapareix() {
+    this.sx.t = this.sy.t = 0.1;
+    await this.e.anima(0.3, (e) => (this.opacitat = +(1 - e).toFixed(2)));
+  }
+  desperta() {
+    if (!this.dormint) return;
+    this.dormint = false;
+    this.parpellaMax = 1;
+    this.inclina = 0;
+    this.sy.t = 1;
+  }
+  /** Flap the mouth by switching faces (every style draws «sorpres» as an open mouth). */
+  boca(oberta) {
+    if (this.teBoca) this.g.dataset.emocio = oberta ? "sorpres" : this.emo;
+  }
+  base(part, v) {
+    if (this.parts[part]) this.parts[part].base = v;
+  }
+
+  async caminaFins(x, {vel = 170, corre = false} = {}) {
+    this.dir = Math.sign(x - this.x) || this.dir;
+    if (Math.abs(x - this.x) < 2) return;
+    this.camina = true;
+    this.corre = corre;
+    const x0 = this.x;
+    await this.e.anima(Math.abs(x - x0) / vel + 0.3, (e) => (this.x = lerp(x0, x, e)));
+    this.camina = this.corre = false;
+    if (corre) {
+      this.inclina = -8; // skid: lean back, then settle
+      this.sy.v -= 4;
+      this.sx.v += 3;
+      await this.e.espera(0.18);
+      this.inclina = 0;
+    } else this.sy.v -= 1.2; // a small settle as it stops
+  }
+
+  async salta(h = 130, dx = 0) {
+    this.sy.t = 0.78; // anticipation: crouch
+    this.sx.t = 1.18;
+    await this.e.espera(0.16);
+    this.sy.t = this.sx.t = 1;
+    this.sy.v += 5; // stretch on take-off
+    const x0 = this.x;
+    if (dx) this.dir = Math.sign(dx);
+    await this.e.anima(0.35 + h / 500, (e, k) => {
+      this.alt = -h * 4 * k * (1 - k);
+      this.x = x0 + dx * k;
+    }, ease.lineal);
+    this.alt = 0;
+    this.sy.v -= 7; // squash on landing, the spring wobbles it back
+    this.sx.v += 5;
+  }
+
+  /** Fly along an arc from here to `fins`, through `control` (the relation planner chooses it). */
+  async volaPer(control, fins, dur = 2.4) {
+    this.sy.t = 0.82;
+    this.sx.t = 1.12;
+    await this.e.espera(0.14);
+    this.sy.t = this.sx.t = 1;
+    this.vola = true;
+    const p0 = [this.x, this.y];
+    this.dir = Math.sign(fins[0] - this.x) || this.dir;
+    await this.e.anima(dur, (e) => {
+      const p = bez(p0, control, fins, e);
+      this.x = p.x;
+      this.y = p.y;
+    });
+    this.vola = false;
+    if (this.y >= TERRA - 1) {
+      this.sy.v -= 6;
+      this.sx.v += 4;
+    }
+  }
+
+  async nedaFins(x) {
+    this.dir = Math.sign(x - this.x) || this.dir;
+    const x0 = this.x;
+    const d = Math.abs(x - x0) || 200;
+    await this.e.anima(d / 140 + 0.4, (e, k) => {
+      this.x = lerp(x0, x, e);
+      this.alt = 8 * Math.sin(k * Math.PI * 2 * (d / 120));
+      this.inclina = 7 * Math.sin(k * Math.PI * 2 * (d / 120) + 1);
+      this.base("cua", 22 * Math.sin(k * Math.PI * 2 * (d / 60)));
+    });
+    this.alt = this.inclina = 0;
+    this.base("cua", 0);
+  }
+
+  // ── catalogue verbs without travel (animacio-escenes/references/accions.md) ──
+  async dorm() {
+    this.sy.t = 0.86;
+    this.sx.t = 1.06;
+    this.inclina = 6;
+    await this.e.anima(0.8, (e) => (this.parpellaMax = 1 - 0.92 * e));
+    this.dormint = true;
+    this.properaZ = this.e.t;
+    await this.e.espera(1);
+  }
+
+  async menja() {
+    const [hx, hy] = this.cap;
+    await this.e.anima(1.4, (e, k) => {
+      const m = Math.abs(Math.sin(k * Math.PI * 4));
+      this.base("cap", 16 * m);
+      this.sy.t = 1 - 0.04 * m;
+      this.boca(m > 0.5);
+    }, ease.lineal);
+    this.base("cap", 0);
+    this.sy.t = 1;
+    this.boca(false);
+    this.e.espurnes(hx, hy + 40, 4);
+  }
+
+  async parla() {
+    const [hx, hy] = this.cap;
+    const b = document.createElementNS(NS, "g");
+    const x = clamp(hx + 50 * this.dir, 80, W - 80);
+    const y = Math.max(60, hy - 30);
+    b.innerHTML = `<path d="M -54 -36 h 108 a 18 18 0 0 1 18 18 v 18 a 18 18 0 0 1 -18 18 h -70 l -22 20 l 4 -20 h -20 a 18 18 0 0 1 -18 -18 v -18 a 18 18 0 0 1 18 -18 Z" fill="#fff" stroke="${this.e.estil.tinta ?? TINTA}" stroke-width="3.5"/>`;
+    const t = document.createElementNS(NS, "text");
+    t.textContent = "…";
+    t.setAttribute("text-anchor", "middle");
+    t.setAttribute("y", "4");
+    t.setAttribute("font-size", "44");
+    t.setAttribute("fill", this.e.estil.tinta ?? TINTA);
+    b.appendChild(t);
+    this.e.capa("fx").appendChild(b);
+    await this.e.anima(1.4, (e, k) => {
+      b.setAttribute("transform", `translate(${x} ${y}) scale(${Math.min(1, k * 6).toFixed(3)})`);
+      b.setAttribute("opacity", (k < 0.85 ? 1 : (1 - k) / 0.15).toFixed(3));
+      this.boca(Math.sin(k * Math.PI * 2 * 9) > 0);
+      this.sy.t = 1 + 0.03 * Math.sin(k * Math.PI * 2 * 9);
+    }, ease.lineal);
+    b.remove();
+    this.boca(false);
+    this.sy.t = 1;
+  }
+
+  async canta() {
+    const notes = [0, 0.5, 1].map((d) => this.e.espera(d).then(() => {
+      const [hx, hy] = this.cap;
+      this.e.marca(hx + 30 * this.dir, hy + 20, d === 0.5 ? "♫" : "♪", {dx: 40 * this.dir, dy: -80, dur: 1.3});
+    }));
+    await this.e.anima(1.8, (e, k) => {
+      this.inclina = 8 * Math.sin(k * Math.PI * 2 * 1.8);
+      this.boca(Math.sin(k * Math.PI * 2 * 3.6) > -0.2);
+    }, ease.lineal);
+    await Promise.all(notes);
+    this.inclina = 0;
+    this.boca(false);
+  }
+
+  async balla() {
+    this.base("braç-e", -140);
+    this.base("braç-d", 140);
+    for (let i = 0; i < 4; i++) {
+      this.inclina = i % 2 ? -12 : 12;
+      if (i === 2) this.dir = -this.dir; // a turn halfway
+      await this.salta(48);
+    }
+    this.inclina = 0;
+    this.base("braç-e", 0);
+    this.base("braç-d", 0);
+    this.dir = -this.dir;
+  }
+
+  async riu() {
+    this.emocio("content");
+    this.base("cap", -10);
+    await this.e.anima(1.2, (e, k) => {
+      this.tremola = 3 * (1 - k);
+      this.sy.t = 1 + 0.05 * Math.sin(k * Math.PI * 2 * 8);
+      this.boca(Math.sin(k * Math.PI * 2 * 5) > 0);
+    }, ease.lineal);
+    this.tremola = 0;
+    this.sy.t = 1;
+    this.base("cap", 0);
+    this.boca(false);
+  }
+
+  async plora() {
+    this.emocio("trist");
+    const [hx, hy] = this.cap;
+    const gotes = [0, 0.45, 0.9].map((d, i) => this.e.espera(d).then(() => this.e.gota(hx + (i % 2 ? 14 : -6) * this.dir, hy + 0.3 * this.alcada * this.s)));
+    await this.e.anima(1.6, (e, k) => (this.sy.t = 0.94 + 0.03 * Math.sin(k * Math.PI * 2 * 2.4)), ease.lineal);
+    await Promise.all(gotes);
+  }
+
+  async miraA(x) {
+    this.dir = Math.sign(x - this.x) || this.dir;
+    this.mira.t = 0.8;
+    this.sy.v += 2;
+    await this.e.espera(0.8);
+  }
+
+  async amaga(x) {
+    if (x != null) await this.caminaFins(x);
+    this.sy.t = 0.82;
+    await this.e.anima(0.5, (e) => (this.opacitat = +(1 - 0.55 * e).toFixed(2)));
+    this.amagat = true;
+    this.dir = -this.dir; // peek
+    await this.e.espera(0.35);
+    this.dir = -this.dir;
+  }
+
+  async abraca(altre) {
+    const costat = Math.sign(this.x - altre.x) || -1;
+    await this.caminaFins(altre.x + costat * 0.32 * (this.alcada * this.s + altre.alcada * altre.s) * 0.5);
+    this.dir = -costat;
+    altre.dir = costat;
+    this.sx.v += 3;
+    altre.sx.v += 3;
+    this.inclina = 6;
+    altre.inclina = 6;
+    const [hx, hy] = this.cap;
+    this.e.marca((hx + altre.cap[0]) / 2, Math.min(hy, altre.cap[1]) - 10, "♥", {color: "#E06F8C", mida: 52, dur: 1.4});
+    await this.e.espera(1.2);
+    this.inclina = altre.inclina = 0;
+  }
+
+  async cau() {
+    const [hx, hy] = this.cap;
+    this.e.marca(hx, hy, "!", {mida: 52, dy: -40, dur: 0.6});
+    const y0 = this.alt;
+    await this.e.anima(0.25, (e) => (this.alt = y0 - 40 * e), ease.out);
+    await this.e.anima(0.4, (e) => {
+      this.alt = lerp(y0 - 40, 0, e);
+      this.inclina = 60 * e;
+    }, ease.in);
+    this.alt = 0;
+    this.sy.v -= 8;
+    this.sx.v += 6;
+    for (let i = 0; i < 3; i++) this.e.marca(hx + (i - 1) * 30, hy + 30, "✦", {color: "#F3B33D", mida: 28, dx: (i - 1) * 20, dy: -40, dur: 1});
+    await this.e.espera(0.6);
+    this.inclina = 8; // sits up, a bit dizzy but fine
+    await this.e.espera(0.4);
+    this.inclina = 0;
+  }
+
+  /** Face + body language. Faces come from CSS on data-emocio; this adds the body. */
+  emocio(nom) {
+    if (nom === this.emo) return;
+    if (nom !== "cansat") this.desperta();
+    this.emo = nom;
+    this.g.dataset.emocio = nom;
+    this.base("cap", 0);
+    this.sy.t = this.sx.t = 1;
+    this.tremola = 0;
+    this.parpellaMax = this.dormint ? this.parpellaMax : 1;
+    this.e.estil.onEmocio?.(this.e, nom);
+    const [hx, hy] = this.cap;
+    if (nom === "content") {
+      this.sy.v += 3;
+      this.mira.t = 0.6;
+      this.e.espurnes(hx, hy + 20, 4);
+    }
+    if (nom === "trist") {
+      this.base("cap", 12);
+      this.sy.t = 0.94;
+      this.e.gota(hx, hy + 0.3 * this.alcada * this.s);
+    }
+    if (nom === "sorpres") {
+      this.sy.v += 4;
+      this.e.marca(hx + 10 * this.dir, hy, "!", {mida: 52, dy: -50, dur: 0.9});
+    }
+    if (nom === "enfadat") {
+      this.sy.v -= 5;
+      this.sx.t = 1.04;
+    }
+    if (nom === "espantat") {
+      this.tremola = 1.5;
+      this.sx.t = this.sy.t = 0.94;
+    }
+    if (nom === "cansat") {
+      this.parpellaMax = 0.45;
+      this.sy.t = 0.95;
+    }
+  }
+}

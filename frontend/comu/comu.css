@@ -26,30 +26,21 @@ input, select, textarea { font: inherit; padding: .6rem .8rem; border: 2px solid
 .frase .falta { text-decoration: underline wavy var(--girasol); text-underline-offset: .3em; }
 .bombolla { background: #fff; border: 2px solid var(--cel); border-radius: 1rem; padding: .4rem .8rem; display: inline-block; }
 
-/* Stage of the 2D engine (comu/escena.js). */
-.escenari { position: relative; height: 320px; border-radius: 1.2rem; overflow: hidden;
-            background: linear-gradient(#d8ecf7, #fdf6e6 70%, #e7d8b5); }
-.escenari .lloc { position: absolute; right: 6%; bottom: 8%; font-size: 120px; opacity: .85; }
-.escenari .actor { position: absolute; bottom: 12%; font-size: 72px; transition: left .9s, bottom .9s; }
-.escenari .actor .emocio { position: absolute; top: -18px; right: -18px; font-size: 32px; }
+/* Stage of the 2D engine (comu/escena.js + comu/motor/). The SVG scales with the stage; styles add their own
+   background in comu/motor/estils/*.js. Faces: the engine sets data-emocio, every style draws the mouths. */
+.escenari { position: relative; width: 100%; aspect-ratio: 2 / 1; border-radius: 1.2rem; overflow: hidden;
+            contain: strict; background: #FBF4E4; }
+.escenari > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.escenari text { font-family: "Andika", system-ui, sans-serif; }
 .escenari .text { position: absolute; left: 0; right: 0; top: 0; padding: .4rem .8rem; background: #fffaf0cc; font-size: 1.1rem; }
-@keyframes volar { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-40px) rotate(-6deg) } }
-@keyframes saltar { 0%,100% { transform: translateY(0) scale(1,1) } 20% { transform: scale(1.2,.8) } 50% { transform: translateY(-90px) scale(.9,1.1) } }
-@keyframes caminar { 0%,100% { transform: rotate(-4deg) } 50% { transform: rotate(4deg) translateY(-6px) } }
-@keyframes ballar { 0%,100% { transform: rotate(-15deg) } 50% { transform: rotate(15deg) scale(1.1) } }
-@keyframes riure { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-5px) } 75% { transform: translateX(5px) } }
-@keyframes plorar { 0%,100% { transform: translateY(0) } 50% { transform: translateY(6px) scale(.95) } }
-@keyframes dormir { 0%,100% { transform: rotate(80deg) scale(.95) } 50% { transform: rotate(80deg) scale(1) } }
-@keyframes amagar { to { transform: scale(.3); opacity: .3 } }
-@keyframes caure { 0% { transform: translateY(-120px) } 70% { transform: translateY(0) scale(1.2,.8) } 100% { transform: none } }
-@keyframes respirar { 0%,100% { transform: scale(1) } 50% { transform: scale(1.04) } }
-.fa-volar { animation: volar 1.2s ease-in-out infinite; }
-.fa-saltar { animation: saltar .9s cubic-bezier(.3,1.6,.5,1) 2; }
-.fa-caminar, .fa-correr, .fa-arribar, .fa-nedar { animation: caminar .4s ease-in-out infinite; }
-.fa-ballar { animation: ballar .5s ease-in-out infinite; }
-.fa-riure, .fa-parlar, .fa-cantar { animation: riure .25s linear infinite; }
-.fa-plorar { animation: plorar .8s ease-in-out infinite; }
-.fa-dormir { animation: dormir 2s ease-in-out infinite; }
-.fa-amagar { animation: amagar 1s forwards; }
-.fa-caure { animation: caure .8s ease-in 1; }
-.quiet { animation: respirar 2.5s ease-in-out infinite; }
+.actor .boca, .actor .insignia { display: none; }
+.actor[data-emocio="neutre"] .boca-neutre, .actor[data-emocio="cansat"] .boca-neutre,
+.actor[data-emocio="content"] .boca-content,
+.actor[data-emocio="trist"] .boca-trist, .actor[data-emocio="enfadat"] .boca-trist,
+.actor[data-emocio="sorpres"] .boca-sorpres, .actor[data-emocio="espantat"] .boca-sorpres { display: inline; }
+.actor[data-emocio="content"] .insignia-content, .actor[data-emocio="trist"] .insignia-trist,
+.actor[data-emocio="enfadat"] .insignia-enfadat, .actor[data-emocio="espantat"] .insignia-espantat,
+.actor[data-emocio="sorpres"] .insignia-sorpres, .actor[data-emocio="cansat"] .insignia-cansat { display: inline; }
+/* fallback puppets and props (ids a style does not draw yet) become silhouettes in the shadow theatre */
+.estil-ombres .generic, .estil-ombres .prop, .estil-ombres .insignia { filter: brightness(0); }
+.estil-paper .generic, .estil-paper .prop { filter: drop-shadow(3px 5px 2px rgba(43, 29, 16, .28)); }

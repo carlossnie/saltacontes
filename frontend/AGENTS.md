@@ -8,9 +8,11 @@ vendor any library into the folder that uses it (the demo must work without CDNs
 | --- | --- |
 | `index.html` + `inici.js` | Home: nickname, class code, home language (localStorage), menu |
 | `comu/api.js` | `$`, `api(path, {json|form})` → `{ok, status, data, error}`, `perfil()`, `estat(el)`, `digues(text)` (Matxa), `mantenPerGravar(button, onAudio(blob, ms))` |
-| `comu/escena.js` | 2D engine: `await pinta(stage, escena)` (`contracts/escena.md`). **Placeholder** (emoji + CSS): the real engine replaces it, same signature |
-| `comu/sprites.json` | Look of every catalogue id (emoji for now); must cover `backend/app/data/cataleg.json` (tested) |
-| `comu/comu.css` | Storybook palette, buttons, reading text, stage and one `@keyframes`/`.fa-<action>` per action |
+| `comu/escena.js` | 2D engine entry: `await pinta(stage, escena)` (`contracts/escena.md`). Keeps the stage between sentences, plans relations, picks the style (`?estil=`) |
+| `comu/motor/motor.js`, `comu/motor/estils/*.js` | The engine (springs, rigs, one method per action) and the four style packs (`dibuixat` default, `paper`, `plastilina`, `ombres`). Skills: `animacio-escenes` + `estil-*` |
+| `comu/sprites.json` | Emoji of every catalogue id: the fallback puppet/prop for ids a style does not draw yet; must cover `backend/app/data/cataleg.json` (tested) |
+| `comu/comu.css` | Storybook palette, buttons, reading text, stage and emotion faces |
+| `galeria/` | Review page (not a feature): plays the demo tale and every action in any style |
 | `llegir/` `escriure/` `jocs/` `mestre/` | One page per feature: `index.html` + `<feature>.js` |
 
 ## Rules

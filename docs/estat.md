@@ -11,7 +11,9 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   rude words refused.
 - **Jocs**: pinned multiple-choice questions; review list of looked-up and missed words with «Escolta».
 - **Mestres**: per class code, per child: sentences read, words/minute, comprehension, looked up, stuck at.
-- The 2D engine is a **placeholder** (emoji + CSS keyframes in `frontend/comu/escena.js`).
+- The 2D engine (`frontend/comu/escena.js` + `comu/motor/`): springs and rigs, all 17 actions and 7 relations, the
+  stage kept between sentences, four styles (`?estil=dibuixat|paper|plastilina|ombres`). Drawn: `drac`, `nena`,
+  `castell`, `bosc`, `muntanya`; every other id is an emoji puppet moved by the same engine. Review: `/static/galeria/`.
 - **Live on the AINA gateway (checked 11 Dec, `.env` in the main checkout):** `aina_check.py --live` all OK (each call
   0.5–1 s). Matxa reads «El drac petit» and Whisper recognises it 11/11 and 9/9 words (~0.9 s); SalamandraTA hints
   in uk/ar/es (~0.4 s); ALIA story → scenes in 3–5 s (`via: model`).
