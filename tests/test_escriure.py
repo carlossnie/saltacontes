@@ -1,6 +1,7 @@
 """Escriure: a story becomes scenes, by the model when it answers, by rules otherwise."""
 import json
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.domain.escena import regles
@@ -10,6 +11,96 @@ from conftest import ScriptedLLM
 
 client = TestClient(app)
 STORY = "El drac vola per sobre del castell. La nena riu."
+
+
+def action(actor, verb, relation=None, target=None):
+    return {"qui": actor, "fa": verb, "relacio": relation, "desti": target}
+
+
+def scene(sentence, place, characters, *actions):
+    return {"text": sentence, "lloc": place,
+            "personatges": [{"id": actor, "emocio": emotion} for actor, emotion in characters],
+            "accions": list(actions)}
+
+
+# The expected scenes are pinned alongside the sentences, independently of the parser and catalogue.
+PINNED_STORIES = [
+    pytest.param([
+        scene("El drac vola per sobre del castell.", "castell", [("drac", None)],
+              action("drac", "volar", "sobre", "castell")),
+        scene("La princesa riu.", "castell", [("princesa", None)], action("princesa", "riure")),
+    ], id="dragon-over-castle"),
+    pytest.param([
+        scene("La nena i el gos corren cap al riu.", "riu", [("nena", None), ("gos", None)],
+              action("nena", "correr", "cap_a", "riu"), action("gos", "correr", "cap_a", "riu")),
+        scene("El gos neda.", "riu", [("gos", None)], action("gos", "nedar")),
+    ], id="shared-action"),
+    pytest.param([
+        scene("El gat mira el gos.", None, [("gat", None), ("gos", None)], action("gat", "mirar", target="gos")),
+        scene("El gos salta dins la casa.", "casa", [("gos", None)], action("gos", "saltar", "dins", "casa")),
+    ], id="character-target"),
+    pytest.param([
+        scene("La nena està trista a l'escola.", "escola", [("nena", "trist")]),
+        scene("La nena abraça el gos.", "escola", [("nena", None), ("gos", None)],
+              action("nena", "abracar", target="gos")),
+    ], id="emotion-and-accent"),
+    pytest.param([
+        scene("Al bosc, el conillet passeja.", "bosc", [("conill", None)], action("conill", "caminar")),
+        scene("Després va saltar.", "bosc", [("conill", None)], action("conill", "saltar")),
+    ], id="implicit-subject"),
+    pytest.param([
+        scene("El peix neda al mar.", "mar", [("peix", None)], action("peix", "nedar")),
+        scene("A la platja, el nen canta.", "platja", [("nen", None)], action("nen", "cantar")),
+    ], id="place-change"),
+    pytest.param([
+        scene("L'ocellet canta i vola.", None, [("ocell", None)],
+              action("ocell", "cantar"), action("ocell", "volar")),
+        scene("Els ocells arriben al bosc.", "bosc", [("ocell", None)], action("ocell", "arribar")),
+    ], id="two-actions-and-word-forms"),
+    pytest.param([
+        scene("El llop espantat s'amaga dins la cova.", "cova", [("llop", "espantat")],
+              action("llop", "amagar", "dins", "cova")),
+        scene("El llop dorm.", "cova", [("llop", None)], action("llop", "dormir")),
+    ], id="reflexive-verb"),
+    pytest.param([
+        scene("El cavaller camina davant del castell.", "castell", [("cavaller", None)],
+              action("cavaller", "caminar", "davant", "castell")),
+        scene("La princesa balla contenta!", "castell", [("princesa", "content")], action("princesa", "ballar")),
+    ], id="relation-and-punctuation"),
+    pytest.param([
+        scene("Al castell, el drac canta.", "castell", [("drac", None)], action("drac", "cantar")),
+        scene("Un unicorn dorm trist i salta.", "castell", []),
+    ], id="unknown-subject"),
+]
+
+
+@pytest.mark.parametrize("expected", PINNED_STORIES)
+def test_pinned_stories_use_rules_when_the_model_does_not_answer(mock_models, expected):
+    result = escenes(mock_models.llm, " ".join(e["text"] for e in expected))
+    assert result["via"] == "regles"
+    assert result["escenes"] == expected
+
+
+@pytest.mark.parametrize("expected", PINNED_STORIES)
+def test_pinned_stories_ground_scripted_model_scenes(expected):
+    reply = []
+    for e in expected:
+        characters = [{**p, "emocio": p["emocio"] or "enfadat"} for p in e["personatges"]]
+        actions = [{**a, "relacio": a["relacio"] or "darrere", "desti": a["desti"] or "ciutat"}
+                   for a in e["accions"]]
+        if characters:
+            actions.append(action(characters[0]["id"], "caure"))
+        else:
+            # The model assigns the unknown subject's action to the previous protagonist.
+            characters.append({"id": "drac", "emocio": "trist"})
+            actions.extend([action("drac", "dormir"), action("drac", "saltar")])
+        reply.append({"lloc": "ciutat", "personatges": [*characters, {"id": "bruixa"}], "accions": actions})
+
+    llm = ScriptedLLM({"escriure_escenes": json.dumps({"escenes": reply})})
+    result = escenes(llm, " ".join(e["text"] for e in expected))
+    assert llm.calls == ["escriure_escenes"]
+    assert result["via"] == "model"
+    assert result["escenes"] == expected
 
 
 def test_rules_on_mock():

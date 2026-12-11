@@ -99,9 +99,10 @@ def escena_de(frase: str, anterior: Optional[dict] = None) -> tuple[Optional[dic
                 if len(accions) < MAX_ACCIONS:
                     ultims.append({"qui": s, "fa": id_, "relacio": None, "desti": None})
                     accions.append(ultims[-1])
-            segment, relacio, desconegut = [], None, False
+            segment, relacio = [], None
+            desconegut = desconegut and not subjectes
         elif tipus == "emocions":
-            target = pers[-1]["id"] if pers else prota
+            target = pers[-1]["id"] if pers else (prota if not desconegut else None)
             if target:
                 afegeix(target)
                 next(p for p in pers if p["id"] == target)["emocio"] = id_
@@ -178,13 +179,16 @@ def ancora(model: Optional[dict], per_regles: Optional[dict], frase: str,
     """Ground a model's (already `valida`ted) scene in its sentence: the model organises, the text decides.
 
     Kept only if the sentence names it with a catalogue word form: characters (or, when the sentence names none, those
-    of the previous scene: "Després van ballar"), emotions, actions, relations and targets. The place is the model's
+    of the previous scene for an implicit subject), emotions, actions, relations and targets. The place is the model's
     if named, else the rules' (named or inherited). If the grounded scene misses anything the rules found, the rules'
     scene wins. Returns (scene, True when the model's scene was used)."""
     if not model:
         return per_regles, False
-    noms = {i for t, i in _troba(frase)[0] if t != "desconegut"}
-    if not {i for t, i in _troba(frase)[0] if t == "personatges"}:
+    trobats, desconeguts = _troba(frase)
+    noms = {i for t, i in trobats if t != "desconegut"}
+    # With unknown words, carry the cast only if the rules identified an implicit subject.
+    subjecte_implicit = not desconeguts or (per_regles or {}).get("personatges")
+    if subjecte_implicit and not any(t == "personatges" for t, _ in trobats):
         noms |= {p["id"] for p in (anterior or {}).get("personatges", [])}
     lloc = model["lloc"] if model["lloc"] in noms else (per_regles or {}).get("lloc")
     pers = [{"id": p["id"], "emocio": p["emocio"] if p["emocio"] in noms else None}
