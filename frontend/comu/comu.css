@@ -22,7 +22,7 @@ input, select, textarea { font: inherit; padding: .6rem .8rem; border: 2px solid
 /* Reading text: big, one sentence at a time. Missed words get a gentle amber underline, never red. */
 .frase { font-size: 2rem; line-height: 1.6; margin: 1rem 0; }
 .frase span { cursor: pointer; border-radius: .3rem; padding: 0 .1rem; }
-.frase .ok, .frase .aprox { color: var(--fulla); }
+.frase .ok, .frase .aprox { color: #24663c; }
 .frase .actual { background: color-mix(in srgb, var(--girasol) 45%, transparent); }
 .frase .falta, .frase .escolta { text-decoration: underline wavy var(--girasol); text-underline-offset: .3em; }
 .bombolla { background: #fff; border: 2px solid var(--cel); border-radius: 1rem; padding: .4rem .8rem; display: inline-block; }
@@ -55,6 +55,7 @@ input, select, textarea { font: inherit; padding: .6rem .8rem; border: 2px solid
 html { -webkit-text-size-adjust: 100%; }
 [hidden] { display: none !important; }
 button, .boto, .frase span { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button.mantenir[aria-pressed="true"] { background: #21643b; color: white; }
 .mantenir { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .frase span { -webkit-user-select: none; user-select: none; }
 @media (max-width: 480px) {

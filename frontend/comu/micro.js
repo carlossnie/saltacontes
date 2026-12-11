@@ -29,18 +29,27 @@ export function mantenPerGravar(boto, onAudio, onError, onProgres, opcions = {})
     boto.setAttribute("aria-pressed", String(grava));
   }
   function allibera(s) {
+    clearTimeout(s.timer);
     s.control.abort();
     s.stream?.getTracks().forEach(t => t.stop());
     if (actual === s) {
       actual = null;
+      opcions.ocupat?.(false);
       mostra(etiqueta);
     }
   }
-  async function comenca(e) {
-    if (e.button !== 0 || actual) return;
-    e.preventDefault();
-    const s = actual = { id: e.pointerId, control: new AbortController() };
-    try { boto.setPointerCapture(e.pointerId); } catch { /* pointerleave fallback */ }
+  async function comenca(e = null) {
+    if (boto.disabled || boto.hidden || (e && (e.button !== 0 || e.isPrimary === false))) return;
+    if (actual) {
+      if (opcions.alterna && actual.id == null) acaba(actual);
+      return;
+    }
+    e?.preventDefault();
+    const s = actual = { id: e?.pointerId ?? null, control: new AbortController() };
+    opcions.ocupat?.(true);
+    if (s.id != null) {
+      try { boto.setPointerCapture(e.pointerId); } catch { /* pointerleave fallback */ }
+    }
     mostra("Preparant el micròfon…");
     try {
       s.stream = await navigator.mediaDevices.getUserMedia({ audio: opcions.audio?.() ?? veu });
@@ -90,20 +99,59 @@ export function mantenPerGravar(boto, onAudio, onError, onProgres, opcions = {})
       };
       rec.start(onProgres ? 1500 : undefined);
       s.inici = performance.now();
-      mostra("🎙 Ara sí, parla!", true);
+      mostra(opcions.alterna ? "🟢 Parla · Prem per acabar" : "🎙 Ara sí, parla!", true);
+      if (opcions.alterna) {
+        opcions.inici?.();
+        s.timer = setTimeout(() => acaba(s), 120000);
+      }
     } catch {
       allibera(s);
       onError("No s’ha pogut iniciar la gravació. Prova un altre navegador.");
     }
   }
-  function para(e) {
-    const s = actual;
-    if (!s || s.id !== e.pointerId || s.final) return;
-    if (!s.rec || e.type === "pointercancel") return allibera(s);
+  function acaba(s) {
+    if (s !== actual || s.final) return;
+    if (!s.rec) return allibera(s);
+    clearTimeout(s.timer);
     s.final = performance.now();
     s.control.abort();
     mostra("Escoltant…");
     if (s.rec.state === "recording") s.rec.stop();
+  }
+  function para(e) {
+    const s = actual;
+    if (!s || s.id !== e.pointerId || s.final) return;
+    if (e.type === "pointercancel") return allibera(s);
+    // A quick tap latches the mic. A deliberate hold still finishes on release.
+    if (opcions.alterna && e.type === "pointerup" && (!s.rec || performance.now() - s.inici < 500)) {
+      s.id = null;
+      return;
+    }
+    acaba(s);
+  }
+  if (opcions.alterna) {
+    const alterna = () => comenca();
+    // Keyboard/assistive clicks have no pointerdown. Space on other controls keeps its native action.
+    boto.addEventListener("click", e => { if (e.detail === 0) alterna(); });
+    window.addEventListener("keydown", e => {
+      if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (e.key === "Escape" && actual && !actual.final) {
+        allibera(actual);
+        onError("Gravació cancel·lada.");
+        return;
+      }
+      if (e.code !== "Space" || boto.hidden || boto.disabled) return;
+      if (e.target !== boto && (e.target.isContentEditable ||
+          e.target.closest("input,textarea,select,button,summary,a,[role=button]"))) return;
+      e.preventDefault();
+      if (!e.repeat) alterna();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && actual && !actual.final) {
+        allibera(actual);
+        onError("Gravació cancel·lada.");
+      }
+    });
   }
   boto.classList.add("mantenir");
   boto.addEventListener("pointerdown", comenca);

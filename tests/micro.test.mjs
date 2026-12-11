@@ -22,12 +22,12 @@ function stream() {
   const track = { stop() { this.stopped = true; } };
   return { track, getTracks: () => [track], getAudioTracks: () => [track] };
 }
-function setup(getUserMedia, preview) {
+function setup(getUserMedia, preview, options) {
   Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia }, configurable: true });
   const button = new EventTarget(), results = [], errors = [];
   button.classList = { add() {} };
   button.setAttribute = (_, value) => { button.pressed = value; };
-  mantenPerGravar(button, async blob => results.push(await blob.text()), msg => errors.push(msg), preview);
+  mantenPerGravar(button, async blob => results.push(await blob.text()), msg => errors.push(msg), preview, options);
   const fire = type => button.dispatchEvent(Object.assign(new Event(type), { pointerId: 1, button: 0 }));
   return { button, results, errors, down: () => fire("pointerdown"), up: () => fire("pointerup") };
 }
@@ -86,4 +86,31 @@ test("silence is not submitted, a quiet word surrounded by pauses is", async () 
   assert.deepEqual(ui.results, ["end"]);
   delete globalThis.OfflineAudioContext;
   assert.equal(await mesura(new Blob()), null);
+});
+
+test("tap or Space toggles once, ignores repeat and Escape cancels", async () => {
+  globalThis.document = new EventTarget();
+  window.closest = () => null;
+  const ui = setup(stream, null, { alterna: true });
+  const key = (code, repeat = false) => window.dispatchEvent(Object.assign(new Event("keydown"), { code, key: code, repeat }));
+  ui.down();
+  ui.up();
+  await Promise.resolve();
+  assert.equal(ui.button.pressed, "true");
+  ui.down();
+  ui.up();
+  await recorder.done;
+  assert.deepEqual(ui.results, ["end"]);
+  key("Space");
+  await Promise.resolve();
+  key("Space", true);
+  assert.equal(ui.button.pressed, "true");
+  key("Space");
+  await recorder.done;
+  assert.deepEqual(ui.results, ["end", "end"]);
+  key("Space");
+  await Promise.resolve();
+  key("Escape");
+  assert.equal(ui.button.pressed, "false");
+  assert.equal(ui.results.length, 2);
 });
