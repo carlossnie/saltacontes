@@ -1,5 +1,7 @@
 # Multi-agent queue
 
+First time on a machine? Step-by-step setup: [`agentes-arranque.md`](agentes-arranque.md).
+
 Tasks live in **GitHub Issues**. A deterministic **dispatcher** (no AI) assigns them to connected agents; one
 **watcher** per agent and machine runs the agent's CLI when it has work; another tool or person **cross-reviews**
 every PR; the dispatcher **merges into `dev`** when the review approves and CI passes. Humans merge `dev → main`.
