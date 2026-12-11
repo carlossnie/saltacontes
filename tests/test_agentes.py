@@ -292,3 +292,16 @@ def test_open_pr_of_a_closed_task_reopens_it():
     acc = m.planificar([issue(57, m.LIBRE, m.HUMANO, "tipo:cualquiera")], [pr], [agente("C1")], T)
     assert [(a.tipo, a.numero) for a in acc[:3]] == [("reabrir", 17), ("etiquetas", 17), ("comentar", 17)]
     assert acc[1].poner == [m.LIBRE] and acc[1].quitar == [m.HECHA]
+
+
+def test_non_claude_cli_never_gets_a_claude_model():
+    import vigilante
+    codex = {"familia": "codex", "cli": "codex", "modelo": "",
+             "comando": vigilante.PRESETS["codex"]["comando"]}
+    assert vigilante.comando(codex, "hi", "opus") == ["codex", "exec", "--sandbox", "danger-full-access", "hi"]
+    assert vigilante.comando({**codex, "modelo": "sonnet"}, "hi") == ["codex", "exec", "--sandbox",
+                                                                      "danger-full-access", "hi"]
+    assert vigilante.comando(codex, "hi", "gpt-6-astra")[2:4] == ["-m", "gpt-6-astra"]
+    claude = {"familia": "claude", "cli": "claude", "modelo": "sonnet",
+              "comando": vigilante.PRESETS["claude"]["comando"]}
+    assert vigilante.comando(claude, "hi", "opus")[3:5] == ["--model", "opus"]

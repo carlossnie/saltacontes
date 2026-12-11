@@ -71,8 +71,15 @@ def cargar_config(agente: str) -> dict:
     return c
 
 
+CLAUDE_MODELO_RE = re.compile(r"^(opus|sonnet|haiku|claude)", re.I)
+
+
 def comando(c: dict, prompt: str, modelo: str | None = None) -> list[str]:
     modelo = c["modelo"] if modelo is None else modelo
+    if c.get("familia", "claude") != "claude" and CLAUDE_MODELO_RE.match(modelo or ""):
+        log(f"aviso: `{modelo}` es un modelo de Claude y este agente usa {c.get('cli')}: uso el modelo por defecto "
+            f"de {c.get('cli')} (revisa `modelo`/`modelo_grande` en .agents/local.json)")
+        modelo = ""
     out: list[str] = []
     for parte in c["comando"]:
         if parte == "{modelo}" and not modelo:
