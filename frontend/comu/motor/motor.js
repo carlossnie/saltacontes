@@ -102,6 +102,7 @@ export class Escena {
     this.mood = "neutre";
     this.gotes = [];
     this.ocells = [];
+    this.fulles = [];
     if (this.ambientOn) this.cel();
     this.estil.prepara?.(this);
   }
@@ -152,7 +153,7 @@ export class Escena {
     });
     // the mood cloud: a grey one that slides over the sun when the scene turns sad or scary
     this.nuvolGris = document.createElementNS(NS, "g");
-    this.nuvolGris.innerHTML = `<g transform="scale(1.15)"><path d="M -90 20 C -110 20 -112 -10 -88 -14 C -86 -44 -46 -50 -32 -30 C -22 -62 30 -62 38 -30 C 60 -44 96 -30 88 -6 C 112 -2 110 20 88 20 Z" fill="#9AA6B2" stroke="${this.estil.tinta ?? TINTA}" stroke-width="${this.estil.id === "dibuixat" ? 4 : 0}"/></g>`;
+    this.nuvolGris.innerHTML = `<g transform="scale(1.15)"><path d="M -90 20 C -110 20 -112 -10 -88 -14 C -86 -44 -46 -50 -32 -30 C -22 -62 30 -62 38 -30 C 60 -44 96 -30 88 -6 C 112 -2 110 20 88 20 Z" fill="#9AA6B2" stroke="${this.estil.tinta ?? TINTA}" stroke-width="${this.estil.id === "dibuixat" || this.estil.id === "drac_pintat" ? 3.5 : 0}"/></g>`;
     this.nuvolGris.setAttribute("opacity", "0");
     cel.appendChild(this.nuvolGris);
     this.gris = {x: -200, o: 0};
@@ -164,7 +165,8 @@ export class Escena {
     this.mood = nom;
     const LLUM = {neutre: ["#000", 0], content: ["#FFC94D", 0.1], trist: ["#34507A", 0.17], espantat: ["#2A1D44", 0.24],
       enfadat: ["#C2402F", 0.1], cansat: ["#6B4C8A", 0.2], sorpres: ["#FFF3C4", 0.06]};
-    const [color, o] = LLUM[nom] ?? LLUM.neutre;
+    const [color, o0llum] = LLUM[nom] ?? LLUM.neutre;
+    const o = o0llum * (this.estil.llum ?? 1); // a style on white paper asks for a lighter tint (estil.llum)
     const llum = this.capa("llum");
     const o0 = +llum.getAttribute("opacity");
     if (o > 0) llum.setAttribute("fill", color);
@@ -190,7 +192,7 @@ export class Escena {
     for (let i = 0; i < 16; i++) {
       const el = document.createElementNS(NS, "path");
       el.setAttribute("d", "M 0 0 L -4 18");
-      el.setAttribute("stroke", "#7FB7D9");
+      el.setAttribute("stroke", this.estil.plujaColor ?? "#7FB7D9");
       el.setAttribute("stroke-width", "3");
       el.setAttribute("stroke-linecap", "round");
       el.setAttribute("opacity", ".7");
@@ -218,6 +220,25 @@ export class Escena {
   lloc(id, extra = "") {
     this.capa("fons").innerHTML = this.estil.fons(id) + extra;
     this.capa("davant").innerHTML = this.estil.davant?.(id) ?? "";
+    this.fullesAmbient(id === "bosc");
+  }
+
+  /** Subtle drifting leaves in forest scenes (ambient life only, paused under reduced motion). */
+  fullesAmbient(on) {
+    this.fulles.forEach((f) => f.el.remove());
+    this.fulles = [];
+    if (!on || !this.ambientOn || this.reduit) return;
+    const cel = this.capa("cel");
+    const cols = ["#88BD70", "#C6DEB0", "#D97838"];
+    for (let i = 0; i < 6; i++) {
+      const el = document.createElementNS(NS, "ellipse");
+      el.setAttribute("rx", "9");
+      el.setAttribute("ry", "4.5");
+      el.setAttribute("fill", cols[i % cols.length]);
+      el.setAttribute("opacity", ".72");
+      cel.appendChild(el);
+      this.fulles.push({el, x: hash(i + 11) * W, y: hash(i + 19) * 440, vx: 22 + 16 * hash(i + 23), vy: 18 + 14 * hash(i + 29), ph: i * 1.3});
+    }
   }
 
   afegeix(id, opts) {
@@ -294,6 +315,10 @@ export class Escena {
       }
       for (const o of this.ocells) o.x += o.v * dt;
       this.ocells = this.ocells.filter((o) => (o.x < W + 80 ? true : (o.el.remove(), false)));
+      for (const f of this.fulles) {
+        f.x = f.x > W + 30 ? -30 : f.x + (f.vx + Math.sin(this.t * 2 + f.ph) * 14) * dt;
+        f.y = f.y > TERRA + 20 ? -20 : f.y + f.vy * dt;
+      }
     }
   }
 
@@ -319,6 +344,10 @@ export class Escena {
     for (const o of this.ocells) {
       const ala = 0.55 + 0.45 * Math.sin(this.t * 2 * Math.PI * 2.6 + o.f);
       o.el.setAttribute("transform", `translate(${(o.x + px).toFixed(1)} ${(o.y + py + 6 * Math.sin(this.t * 2 + o.f)).toFixed(1)}) scale(1 ${ala.toFixed(3)})`);
+    }
+    for (const f of this.fulles) {
+      const fx = (f.x + px * 0.6).toFixed(1), fy = (f.y + py * 0.6).toFixed(1);
+      f.el.setAttribute("transform", `translate(${fx} ${fy}) rotate(${((this.t * 45 + f.ph * 50) % 360).toFixed(0)})`);
     }
   }
 
@@ -380,6 +409,40 @@ export class Escena {
       p.setAttribute("opacity", (1 - k * k).toFixed(3));
       if (k >= 1) p.remove();
     }, ease.in);
+  }
+
+  /** Secondary-action dust puffs on takeoff, landing, skid, or fall (Disney Principle 8). */
+  pols(x, y, n = 4) {
+    if (this.reduit) return;
+    const fx = this.capa("fx");
+    for (let i = 0; i < n; i++) {
+      const c = document.createElementNS(NS, "circle");
+      c.setAttribute("fill", "#FFFDF6");
+      c.setAttribute("stroke", this.estil.tinta ?? TINTA);
+      c.setAttribute("stroke-width", this.estil.id === "drac_pintat" || this.estil.id === "dibuixat" ? "2" : "0");
+      fx.appendChild(c);
+      const dx = (i - (n - 1) / 2) * 32 + (hash(i + x) - 0.5) * 16;
+      this.anima(0.48 + 0.14 * hash(i + 5), (e, k) => {
+        c.setAttribute("cx", (x + dx * e).toFixed(1));
+        c.setAttribute("cy", (y - 16 * e).toFixed(1));
+        c.setAttribute("r", (6 + 11 * e).toFixed(1));
+        c.setAttribute("opacity", ((1 - k) * 0.72).toFixed(3));
+        if (k >= 1) c.remove();
+      }, ease.out);
+    }
+  }
+
+  /** Gentle visible sigh / nostril puff (trist, cansat). */
+  sospir(x, y, dir = 1) {
+    if (this.reduit) return;
+    const g = document.createElementNS(NS, "g");
+    g.innerHTML = `<circle cx="0" cy="0" r="8" fill="#FFFDF6" stroke="${this.estil.tinta ?? TINTA}" stroke-width="1.8"/><circle cx="${12 * dir}" cy="-5" r="11" fill="#FFFDF6" stroke="${this.estil.tinta ?? TINTA}" stroke-width="1.6"/>`;
+    this.capa("fx").appendChild(g);
+    this.anima(1.1, (e, k) => {
+      g.setAttribute("transform", `translate(${(x + 48 * dir * e).toFixed(1)} ${(y - 24 * e).toFixed(1)}) scale(${(0.55 + 0.65 * e).toFixed(2)})`);
+      g.setAttribute("opacity", ((1 - k) * 0.75).toFixed(3));
+      if (k >= 1) g.remove();
+    }, ease.out);
   }
 }
 
@@ -478,6 +541,7 @@ export class Actor {
     const set = (nom, v) => P[nom] && (P[nom].rot.t = P[nom].base + v);
     set("cua", clamp(-fwd * 0.05 + this.vy * 0.03, -35, 35) + 7 * soroll(t * 0.45, this.seed));
     set("ala", this.vola ? 38 * Math.sin(t * 2 * Math.PI * 3.2) - 10 : 5 * soroll(t * 0.35, this.seed + 2));
+    set("ala-d", this.vola ? 34 * Math.sin(t * 2 * Math.PI * 3.2 - 0.7) - 8 : 4 * soroll(t * 0.35, this.seed + 3));
     set("cap", this.mira.x * 6 + clamp(this.vy * 0.015, -14, 14) + (this.camina ? 3 * Math.sin(this.fase * 2) : 0));
     set("pota-e", this.camina ? pas * sw : this.vola ? -25 : 0);
     set("pota-d", this.camina ? -pas * sw : this.vola ? -15 : 0);
@@ -565,17 +629,19 @@ export class Actor {
       this.inclina = -8; // skid: lean back, then settle
       this.sy.v -= 4;
       this.sx.v += 3;
+      this.e.pols(this.x, this.y, 4);
       await this.e.espera(0.18);
       this.inclina = 0;
     } else this.sy.v -= 1.2; // a small settle as it stops
   }
 
   async salta(h = 130, dx = 0) {
-    this.sy.t = 0.78; // anticipation: crouch
-    this.sx.t = 1.18;
+    this.sy.t = 0.76; // Disney anticipation: volume-preserving crouch
+    this.sx.t = 1 / Math.sqrt(0.76);
     await this.e.espera(0.16);
     this.sy.t = this.sx.t = 1;
-    this.sy.v += 5; // stretch on take-off
+    this.sy.v += 5.4; // stretch on take-off
+    this.e.pols(this.x, this.y, 3);
     const x0 = this.x;
     if (dx) this.dir = Math.sign(dx);
     await this.e.anima(0.35 + h / 500, (e, k) => {
@@ -585,15 +651,18 @@ export class Actor {
     this.alt = 0;
     this.sy.v -= 7; // squash on landing, the spring wobbles it back
     this.sx.v += 5;
+    this.e.pols(this.x, this.y, 4);
     if (h >= 120) this.e.sacseja(3 + h / 80);
   }
 
   /** Fly along an arc from here to `fins`, through `control` (the relation planner chooses it). */
   async volaPer(control, fins, dur = 2.4) {
-    this.sy.t = 0.82;
-    this.sx.t = 1.12;
-    await this.e.espera(0.14);
+    this.sy.t = 0.8;
+    this.sx.t = 1 / Math.sqrt(0.8);
+    await this.e.espera(0.16);
     this.sy.t = this.sx.t = 1;
+    this.sy.v += 4.5;
+    if (this.y >= TERRA - 10) this.e.pols(this.x, this.y, 4);
     this.vola = true;
     const p0 = [this.x, this.y];
     this.dir = Math.sign(fins[0] - this.x) || this.dir;
@@ -606,6 +675,7 @@ export class Actor {
     if (this.y >= TERRA - 1) {
       this.sy.v -= 6;
       this.sx.v += 4;
+      this.e.pols(this.x, this.y, 4);
       this.e.sacseja(3);
     }
   }
@@ -768,6 +838,7 @@ export class Actor {
     this.alt = 0;
     this.sy.v -= 8;
     this.sx.v += 6;
+    this.e.pols(this.x, this.y, 5);
     this.e.sacseja(7);
     for (let i = 0; i < 3; i++) this.e.marca(hx + (i - 1) * 30, hy + 30, "✦", {color: "#F3B33D", mida: 28, dx: (i - 1) * 20, dy: -40, dur: 1});
     await this.e.espera(0.6);
@@ -783,6 +854,8 @@ export class Actor {
     this.emo = nom;
     this.g.dataset.emocio = nom;
     this.base("cap", 0);
+    this.base("ala", 0);
+    this.base("cua", 0);
     this.sy.t = this.sx.t = 1;
     this.tremola = 0;
     this.parpellaMax = this.dormint ? this.parpellaMax : 1;
@@ -794,9 +867,12 @@ export class Actor {
       this.e.espurnes(hx, hy + 20, 4);
     }
     if (nom === "trist") {
-      this.base("cap", 12);
-      this.sy.t = 0.94;
+      this.base("cap", 14);
+      this.base("ala", -24);
+      this.base("cua", -18);
+      this.sy.t = 0.93;
       this.e.gota(hx, hy + 0.3 * this.alcada * this.s);
+      this.e.sospir(hx + 24 * this.dir, hy + 0.36 * this.alcada * this.s, this.dir);
     }
     if (nom === "sorpres") {
       this.sy.v += 4;
@@ -812,7 +888,9 @@ export class Actor {
     }
     if (nom === "cansat") {
       this.parpellaMax = 0.45;
+      this.base("cap", 8);
       this.sy.t = 0.95;
+      this.e.sospir(hx + 24 * this.dir, hy + 0.36 * this.alcada * this.s, this.dir);
     }
   }
 }

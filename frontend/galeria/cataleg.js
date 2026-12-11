@@ -4,7 +4,7 @@ import { $ } from "/static/comu/api.js";
 import { ESTILS } from "/static/comu/escena.js";
 
 const NS = "http://www.w3.org/2000/svg";
-const estil = ESTILS[new URLSearchParams(location.search).get("estil")] ?? ESTILS.dibuixat;
+const estil = ESTILS[new URLSearchParams(location.search).get("estil")] ?? ESTILS.drac_pintat;
 const base = ESTILS.dibuixat;
 const EMOCIONS = ["neutre", "content", "trist", "sorpres"];
 

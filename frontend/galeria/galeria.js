@@ -39,7 +39,7 @@ const MOSTRES = {
 };
 
 let actual = new URLSearchParams(location.search).get("estil");
-if (!ESTILS[actual]) actual = "dibuixat";
+if (!ESTILS[actual]) actual = "drac_pintat";
 let torn = 0;
 
 for (const [id, est] of Object.entries(ESTILS)) {
