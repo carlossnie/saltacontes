@@ -1,0 +1,55 @@
+{
+  "id": "el-gat-al-bosc",
+  "titol": "El gat al bosc",
+  "nivell": 0,
+  "font": "https://github.com/carlossnie/saltacontes",
+  "llicencia": "CC BY 4.0 (Equip Saltacontes)",
+  "frases": [
+    {"text": "El gat camina al bosc."},
+    {"text": "Un ocell canta al bosc."},
+    {"text": "El gat mira l'ocell."},
+    {"text": "El gat salta content."},
+    {"text": "Un conill corre al bosc."},
+    {"text": "El gat dorm a casa."}
+  ],
+  "pagines": [
+    {"frases": [0]},
+    {"frases": [1]},
+    {"frases": [2]},
+    {"frases": [3]},
+    {"frases": [4]},
+    {"frases": [5]}
+  ],
+  "preguntes": [
+    {
+      "tipus": "literal",
+      "pregunta": "On camina el gat?",
+      "opcions": ["Al bosc", "Al mar", "A l'escola"],
+      "correcta": 0
+    },
+    {
+      "tipus": "literal",
+      "pregunta": "Qui canta al bosc?",
+      "opcions": ["Un gos", "Un ocell", "Un peix"],
+      "correcta": 1
+    },
+    {
+      "tipus": "inferencia",
+      "pregunta": "Per què dorm el gat a casa al final?",
+      "opcions": [
+        "Perquè està cansat de caminar i saltar",
+        "Perquè vol nedar al mar",
+        "Perquè està enfadat amb el conill"
+      ],
+      "correcta": 0
+    }
+  ],
+  "glossari": {
+    "gat": {"es": "gato", "en": "cat", "fr": "chat", "ar": "قط", "uk": "кіт", "ro": "pisică", "ru": "кот", "zh": "猫", "pt": "gato"},
+    "bosc": {"es": "bosque", "en": "forest", "fr": "forêt", "ar": "غابة", "uk": "ліс", "ro": "pădure", "ru": "лес", "zh": "森林", "pt": "floresta"},
+    "ocell": {"es": "pájaro", "en": "bird", "fr": "oiseau", "ar": "طائر", "uk": "птах", "ro": "pasăre", "ru": "птица", "zh": "鸟", "pt": "pássaro"},
+    "conill": {"es": "conejo", "en": "rabbit", "fr": "lapin", "ar": "أرنب", "uk": "кролик", "ro": "iepure", "ru": "кролик", "zh": "兔子", "pt": "coelho"},
+    "casa": {"es": "casa", "en": "house", "fr": "maison", "ar": "بيت", "uk": "дім", "ro": "casă", "ru": "дом", "zh": "家", "pt": "casa"},
+    "content": {"es": "contento", "en": "happy", "fr": "content", "ar": "سعيد", "uk": "радісний", "ro": "fericit", "ru": "радостный", "zh": "开心", "pt": "contente"}
+  }
+}

@@ -3,14 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mestres · Saltacontes</title>
+  <title>Informe de lectura · Saltacontes</title>
   <link rel="stylesheet" href="/static/comu/comu.css">
+  <link rel="stylesheet" href="/static/mestre/mestre.css">
 </head>
 <body>
   <main>
-    <header><a href="/"><h1>Saltacontes</h1></a><strong>Mestres</strong><span id="estat" class="estat"></span></header>
-    <form id="form" class="fila"><label>Codi de classe <input id="classe" size="8"></label><button>Informe</button></form>
-    <table id="informe" class="targeta" style="width:100%;border-collapse:collapse"></table>
+    <header class="no-imprimir"><a href="/"><h1>Saltacontes</h1></a><strong>Mestres</strong><span id="estat" class="estat"></span></header>
+    <form id="form" class="fila no-imprimir"><label>Codi de classe <input id="classe" size="8"></label><button>Informe</button>
+      <button type="button" id="imprimeix" class="secundari">Imprimeix / desa en PDF</button></form>
+    <h2 id="titol" class="nomes-imprimir">Informe de lectura</h2>
+    <section id="resum" class="resum"></section>
+    <p id="buit" class="targeta" hidden>Encara no hi ha lectures en aquesta classe.</p>
+    <table id="informe" class="targeta"></table>
+    <section id="detall" class="targeta" hidden></section>
     <p class="nota">Les dades només viuen a la memòria del servidor mentre dura la sessió: no es desa res.</p>
   </main>
   <script type="module" src="/static/mestre/mestre.js"></script>

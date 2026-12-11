@@ -57,3 +57,9 @@ def test_hint_falls_back_to_the_glossary():
     c = contes.conte(C)
     assert pista(Down(), c, "Drac", "uk") == {"traduccio": "дракон", "via": "glossari"}
     assert pista(Down(), c, "petit", "uk") == {"traduccio": None, "via": "cap"}
+
+
+def test_every_page_has_a_scene_for_the_page_view():
+    t = client.get(f"/api/llegir/contes/{C}").json()
+    assert t["pagines"] and all(p["escena"] and p["frases"] for p in t["pagines"])
+    assert sorted(i for p in t["pagines"] for i in p["frases"]) == list(range(len(t["frases"])))

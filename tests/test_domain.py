@@ -1,5 +1,6 @@
 """Domain shared by the features: catalogue, rule parser, validation, alignment, tales."""
 import json
+import re
 from pathlib import Path
 
 from app.domain import contes
@@ -14,6 +15,15 @@ def test_every_drawable_id_has_a_sprite():
     sprites = json.loads(SPRITES.read_text(encoding="utf-8"))
     for tipus in ("personatges", "llocs", "emocions"):
         assert set(cataleg()[tipus]) <= set(sprites[tipus]), tipus
+
+
+def test_default_style_draws_the_whole_catalogue():
+    """The «Conte dibuixat» pack draws every character and place (other styles borrow it): no emoji on stage."""
+    js = (SPRITES.parent / "motor" / "estils" / "dibuixat.js").read_text(encoding="utf-8")
+    personatges = re.search(r"personatges: \{([^}]*)\}", js).group(1)
+    objectes = re.search(r"const OBJECTES = \{(.*?)\n\};", js, re.S).group(1)
+    assert set(cataleg()["personatges"]) <= set(re.findall(r"\w+", personatges))
+    assert set(cataleg()["llocs"]) <= set(re.findall(r"\b(\w+)(?=\s*[,:])", objectes))
 
 
 def test_rules_draw_exactly_what_the_text_says():

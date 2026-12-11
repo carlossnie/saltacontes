@@ -22,12 +22,14 @@ UI), the product rules in `docs/idea.md` (the scene shows exactly what the text 
 - `frontend/comu/motor/motor.js`: the engine (`Escena`: fixed-step loop, tweens, layers, sparkles, marks, drops;
   `Actor`: rig, springs, idle life and one method per catalogue verb).
 - `frontend/comu/motor/estils/<id>.js`: the four style packs (`dibuixat` is the default; `?estil=<id>` on any page
-  picks another). Each declares the ids it draws (`personatges`, `llocs`); any other id gets a **fallback puppet**
-  (its emoji from `comu/sprites.json`, moved by the same springs) or an emoji prop. Drawn today in all four styles:
-  `drac`, `nena`; places `castell`, `bosc`, `muntanya`. Drawing the rest of the catalogue is the open work.
+  picks another). Each declares the ids it draws (`personatges`, `llocs`). `dibuixat` draws the **whole catalogue**
+  (12 characters on four rigs: biped, quadruped, winged, swimmer; 11 places, each with a hero object `objecte(lloc)`);
+  any id another style does not draw borrows the `dibuixat` rig (`.generic`) or hero object (`.prop`), moved by the
+  same springs; the emoji in `comu/sprites.json` is only the last resort. Drawn in all four styles: `drac`, `nena`;
+  places `castell`, `bosc`, `muntanya`. Drawing the rest in `paper`, `plastilina`, `ombres` is the open work.
 - Catalogue ids: `backend/app/data/cataleg.json` (12 personatges, 11 llocs, 17 accions, 6 emocions, 7 relacions).
 - **Review page:** `/static/galeria/index.html?moviment=ple` (`frontend/galeria/`) plays «El drac petit» and one
-  scene per action in any style. `&moviment=ple` forces full motion when the browser asks for reduced motion (the
+  scene per action in any style; `/static/galeria/cataleg.html` shows every character (with its faces) and place still. `&moviment=ple` forces full motion when the browser asks for reduced motion (the
   app's Browser pane does).
 
 For review stills (the Browser pane is hidden-throttled, so step by hand), in the page's console:
