@@ -65,6 +65,8 @@ button, .boto, .frase span { -webkit-tap-highlight-color: transparent; touch-act
   .frase span { display: inline-block; padding: .15rem .12rem; }
   .fila > label { display: flex; flex-direction: column; flex: 1 1 100%; gap: .2rem; }
   .fila > label > input, .fila > label > select { width: 100%; }
+  .fila > label:has(> input[type="checkbox"]) { flex: 0 1 auto; flex-direction: row; align-items: center; }
+  .fila > label > input[type="checkbox"] { width: auto; }
   .pagina-text .fila > button { flex: 1 1 auto; }
   .pagina-text .fila > #llegeix { flex-basis: 100%; order: -1; padding: 1rem; font-size: 1.15rem; }
   .escenari .text { font-size: .95rem; }

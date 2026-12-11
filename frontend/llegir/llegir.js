@@ -145,7 +145,7 @@ async function escoltaFrase(j, id) {
       if (ara === -1 || (audio && audio.ended)) return fet();
       if (ara !== k) {
         k = ara;
-        mostraFrase(ws.map((text, n) => ({ text, estat: "", actual: n === k })));
+        mostraFrase(ws.map((text, n) => ({ text, estat: "", actual: n === k, frase: j })));
       }
       requestAnimationFrame(pas);
     };
