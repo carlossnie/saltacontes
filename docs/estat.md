@@ -26,7 +26,7 @@ write and see it move, teacher report. Invented child "Nur"; no keys, no real da
 ```bash
 python scripts/serve.py                                   # backend, note its port
 cd video && npm ci && pip install playwright && python -m playwright install ffmpeg
-python scripts/capture_app.py http://127.0.0.1:<port>     # records public/demo/app.mp4 + src/demo/marks.json (needs Edge or Chrome; restart the backend first for clean report data)
+python scripts/capture_app.py http://127.0.0.1:<port>     # records public/demo/app.mp4 + src/demo/marks.json (needs Edge, or Chrome with `BROWSER_CHANNEL=chrome`; restart the backend first for clean report data)
 npm run render:demo                                       # → video/out/demo.mp4
 npm run stills:demo                                       # review stills + sheet in out/stills/Demo/
 ```

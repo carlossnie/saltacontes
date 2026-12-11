@@ -1,3 +1,4 @@
+import os
 """Record the working app (mock models, invented data) for the plan-B demo video.
 
 Usage: python scripts/capture_app.py [base_url]   (backend already running; default http://127.0.0.1:8000)
@@ -40,7 +41,7 @@ def mark(name):
 
 
 with sync_playwright() as p:
-    b = p.chromium.launch(channel="msedge")
+    b = p.chromium.launch(channel=os.environ.get("BROWSER_CHANNEL", "msedge"))  # or "chrome"
     ctx = b.new_context(viewport={"width": 960, "height": 540}, record_video_dir=str(OUT / "raw"), record_video_size={"width": 960, "height": 540}, locale="ca-ES")
     ctx.add_init_script(CURSOR)
     pg = ctx.new_page()
