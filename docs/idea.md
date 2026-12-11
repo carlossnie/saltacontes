@@ -89,7 +89,7 @@ sentence, tolerant (accents, near words). Say so honestly if asked.
 | `escriure` | `escriure/` | Works on mock (rules) and with ALIA (validated); filter |
 | `jocs` | `jocs/` | Pinned questions + review of words |
 | `mestre` | `mestre/` | Class report from in-memory progress |
-| `parlar` (to create) | `parlar/` | Retell the tale to a character |
+| `parlar` | `parlar/` | Retell a tale by voice to its protagonist; 2-3 pinned questions; ALIA reacts (validated), rules otherwise |
 
 ## Team brief of 11 Dec (Ilyas): what it adds
 The first goal (`GOAL.md`, milestones M1–M3) folds in this brief. Changes against the sections above:

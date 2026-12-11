@@ -1,6 +1,6 @@
 # Features: one folder per screen/flow of Saltacontes
 
-Mounted by `main.py` when listed in `FEATURES` (default `llegir,escriure,jocs,mestre`). `/` serves
+Mounted by `main.py` when listed in `FEATURES` (default `llegir,escriure,jocs,mestre,parlar`). `/` serves
 `frontend/index.html` (the menu) unless a mounted feature defines `PAGE` or `HOME_PAGE` is set.
 
 | Feature | Endpoints | Front end | Tests |
@@ -9,6 +9,7 @@ Mounted by `main.py` when listed in `FEATURES` (default `llegir,escriure,jocs,me
 | `escriure` | `/api/escriure/escenes` | `frontend/escriure/` | `test_escriure.py` |
 | `jocs` | `/api/jocs/preguntes/{conte}`, `/api/jocs/resposta`, `/api/jocs/repas` | `frontend/jocs/` | `test_jocs_mestre.py` |
 | `mestre` | `/api/mestre/informe` | `frontend/mestre/` | `test_jocs_mestre.py` |
+| `parlar` | `/api/parlar/{conte}`, `/api/parlar/explica`, `/api/parlar/respon` | `frontend/parlar/` | `test_parlar.py` |
 
 ## Contract
 ```python
