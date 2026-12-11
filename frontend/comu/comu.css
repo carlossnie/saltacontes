@@ -13,7 +13,7 @@ h1 { font-size: 1.7rem; margin: 0; }
 button, .boto { font: inherit; padding: .65rem 1.1rem; border: 0; border-radius: .8rem; background: var(--tomaquet);
                 color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
 button.secundari, .boto.secundari { background: #efe3c8; color: var(--ink); }
-button[aria-pressed="true"] { background: var(--pruna); }
+button[aria-pressed="true"] { background: var(--pruna); color: #fff; }
 button:disabled { opacity: .45; cursor: default; }
 input, select, textarea { font: inherit; padding: .6rem .8rem; border: 2px solid #e5d6b8; border-radius: .7rem; background: #fff; }
 .fila { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin: .8rem 0; }
