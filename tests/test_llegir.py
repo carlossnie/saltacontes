@@ -35,16 +35,17 @@ def test_misread_sentence_gives_no_scene():
     assert _intent(0, "t-mal").status_code == 400
 
 
-def test_hint_only_after_an_attempt_and_limited():
+def test_hint_any_time_no_limit_and_profile_language():
     body = {"conte": C, "frase": 1, "text": "trist", "llengua": "es", "alumne": "t-pista"}
-    assert client.post("/api/llegir/pista", json=body).status_code == 409
-    _intent(1, "t-pista", text="el drac")
-    j = client.post("/api/llegir/pista", json=body).json()
-    assert j["traduccio"] and j["pistes_restants"] == 4
+    for _ in range(8):  # no attempt needed, no limit
+        j = client.post("/api/llegir/pista", json=body)
+        assert j.status_code == 200 and j.json()["traduccio"]
     assert client.post("/api/llegir/pista", json={**body, "text": "castell"}).status_code == 400  # not in sentence
-    for _ in range(4):
-        client.post("/api/llegir/pista", json=body)
-    assert client.post("/api/llegir/pista", json=body).status_code == 409
+    for l in ("es", "ar", "uk", "ur", "zh", "ro", "en", "fr", "am"):
+        assert client.post("/api/llegir/perfil", json={"llengua": l, "alumne": "t-perfil"}).status_code == 200
+    assert client.post("/api/llegir/perfil", json={"llengua": "xx"}).status_code == 400
+    body2 = {"conte": C, "frase": 1, "text": "trist", "alumne": "t-perfil"}  # no llengua: uses the profile
+    assert client.post("/api/llegir/pista", json=body2).json()["traduccio"]
 
 
 def test_hint_falls_back_to_the_glossary():

@@ -51,10 +51,13 @@ Questions and glossary are not sent.
 `text` is the no-microphone mode (and tests). 400 neither audio nor text, 404 unknown tale/sentence, 503 `{"error"}`
 ASR down (offer the typed mode).
 
-#### `POST /api/llegir/pista` (JSON `{ "conte", "frase", "text", "llengua", "alumne?", "classe?" }`)
-→ `{ "traduccio": "…|null", "via": "model|glossari|cap", "pistes_restants": 4 }`. `text` = a word or phrase of that
-sentence (else 400); `llengua` in `llengues` (else 400). 409 before an attempt at that sentence («Primer prova de
-llegir-la en català.») or when the tale's 5 hints are spent. A hint with no translation is not counted.
+#### `POST /api/llegir/pista` (JSON `{ "conte", "frase", "text", "llengua?", "alumne?", "classe?" }`)
+→ `{ "traduccio": "…|null", "via": "model|glossari|cap" }`. `text` = a word or phrase of that sentence (else 400);
+`llengua` optional (default: the profile's home language), must be in `llengues` (else 400). Any word, any time, no
+limit and no prior attempt needed.
+
+#### `POST /api/llegir/perfil` (JSON `{ "llengua", "alumne?", "classe?" }`) → `{ "llengua" }`
+Stores the child's home language (es, ar, uk, ur, zh, ro, en, fr, am, …; else 400). Memory only.
 
 ### Escriure (`escriure`)
 #### `POST /api/escriure/escenes` (JSON `{ "text" }`) → `{ "escenes": [ … ], "via": "model|regles", "no_entes": ["unicorn"] }`
