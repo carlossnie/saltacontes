@@ -114,3 +114,28 @@ test("tap or Space toggles once, ignores repeat and Escape cancels", async () =>
   assert.equal(ui.button.pressed, "false");
   assert.equal(ui.results.length, 2);
 });
+
+test("a slow preview immediately catches up with the latest cumulative audio", async t => {
+  let now = 100;
+  t.mock.method(performance, "now", () => now);
+  const first = Promise.withResolvers(), blobs = [];
+  const ui = setup(stream, blob => {
+    blobs.push(blob);
+    if (blobs.length === 1) return first.promise;
+  });
+  ui.down();
+  await Promise.resolve();
+  recorder.chunk("one");
+  now += 1500;
+  recorder.chunk("two");
+  now += 1500;
+  recorder.chunk("three");
+  assert.equal(blobs.length, 1);
+  first.resolve();
+  await Promise.resolve();
+  assert.equal(blobs.length, 2);
+  assert.equal(await blobs[1].text(), "onetwothree");
+  ui.up();
+  await recorder.done;
+  assert.deepEqual(ui.results, ["onetwothreeend"]);
+});

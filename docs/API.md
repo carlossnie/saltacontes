@@ -25,7 +25,8 @@ Health check; open even behind the access code.
 Any `"mock"` means that piece answers without a model (the page says «Models de proves»).
 
 ### `POST /api/transcriu` (multipart `audio`, ≤ 10 MB) → `{ "text", "temps_asr_ms" }`
-Browser `audio/webm` is sent as is and retried once remuxed to OGG if Whisper refuses it. 400 empty audio, 413 too
+Browser `audio/webm` is retried once as OGG for HTTP 400/415/422 only. Speech endpoints allow 12 s for final
+transcription, 4 s for a live preview and 8 s for Parlar feedback before rule fallback. ASR timeout returns 503. 400 empty audio, 413 too
 long, 503 `{"error"}` when the ASR is down (the page should offer to type).
 
 ### `POST /api/tts` (JSON `{ "text", "accent?", "veu?" }`) → `audio/wav`

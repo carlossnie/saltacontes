@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import io
 import logging
+import re
 import shutil
 import subprocess
 import wave
 from array import array
 
+from .interactive import interactiu
 from .models import ModelError
 from .perf import fase
 
@@ -41,11 +43,15 @@ def transcriu(asr, data: bytes, content_type: str) -> str:
     """`asr.transcribe`, retrying once as OGG when a webm upload is refused."""
     try:
         return asr.transcribe(data, content_type)
-    except ModelError:
-        if "webm" not in (content_type or "").lower():
+    except ModelError as e:
+        if "webm" not in (content_type or "").lower() or not re.search(r"\bHTTP (400|415|422)\b", str(e)):
             raise
         log.info("ASR ha refusat webm; provo amb ogg")
         return asr.transcribe(webm_a_ogg(data), "audio/ogg")
+
+
+async def transcriu_async(asr, data: bytes, content_type: str, *, preview: bool = False) -> str:
+    return await interactiu(4 if preview else 12, transcriu, asr, data, content_type)
 
 
 def a_8k(wav_bytes: bytes, rate: int = 8000) -> bytes:

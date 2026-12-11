@@ -126,7 +126,7 @@ async function demanaPista(paraula, frase) {
 let seq = 0;
 async function segueix(blob, signal) {
   const n = ++seq, audio = new File([blob], "veu.webm", { type: blob.type });
-  const r = await api("/api/llegir/segueix", { signal, form: forma({ audio }) });
+  const r = await api("/api/llegir/segueix", { signal, timeout: 5000, form: forma({ audio }) });
   if (signal.aborted || !r.ok || n < seq) return; // a newer chunk or the final attempt wins
   const d = r.data;
   mostraFrase(d.paraules.map((w, k) => ({ text: w.text, estat: w.estat === "pendent" ? "" : w.estat, actual: k === d.actual && !d.acabada })));
@@ -208,7 +208,7 @@ mantenPerGravar($("llegeix"), async (blob, ms) => {
   $("missatge").textContent = "Escoltant…";
   seq++; // drop live answers still in flight
   const audio = new File([blob], "veu.webm", { type: blob.type });
-  await resultat(await api("/api/llegir/intent", { form: forma({ audio, durada_ms: Math.round(ms) }) }));
+  await resultat(await api("/api/llegir/intent", { timeout: 15000, form: forma({ audio, durada_ms: Math.round(ms) }) }));
 }, (msg) => { mostraFrase(); $("missatge").textContent = msg; }, segueix, {
   alterna: true,
   ocupat(on) {

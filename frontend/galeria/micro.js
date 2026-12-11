@@ -44,7 +44,7 @@ async function compara(audio, ms, { nivell, settings: s }) {
   const form = new FormData();
   form.append("audio", audio, "veu");
   const inici = performance.now();
-  const r = await api("/api/transcriu", { form });
+  const r = await api("/api/transcriu", { form, timeout: 15000 });
   if (!r.ok) return estat(r.error);
   afegeix("p", "Transcripció · " + (r.data.text || "Sense text"));
   afegeix("small", "ASR " + r.data.temps_asr_ms + " ms · Petició completa " + Math.round(performance.now() - inici) + " ms");

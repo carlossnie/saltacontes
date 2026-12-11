@@ -68,14 +68,32 @@ export function mantenPerGravar(boto, onAudio, onError, onProgres, opcions = {})
       const { channelCount, sampleRate, noiseSuppression, echoCancellation, autoGainControl } =
         s.stream.getAudioTracks()[0].getSettings?.() || {};
       const settings = { channelCount, sampleRate, noiseSuppression, echoCancellation, autoGainControl };
-      rec.ondataavailable = async ev => {
-        if (!ev.data.size || actual !== s) return;
-        parts.push(ev.data);
-        if (!onProgres || signal.aborted || s.pending || rec.state !== "recording") return;
-        s.pending = true;
+      // Keep just the newest cumulative preview while Whisper is busy. Start it
+      // as soon as the previous result lands, respecting the team's 1.5 s cadence.
+      let pending = false, next = 0, timer;
+      signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
+      async function preview() {
+        if (signal.aborted || pending || rec.state !== "recording") return;
+        clearTimeout(timer);
+        const delay = next - performance.now();
+        if (delay > 0) {
+          timer = setTimeout(preview, Math.ceil(delay));
+          return;
+        }
+        pending = true;
+        const count = parts.length;
+        next = performance.now() + 1500;
         try { await onProgres(blob(), signal); }
         catch { /* optional preview: the final attempt still runs */ }
-        finally { s.pending = false; }
+        finally {
+          pending = false;
+          if (parts.length > count) preview();
+        }
+      }
+      rec.ondataavailable = ev => {
+        if (!ev.data.size || actual !== s) return;
+        parts.push(ev.data);
+        if (onProgres) preview();
       };
       rec.onerror = () => {
         if (actual !== s) return;
