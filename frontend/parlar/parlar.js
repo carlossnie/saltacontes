@@ -3,6 +3,9 @@
 import { $, api, veu, estat, mantenPerGravar } from "/static/comu/api.js";
 import { pinta } from "/static/comu/escena.js";
 import { botoLliura, demanaNom, enllacSaltacontes } from "/static/comu/classroom.js";
+import { muntaCapcalera } from "/static/comu/capcalera.js";
+
+muntaCapcalera(document.querySelector(".capcalera"), { tornar: "/", etiquetaTornar: "Torna a l'inici" });
 
 demanaNom();
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -28,7 +31,6 @@ function mostraPortada() {
   const img = document.createElement("img");
   img.src = portadaActual;
   img.alt = "";
-  img.style.cssText = "width:100%;height:100%;object-fit:contain;display:block;background:#FBF4E4;padding:.4rem;";
   esc.appendChild(img);
 }
 
