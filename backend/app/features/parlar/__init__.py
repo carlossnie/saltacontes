@@ -87,7 +87,16 @@ def escena(c: dict, pid: Optional[str], emocio: Optional[str]) -> Optional[dict]
 
 def _text_model(d: Optional[dict], clau: str) -> Optional[str]:
     v = d.get(clau) if d else None
-    return v.strip() if isinstance(v, str) and 0 < len(v.strip()) <= MAX_RESPOSTA else None
+    if not isinstance(v, str):
+        return None
+    v = v.strip()
+    if not 0 < len(v) <= MAX_RESPOSTA:
+        return None
+    try:
+        v.encode("utf-8")
+    except UnicodeEncodeError:
+        return None
+    return v
 
 
 def explica(llm, c: dict, sentit: str) -> dict:

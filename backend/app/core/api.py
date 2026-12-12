@@ -26,7 +26,7 @@ class PeticioVeu(BaseModel):
 
 
 async def read_audio(audio: UploadFile) -> bytes:
-    data = await audio.read()
+    data = await audio.read(MAX_AUDIO + 1)
     if not data:
         raise HTTPException(400, "L'àudio és buit")
     if len(data) > MAX_AUDIO:
@@ -59,18 +59,21 @@ def router(ctx: Context) -> APIRouter:
             t0 = time.perf_counter()
             text = await transcriu_async(models.asr, data, audio.content_type or "audio/webm")
         except ModelError as e:
-            log.warning("ASR: %s", e)
+            log.warning("ASR unavailable (%s)", type(e).__name__)
             return asr_unavailable()
         return {"text": text, "temps_asr_ms": round((time.perf_counter() - t0) * 1000)}
 
     @r.post("/api/tts")
     def tts(p: PeticioVeu):
         """Catalan text -> Matxa -> WAV."""
+        text = p.text[:2000]
+        if not text.strip():
+            raise HTTPException(400, "Escriu el text que vols escoltar.")
         accent = p.accent if p.accent in MATXA_VOICES else settings.default_accent
         try:
-            audio = models.tts.synthesize(p.text[:2000], accent=accent, voice=p.veu)
+            audio = models.tts.synthesize(text, accent=accent, voice=p.veu)
         except ModelError as e:
-            log.warning("TTS: %s", e)
+            log.warning("TTS unavailable (%s)", type(e).__name__)
             raise HTTPException(503, "La veu no està disponible ara mateix")
         # Matxa comes out quiet and uneven: one steady, bounded speech level for every sentence (#283)
         return Response(content=normalitza_veu(audio), media_type="audio/wav")

@@ -18,7 +18,7 @@ from ...domain.contes import LLENGUES
 from ...domain.progres import PROGRES
 
 JOCS = ("troba", "pont", "memory", "completa")
-TRADUIDES: dict[tuple[str, str], str | None] = {}  # (word, language) -> SalamandraTA translation, once per word
+TRADUIDES: dict[tuple[str, str], str] = {}  # (word, language) -> successful SalamandraTA translation
 
 
 class Partida(BaseModel):
@@ -61,26 +61,28 @@ def router(ctx: Context) -> APIRouter:
         PROGRES.alumne(p.classe, p.alumne).registra_resposta(qs[p.pregunta].get("tipus", "literal"), ok)
         return {"correcta": ok, "solucio": qs[p.pregunta]["correcta"]}
 
-    def tradueix(p: dict, llengua: str) -> str | None:
-        t = vocabulari.traduccio(p, llengua)
-        if t or llengua == "ca" or ctx.models.mt.name == "mock":
-            return t
-        clau = (p["paraula"], llengua)
-        if clau not in TRADUIDES:
-            try:
-                TRADUIDES[clau] = (ctx.models.mt.translate(p["paraula"], "ca", llengua) or "").strip()[:60] or None
-            except ModelError:
-                return None  # not cached: try again next time
-        return TRADUIDES[clau]
-
     @r.get("/api/jocs/vocabulari")
     def vocab(llengua: str = "es", alumne: str = "anonim", classe: str = "DEMO"):
         a = PROGRES.busca(classe, alumne)
         repassar = set(a.consultades) | set(a.encallades) if a else set()
         llengua = llengua if llengua in LLENGUES else "es"
-        return {"llengua": llengua, "nom_llengua": LLENGUES[llengua], "paraules": [
-            {"paraula": p["paraula"], "tipus": p["tipus"], "emoji": p["emoji"], "traduccio": tradueix(p, llengua),
-             "repassar": p["paraula"] in repassar} for p in vocabulari.paraules()]}
+        mt = ctx.models.mt
+        consulta_model = llengua != "ca" and mt.name != "mock"
+        paraules = []
+        for p in vocabulari.paraules():
+            paraula = p["paraula"]
+            clau = (paraula, llengua)
+            traduccio = vocabulari.traduccio(p, llengua) or TRADUIDES.get(clau)
+            if not traduccio and consulta_model:
+                try:
+                    resposta = mt.translate(paraula, "ca", llengua)
+                    if isinstance(resposta, str) and (traduccio := resposta.strip()[:60]):
+                        TRADUIDES[clau] = traduccio
+                except ModelError:
+                    consulta_model = False  # keep every pinned/cached word and retry on the next request
+            paraules.append({"paraula": paraula, "tipus": p["tipus"], "emoji": p["emoji"],
+                             "traduccio": traduccio or None, "repassar": paraula in repassar})
+        return {"llengua": llengua, "nom_llengua": LLENGUES[llengua], "paraules": paraules}
 
     @r.post("/api/jocs/partida")
     def partida(p: Partida):
