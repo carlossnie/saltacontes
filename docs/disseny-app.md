@@ -154,13 +154,40 @@ laptop 1440×900                                              phone 390×844
              [←][→] canvia  [↑] entra   (key hint, first visit only, no touch)
 ```
 
-- Doors ≈ 38 % of the usable height on a laptop, gap ≈ one door width, centred as a pair.
-- The open door: the leaf turns in perspective on a visible hinge, warm radial light inside, a trapezoid beam on the
-  floor, three dust motes, a glow on the frame edge. Inside the doors: shelves with spines (Llegir), a pencil and
-  moving scribbles (Escriure).
-- ← → / A D: run to the other door; ↑ Enter Space: enter. Click/tap a door: run there if needed, then enter.
-  Horizontal swipe changes door. Doors are real links with `aria-label`; Tab order works without arrows.
-- Greeting (Bagel, `text-wrap: balance`): chosen by date, hour and visit history (§7), never the same twice in a row.
+Built in `frontend/inici/` (`index.html`, `inici.css`, `inici.js`, `salutacions.js`) and served at `/` (the
+fallback of `main.py` when no feature defines `PAGE` and `HOME_PAGE` is empty). The old settings form + menu stays at
+`/static/index.html` until `configuracio/` replaces it; Jocs, Parlar, Mestres and Famílies are not on the home.
+
+- Size: everything follows the door width `--w` (height `--w × φ`): `min(38dvh / φ, available width / 3.3)`, gap
+  `clamp(.4w, rest, w)` (one door width on a laptop and a tablet); phones (< 34rem) `width / 2.6`; short landscape
+  `45dvh / φ` with the greeting on one line. `main` clips horizontal overflow (the halo and the beam may bleed out).
+- A door is a real `<a>` (`aria-label` «Llegir: obre la biblioteca» / «Escriure: obre el quadern», described by a
+  hidden line on the keys) holding paper pieces: a frame of two cut layers (`--full-2` + `--full`) with `--ombra-2`,
+  a lintel strip laid over it, a floor contact shadow, hinges on the jamb. Leaves: salvia (Llegir, hinge left) and
+  malva (Escriure, hinge right), two panels and a girasol knob.
+- State lives in `data-estat`: `quieta` (open, no animation: first paint and arrivals), `oberta` (opening),
+  `tancant` (closing), `tancada`. Opening: the leaf is pulled a little first (anticipation), swings inwards past its
+  rest (`rotateY` 84° → 76°, perspective 2.4w) and settles; closing bumps into the frame and the lintel jiggles
+  (follow-through). Open door: a warm lit room inside, a glow on the inner frame edge, a halo behind the frame that
+  breathes slowly, a trapezoid beam on the floor, three dust motes, and the label's girasol swash. Inside: shelves
+  with book spines (Llegir); a pinned sheet where scribbles draw themselves while a pencil follows (Escriure).
+- Dark: the night; halo and beam grow, and a closed door leaks a line of light under it.
+- The boy (`crearPersonatge`, 60 % of the door height) stands a step in front of the open door, in `.actor` (a layer
+  over the doors, coordinates measured from the frames on every resize). Starts at Llegir, or at the door of the page
+  the child came back from (`document.referrer`, else the last door in `saltacontes.visita` when an iris note exists).
+- ← → / A D move focus to the other door; focusing a door (Tab, arrows, the skip link) runs him there with
+  `corre(x)`. The door he leaves shuts at once; the one he reaches opens when 32 % of the run is left (it follows his
+  position, so the «animation speed» setting slows both). Newer choices replace waiting ones, so mashing the arrows
+  ends at the last door. ↑ Enter Space (on a door or on the page) / click / tap: run there if needed, `entra()`
+  towards the doorway, and `surt(url, {x, y})` closes the iris on it. Horizontal swipe (touch, `touch-action: pan-y`)
+  runs the way the finger goes; the click that may follow a swipe is ignored. Modified clicks open a new tab.
+- Arrival: `arriba(doorway)`; with an iris note he steps out of that door (`surt`), and again after a bfcache back.
+- Key hint (paper keycaps «← → per triar», «Enter per entrar»): only without `hover: none` / `pointer: coarse`,
+  hidden after the first key use (`saltacontes.pista-portes`), `.no-essencial` (simple mode hides it).
+- Reduced motion: no run (the character's 220 ms cross-fade), the leaf does not turn: the closed leaf fades out while
+  a second, already-open leaf fades in; no dust, no writing, no breathing light. Character hidden: same flows.
+- Greeting (Bagel first sentence, Andika the rest, `text-wrap: balance`, long nicknames wrap and shrink): chosen by
+  date, visit history, weekend and hour (§7), never the same twice in a row.
 
 ### Library (`llegir/biblioteca.html`)
 
@@ -289,14 +316,16 @@ variables on `<html>` (`data-tema`, `data-moviment`, `data-personatge`, `data-co
 
 ## 7. Words
 
-Greetings (`inici/salutacions.js`), `{nom}` = nickname; picked by date > visit history > hour, never the same as the
-last visit when there is an alternative:
+Greetings (`inici/salutacions.js`), `{nom}` = nickname (dropped with its comma when empty); tiers in order: dates >
+first visit / back the same day / back after 3+ days > weekend > hour; the first tier with a line different from the
+last visit's greeting wins (`localStorage["saltacontes.visita"] = { ultima, salutacio, porta }`). Every line is
+gender-neutral (the late-night «Encara despert» became «Encara per aquí»):
 
 - 6–12 h: «Bon dia, {nom}! Quin conte despertem avui?», «Bon dia, {nom}! Les portes ja són obertes.»
-- 12–15 h: «Bon migdia, {nom}! Un conte per fer la digestió?»
+- 12–15 h: «Bon migdia, {nom}! Un conte per fer la digestió?», «Bon migdia, {nom}! Quina porta obrim?»
 - 15–20 h: «Bona tarda, {nom}! Quina porta triem?», «Bona tarda, {nom}! Les portes t'esperen.»
-- 20–23 h: «Bona nit, {nom}! Un conte abans de dormir?»
-- 23–6 h: «Encara despert, {nom}? Un de curtet.»
+- 20–23 h: «Bona nit, {nom}! Un conte abans de dormir?», «Bona nit, {nom}! Les portes fan llum.»
+- 23–6 h: «Encara per aquí, {nom}? Un de curtet.», «Quina hora, {nom}! Un conte petitet i a dormir.»
 - Back the same day: «Ja tornes, {nom}! On ens havíem quedat?»
 - Back after days: «Quant de temps, {nom}! Et trobàvem a faltar.»
 - First visit: «Hola, {nom}! Tria una porta per començar.»
