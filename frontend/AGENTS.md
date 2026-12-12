@@ -1,12 +1,13 @@
 # frontend/ — web pages (HTML/CSS/JS, no build)
 
-Served by the backend: `/` → `index.html` (menu); `/static/*` → this folder. Plain ES modules, no npm, no bundler;
+Served by the backend: `/` → `inici/index.html` (the home with two doors); `/static/*` → this folder. Plain ES modules, no npm, no bundler;
 vendor any library into the folder that uses it (the demo must work without CDNs). Reply shapes: `docs/API.md`.
 
 ## Files
 | Path | What |
 | --- | --- |
-| `index.html` + `inici.js` | Home: nickname, class code, home language, accent and drawing style (localStorage; style previewed live), menu |
+| `inici/` | Home at `/` (`docs/disseny-app.md` §4): greeting (`salutacions.js`, by date/visits/hour, `saltacontes.visita`) and two paper doors, Llegir → `llegir/biblioteca.html`, Escriure → `escriure/index.html`; the boy runs between them (← → A D, focus, swipe) and goes in (↑ Enter Space, click, tap) with the iris |
+| `index.html` + `inici.js` | Old home at `/static/index.html`: nickname, class code, home language, accent and drawing style form + menu (Jocs, Parlar, Mestres, Famílies); kept until `configuracio/` takes the form |
 | `comu/classroom.js` | Google Classroom share links (no OAuth): `enllacClassroom`, `botoClassroom(opts or () => opts, label)`, `botoLliura`, `enllacSaltacontes(path, params)`, `demanaNom()` (nickname prompt for `?classe=` arrivals); `api.js` stores a `?classe=` from any shared link |
 | `comu/api.js` | `$`, `api(path, {json|form})` → `{ok, status, data, error}`, `perfil()`, `estat(el)`, `veu(text, accent?)` (Matxa `<audio>` or null), `digues(text, accent?)`, `mantenPerGravar(button, onAudio(blob, ms), onError, onProgres, { alterna: true })` (Space/tap toggles, hold to release, Escape cancels, 120 s limit) |
 | `comu/so.js` | Sound (#132): `so(nom)` synthesised effects, `SO_ACCIO` (action → sound), `reprodueix(audio)` (Matxa through one volume), `posaSo/soActiu` (on/off in localStorage), `flux()` (for recording) |
@@ -28,6 +29,9 @@ vendor any library into the folder that uses it (the demo must work without CDNs
 | `llegir/` `escriure/` `jocs/` `mestre/` `parlar/` `familia/` | One page per feature: `index.html` + `<feature>.js` |
 | `llegir/index.html`, `llegir.js`, `llegir.css` | Reader (`docs/disseny-app.md` §4): the tale in `comu/llibre.js`, scene on the left page, text + round mic on the right, live tracking through `comu/seguiment.js`, word hint bubble, practice slip, Al meu aire, bookmark in `localStorage["saltacontes.marcador"]`, back cover |
 | `llegir/biblioteca.*` | Library (home's 📖 Llegir): tales with level and pages read, assigned first; opens `llegir/index.html?conte=<id>` |
+| `llegir/biblioteca.*` | Library (paper page, `docs/disseny-app.md` §4): mode toggle 🎤 En veu alta / 📖 Al meu aire (`ajustos.mode`), «De la mestra» carousel (assigned tales open in the teacher's `mode_assignat`), shelves of 12 per page (`?pagina=`), filter `<dialog>`, unfolding search, the boy on a ledge who jumps into the chosen cover; stores `sessionStorage["saltacontes.portada"]` `{id, rect, src}` for the reader and opens `llegir/index.html?conte=<id>[&lliure=1]` |
+| `mestre/` | Espai del mestre (brand of `entrar/`): classes in `localStorage.mestre_classes`, tabs Resum / Alumnes (roster, alerts, sortable table, CSV) / Contes assignats (with the reading mode per tale: En veu alta / Al meu aire), and a child's file (evolution chart, tales, words, next step, NA/AS/AN/AE assessment). Cards stack under 900 px; print CSS prints the open panel |
+| `llegir/biblioteca.*` | Library (home's Llegir door): tales with level and pages read, assigned first; opens `llegir/index.html?conte=<id>` |
 | `mestre/` | Espai del mestre (brand of `entrar/`): classes in `localStorage.mestre_classes`, tabs Resum / Alumnes (roster, alerts, sortable table, CSV) / Contes assignats, and a child's file (evolution chart, tales, words, next step, NA/AS/AN/AE assessment). Cards stack under 900 px; print CSS prints the open panel |
 
 ## Rules
