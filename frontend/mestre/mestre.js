@@ -3,6 +3,8 @@
 // Classes live in localStorage (the teacher's own list, nothing about children). Data: docs/API.md#mestre.
 import { $, api, estat, perfil } from "/static/comu/api.js";
 import { botoClassroom, enllacSaltacontes } from "/static/comu/classroom.js";
+import { botoTema } from "/static/comu/boto-tema.js";
+import { llegeix, desa, escolta, restableix } from "/static/comu/ajustos.js";
 
 const pct = (v) => (v == null ? "—" : `${Math.round(v * 100)} %`);
 const num = (v) => (v == null ? "—" : String(Math.round(v * 10) / 10));
@@ -133,9 +135,12 @@ $("form-nova").onsubmit = (e) => {
 async function copia(text, ok) {
   try { await navigator.clipboard.writeText(text); avis(ok); } catch { avis(text); }
 }
-$("copia-codi").onclick = () => copia(actual.codi, `Codi ${actual.codi} copiat.`);
+$("copia-codi").onclick = () => copia(actual.codi, `Codi ${actual.codi} copiat. Digues-lo als infants: entren amb el seu sobrenom i aquest codi.`);
 $("copia-enllac").onclick = () => copia(`${location.origin}/static/entrar/index.html?classe=${encodeURIComponent(actual.codi)}`,
   "Enllaç copiat: l'alumnat només haurà d'escriure el seu sobrenom.");
+
+// light/dark toggle, top-right corner next to the settings gear (writes the same `tema` setting as the children's pages)
+$("obre-ajustos").before(botoTema("icona boto-tema"));
 
 // ---------- settings ----------
 $("obre-ajustos").onclick = () => {
@@ -144,6 +149,48 @@ $("obre-ajustos").onclick = () => {
   pintaClassroomAjustos();
   obreDialeg("d-ajustos");
 };
+
+// ---------- accessibility: the children's `accessibilitat` settings, saved in this browser and applied at once ----------
+// Selects/checkboxes write through comu/ajustos.js, comu/tema.js puts them on <html> and mestre.css reads them.
+const OPCIONS_ACC = [
+  ["midaText", "Mida del text", [[1, "Molt petita"], [2, "Petita"], [3, "Normal"], [4, "Gran"], [5, "Molt gran"]], Number],
+  ["interlineat", "Espai entre línies", [[1.4, "Juntes"], [1.7, "Normal"], [1.9, "Separades"], [2.2, "Molt separades"]], Number],
+  ["espaiLletres", "Espai entre lletres", [[0, "Normal"], [0.04, "Una mica"], [0.08, "Més"], [0.12, "Molt"]], Number],
+  ["espaiParaules", "Espai entre paraules", [[0, "Normal"], [0.15, "Una mica"], [0.25, "Més"], [0.4, "Molt"]], Number],
+  ["lletra", "Tipus de lletra", [["andika", "Andika"], ["dislexia", "Lletra espaiada (dislèxia)"]], String],
+  ["moviment", "Animacions", [["auto", "Com l'aparell"], ["redueix", "Menys moviment"], ["ple", "Tot el moviment"]], String],
+  ["contrast", "Contrast alt", "interruptor"],
+  ["regla", "Regle de lectura: una franja segueix el ratolí o el dit", "interruptor"],
+  ["cursorGran", "Fletxa del ratolí grossa", "interruptor"],
+];
+function pintaAcc() {
+  const a = llegeix();
+  const cont = $("acc-controls");
+  cont.replaceChildren();
+  for (const [clau, nom, opcions, tipus] of OPCIONS_ACC) {
+    const lab = el("label", null, opcions === "interruptor" ? "interruptor" : "");
+    if (opcions === "interruptor") {
+      const c = el("input");
+      c.type = "checkbox";
+      c.checked = !!a[clau];
+      c.onchange = () => desa(clau, c.checked);
+      lab.append(c, ` ${nom}`);
+    } else {
+      const sel = el("select");
+      for (const [v, t] of opcions) sel.add(new Option(t, v));
+      // numbers: the nearest step, so a value saved by the children's page still selects something
+      const vals = opcions.map(([v]) => v);
+      sel.value = String(tipus === Number ? vals.reduce((m, v) => (Math.abs(v - a[clau]) < Math.abs(m - a[clau]) ? v : m)) : a[clau]);
+      sel.onchange = () => desa(clau, tipus(sel.value));
+      lab.append(nom, sel);
+    }
+    cont.append(lab);
+  }
+}
+$("obre-acc").onclick = () => { pintaAcc(); obreDialeg("d-acc"); };
+$("acc-restableix").onclick = () => { restableix("accessibilitat"); pintaAcc(); };
+escolta(() => { if ($("d-acc").open) pintaAcc(); });
+
 $("form-nom").onsubmit = (e) => {
   e.preventDefault();
   const nom = $("input-nom").value.trim();
@@ -208,7 +255,8 @@ function pintaResum() {
   const s = $("resum");
   s.replaceChildren();
   if (!r || !informe.alumnes.length) return;
-  s.append(el("b", String(r.actius)), ` de ${r.alumnes} han llegit · coincidència mitjana `, el("b", pct(r.precisio)));
+  if (!r.actius) { s.append("Encara cap infant ha llegit. Quan ho facin, aquí veuràs com els va."); return; }
+  s.append(el("b", String(r.actius)), ` de ${r.alumnes} han llegit · de mitjana encerten `, el("b", pct(r.precisio)), " de les paraules");
 }
 
 // ---------- students table ----------
@@ -248,8 +296,14 @@ function pintaTaula() {
   const t = $("informe");
   t.replaceChildren();
   const llista = ordenats(filtrats());
-  $("buit").hidden = informe.alumnes.length > 0;
-  t.hidden = !informe.alumnes.length;
+  const sense = !informe.alumnes.length;
+  $("buit").hidden = !sense;
+  $("buit-codi").textContent = actual.codi;
+  t.hidden = sense;
+  $("llegenda").hidden = sense;
+  // with nobody in the class, only «+ Afegeix alumnes» makes sense in the toolbar
+  for (const id of ["cerca", "filtre-grup", "esborra-grup", "sentit", "csv", "imprimeix"]) if (sense) $(id).hidden = true; else if (id !== "esborra-grup") $(id).hidden = false;
+  document.querySelector(".ordre").hidden = sense;
   const cap = t.createTHead().insertRow();
   for (const [k, nom, ordenable] of COLS) {
     const th = el("th");
@@ -278,7 +332,11 @@ function pintaTaula() {
     nom.type = "button";
     nom.onclick = () => obreFitxa(a.alumne, false, nom);
     const cn = cel("Alumne", nom, "cel-nom");
-    if (!a.a_la_llista) cn.append(el("span", "fora de llista", "fora"));
+    if (!a.a_la_llista) {
+      const f = el("span", "no és a la llista", "fora");
+      f.title = "Ha entrat amb el codi de la classe però no l'has afegit. Pots afegir-lo amb el botó de la dreta.";
+      cn.append(f);
+    }
 
     const gc = el("span");
     const sel = el("select", null, "tria-grup no-imprimir");
@@ -696,7 +754,7 @@ function targetaTasca(t) {
   const ple = el("span", null, feta ? "fet" : "");
   ple.style.width = t.total ? `${Math.round((t.fets / t.total) * 100)}%` : "0";
   pista.append(ple);
-  prog.append(pista, el("span", `${t.fets}/${t.total}`, "nota"));
+  prog.append(pista, el("span", `${t.fets} de ${t.total} han acabat`, "nota"));
   art.append(prog);
 
   if (t.alumnes.length) {
@@ -761,46 +819,125 @@ function pintaTasques() {
   $("llista-passades").replaceChildren(...passades.map(targetaTasca));
 }
 
+// ---------- tale picker: a combobox (type to filter, arrows / Enter / Esc, tap) ----------
+// The visible input only filters; the chosen tale id lives in the hidden #tasca-conte, which the rest of the code reads.
+const entradaConte = $("tasca-conte-cerca");
+const llistaConte = $("tasca-conte-llista");
+let opcionsConte = []; // { id, titol, text, grup }
+let visibles = [];     // the options now in the list
+let actiu = -1;        // index in `visibles` of the highlighted one
+let filtra = false;    // filter by what is typed (false just after opening or picking: show them all)
+
 function pintaTriaConte() {
-  const sel = $("tasca-conte");
-  const abans = sel.value;
-  sel.replaceChildren();
   const perId = new Map((totsContes || []).map((c) => [c.id, c]));
-  const assig = assignats.map((id) => perId.get(id)).filter(Boolean);
   const nom = (c) => `${c.titol} (${c.nivell_etiqueta || c.nivell})`;
-  if (assig.length) {
-    const g1 = document.createElement("optgroup");
-    g1.label = "Ja assignats";
-    for (const c of assig) g1.append(new Option(nom(c), c.id));
-    sel.append(g1);
-  }
-  const g2 = document.createElement("optgroup");
-  g2.label = "Tota la biblioteca";
-  for (const c of (totsContes || []).filter((c) => !assignats.includes(c.id)).sort((a, b) => a.titol.localeCompare(b.titol, "ca"))) {
-    g2.append(new Option(nom(c), c.id));
-  }
-  sel.append(g2);
-  if ([...sel.options].some((o) => o.value === abans)) sel.value = abans;
+  const assig = assignats.map((id) => perId.get(id)).filter(Boolean)
+    .map((c) => ({ id: c.id, titol: c.titol, text: nom(c), grup: "Ja assignats" }));
+  const resta = (totsContes || []).filter((c) => !assignats.includes(c.id)).sort((a, b) => a.titol.localeCompare(b.titol, "ca"))
+    .map((c) => ({ id: c.id, titol: c.titol, text: nom(c), grup: "Tota la biblioteca" }));
+  opcionsConte = [...assig, ...resta];
+  const triat = $("tasca-conte").value;
+  if (triat && !opcionsConte.some((o) => o.id === triat)) posaConte("");
 }
+function posaConte(id) {
+  const o = opcionsConte.find((x) => x.id === id);
+  $("tasca-conte").value = o ? o.id : "";
+  entradaConte.value = o ? o.titol : "";
+  modeDelConte();
+}
+function pintaLlistaConte() {
+  const q = filtra ? norm(entradaConte.value.trim()) : "";
+  visibles = opcionsConte.filter((o) => !q || norm(o.titol).includes(q));
+  llistaConte.replaceChildren();
+  let grup = null;
+  visibles.forEach((o, i) => {
+    if (o.grup !== grup && opcionsConte.some((x) => x.grup !== o.grup)) {
+      grup = o.grup;
+      const cap = el("li", grup, "combo-grup");
+      cap.setAttribute("role", "presentation");
+      llistaConte.append(cap);
+    }
+    const li = el("li", o.text, "combo-opcio");
+    li.id = `tc-${i}`;
+    li.setAttribute("role", "option");
+    li.setAttribute("aria-selected", String(o.id === $("tasca-conte").value));
+    li.onclick = () => { posaConte(o.id); tancaCombo(); };
+    llistaConte.append(li);
+  });
+  if (!visibles.length) {
+    const buit = el("li", q ? `Cap conte té «${entradaConte.value.trim()}» al títol.` : "Encara no s'ha carregat cap conte.", "combo-grup");
+    buit.setAttribute("role", "presentation");
+    llistaConte.append(buit);
+  }
+  actiu = -1;
+  entradaConte.removeAttribute("aria-activedescendant");
+}
+function obreCombo() {
+  pintaLlistaConte();
+  llistaConte.hidden = false;
+  entradaConte.setAttribute("aria-expanded", "true");
+}
+function tancaCombo() {
+  llistaConte.hidden = true;
+  entradaConte.setAttribute("aria-expanded", "false");
+  entradaConte.removeAttribute("aria-activedescendant");
+  actiu = -1;
+  filtra = false;
+}
+function movCombo(d) {
+  if (!visibles.length) return;
+  actiu = (actiu + d + visibles.length) % visibles.length;
+  llistaConte.querySelectorAll("[role=option]").forEach((li, i) => li.classList.toggle("actiu", i === actiu));
+  const li = $(`tc-${actiu}`);
+  entradaConte.setAttribute("aria-activedescendant", li.id);
+  li.scrollIntoView({ block: "nearest" });
+}
+entradaConte.addEventListener("focus", () => { entradaConte.select(); if (llistaConte.hidden) obreCombo(); });
+entradaConte.addEventListener("click", () => { if (llistaConte.hidden) obreCombo(); });
+entradaConte.addEventListener("input", () => { filtra = true; obreCombo(); });
+entradaConte.addEventListener("blur", () => {
+  tancaCombo();
+  const o = opcionsConte.find((x) => x.id === $("tasca-conte").value);
+  if (o) entradaConte.value = o.titol; // an unfinished search goes back to the chosen tale
+});
+// keep the focus in the input while a finger or the mouse presses an option
+llistaConte.addEventListener("mousedown", (e) => e.preventDefault());
+entradaConte.addEventListener("keydown", (e) => {
+  const oberta = !llistaConte.hidden;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    if (!oberta) obreCombo();
+    movCombo(e.key === "ArrowDown" ? 1 : -1);
+  } else if (e.key === "Enter" && oberta) {
+    e.preventDefault(); // never sends the form while the list is open
+    const o = visibles[actiu >= 0 ? actiu : (filtra && visibles.length === 1 ? 0 : -1)];
+    if (o) { posaConte(o.id); tancaCombo(); }
+  } else if (e.key === "Escape" && oberta) {
+    e.preventDefault(); // closes the list, not the dialog
+    e.stopPropagation();
+    tancaCombo();
+  } else if (e.key === "Tab") tancaCombo();
+});
 function modeDelConte() {
   const m = modesAssignats[$("tasca-conte").value] || "veu";
   const r = document.querySelector(`input[name="tasca-mode"][value="${m}"]`);
   if (r) r.checked = true;
 }
-$("tasca-conte").onchange = modeDelConte;
 $("nova-tasca").onclick = () => {
   $("tasca-data").value = divendres();
   $("tasca-nota").value = "";
   $("tasca-error").textContent = "";
-  modeDelConte();
+  posaConte("");
+  tancaCombo();
   obreDialeg("d-tasca");
-  $("tasca-conte").focus();
+  entradaConte.focus();
 };
 $("form-tasca").onsubmit = async (e) => {
   e.preventDefault();
   const boto = $("crea-tasca");
-  boto.disabled = true;
   const conte = $("tasca-conte").value;
+  if (!conte) { $("tasca-error").textContent = "Tria un conte de la llista: escriu part del títol i prem-lo."; entradaConte.focus(); return; }
+  boto.disabled = true;
   const mode = document.querySelector('input[name="tasca-mode"]:checked').value;
   const r = await api("/api/mestre/tasques", { json: { classe: actual.codi, conte, grup: $("tasca-grup").value, data: $("tasca-data").value,
     nota: $("tasca-nota").value } });
