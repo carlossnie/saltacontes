@@ -43,6 +43,18 @@ export function creaSeguiment(paraules, { pronunciacio = false, jaFetes = null }
   };
 }
 
+/** Word positions (0-based, words only) this recording's live state confirmed (ok/aprox). The final attempt keeps
+ *  them (#445): a word the child saw turn green is never taken back because the final transcript lost it. */
+export function confirmadesViu(estat) {
+  const s = new Set();
+  if (!estat || estat.pronunciacio) return s;
+  indexosParaules(estat.paraules).forEach((k, b) => {
+    const e = estat.paraules[k].estat;
+    if (e === "ok" || e === "aprox") s.add(b);
+  });
+  return s;
+}
+
 /** Decide after a failed reading attempt whether to ask only for the missed words (<50% missing) or the whole sentence (>=50% missing). */
 export function decideixRepas(paraules, prevFetes = null) {
   const idx = indexosParaules(paraules);

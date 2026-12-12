@@ -233,3 +233,24 @@ def test_targeted_retry_with_fetes_completes_sentence_and_live_follow():
     done = r_done.json()
     assert done["llegida"] is True
     assert all(w["estat"] in ("ok", "aprox") for w in done["paraules"])
+
+
+def test_missed_words_said_out_of_order_count_445():
+    """#445: a child who reaches the end and then says the skipped words, or says missed words in any order during a
+    targeted retry, gets them counted; `fetes` covering every word (live already confirmed them) completes."""
+    from backend.app.domain.alineacio import alinea, segueix
+
+    s = "El drac petit vola sobre el castell gran."
+    r = alinea(s, "El drac sobre el castell gran petit vola")
+    assert all(w["estat"] == "ok" for w in r["paraules"])
+    # short function words at the tail are never rescued in a whole reading (could be the next sentence)
+    r = alinea("El gat i el gos juguen al parc.", "El gat gos juguen al parc el")
+    assert r["paraules"][3]["estat"] == "falta"
+    fetes = {0, 1, 4, 5, 6, 7}
+    for heard in ("vola petit", "petit, vola.", "el drac petit vola"):
+        assert alinea(s, heard, fetes=fetes)["llegida"] is True
+        assert segueix(s, heard, fetes=fetes)["acabada"] is True
+    assert alinea(s, "", fetes=fetes)["llegida"] is False
+    tot = set(range(8))
+    assert alinea(s, "", fetes=tot)["llegida"] is True
+    assert segueix(s, "", fetes=tot)["acabada"] is True
