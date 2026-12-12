@@ -3,306 +3,231 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
   <title>Espai del mestre · Saltacontes</title>
   <link rel="preload" href="/static/comu/fonts/bagel-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <script src="/static/comu/tema.js"></script>
   <link rel="stylesheet" href="/static/comu/marca.css">
-  <link rel="stylesheet" href="/static/comu/paper.css">
   <link rel="stylesheet" href="/static/mestre/mestre.css">
 </head>
 <body>
-  <!-- night band, as on the landing and the login -->
   <header class="barra no-imprimir">
-    <div class="barra-dins">
-      <a class="logo" href="/static/benvinguda/index.html" aria-label="Saltacontes, inici">
-        <span>S</span><span>a</span><span>l</span><span>t</span><span>a</span><span>c</span><span>o</span><span>n</span><span>t</span><span>e</span><span>s</span>
-      </a>
-      <span class="barra-titol">Espai del mestre</span>
-      <span class="barra-dreta">
-        <span id="estat" class="estat"></span>
-        <a class="enllac-nit" href="/">Inici</a>
-      </span>
+    <a class="logo" href="/static/benvinguda/index.html" aria-label="Saltacontes, inici">
+      <span>S</span><span>a</span><span>l</span><span>t</span><span>a</span><span>c</span><span>o</span><span>n</span><span>t</span><span>e</span><span>s</span>
+    </a>
+    <div class="selector">
+      <button type="button" id="tria-classe" class="selector-boto" aria-haspopup="true" aria-expanded="false" aria-controls="menu-classes">
+        <span id="selector-nom">Classe</span><span class="fletxa" aria-hidden="true">▾</span>
+      </button>
+      <div id="menu-classes" class="menu" hidden>
+        <ul id="llista-classes" class="menu-llista"></ul>
+        <button type="button" class="menu-accio" id="nova-classe">+ Nova classe</button>
+      </div>
     </div>
-    <svg class="estrip" viewBox="0 0 1440 30" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0 14 L38 10 L71 17 L112 8 L150 15 L196 6 L231 13 L270 9 L318 18 L352 10 L401 14 L436 5 L482 12 L519 9 L560 17 L604 7 L641 13 L690 10 L723 16 L770 6 L808 12 L851 8 L897 17 L932 11 L978 15 L1015 5 L1060 12 L1098 9 L1141 18 L1180 8 L1222 14 L1260 7 L1303 16 L1342 10 L1391 15 L1440 9 L1440 30 L0 30 Z"/>
-    </svg>
+    <button type="button" class="codi-boto" id="copia-codi" title="Copia el codi de la classe">
+      <span class="codi-etiqueta">Codi</span> <b id="codi" class="codi"></b>
+    </button>
+    <span class="barra-fi">
+      <span id="estat" class="estat"></span>
+      <button type="button" class="icona" id="obre-ajustos" aria-label="Configuració" title="Configuració">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.4-2.6 1.6 1.3-1.8 3.1-2-.7a7.6 7.6 0 0 1-1.7 1l-.4 2.1h-3.6l-.4-2.1a7.6 7.6 0 0 1-1.7-1l-2 .7-1.8-3.1 1.6-1.3a7.8 7.8 0 0 1 0-2l-1.6-1.3 1.8-3.1 2 .7a7.6 7.6 0 0 1 1.7-1l.4-2.1h3.6l.4 2.1c.6.2 1.2.6 1.7 1l2-.7 1.8 3.1-1.6 1.3c.1.7.1 1.3 0 2Z"/></svg>
+      </button>
+    </span>
   </header>
 
-  <div class="tauler">
-    <!-- the teacher's classes (stored in this browser only) -->
-    <aside class="classes no-imprimir" aria-labelledby="t-classes">
-      <h2 id="t-classes">Les meves classes</h2>
-      <ul id="llista-classes" class="llista-classes"></ul>
-      <button type="button" class="boto-contorn" id="nova-classe">+ Nova classe</button>
-      <form id="form-nova" class="form-nova" hidden>
-        <label class="camp"><input id="nova-nom" placeholder=" " maxlength="40" required><span>Nom (p. ex. 3r B)</span></label>
-        <label class="camp"><input id="nova-codi" class="codi-input" placeholder=" " maxlength="12" required autocapitalize="characters" spellcheck="false"><span>Codi per a l'alumnat</span></label>
-        <div class="fila"><button class="boto boto-petit">Crea</button><button type="button" class="boto-text" id="cancel-nova">Cancel·la</button></div>
-        <p class="nota">Si poses un codi que ja existeix, recuperes aquella classe.</p>
-      </form>
-      <p class="nota">Les classes es guarden en aquest navegador. Les lectures només viuen a la memòria del servidor: no es desa res.</p>
-    </aside>
+  <main class="pagina">
+    <p id="avis" class="avis no-imprimir" role="status" aria-live="polite"></p>
 
-    <main class="contingut">
-      <section class="cap-classe">
-        <div class="cap-nom">
-          <p class="sobretitol no-imprimir">Classe</p>
-          <h1 id="nom-classe">Classe</h1>
-          <form id="form-nom" class="fila no-imprimir" hidden>
-            <input id="input-nom" maxlength="40" aria-label="Nom de la classe">
-            <button class="boto boto-petit">Desa</button>
-          </form>
-          <div class="fila no-imprimir">
-            <button type="button" class="boto-text" id="canvia-nom">Canvia el nom</button>
-            <button type="button" class="boto-text" id="treu-classe">Treu de la llista</button>
-          </div>
-        </div>
-        <div class="codi-caixa">
-          <span class="codi-etiqueta">Codi de la classe</span>
-          <b id="codi" class="codi"></b>
-          <div class="fila no-imprimir">
-            <button type="button" class="boto-text" id="copia-codi">Copia el codi</button>
-            <button type="button" class="boto-text" id="copia-enllac">Copia l'enllaç d'entrada</button>
-          </div>
-        </div>
-      </section>
+    <section class="alumnes" aria-labelledby="nom-classe">
+      <div class="cap-classe">
+        <h1 id="nom-classe">Classe</h1>
+        <p id="resum" class="resum"></p>
+      </div>
 
       <div class="eines no-imprimir">
-        <nav class="pestanyes" role="tablist" aria-label="Seccions">
-          <button type="button" role="tab" id="tab-resum" data-panell="p-resum" aria-controls="p-resum" aria-selected="true">Resum</button>
-          <button type="button" role="tab" id="tab-tasques" data-panell="p-tasques" aria-controls="p-tasques" aria-selected="false">Tasques <span class="comptador" id="n-tasques"></span></button>
-          <button type="button" role="tab" id="tab-alumnes" data-panell="p-alumnes" aria-controls="p-alumnes" aria-selected="false">Alumnes <span class="comptador" id="n-alumnes"></span></button>
-          <button type="button" role="tab" id="tab-contes" data-panell="p-contes" aria-controls="p-contes" aria-selected="false">Contes assignats <span class="comptador" id="n-contes"></span></button>
-          <button type="button" role="tab" id="tab-classroom" data-panell="p-classroom" aria-controls="p-classroom" aria-selected="false">Classroom</button>
-        </nav>
-        <div class="fila accions">
-          <label class="interruptor" title="Actualitza les dades cada 20 segons mentre la pàgina és oberta">
-            <input type="checkbox" id="auto"> En directe
-          </label>
-          <button type="button" class="boto-contorn boto-petit" id="actualitza">Actualitza</button>
-          <button type="button" class="boto-contorn boto-petit" id="csv">Exporta CSV</button>
-          <button type="button" class="boto-contorn boto-petit" id="imprimeix">Imprimeix</button>
-        </div>
+        <input id="cerca" type="search" placeholder="Cerca un alumne…" aria-label="Cerca un alumne" autocomplete="off">
+        <select id="filtre-grup" aria-label="Filtra per grup"><option value="">Tots els grups</option></select>
+        <button type="button" class="boto-text" id="esborra-grup" hidden>Esborra el grup</button>
+        <label class="ordre">Ordena per
+          <select id="ordena" aria-label="Ordena per">
+            <option value="precisio">Coincidència</option>
+            <option value="ppm_global">Paraules/min</option>
+            <option value="darrera_activitat">Última lectura</option>
+            <option value="alumne">Nom</option>
+          </select>
+        </label>
+        <button type="button" class="boto-icona" id="sentit" aria-label="Ordre descendent" title="Canvia l'ordre">↓</button>
+        <span class="eines-fi">
+          <button type="button" class="boto-contorn" id="mostra-afegeix">+ Alumnes</button>
+          <button type="button" class="boto-contorn" id="csv">CSV</button>
+          <button type="button" class="boto-contorn" id="imprimeix">Imprimeix</button>
+        </span>
       </div>
-      <p id="avis" class="avis no-imprimir" role="status" aria-live="polite"></p>
 
-      <!-- Resum -->
-      <section id="p-resum" role="tabpanel" aria-labelledby="tab-resum" class="panell">
-        <div class="fila curs-fila no-imprimir">
-          <label>Curs de la classe <select id="curs" aria-describedby="barem"><option value="">Tria el curs…</option></select></label>
-          <span id="barem" class="nota"></span>
-        </div>
-        <div id="kpis" class="kpis"></div>
-        <article class="targeta" id="resum-tasques" hidden>
-          <div class="fila entre"><h3>Tasques en curs</h3><button type="button" class="boto-text no-imprimir" id="veure-tasques">Veure-les totes</button></div>
-          <ul id="resum-tasques-llista" class="tasques-mini"></ul>
-        </article>
-        <div class="dues">
-          <article class="targeta">
-            <h3>Qui necessita una mirada</h3>
-            <ul id="atencio" class="llista-atencio"></ul>
-          </article>
-          <article class="targeta">
-            <h3>Paraules on la classe s'encalla</h3>
-            <p class="nota">Bones candidates per treballar a la pissarra abans de llegir.</p>
-            <div id="dificils" class="xips"></div>
-            <h3>Paraules més consultades</h3>
-            <div id="consultades" class="xips"></div>
-          </article>
-        </div>
-        <article class="targeta">
-          <h3>Coincidència amb el text per alumne</h3>
-          <div id="barres" class="barres"></div>
-        </article>
-        <div class="dues">
-          <article class="targeta">
-            <h3>Fluïdesa respecte al referent del curs</h3>
-            <div id="bandes" class="xips"></div>
-            <p class="nota">Paraules correctes per minut comparades amb el referent orientatiu de final de curs de l'XTEC. Orienta, no etiqueta: l'app mesura frase a frase, no amb una prova d'un minut.</p>
-          </article>
-          <article class="targeta">
-            <h3>Escriptura (Escriure)</h3>
-            <div id="escriptura-classe" class="kpis petits"></div>
-          </article>
-        </div>
-        <details class="targeta metode">
-          <summary>Com es mesura</summary>
-          <ul>
-            <li><b>Paraules correctes per minut</b>: paraules llegides bé per minut, el mateix recompte que les proves de fluïdesa lectora (paraules llegides menys errades). Es compara amb el referent orientatiu del curs i se'n mira el <b>creixement setmanal</b>, que és el que fa servir el seguiment del progrés.</li>
-            <li><b>Coincidència amb el text</b> (precisió): paraules llegides bé sobre les esperades. ≥ 97 % <i>llegeix sol</i>, 90–96 % <i>amb suport</i>, &lt; 90 % <i>text massa difícil</i> (nivells clàssics de lectura).</li>
-            <li><b>Comprensió</b>: encerts als jocs, separant preguntes <i>literals</i> (què diu el text) i <i>inferencials</i> (què s'hi dedueix).</li>
-            <li><b>Escriptura</b>: paraules escrites, frases, paraules per frase, varietat de vocabulari, connectors (i, després, perquè…) i frases que l'app ha pogut animar. L'ortografia i les seqüències correctes de paraules no es mesuren: cal la mirada del mestre.</li>
-          </ul>
-        </details>
-      </section>
+      <form id="form-afegeix" class="afegeix no-imprimir" hidden>
+        <input id="nous" placeholder="Sobrenoms separats per comes" aria-label="Sobrenoms dels alumnes, separats per comes" autocomplete="off">
+        <button class="boto-contorn">Afegeix</button>
+        <p class="nota">Cada infant entra amb el seu sobrenom i el codi de la classe.</p>
+      </form>
 
-      <!-- Tasques: homework with a due date, for the class or a group, followed child by child -->
-      <section id="p-tasques" role="tabpanel" aria-labelledby="tab-tasques" class="panell" hidden>
-        <article class="targeta no-imprimir nova-tasca">
-          <h3>Nova tasca de lectura</h3>
-          <form id="form-tasca" class="graella-tasca">
-            <label>Conte <select id="tasca-conte" required></select></label>
-            <label>Per a <select id="tasca-grup"><option value="">Tota la classe</option></select></label>
-            <label>Data de lliurament <input id="tasca-data" type="date"></label>
-            <label class="ample">Indicació per als infants (opcional) <input id="tasca-nota" maxlength="300" placeholder="Per exemple: fixa't en com acaba el conte"></label>
-            <label class="interruptor" id="tasca-cr-caixa" hidden><input type="checkbox" id="tasca-cr" checked> Publica-la també a Classroom</label>
-            <button class="boto boto-petit">Crea la tasca</button>
-          </form>
-          <p class="nota">El conte surt primer a la biblioteca dels infants, amb la data. Una tasca està feta quan l'infant ha llegit totes les pàgines.</p>
-        </article>
-        <div class="fila filtres no-imprimir">
-          <select id="filtre-tasques" aria-label="Quines tasques">
-            <option value="actives">En curs</option>
-            <option value="vencudes">Data passada</option>
-            <option value="totes">Totes</option>
-          </select>
-        </div>
-        <p id="tasques-buit" class="targeta buit">Encara no hi ha tasques. Crea'n una a dalt: tria un conte, per a qui és i per a quan.</p>
-        <div id="llista-tasques" class="tasques"></div>
-      </section>
+      <p id="buit" class="buit" hidden>Encara no hi ha alumnes en aquesta classe. Afegeix-los amb «+ Alumnes» o comparteix el codi perquè entrin.</p>
+      <div class="taula-caixa"><table id="informe" class="taula"></table></div>
+      <p class="nota llegenda"><span class="punt verd"></span>llegeix sol <span class="punt ambre"></span>amb suport <span class="punt"></span>sense dades · La coincidència inclou aproximacions: el reconeixement pot fallar i no avalua la pronunciació.</p>
+    </section>
 
-      <!-- Alumnes -->
-      <section id="p-alumnes" role="tabpanel" aria-labelledby="tab-alumnes" class="panell" hidden>
-        <div class="targeta no-imprimir">
-          <form id="form-afegeix" class="afegeix">
-            <label class="camp ample"><input id="nous" placeholder=" " autocomplete="off"><span>Sobrenoms, separats per comes</span></label>
-            <button class="boto boto-petit">Afegeix</button>
-          </form>
-          <p class="nota">Així veus també qui encara no ha llegit. Cada infant entra amb el seu sobrenom i el codi de la classe.</p>
-        </div>
-        <div class="targeta no-imprimir grups-caixa">
-          <div class="fila entre">
-            <h3>Grups</h3>
-            <button type="button" class="boto-contorn boto-petit" id="suggereix-grups" title="Agrupa segons com llegeixen: sols, amb suport o amb textos més fàcils">✨ Suggereix grups per nivell</button>
-          </div>
-          <div id="grups" class="xips"></div>
-          <form id="form-grup" class="fila">
-            <input id="nou-grup" maxlength="30" placeholder="Nom del grup (p. ex. Dracs)" aria-label="Nom del grup nou">
-            <button class="boto-contorn boto-petit">+ Afegeix el grup</button>
-          </form>
-          <p class="nota">Tria el grup de cada infant a la taula. Pots donar tasques a un sol grup.</p>
-        </div>
-        <div class="fila filtres no-imprimir">
-          <input id="cerca" type="search" placeholder="Cerca un alumne…" aria-label="Cerca un alumne" autocomplete="off">
-          <select id="filtre" aria-label="Filtra els alumnes">
-            <option value="tots">Tots</option>
-            <option value="atencio">Necessiten una mirada</option>
-            <option value="sense">Encara no han llegit</option>
-            <option value="be">Sense alertes</option>
-            <option value="tasques">Amb tasques pendents</option>
-          </select>
-          <select id="filtre-grup" aria-label="Filtra per grup"><option value="">Tots els grups</option></select>
-        </div>
-        <p id="buit" class="targeta buit" hidden>Encara no hi ha alumnes en aquesta classe. Afegeix-los a dalt o comparteix el codi perquè entrin.</p>
-        <div class="taula-caixa"><table id="informe" class="taula"></table></div>
-        <p class="nota">Toca un nom per obrir la fitxa individual. La coincidència inclou aproximacions: el reconeixement pot fallar i no avalua la pronunciació.</p>
-      </section>
+    <aside class="tasques" aria-labelledby="t-tasques">
+      <div class="tasques-cap">
+        <h2 id="t-tasques">Tasques</h2>
+        <button type="button" class="boto-nova no-imprimir" id="nova-tasca">+ Nova tasca</button>
+      </div>
+      <p id="tasques-buit" class="buit">Encara no hi ha tasques. Crea'n una: tria un conte, per a qui és i per a quan.</p>
+      <div id="llista-tasques" class="llista-tasques"></div>
+      <details id="tasques-passades" class="passades no-imprimir" hidden>
+        <summary>Data passada <span id="n-passades"></span></summary>
+        <div id="llista-passades" class="llista-tasques"></div>
+      </details>
+    </aside>
+  </main>
 
-      <!-- Contes -->
-      <section id="p-contes" role="tabpanel" aria-labelledby="tab-contes" class="panell no-imprimir" hidden>
-        <div class="targeta">
-          <p class="nota">Marca els contes que vols que surtin primers a «De la mestra» a la biblioteca de la classe, i tria com es llegeix cada un: en veu alta o al seu aire.</p>
-          <div class="fila filtres">
-            <input id="cerca-contes" type="search" placeholder="Cerca per títol, autor o nivell…" aria-label="Cerca contes per assignar" autocomplete="off">
-            <select id="nivell-contes" aria-label="Filtra per nivell"><option value="">Tots els nivells</option></select>
-            <label class="interruptor"><input type="checkbox" id="nomes-assignats"> Només assignats</label>
-          </div>
-          <p id="assignats-estat" class="nota" aria-live="polite"></p>
-          <ul id="llista-contes" class="contes-assignar"></ul>
-        </div>
-      </section>
+  <!-- one child's file: side panel over the table (full screen on a phone) -->
+  <div id="fons-fitxa" class="fons-fitxa no-imprimir" hidden></div>
+  <aside id="p-fitxa" class="fitxa" hidden aria-labelledby="fitxa-nom">
+    <div class="fitxa-cap">
+      <div class="fitxa-titol">
+        <h2 id="fitxa-nom"></h2>
+        <p id="fitxa-sub" class="nota"></p>
+      </div>
+      <div class="fitxa-nav no-imprimir">
+        <button type="button" class="boto-icona" id="anterior" aria-label="Alumne anterior">←</button>
+        <button type="button" class="boto-icona" id="seguent" aria-label="Alumne següent">→</button>
+        <button type="button" class="boto-icona" id="torna" aria-label="Tanca la fitxa">✕</button>
+      </div>
+    </div>
+    <div class="fitxa-cos">
+      <p id="fitxa-recomanacio" class="recomanacio"></p>
+      <div id="fitxa-kpis" class="kpis"></div>
+      <div class="metode-fila no-imprimir">
+        <button type="button" class="ajuda" id="obre-metode" aria-expanded="false" aria-controls="metode" aria-label="Com es mesura">?</button>
+      </div>
+      <div id="metode" class="metode" hidden>
+        <ul>
+          <li><b>Coincidència</b>: paraules llegides bé sobre les esperades. ≥ 97 % <i>llegeix sol</i>, 90–96 % <i>amb suport</i>, &lt; 90 % <i>text massa difícil</i>.</li>
+          <li><b>Paraules/min</b>: paraules correctes per minut. Orienta; no és una prova d'un minut.</li>
+          <li><b>Comprensió</b>: encerts als jocs de preguntes.</li>
+          <li>El reconeixement de veu pot fallar i no avalua la pronunciació.</li>
+        </ul>
+      </div>
 
-      <!-- Google Classroom: share links only (comu/classroom.js), no OAuth, no child data -->
-      <section id="p-classroom" role="tabpanel" aria-labelledby="tab-classroom" class="panell no-imprimir" hidden>
-        <article class="targeta" id="cr-api">
-          <h3>Connexió amb Google Classroom</h3>
-          <p class="nota" id="cr-explica">Inicia sessió amb Google per vincular aquesta classe a un curs teu: podràs publicar contes com a tasques i rebre a Classroom l'informe de seguiment, com a esborrany que només veuen els docents. No es llegeix cap llista d'alumnes.</p>
-          <div class="fila" id="cr-connexio"></div>
-          <div class="fila" id="cr-vincle" hidden>
-            <label>Curs de Classroom <select id="cr-cursos"></select></label>
-            <button type="button" class="boto boto-petit" id="cr-vincula">Vincula</button>
-          </div>
-          <div class="fila" id="cr-accions" hidden>
-            <button type="button" class="boto boto-petit" id="cr-informe">📊 Envia l'informe de seguiment</button>
-          </div>
-          <p id="cr-estat" class="nota" aria-live="polite"></p>
-          <ul id="cr-historial" class="llista-obs"></ul>
-        </article>
-        <article class="targeta">
-          <h3>Comparteix sense iniciar sessió</h3>
-          <p class="nota">Cada botó obre Classroom amb la publicació a punt: tries el curs i la publiques. Només s'hi envia un enllaç amb el codi de classe, cap dada dels alumnes.</p>
-          <div id="classroom-classe" class="fila"></div>
-        </article>
-        <article class="targeta">
-          <h3>Pla de lectura</h3>
-          <p class="nota">Un conte per setmana a cada grup de nivell, en l'ordre que els has marcat a «Contes assignats». A Classroom tries els alumnes del grup i la data de lliurament.</p>
-          <div class="fila"><label>Primera setmana <input id="pla-inici" type="date"></label></div>
-          <div id="classroom-contes"></div>
-          <p id="classroom-buit" class="nota">Marca contes a «Contes assignats» i aquí podràs crear una tasca de Classroom per a cadascun.</p>
-        </article>
-      </section>
+      <h3>Evolució</h3>
+      <p class="nota" id="fitxa-tendencia"></p>
+      <div id="grafic" class="grafic"></div>
 
-      <!-- Fitxa individual -->
-      <section id="p-fitxa" class="panell fitxa" hidden aria-labelledby="fitxa-nom">
-        <button type="button" class="boto-text no-imprimir" id="torna">← Torna a la classe</button>
-        <div class="fitxa-cap">
-          <div class="inicial" id="fitxa-inicial" aria-hidden="true"></div>
-          <div class="fitxa-titol">
-            <h2 id="fitxa-nom"></h2>
-            <p id="fitxa-sub" class="nota"></p>
-            <div id="fitxa-alertes" class="xips"></div>
-          </div>
-          <div class="fila no-imprimir fitxa-nav">
-            <button type="button" class="boto-contorn boto-petit" id="anterior" aria-label="Alumne anterior">←</button>
-            <button type="button" class="boto-contorn boto-petit" id="seguent" aria-label="Alumne següent">→</button>
-            <button type="button" class="boto-contorn boto-petit" id="imprimeix-fitxa">Imprimeix la fitxa</button>
-          </div>
-        </div>
-        <div id="fitxa-kpis" class="kpis"></div>
-        <article class="targeta recomanacio"><h3>Proper pas suggerit</h3><p id="fitxa-recomanacio"></p></article>
-        <article class="targeta" id="fitxa-tasques-caixa" hidden>
-          <h3>Tasques</h3>
-          <ul id="fitxa-tasques" class="tasques-mini"></ul>
-        </article>
-        <div class="dues">
-          <article class="targeta">
-            <h3>Evolució lectura a lectura</h3>
-            <p class="nota" id="fitxa-tendencia"></p>
-            <div id="grafic" class="grafic"></div>
-          </article>
-          <article class="targeta">
-            <h3>Paraules on s'encalla</h3>
-            <div id="fitxa-encallades" class="xips"></div>
-            <h3>Paraules que ha consultat</h3>
-            <div id="fitxa-consultades" class="xips"></div>
-            <div id="fitxa-observacions" hidden>
-              <h3>Observacions de lectura</h3>
-              <ul id="fitxa-obs" class="llista-obs"></ul>
-              <p class="nota">Basades en la transcripció automàtica: no són un diagnòstic clínic ni una puntuació validada de pronunciació. Els reconeixements incerts es compten a part.</p>
-            </div>
-          </article>
-        </div>
-        <article class="targeta" id="fitxa-escriptura-caixa" hidden>
-          <h3>Escriptura</h3>
-          <div id="fitxa-escriptura" class="kpis petits"></div>
-          <p class="nota">Recomptes de les pàgines que ha escrit a Escriure (l'app no en desa el text).</p>
-        </article>
-        <article class="targeta">
-          <h3>Contes que ha llegit</h3>
-          <div class="taula-caixa"><table id="fitxa-contes" class="taula"></table></div>
-        </article>
-        <article class="targeta">
-          <h3>La teva valoració</h3>
-          <p class="nota">Escala de l'escola: NA no assolit · AS assolit satisfactori · AN assolit notable · AE assolit excel·lent.</p>
-          <form id="form-valoracio">
-            <div id="criteris" class="criteris"></div>
-            <label class="camp ample"><textarea id="nota-mestre" placeholder=" " maxlength="1000" rows="3"></textarea><span>Observacions</span></label>
-            <div class="fila no-imprimir"><button class="boto boto-petit">Desa la valoració</button><span id="valoracio-estat" class="nota" aria-live="polite"></span></div>
-          </form>
-        </article>
-      </section>
-    </main>
-  </div>
+      <h3>Paraules on s'encalla</h3>
+      <div id="fitxa-encallades" class="paraules"></div>
+
+      <h3>Contes llegits</h3>
+      <div class="taula-caixa"><table id="fitxa-contes" class="taula petita"></table></div>
+
+      <h3>Valoració</h3>
+      <p class="nota">NA no assolit · AS assolit satisfactori · AN assolit notable · AE assolit excel·lent.</p>
+      <form id="form-valoracio">
+        <div id="criteris" class="criteris"></div>
+        <label class="camp-nota">Observacions<textarea id="nota-mestre" maxlength="1000" rows="3"></textarea></label>
+        <div class="fila no-imprimir"><button class="boto-contorn">Desa la valoració</button><button type="button" class="boto-text" id="imprimeix-fitxa">Imprimeix la fitxa</button><span id="valoracio-estat" class="nota" aria-live="polite"></span></div>
+      </form>
+    </div>
+  </aside>
+
+  <!-- nova tasca -->
+  <dialog id="d-tasca" class="finestra" aria-labelledby="d-tasca-t">
+    <form id="form-tasca" method="dialog">
+      <h2 id="d-tasca-t">Nova tasca</h2>
+      <label>Conte <select id="tasca-conte" required></select></label>
+      <fieldset class="mode">
+        <legend>Com es llegeix</legend>
+        <label><input type="radio" name="tasca-mode" value="veu" checked> 🎤 En veu alta</label>
+        <label><input type="radio" name="tasca-mode" value="lliure"> 📖 Al seu aire</label>
+      </fieldset>
+      <label>Per a <select id="tasca-grup"><option value="">Tota la classe</option></select></label>
+      <label>Data de lliurament <input id="tasca-data" type="date"></label>
+      <label>Nota per als infants (opcional) <input id="tasca-nota" maxlength="300" placeholder="Fixa't en com acaba el conte"></label>
+      <label class="interruptor" id="tasca-cr-caixa" hidden><input type="checkbox" id="tasca-cr" checked> Publica-la també a Classroom</label>
+      <p id="tasca-error" class="nota error" role="alert"></p>
+      <div class="finestra-peu">
+        <button type="button" class="boto-text" data-tanca>Cancel·la</button>
+        <button class="boto-nova" id="crea-tasca">Crea la tasca</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- nova classe -->
+  <dialog id="d-classe" class="finestra" aria-labelledby="d-classe-t">
+    <form id="form-nova" method="dialog">
+      <h2 id="d-classe-t">Nova classe</h2>
+      <label>Nom (p. ex. 3r B) <input id="nova-nom" maxlength="40" required autocomplete="off"></label>
+      <label>Codi per a l'alumnat <input id="nova-codi" class="codi-input" maxlength="12" required autocapitalize="characters" spellcheck="false" autocomplete="off"></label>
+      <p class="nota">Si poses un codi que ja existeix, recuperes aquella classe. Les classes es guarden en aquest navegador; les lectures només viuen a la memòria del servidor.</p>
+      <div class="finestra-peu">
+        <button type="button" class="boto-text" data-tanca>Cancel·la</button>
+        <button class="boto-contorn">Crea</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- nou grup -->
+  <dialog id="d-grup" class="finestra petita" aria-labelledby="d-grup-t">
+    <form id="form-grup" method="dialog">
+      <h2 id="d-grup-t">Nou grup</h2>
+      <label>Nom del grup <input id="nou-grup" maxlength="30" placeholder="Dracs" required autocomplete="off"></label>
+      <p id="grup-error" class="nota error" role="alert"></p>
+      <div class="finestra-peu">
+        <button type="button" class="boto-text" data-tanca>Cancel·la</button>
+        <button class="boto-contorn">Crea el grup</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- configuració -->
+  <dialog id="d-ajustos" class="finestra ajustos" aria-labelledby="d-ajustos-t">
+    <div class="finestra-cap">
+      <h2 id="d-ajustos-t">Configuració</h2>
+      <button type="button" class="boto-icona" data-tanca aria-label="Tanca">✕</button>
+    </div>
+
+    <section class="ajust">
+      <h3>Classe</h3>
+      <form id="form-nom" class="fila">
+        <input id="input-nom" maxlength="40" aria-label="Nom de la classe">
+        <button class="boto-contorn">Desa el nom</button>
+      </form>
+      <label class="fila curs">Curs
+        <select id="curs"><option value="">Tria el curs…</option></select>
+      </label>
+      <p id="barem" class="nota"></p>
+      <div class="fila">
+        <button type="button" class="boto-text" id="copia-enllac">Copia l'enllaç d'entrada</button>
+        <button type="button" class="boto-text" id="treu-classe">Treu la classe de la llista</button>
+      </div>
+    </section>
+
+    <section class="ajust">
+      <h3>Dades</h3>
+      <label class="interruptor" title="Actualitza les dades cada 20 segons mentre la pàgina és oberta">
+        <input type="checkbox" id="auto"> En directe <span class="nota">(s'actualitza cada 20 s)</span>
+      </label>
+      <div class="fila"><button type="button" class="boto-contorn" id="actualitza">Actualitza ara</button></div>
+    </section>
+
+    <section class="ajust" id="cr-api">
+      <h3>Google Classroom</h3>
+      <div class="fila" id="cr-connexio"></div>
+      <div class="fila" id="cr-vincle" hidden>
+        <label class="fila">Curs <select id="cr-cursos"></select></label>
+        <button type="button" class="boto-contorn" id="cr-vincula">Vincula</button>
+      </div>
+      <p id="cr-estat" class="nota" aria-live="polite"></p>
+    </section>
+  </dialog>
+
   <script type="module" src="/static/mestre/mestre.js"></script>
 </body>
 </html>
