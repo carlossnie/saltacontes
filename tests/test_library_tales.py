@@ -47,13 +47,13 @@ def test_pinned_tale(path):
     assert tale["titol"].strip()
     assert type(tale["nivell"]) is int and tale["nivell"] in LEVELS
 
-    if "font" in tale or "llicencia" in tale:
-        source = urlsplit(tale["font"])
-        assert source.scheme in {"http", "https"} and source.hostname
-        licence = tale["llicencia"].strip()
-        assert licence.startswith(("CC ", "Domini públic"))
-    else:
+    source = urlsplit(tale["font"])
+    assert source.scheme in {"http", "https"} and source.hostname
+    licence = tale["llicencia"].strip()
+    if licence == "Pròpia de l'equip Saltacontes":
         assert tale["autor"] == TEAM_AUTHOR
+    else:
+        assert licence.startswith(("CC ", "Domini públic"))
 
     assert len(tale["preguntes"]) >= 3
     for question in tale["preguntes"]:

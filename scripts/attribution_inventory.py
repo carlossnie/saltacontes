@@ -34,6 +34,7 @@ CURATED_DIR = DATA_DIR / "contes"
 CORPUS_PATH = DATA_DIR / "corpus_contes.json"
 PORTADES_DIR = ROOT / "frontend" / "comu" / "portades"
 DEFAULT_DOC_PATH = ROOT / "docs" / "entrega" / "atribucions.md"
+PENDING_LICENCE = "pendent de verificar"
 
 SOURCE_ORDER = (
     "saltacontes",
@@ -69,6 +70,10 @@ class InventoryEntry:
     cover_file_exists: bool
     missing_evidence: tuple[str, ...]
 
+    @property
+    def has_recorded_licence(self) -> bool:
+        return self.recorded_licence not in (None, PENDING_LICENCE)
+
 
 def _md_escape(text: str) -> str:
     return text.replace("|", "\\|").replace("\r", " ").replace("\n", " ").strip()
@@ -83,25 +88,16 @@ def _source_for_curated(raw: dict[str, Any]) -> tuple[str, str]:
 
 def _missing_evidence_for(
     *,
-    source_id: str,
-    layer: str,
     source_url: str | None,
     recorded_licence: str | None,
     cover_origin: str,
     cover_file_exists: bool,
 ) -> tuple[str, ...]:
     missing: list[str] = []
-    if not recorded_licence:
-        if source_id == "saltacontes":
-            missing.append("falta camp `llicencia` al JSON (confirmar llicència pròpia)")
-        elif source_id == "viquitexts":
-            missing.append("falta camp `llicencia` al JSON (confirmar DP / edició CC BY-SA 4.0)")
-        else:
-            missing.append("falta llicència de text verificada")
-    if not source_url and layer == "curat":
-        missing.append("falta camp `font` al JSON")
-    elif not source_url:
-        missing.append("falta enllaç `font_url`")
+    if recorded_licence in (None, PENDING_LICENCE):
+        missing.append("verificar la llicència del text")
+    if not source_url:
+        missing.append("falta enllaç de la font")
     if cover_origin == "web":
         missing.append("falta verificació de drets de la portada web")
     if not cover_file_exists:
@@ -129,8 +125,6 @@ def collect_inventory() -> dict[str, Any]:
         if tale_id in curated_raw:
             raw = curated_raw[tale_id]
             source_id, source_name = _source_for_curated(raw)
-            source_url = (raw.get("font") or "").strip() or None
-            recorded_licence = (raw.get("llicencia") or "").strip() or None
             cover_origin = "generada"
             cover_source_url = None
             layer = "curat"
@@ -142,16 +136,14 @@ def collect_inventory() -> dict[str, Any]:
                 (raw.get("font_nom") or "").strip()
                 or SOURCE_LABELS.get(source_id, (source_id, ""))[0]
             )
-            source_url = (raw.get("font_url") or "").strip() or None
-            recorded_licence = (raw.get("llicencia") or "").strip() or None
             cover_origin = (raw.get("portada_origen") or "generada").strip()
             cover_source_url = (raw.get("portada_font_url") or "").strip() or None
             layer = "corpus"
             overlaps_corpus = False
 
+        source_url = (raw.get("font") or raw.get("font_url") or "").strip() or None
+        recorded_licence = (raw.get("llicencia") or "").strip() or None
         missing = _missing_evidence_for(
-            source_id=source_id,
-            layer=layer,
             source_url=source_url,
             recorded_licence=recorded_licence,
             cover_origin=cover_origin,
@@ -198,8 +190,8 @@ def collect_inventory() -> dict[str, Any]:
                 "curated_count": sum(1 for e in group if e.layer == "curat"),
                 "corpus_active_count": sum(1 for e in group if e.layer == "corpus"),
                 "overlap_count": sum(1 for e in group if e.overlaps_corpus),
-                "with_licence": sum(1 for e in group if e.recorded_licence),
-                "without_licence": sum(1 for e in group if not e.recorded_licence),
+                "with_licence": sum(e.has_recorded_licence for e in group),
+                "without_licence": sum(not e.has_recorded_licence for e in group),
                 "covers_generated": sum(1 for e in group if e.cover_origin == "generada"),
                 "covers_web": sum(1 for e in group if e.cover_origin == "web"),
                 "missing_rights_tales": sum(1 for e in group if e.missing_evidence),
@@ -214,8 +206,8 @@ def collect_inventory() -> dict[str, Any]:
         "active_total": len(entries),
         "curated_active": sum(1 for e in entries if e.layer == "curat"),
         "corpus_active": sum(1 for e in entries if e.layer == "corpus"),
-        "with_licence": sum(1 for e in entries if e.recorded_licence),
-        "without_licence": sum(1 for e in entries if not e.recorded_licence),
+        "with_licence": sum(e.has_recorded_licence for e in entries),
+        "without_licence": sum(not e.has_recorded_licence for e in entries),
         "covers_generated": sum(1 for e in entries if e.cover_origin == "generada"),
         "covers_web": sum(1 for e in entries if e.cover_origin == "web"),
         "complete_rights": sum(1 for e in entries if not e.missing_evidence),
@@ -258,27 +250,8 @@ def render_markdown(inventory: dict[str, Any] | None = None) -> str:
     entries: list[InventoryEntry] = inv["entries"]
 
     overlap_list = ", ".join(f"`{oid}`" for oid in totals["overlap_ids"]) or "cap"
-    curated_own_missing = sum(
-        1 for e in entries if e.source_id == "saltacontes" and e.missing_evidence
-    )
-    viquitexts_corpus_missing = sum(
-        1 for e in entries if e.source_id == "viquitexts" and e.layer == "corpus" and e.missing_evidence
-    )
-    external_gen_missing = sum(
-        1
-        for e in entries
-        if e.source_id not in ("saltacontes", "viquitexts")
-        and e.cover_origin == "generada"
-        and e.missing_evidence
-    )
-    external_web_missing = sum(
-        1
-        for e in entries
-        if e.source_id not in ("saltacontes", "viquitexts")
-        and e.cover_origin == "web"
-        and e.missing_evidence
-    )
-    external_total = external_gen_missing + external_web_missing
+    pending_generated = sum(e.cover_origin == "generada" and bool(e.missing_evidence) for e in entries)
+    pending_web = totals["missing_rights"] - pending_generated
 
     lines: list[str] = [
         "# Inventari d'atribucions i estat de drets dels contes",
@@ -307,20 +280,18 @@ def render_markdown(inventory: dict[str, Any] | None = None) -> str:
         "## Pendents abans de l'entrega (`TODO-humà` — `#44`)",
         "",
         (
-            f"- **Portals externs ({external_total} contes actius i {totals['covers_web']} portades web):** "
-            "verificar amb l'equip i els mentors els drets de reutilització i atribució dels contes de "
-            "`Racó de Contes`, `Contes en Català`, `Contes.cat` i `Cultura Pagesa`, i decidir a `#44` "
-            "si es mantenen, si se substitueixen les portades web per portades procedurals "
-            "(`scripts/genera_portades.py --only-generated`) o si es limita la biblioteca publicada."
+            f"- L'equip i els mentors han de verificar els drets de reutilització i atribució de "
+            f"**{totals['without_licence']} textos** amb llicència pendent."
         ),
         (
-            f"- **Viquitexts al corpus ({viquitexts_corpus_missing} entrades actives sense camp `llicencia`):** "
-            "confirmar a `#44` el domini públic de cada obra i l'atribució d'edició `CC BY-SA 4.0` "
-            "(com ja consta al curat `la-princesa-i-el-pesol.json`)."
+            f"- Cal verificar els drets de les **{totals['covers_web']} portades web** i decidir a `#44` "
+            "si es mantenen, si es generen portades procedurals (`scripts/genera_portades.py --only-generated`) "
+            "o si es limita la biblioteca publicada."
         ),
+        "",
         (
-            f"- **Conte curat propi sense metadades de llicència ({curated_own_missing} conte):** "
-            "confirmar la llicència pròpia i el camp `font` de `drac-petit.json` (`El drac petit`)."
+            "Els peus de pàgina de Viquitexts enllacen la llicència "
+            "[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.ca) del text de l'edició."
         ),
         "",
         "## Conciliació de totals",
@@ -343,7 +314,7 @@ def render_markdown(inventory: dict[str, Any] | None = None) -> str:
         "",
         (
             "| Font | Portal / referència | Contes actius | Curats | Corpus actius | "
-            "Amb llicència registrada | Sense llicència registrada | Portades procedurals | Portades web |"
+            "Amb llicència registrada | Llicència pendent | Portades procedurals | Portades web |"
         ),
         "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
@@ -386,10 +357,8 @@ def render_markdown(inventory: dict[str, Any] | None = None) -> str:
             "| Categoria d'evidència | Contes actius |",
             "| --- | ---: |",
             f"| Evidència completa al repositori (llicència registrada + portada procedural) | {totals['complete_rights']} |",
-            f"| Conte curat propi sense `llicencia`/`font` al JSON (`drac-petit.json`) | {curated_own_missing} |",
-            f"| Viquitexts del corpus sense camp `llicencia` al JSON (portada procedural) | {viquitexts_corpus_missing} |",
-            f"| Portals externs sense llicència de text (portada procedural) | {external_gen_missing} |",
-            f"| Portals externs sense llicència de text i amb portada web no verificada | {external_web_missing} |",
+            f"| Revisió pendent (portada procedural) | {pending_generated} |",
+            f"| Revisió pendent (portada web) | {pending_web} |",
             f"| **Total biblioteca activa** | **{totals['active_total']}** |",
             "",
             f"## Inventari detallat per font ({totals['active_total']} contes actius)",
@@ -410,7 +379,7 @@ def render_markdown(inventory: dict[str, Any] | None = None) -> str:
             lines.append("")
         lines.extend(
             [
-                "| ID | Títol | Capa | Enllaç de la font | Llicència registrada | Origen de la portada | Evidència pendent |",
+                "| ID | Títol | Capa | Enllaç de la font | Llicència del text | Origen de la portada | Evidència pendent |",
                 "| --- | --- | --- | --- | --- | --- | --- |",
             ]
         )

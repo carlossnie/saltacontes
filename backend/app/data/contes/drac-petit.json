@@ -3,6 +3,8 @@
   "titol": "El drac petit",
   "nivell": 1,
   "autor": "Equip MondongoTV (Saltacontes)",
+  "font": "https://github.com/carlossnie/saltacontes",
+  "llicencia": "Pròpia de l'equip Saltacontes",
   "frases": [
     {
       "text": "Hi havia una vegada un drac petit que vivia al bosc."
