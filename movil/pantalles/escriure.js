@@ -150,10 +150,10 @@ export function munta(el) {
       const llenç = await prepara(file);
       vista.src = llenç.toDataURL("image/jpeg", 0.85); // show what the reader sees (clean black on white)
       res = await llegeix(llenç);
-    } catch { res = null; }
+    } catch { res = { error: "No he pogut llegir la foto. Torna-ho a provar." }; }
     if (!viu || !f.dialog.open) return;
-    if (!res || !res.text?.trim()) {
-      estatFoto.textContent = res ? "No he trobat lletres. Prova amb més llum i la foto més a prop." : "Encara no sé llegir fotos en aquest mòbil. Escriu-ho o dicta-ho.";
+    if (res.error || !res.text?.trim()) {
+      estatFoto.textContent = res.error || "No he trobat lletres. Prova amb més llum i la foto més a prop.";
       return;
     }
     estatFoto.textContent = "Això he llegit. Ho pots arreglar:";

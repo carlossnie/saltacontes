@@ -23,7 +23,7 @@ repo root: `python -m pytest -q tests`. Endpoint shapes: `docs/API.md` (read it 
 | `domain/contes.py` | Tales from `data/contes/*.json` (scenes filled by rules), `llista`, `conte`, `LLENGUES` | Tale format |
 | `domain/progres.py` | `PROGRES.alumne(classe, nom)`: readings, hints, looked-up words, answers, `resum()`; memory only | New metric |
 | `features/llegir/` | Tales, reading attempt (audio or typed), hints (SalamandraTA → glossary) | Reading flow |
-| `features/escriure/` | Story → scenes (`escriure_escenes` + `valida`, rules fallback), word filter | Writing flow |
+| `features/escriure/` | Story → scenes (`escriure_escenes` + `valida`, rules fallback), word filter; `foto.py`: the phone's photo → text (`core.ocr` + `escriure_foto`) | Writing flow |
 | `features/jocs/` | General vocabulary games (#203): `/api/jocs/vocabulari`, `/api/jocs/partida`; per-tale questions (API only), review words | Games |
 | `features/mestre/` | Class report, roster, groups, homework with due dates (tracked per child), rule-based alerts and next step, teacher's assessment | Teacher view |
 | `features/classroom/` | Google Classroom link: sign-in, link class ↔ course, publish tale, teacher-only report draft (`docs/classroom.md`) | Classroom |
@@ -34,6 +34,7 @@ repo root: `python -m pytest -q tests`. Endpoint shapes: `docs/API.md` (read it 
 | `core/consens.py` | `ask_json_consens`/`consens`: `n` parallel ALIA samples (`LLM_CONSENS`, 1 on mock), vote (`clau`), merge (`fusiona`) or race; early stop at a majority, bounded tail, drops to 1 sample under gateway load | A child-facing LLM call |
 | `core/llm.py` | `ask` → `None` on failure; `ask_json(..., required=...)` extracts and checks one JSON object | — |
 | `core/api.py` | `/api/estat`, `/api/transcriu`, `/api/tts` (levelled by `core/audio_conv.normalitza_veu`, #283); helpers `read_audio`, `asr_unavailable` | Shared endpoint |
+| `core/ocr.py` | `llegeix(bytes)` → text with the local `tesseract` binary (stdin → stdout, never on disk), `disponible()`. Install: `apt install tesseract-ocr tesseract-ocr-cat` · `brew install tesseract tesseract-lang` · Windows: UB Mannheim installer with Catalan, or set `TESSERACT_CMD` | Photo reading |
 | `core/models/` | ASR/LLM/MT/TTS/CatDecide per `*_PROVIDER` (mock, aina, local); `ModelError`; mock LLM never answers | Wiring models |
 | `core/security.py` | Public-deploy middleware; features mark model endpoints with `heavy("/api/x/")` | CSP hosts |
 | `core/classroom.py` | Classroom API client: `mock` / `google` (OAuth web flow, httpx), minimal scopes | Classroom API |
