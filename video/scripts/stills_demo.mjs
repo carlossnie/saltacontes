@@ -23,6 +23,6 @@ for (const frame of frames) {
 const cols = 3;
 const rows = Math.ceil(files.length / cols);
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...files.flatMap((f) => ['-i', f]), '-filter_complex',
-  `${files.map((_, i) => `[${i}:v]scale=640:-1[s${i}]`).join(';')};${files.map((_, i) => `[s${i}]`).join('')}xstack=inputs=${files.length}:layout=${files.map((_, i) => `${(i % cols) * 640}_${Math.floor(i / cols) * 360}`).join('|')}`,
+  `${files.map((_, i) => `[${i}:v]scale=640:-1[s${i}]`).join(';')};${files.map((_, i) => `[s${i}]`).join('')}xstack=inputs=${files.length}:layout=${files.map((_, i) => `${(i % cols) * 640}_${Math.floor(i / cols) * 360}`).join('|')}:fill=0xFBF4E4`,
   '-frames:v', '1', path.join(outDir, 'sheet.jpg')]);
 console.log(path.join(outDir, 'sheet.jpg'));
