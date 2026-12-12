@@ -1,7 +1,7 @@
 // node --test tests/seguiment.test.mjs (offline unit tests for per-recording live reading state).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { aplicaParcial, creaSeguiment, vistaFinalPronunciacio, vistaSeguiment } from "../frontend/llegir/seguiment.js";
+import { aplicaParcial, creaSeguiment, decideixRepas, lecturaCompleta, vistaFinalPronunciacio, vistaSeguiment } from "../frontend/llegir/seguiment.js";
 
 const FRASE =
   "Una vegada era un príncep. Volia casar-se amb una princesa, però tenia de ser una princesa perfecta i veritable.".split(" ");
@@ -175,4 +175,65 @@ test("pronunciation mode: stability, 5 visual states, self-correction and invisi
   assert.deepEqual(fin.map((w) => w.estat), ["ok", "aprox", "incorrecta", "", "", ""]);
   assert.equal(fin[3].incert, true);
   assert.equal(fin[3].estat, fin[4].estat);
+});
+
+test("decideixRepas asks only for missed words when <50% missed, and full sentence when >=50% missed", () => {
+  const frase6 = "El drac petit vola pel cel.".split(" ");
+  // 2 of 6 missed (33% < 50%) -> targeted word retry
+  const vista2 = frase6.map((text, k) => ({ text, estat: k === 2 || k === 5 ? "falta" : "ok" }));
+  const r1 = decideixRepas(vista2);
+  assert.equal(r1.mode, "paraules");
+  assert.deepEqual([...r1.fetes].sort((a, b) => a - b), [0, 1, 3, 4]);
+  assert.deepEqual(r1.pendents, [2, 5]);
+
+  // Answering only 1 of the 2 missed words updates fetes and keeps only the remaining word pending
+  const vistaParcial = frase6.map((text, k) => ({ text, estat: k === 2 ? "ok" : "falta" }));
+  const r2 = decideixRepas(vistaParcial, r1.fetes);
+  assert.equal(r2.mode, "paraules");
+  assert.deepEqual([...r2.fetes].sort((a, b) => a - b), [0, 1, 2, 3, 4]);
+  assert.deepEqual(r2.pendents, [5]);
+
+  // Answering the last missed word completes the sentence
+  const vistaFinal = frase6.map((text, k) => ({ text, estat: k === 5 ? "ok" : "falta" }));
+  const r3 = decideixRepas(vistaFinal, r2.fetes);
+  assert.equal(r3.mode, "completada");
+  assert.equal(r3.fetes.size, 0);
+  assert.deepEqual(r3.pendents, []);
+
+  // 3 of 6 missed (50% >= 50%) -> repeat the whole sentence, do not stick words
+  const vistaMeitat = frase6.map((text, k) => ({ text, estat: k < 3 ? "ok" : "falta" }));
+  const r4 = decideixRepas(vistaMeitat);
+  assert.equal(r4.mode, "frase");
+  assert.equal(r4.fetes.size, 0);
+});
+
+test("creaSeguiment with jaFetes starts cursor on first missed word and auto-completes when missed words are said", () => {
+  const frase6 = "El drac petit vola pel cel.".split(" ");
+  let s = creaSeguiment(frase6, { jaFetes: new Set([0, 1, 3, 4]) });
+  assert.equal(s.actual, 2);
+  assert.equal(s.acabada, false);
+  const v0 = vistaSeguiment(s);
+  assert.equal(v0[0].estat, "ok");
+  assert.equal(v0[2].actual, true);
+  assert.equal(v0[2].estat, "falta");
+  assert.equal(v0[5].estat, "falta");
+
+  // First missed word heard -> cursor jumps over already-done words straight to index 5
+  s = aplicaParcial(s, {
+    paraules: frase6.map((text, k) => ({ text, estat: k === 5 ? "pendent" : "ok" })),
+    actual: 5,
+    acabada: false,
+  });
+  assert.equal(s.actual, 5);
+  assert.equal(s.acabada, false);
+  assert.equal(lecturaCompleta(s), false);
+
+  // Last missed word heard -> acabada & lecturaCompleta become true
+  s = aplicaParcial(s, {
+    paraules: frase6.map((text) => ({ text, estat: "ok" })),
+    actual: 6,
+    acabada: true,
+  });
+  assert.equal(s.acabada, true);
+  assert.equal(lecturaCompleta(s), true);
 });

@@ -466,14 +466,52 @@ def _alineats(exp: list[str], heard: list[str]) -> list[str]:
     return _alinea_detall(exp, heard, viu=False)[0]
 
 
-def alinea(esperat: str, sentit: str, tolerancia: float = TOLERANCIA, suport: str = "estandard") -> dict:
+def _fetes_valides(fetes: Optional[set[int] | list[int] | tuple[int, ...]], total: int) -> set[int]:
+    if not fetes or total <= 0:
+        return set()
+    return {k for k in fetes if isinstance(k, int) and 0 <= k < total}
+
+
+def alinea(
+    esperat: str,
+    sentit: str,
+    tolerancia: float = TOLERANCIA,
+    suport: str = "estandard",
+    fetes: Optional[set[int] | list[int] | tuple[int, ...]] = None,
+) -> dict:
     pairs = [(w, n) for w in esperat.split() if (n := normalitza(w))]
     words = [w for w, _ in pairs]
     exp = [n for _, n in pairs]
+    total = len(exp)
+    fetes_set = _fetes_valides(fetes, total)
+    if fetes_set and len(fetes_set) < total:
+        missing = [k for k in range(total) if k not in fetes_set]
+        m_words = [words[k] for k in missing]
+        m_exp = [exp[k] for k in missing]
+        heard = _sentits(sentit, m_exp)
+        m_estat, m_spans = _alinea_detall(m_exp, heard, viu=False)
+        m_cls = _classifica(m_words, m_exp, heard, m_estat, m_spans, viu=False)
+        estat = ["ok"] * total
+        classificacio = [
+            {"text": words[k], "categoria": "correcta", "estat_visual": "ok",
+             "incert": False, "autocorregida": False, "repetida": False}
+            for k in range(total)
+        ]
+        for pos, orig in enumerate(missing):
+            estat[orig] = m_estat[pos]
+            classificacio[orig] = m_cls[pos]
+        encerts = sum(e != "falta" for e in estat)
+        llegida = total > 0 and all(e != "falta" for e in estat)
+        return {
+            "paraules": [{"text": w, "estat": e} for w, e in zip(words, estat)],
+            "classificacio": classificacio,
+            "encerts": encerts,
+            "total": total,
+            "llegida": llegida, "assistida": False,
+        }
     heard = _sentits(sentit, exp)
     estat, spans = _alinea_detall(exp, heard, viu=False)
     encerts = sum(e != "falta" for e in estat)
-    total = len(exp)
     ratio = encerts / total if total else 0
     llegida = total > 0 and ratio >= tolerancia
     limit = {"flexible": 2 / 3, "acompanyat": 0.5}.get(suport, 1)
@@ -535,21 +573,58 @@ def _accepta_runs(exp: list[str], marks: list[str]) -> tuple[list[str], int]:
     return out, last
 
 
-def segueix(esperat: str, sentit: str) -> dict:
+def segueix(
+    esperat: str,
+    sentit: str,
+    fetes: Optional[set[int] | list[int] | tuple[int, ...]] = None,
+) -> dict:
     """Live follow-along: align what has been heard so far with the sentence.
 
     Anchors on the reliable contiguous prefix, allows short contextual skips (`escolta` on a 1-word skip between
     matches), recovers larger gaps only on convincing consecutive runs, and keeps uncertain/unmatched words `pendent`.
+    When `fetes` is given (targeted retry of specific missed words), only the remaining words are aligned against
+    `sentit` while already-confirmed positions stay `ok`.
     `actual` is the index of the word to read next (== total when the sentence is finished).
     """
     pairs = [(w, n) for w in esperat.split() if (n := normalitza(w))]
     words = [w for w, _ in pairs]
     exp = [n for _, n in pairs]
+    total = len(exp)
+    fetes_set = _fetes_valides(fetes, total)
+    if fetes_set and len(fetes_set) < total:
+        missing = [k for k in range(total) if k not in fetes_set]
+        m_words = [words[k] for k in missing]
+        m_exp = [exp[k] for k in missing]
+        heard = _sentits(sentit, m_exp)
+        m_marks, m_spans = _alinea_detall(m_exp, heard, viu=True)
+        m_acc = [e if e in ("ok", "aprox") else "pendent" for e in m_marks]
+        m_cls = _classifica(m_words, m_exp, heard, m_marks, m_spans, viu=True, acceptats=m_acc)
+        estat = ["ok"] * total
+        classificacio = [
+            {"text": words[k], "categoria": "correcta", "estat_visual": "ok",
+             "incert": False, "autocorregida": False, "repetida": False}
+            for k in range(total)
+        ]
+        for pos, orig in enumerate(missing):
+            estat[orig] = m_acc[pos]
+            classificacio[orig] = m_cls[pos]
+        encerts = sum(e in ("ok", "aprox") for e in estat)
+        actual = next((k for k, e in enumerate(estat) if e not in ("ok", "aprox")), total)
+        acabada = bool(words) and actual >= total
+        return {
+            "paraules": [{"text": w, "estat": e} for w, e in zip(words, estat)],
+            "classificacio": classificacio,
+            "encerts": encerts,
+            "total": total,
+            "llegida": acabada,
+            "assistida": False,
+            "actual": actual,
+            "acabada": acabada,
+        }
     heard = _sentits(sentit, exp)
     marks, spans = _alinea_detall(exp, heard, viu=True)
     estat, last = _accepta_runs(exp, marks)
     encerts = sum(e in ("ok", "aprox") for e in estat)
-    total = len(exp)
     llegida = total > 0 and (encerts / total) >= TOLERANCIA
     classificacio = _classifica(words, exp, heard, marks, spans, viu=True, acceptats=estat)
     return {
