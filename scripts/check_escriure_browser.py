@@ -49,8 +49,12 @@ def main() -> int:
     fails: list[str] = []
     problems: list[str] = []
 
+    scenes: list[dict] = []     # every scene the API drew, in order
+    refusals: list[str] = []    # expected 422 «paraules que no fem servir» answers
+
     def check(ok: bool, what: str) -> None:
-        print(("ok   " if ok else "FAIL ") + what)
+        line = ("ok   " if ok else "FAIL ") + what
+        print(line.encode(sys.stdout.encoding or "ascii", "replace").decode(sys.stdout.encoding or "ascii"))
         if not ok:
             fails.append(what)
 
@@ -63,15 +67,26 @@ def main() -> int:
         with sync_playwright() as pw:
             br = pw.chromium.launch()
 
+            def on_response(r) -> None:
+                if r.url.endswith("/api/escriure/escenes"):
+                    if r.status == 422:  # the kind refusal of a rude word is the expected answer, not a bug
+                        refusals.append(r.json().get("detail", ""))
+                        return
+                    if r.status == 200:
+                        scenes.extend(r.json().get("escenes", []))
+                if r.status >= 400:
+                    problems.append(f"{r.status} {r.url}")
+
             def new_page(mobile: bool):
                 ctx = br.new_context(viewport={"width": 375 if mobile else 1100, "height": 812 if mobile else 800},
                                      is_mobile=mobile, has_touch=mobile, device_scale_factor=2 if mobile else 1, bypass_csp=True)
                 ctx.add_init_script("if(!sessionStorage.getItem('init')){sessionStorage.setItem('init','1');"
                                     "localStorage.setItem('alumne','Aya');localStorage.setItem('classe','4A');}")
                 p = ctx.new_page()
-                p.on("console", lambda m: m.type == "error" and problems.append(f"console: {m.text}"))
+                p.on("console", lambda m: m.type == "error" and "status of 422" not in m.text  # the expected refusal is logged by Chromium
+                         and problems.append(f"console: {m.text}"))
                 p.on("pageerror", lambda e: problems.append(f"pageerror: {e}"))
-                p.on("response", lambda r: r.status >= 400 and problems.append(f"{r.status} {r.url}"))
+                p.on("response", lambda r: on_response(r))
                 return p
 
             def shot(p, name: str) -> None:
@@ -100,11 +115,13 @@ def main() -> int:
             p.wait_for_selector("#text")
             check(p.is_disabled("#video"), "video button starts disabled (nothing to record yet)")
             write(p, DRAC)
-            check(on_stage(p, "🐉") or on_stage(p, "drac") or p.locator("#escenari svg").count() > 0,
-                  "1: the dragon sentence draws a stage")
-            html = p.evaluate("document.getElementById('escenari').innerHTML")
-            check("castell" in html.lower() or "🏰" in html or html.count("data-part") >= 2,
-                  "1: dragon and castle are both on the stage")
+            drac = next((e for e in scenes if e.get("text") == DRAC), {})
+            check(drac.get("lloc") == "castell" and [x["id"] for x in drac.get("personatges", [])] == ["drac"]
+                  and {"qui": "drac", "fa": "volar", "relacio": "sobre", "desti": "castell"}.items()
+                  <= (drac.get("accions") or [{}])[0].items(),
+                  f"1: the scene says the dragon flies over the castle ({drac.get('accions')})")
+            check(p.locator("#escenari svg").count() > 0 and p.locator("#escenari svg [data-part]").count() > 0,
+                  "1: the dragon is drawn (animated parts) on the stage")
             check(p.locator("#missatge").inner_text() == "", "1: nothing «no sé animar» for the demo sentence")
             shot(p, "escriure-1-drac.png")
             clean("1")
@@ -144,10 +161,17 @@ def main() -> int:
             # rude word: no crash, no red/score, the page keeps working
             p.click("#nova")
             p.locator("#text").click()
-            p.locator("#text").press_sequentially("Collons. ", delay=5)
-            p.wait_for_timeout(1500)
-            check(p.is_enabled("#text") and p.inner_text("#pensant") == "", "3: rude word leaves the page usable")
+            with p.expect_response("**/api/escriure/escenes", timeout=10000):
+                p.locator("#text").press_sequentially(" Collons. ", delay=5)
+            p.wait_for_function("document.getElementById('pensant').textContent === ''", timeout=10000)
+            p.wait_for_timeout(500)
+            check(len(refusals) == 1 and "paraules que no fem servir" in refusals[0], f"3: rude word refused with 422 {refusals}")
+            check("paraules que no fem servir" in p.inner_text("#missatge"), "3: the child reads the kind refusal")
+            check(p.is_enabled("#text"), "3: rude word leaves the page usable")
             check("✗" not in p.inner_text("main") and "❌" not in p.inner_text("main"), "3: no red cross shown to the child")
+            write(p, "El gat riu.")  # recovery: a clean sentence after the refusal draws again
+            check(p.inner_text("#missatge") == "" and on_stage(p, "gat") or p.locator("#escenari svg").count() > 0,
+                  "3: a clean sentence after the refusal works again")
             clean("3 rude word")
             p.close()
 
