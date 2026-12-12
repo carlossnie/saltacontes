@@ -114,6 +114,22 @@ def test_fusiona_con_revision_valida_y_ci_ok():
     assert m.planificar([issue(1, m.EN_REVIEW)], [pr(revs=[rev], checks="pendiente")], [], T) == []
 
 
+def test_riesgo_bajo_fusiona_sin_revision_cruzada():
+    assert m.riesgo_bajo(["frontend/llegir/llegir.js", "docs/estat.md"])
+    for malo in (None, [], ["frontend/comu/personatge.js"], ["frontend/comu/marca.css"], ["backend/app/x.py"],
+                 ["frontend/llegir/a.js", "docs/API.md", "tests/t.py"], ["frontend/index.html"], ["contracts/escena.md"]):
+        assert not m.riesgo_bajo(malo), malo
+    iss = [issue(1, m.EN_REVIEW, "agente:C1")]
+    p = pr()
+    p.archivos = ["frontend/llegir/llegir.js"]
+    assert [a.tipo for a in m.planificar(iss, [p], [agente("C1")], T)] == ["fusionar"]
+    p.checks = "pendiente"          # CI not green yet: wait
+    assert not any(a.tipo == "fusionar" for a in m.planificar(iss, [p], [agente("C1")], T))
+    p = pr()
+    p.archivos = ["frontend/comu/personatge.js"]   # shared file: still needs cross-review
+    assert not any(a.tipo == "fusionar" for a in m.planificar(iss, [p], [agente("C1")], T))
+
+
 def test_cambios_o_ci_rota_vuelven_al_autor():
     rev = m.Revision("bea", "X1", "codex", "cambios", "abc")
     acc = m.planificar([issue(1, m.EN_REVIEW, "agente:C1")], [pr(revs=[rev])], [agente("C1")], T)
