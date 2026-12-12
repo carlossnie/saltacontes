@@ -221,7 +221,9 @@ th[aria-sort="descending"] .ordena::after { content: " ↓"; color: var(--tomaqu
 
 /* ---------- small screens ---------- */
 @media (max-width: 900px) {
-  .tauler { grid-template-columns: 1fr; gap: 1.2rem; }
+  .tauler { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
+  .tauler > * { min-width: 0; }
+  .panell { grid-template-columns: minmax(0, 1fr); }
   .classes { position: static; }
   .llista-classes { grid-auto-flow: column; grid-auto-columns: minmax(11rem, max-content); overflow-x: auto; padding-bottom: .3rem; }
   .dues { grid-template-columns: 1fr; }
