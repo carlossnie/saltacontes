@@ -3,7 +3,8 @@
 // The story stays on this phone (localStorage) and can have several pages.
 // Phone only: the camera button reads the child's handwriting on the page they wrote (nucli/lletra.js, on device).
 import { magatzem, qui } from "../nucli/ajustos.js";
-import { api, calla, digues, grava, potGravar, transcriu } from "../nucli/api.js";
+import { api, avisaMicro, calla, digues, grava, potGravar, transcriu } from "../nucli/api.js";
+import { avisa } from "../nucli/avis.js";
 import { llegeix, prepara } from "../nucli/lletra.js";
 import { barra, full, guia, h, icona, rodo, vibra } from "../nucli/ui.js";
 import { pinta } from "../motor/escena.js";
@@ -29,8 +30,10 @@ export function munta(el) {
   const bSeg = rodo("endavant", "Pàgina següent", () => vesPag(pag + 1));
   const bNova = rodo("mes", "Pàgina nova", () => { desa(); estat.pagines.push(""); vesPag(estat.pagines.length - 1); });
 
-  const foto = h("input", { type: "file", accept: "image/*", capture: "environment", hidden: true, onchange: () => llegeixFoto() });
-  const bFoto = h("button.eina.foto", { type: "button", onclick: () => { vibra(); foto.value = ""; foto.click(); } }, icona("camera"), "Fes una foto");
+  // a <label> around the file input: the most reliable way to open the camera on every phone browser
+  const foto = h("input.amagat-visual", { type: "file", accept: "image/*", capture: "environment", tabindex: "-1", onchange: () => llegeixFoto() });
+  const bFoto = h("label.eina.foto", { role: "button", tabindex: "0", onclick: () => { vibra(); foto.value = ""; },
+    onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); foto.value = ""; foto.click(); } } }, icona("camera"), "Fes una foto", foto);
   const bDicta = h("button.eina", { type: "button", onclick: () => dicta(), disabled: !potGravar() }, icona("micro"), "Dicta");
   const bEscolta = h("button.eina", { type: "button", onclick: () => { vibra(); digues(area.value.trim() || "Encara no has escrit res."); } }, icona("altaveu"), "Escolta");
   const bMou = h("button.boto.principal.ample", { type: "button", style: "min-height:4rem;font-size:1.3rem", onclick: () => mou() }, icona("moure"), "Fes-ho moure");
@@ -42,7 +45,7 @@ export function munta(el) {
       h("div.eines", bFoto, bDicta, bEscolta),
       avisos)),
     h("nav.accions", { "aria-label": "Pàgines i moure" }, h("div.grup", { style: "width:100%;gap:.6rem" },
-      bMou, h("div.fila", { style: "justify-content:space-between" }, bAnt, numPag, bSeg, bNova)))), foto);
+      bMou, h("div.fila", { style: "justify-content:space-between" }, bAnt, numPag, bSeg, bNova)))));
 
   function desa() { estat.pagines[pag] = area.value; estat.pag = pag; desat.desa(estat); }
   area.addEventListener("input", () => { desa(); });
@@ -118,11 +121,11 @@ export function munta(el) {
       const t = await transcriu(blob);
       bDicta.lastChild.textContent = "Dicta";
       if (!viu) return;
-      if (t) { posa(t); so("pop"); } else digues("No t'he sentit bé. Torna-ho a provar.");
+      if (t) { posa(t); so("pop"); } else if (t === "") { avisa("👂 No t'he sentit bé. Torna-ho a provar."); digues("No t'he sentit bé. Torna-ho a provar."); }
       return;
     }
     vibra(20);
-    try { gravant = await grava({ maxMs: 30000 }); } catch { digues("El micròfon no està encès."); return; }
+    try { gravant = await grava({ maxMs: 30000 }); } catch (e) { avisaMicro(e); return; }
     bDicta.classList.add("grava");
     bDicta.lastChild.textContent = "Toca quan acabis";
   }
@@ -143,6 +146,7 @@ export function munta(el) {
     } }, icona("ok"), "Posa-ho al conte");
     const f = full(h("h2", "La teva foto"), vista, estatFoto, text, bPosa,
       h("button.boto.ample", { type: "button", onclick: () => { f.tanca(); foto.value = ""; foto.click(); } }, icona("camera"), "Fes-ne una altra"));
+    // (the sheet closes first, so the input behind it is no longer inert when it is clicked)
     f.dialog.addEventListener("close", () => URL.revokeObjectURL(url));
     f.obre();
     let res = null;

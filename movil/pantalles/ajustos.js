@@ -6,7 +6,7 @@ import { LLENGUES } from "../nucli/llengues.js";
 import { barra, full, h, icona, vesA, vibra } from "../nucli/ui.js";
 
 const COLORS = ["taronja", "blau", "verd", "lila", "groc", "vermell", "rosa", "turquesa"];
-const ESTILS = [["drac_pintat", "Pintat"], ["dibuixat", "Dibuixat"], ["paper", "Paper"], ["plastilina", "Plastilina"], ["ombres", "Ombres"]];
+const ESTILS = [["vectorial", "Vectorial"], ["drac_pintat", "Pintat"], ["dibuixat", "Dibuixat"], ["paper", "Paper"], ["plastilina", "Plastilina"], ["ombres", "Ombres"]];
 
 /** A row of mutually exclusive buttons bound to one setting. */
 function tria(clau, opcions, etiqueta) {

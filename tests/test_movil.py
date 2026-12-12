@@ -35,3 +35,28 @@ def test_no_inline_scripts_and_no_secrets():
     assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", html), "inline scripts break the CSP"
     for f in MOVIL.rglob("*.js"):
         assert "HELMCODE_API_KEY" not in f.read_text(encoding="utf-8")
+
+
+def test_service_worker_precaches_real_files_and_never_mixes_versions():
+    sw = (MOVIL / "sw.js").read_text(encoding="utf-8")
+    for ruta in re.findall(r'"(/movil/[^"]+)"', sw.split("];")[0]):
+        assert ruta == "/movil/" or (MOVIL / ruta.removeprefix("/movil/")).is_file(), f"sw.js precaches a missing file: {ruta}"
+    # the app's code comes from the network first: a cached old api.js under a new screen breaks its imports
+    assert 'e.respondWith(fresc(e.request))' in sw
+
+
+def test_failures_are_shown_not_only_spoken():
+    """A refused microphone or a missing model shows a notice on screen: with the voice down, speech is silence."""
+    pant = MOVIL / "pantalles"
+    for nom in ("llegir.js", "escriure.js", "parlar.js"):
+        js = (pant / nom).read_text(encoding="utf-8")
+        assert "avisaMicro(e)" in js, f"{nom}: a refused microphone must be shown"
+    api = (MOVIL / "nucli" / "api.js").read_text(encoding="utf-8")
+    assert "avisa(" in api and "/api/estat" in api
+    assert ".avis-adult" in (MOVIL / "app.css").read_text(encoding="utf-8")
+
+
+def test_vector_world_is_the_default_style():
+    assert 'estil: "vectorial"' in (MOVIL / "nucli" / "ajustos.js").read_text(encoding="utf-8")
+    escena = (MOVIL / "motor" / "escena.js").read_text(encoding="utf-8")
+    assert "vectorial }" in escena and ': "vectorial";' in escena

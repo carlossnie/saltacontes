@@ -18,7 +18,7 @@ export const ESTILS = { drac_pintat, dibuixat, paper, plastilina, ombres, vector
 const params = new URLSearchParams(location.search);
 // ?estil= (gallery, demos) wins over the child's choice in the home profile
 const desat = ajust("estil"); // the mobile app's own settings (movil/nucli/ajustos.js)
-let estilId = ESTILS[params.get("estil")] ? params.get("estil") : ESTILS[desat] ? desat : "drac_pintat";
+let estilId = ESTILS[params.get("estil")] ? params.get("estil") : ESTILS[desat] ? desat : "vectorial";
 /** Style for stages created from now on (a stage keeps its style until the page empties it). */
 export function triaEstil(id) {
   if (ESTILS[id]) estilId = id;

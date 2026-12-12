@@ -12,6 +12,8 @@ def test_estat_lists_models_and_features():
     j = client.get("/api/estat").json()
     assert j["models"]["llm"] == "mock"
     assert {"llegir", "escriure", "jocs", "mestre"} <= set(j["features"])
+    # the phone app tells the adult what the laptop is missing (ffmpeg for phone audio, Tesseract for the photo)
+    assert set(j["eines"]) == {"ffmpeg", "ocr"} and all(isinstance(v, bool) for v in j["eines"].values())
 
 
 def test_asr_and_tts_on_mock():

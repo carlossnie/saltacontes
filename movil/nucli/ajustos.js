@@ -5,7 +5,7 @@
 const CLAU = "saltacontes.movil";
 
 export const PER_DEFECTE = {
-  alumne: "", classe: "DEMO", llengua: "es", accent: "central", estil: "drac_pintat",
+  alumne: "", classe: "DEMO", llengua: "es", accent: "central", estil: "vectorial", // «Món vectorial» by default (Carlos, 12 Dec)
   avatar: "taronja", vestit: {},
   mode: "veu",          // library: "veu" read aloud, "lliure" on my own
   tema: "auto",         // auto | clar | fosc

@@ -33,12 +33,16 @@ Health check; open even behind the access code.
 { "models": { "asr": "whisper-large-v3-ca|mock", "llm": "alia-40b|mock", "mt": "salamandra-ta-7b|mock",
               "tts": "matxa-tts-ca|mock", "decisor": "catdecide-1|regles" },
   "accents": ["central", "nord-occidental", "valencia", "balear"],
-  "features": ["llegir", "escriure", "jocs", "mestre", "parlar", "familia", "corpus", "classroom"] }
+  "features": ["llegir", "escriure", "jocs", "mestre", "parlar", "familia", "corpus", "classroom"],
+  "eines": { "ffmpeg": true, "ocr": true } }
 ```
-Any `"mock"` means that piece answers without a model (the page says «Models de proves»).
+Any `"mock"` means that piece answers without a model (the page says «Models de proves»). `eines` says whether the
+server has `ffmpeg` (phone audio conversion) and the OCR (Tesseract, the photo in Escriure); booleans only. The phone
+app shows the adult what is missing on its home screen.
 
 ### `POST /api/transcriu` (multipart `audio`, ≤ 10 MB) → `{ "text", "temps_asr_ms" }`
-Browser `audio/webm` is retried once as OGG for HTTP 400/415/422 only. Speech endpoints allow 12 s for final
+Browser `audio/webm` is retried once as OGG for HTTP 400/415/422 only; any other non-native container (iPhone
+`audio/mp4`, 3gp…) is decoded in memory to 16 kHz mono WAV and retried once (needs `ffmpeg`). WAV, MP3 and OGG are never converted. Speech endpoints allow 12 s for final
 transcription, 4 s for a live preview and 8 s for Parlar feedback before rule fallback. ASR timeout returns 503. 400 empty audio, 413 too
 long, 503 `{"error"}` when the ASR is down (the page should offer to type).
 

@@ -81,7 +81,9 @@ def test_estat_never_leaks_secrets():
     for secret in (sentinel_key, sentinel_google, sentinel_access):
         assert secret not in body
     data = r.json()
-    assert set(data.keys()) == {"models", "accents", "features"}
+    assert set(data.keys()) == {"models", "accents", "features", "eines"}
+    # local tools: present or not, never a path or a version
+    assert set(data["eines"]) == {"ffmpeg", "ocr"} and all(isinstance(v, bool) for v in data["eines"].values())
     assert data["models"]["asr"] == settings.gateway_asr_model
     assert data["models"]["llm"] == settings.gateway_llm_model
     assert "api_key" not in body.lower()

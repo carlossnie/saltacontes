@@ -363,3 +363,14 @@ dialog.full::backdrop { background: hsl(232 42% 14% / .55); }
   .pantalla { max-width: 46rem; margin: 0 auto; width: 100%; }
 }
 [data-moviment="redueix"] *, [data-moviment="redueix"] *::before, [data-moviment="redueix"] *::after { animation: none !important; transition: none !important; }
+
+/* visible notices (nucli/avis.js): every failure is shown, not only spoken */
+/* at the top, never over the action bar, and taps go through it (a notice must not block a button) */
+.avis-flotant { position: fixed; inset: calc(.6rem + env(safe-area-inset-top)) var(--vora-segura) auto var(--vora-segura);
+  margin: 0; z-index: 60; width: auto; max-width: none; padding: .85rem 1.1rem; border: 0; border-radius: var(--r1);
+  background: var(--text); color: var(--fons); font-weight: 700; line-height: 1.35; box-shadow: var(--ombra-gran);
+  opacity: 0; pointer-events: none; transition: opacity .2s; }
+.avis-flotant.vist { opacity: 1; }
+.avis-adult { background: var(--full-2); border-radius: var(--r1); padding: .8rem 1rem; font-size: .95rem; line-height: 1.4; }
+.avis-adult strong { display: block; margin-bottom: .2rem; }
+label.eina { position: relative; cursor: pointer; user-select: none; -webkit-user-select: none; }

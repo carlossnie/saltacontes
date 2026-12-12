@@ -1,7 +1,8 @@
 // Talking to the backend (/api only, docs/API.md) and to the phone's speaker and microphone.
 // The AINA key never reaches the phone: every model is behind our /api.
-import { reprodueix, posaSo } from "../motor/so.js";
+import { reprodueix, posaSo, sonaVeu } from "../motor/so.js";
 import { ajust, escolta } from "./ajustos.js";
+import { avisa } from "./avis.js";
 
 /** `api(path, {json|form|method})` → `{ ok, status, data, error }`, never throws. */
 export async function api(path, { json, form, method, signal } = {}) {
@@ -26,6 +27,17 @@ export function apiCau(path) {
   return memo.get(path);
 }
 
+// ── what the laptop's server can do (/api/estat): "mock" = no AINA key, eines = ffmpeg and OCR installed ──
+export const servidor = () => apiCau("/api/estat").then((r) => (r.ok ? r.data : null));
+/** `{ veu, oida, model, ffmpeg, ocr }` booleans, or null when the server does not answer. */
+export async function serveis() {
+  const d = await servidor();
+  if (!d) return null;
+  const m = d.models || {}, e = d.eines || {};
+  return { veu: m.tts !== "mock", oida: m.asr !== "mock", model: m.llm !== "mock", ffmpeg: e.ffmpeg !== false, ocr: e.ocr !== false };
+}
+const SENSE_VEU = "🔇 La veu no està connectada: el portàtil no té els models AINA.";
+
 // ── voice (Matxa through /api/tts), cached per text for this session ──
 const veus = new Map();
 let parlant = null;
@@ -36,27 +48,41 @@ async function wav(text) {
   if (!veus.has(text)) {
     veus.set(text, fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text, accent: ajust("accent") }) })
-      .then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? URL.createObjectURL(b) : null))
+      .then((r) => (r.ok ? r.arrayBuffer() : null))
       .catch(() => null));
     if (veus.size > 80) veus.delete(veus.keys().next().value);
   }
-  const url = await veus.get(text);
-  if (!url) veus.delete(text);
-  return url;
+  const dades = await veus.get(text);
+  if (!dades) veus.delete(text);
+  return dades;
 }
 
 /** Say `text` aloud; resolves when it ends (or at once without sound or voice). Stops the previous sentence. */
 export async function digues(text) {
   calla();
   if (!text || !ajust("so")) return;
-  const url = await wav(text);
-  if (!url) return;
-  const a = new Audio(url);
-  parlant = a;
-  await reprodueix(a, 30);
-  if (parlant === a) parlant = null;
+  const torn = { atura: () => {} };
+  parlant = torn;
+  const [dades, s] = await Promise.all([wav(text), serveis()]);
+  if (parlant !== torn) return;
+  if (!dades) { parlant = null; avisa(s && !s.veu ? SENSE_VEU : "🔇 Ara no tinc veu. Torna-ho a provar.", { cada: 20000 }); return; }
+  if (s && !s.veu) avisa(SENSE_VEU, { cada: 60000 });
+  const so = await sonaVeu(dades);
+  if (parlant !== torn) { so?.atura(); return; }
+  if (so) {
+    torn.atura = so.atura;
+    await so.fi;
+  } else {
+    // WebAudio not unlocked yet: an <audio> element (Android plays it; an iPhone may refuse it until the first tap)
+    const url = URL.createObjectURL(new Blob([dades], { type: "audio/wav" }));
+    const a = new Audio(url);
+    torn.atura = () => a.pause();
+    await reprodueix(a, 30);
+    URL.revokeObjectURL(url);
+  }
+  if (parlant === torn) parlant = null;
 }
-export function calla() { if (parlant) { parlant.pause(); parlant = null; } }
+export function calla() { const p = parlant; parlant = null; p?.atura?.(); }
 /** Fetch a sentence's audio ahead so the tap answers at once. */
 export const prepara = (text) => { if (text && ajust("so")) wav(text); };
 
@@ -122,5 +148,24 @@ export async function grava({ maxMs = 60000, onNivell } = {}) {
 /** Speech to text (Whisper through /api/transcriu). */
 export async function transcriu(blob) {
   const r = await api("/api/transcriu", { form: { audio: blob } });
+  if (!r.ok) avisa(await motiuOida(r), { cada: 5000 });
   return r.ok ? (r.data?.text || "").trim() : null;
+}
+
+/** Why the server could not hear a recording, in words for the child (and the adult next to them). */
+export async function motiuOida(r) {
+  if (r.status === 0) return "📶 No arribo al portàtil. Mira la connexió.";
+  const s = await serveis();
+  if (s && !s.oida) return "👂 No et puc escoltar: el portàtil no té els models AINA.";
+  if (s && !s.ffmpeg) return "👂 No et puc escoltar: al portàtil li falta ffmpeg.";
+  return "👂 Ara no et sento. Torna-ho a provar.";
+}
+
+/** The microphone was refused or is missing: say what to do, on screen. */
+export function avisaMicro(e) {
+  const nom = e?.name || "";
+  avisa(nom === "NotAllowedError" || nom === "SecurityError"
+    ? "🎤 El micròfon no té permís. Toca el cadenat de l'adreça i dona-li permís."
+    : !window.isSecureContext ? "🎤 El micròfon només va amb una adreça https."
+      : "🎤 No trobo el micròfon del mòbil.", { ms: 7000 });
 }
