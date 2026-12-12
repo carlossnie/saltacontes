@@ -335,22 +335,52 @@ As built (`escriure/index.html` + `escriure.js` + `escriure.css` on the shared b
 ### Settings (`configuracio/`)
 
 ```
-laptop                                                     phone
- ←  Configuració                    [🔍 Busca un ajust]      ←  Configuració
- ┌──────────────┐ ┌─────────────────────────────────┐        [🔍 Busca un ajust]
- │ Perfil       │ │ Lectura                 Restableix│      ( Perfil ▾ )  sections as a select
- │ Lectura    ◀ │ │  Mode per defecte   (🎤 | 📖)     │      Lectura                Restableix
- │ Veu i so     │ │  Mida del llibre    ───●──        │       …
- │ Idioma       │ │  …                                │
- │ Aparença     │ │  [live preview of a book page]    │
- │ Accessibilitat│└─────────────────────────────────┘
- │ Privacitat   │
- │ Sobre        │
- └──────────────┘
+laptop                                                         phone
+ ←  Saltacontes                               (🌐 ES) (◉)       ←  Saltacontes      (🌐) (◉)
+                 Configuració           [🔍 Busca: lletra…]     Configuració
+ ┌──────────────┐╭──────────────────────────────────────╮      [🔍 Busca: lletra, so…]
+ │ ☺ Perfil     ═╡ ☺ Perfil                   Restableix│      (☺ Perfil)(📖 Lectura)(🔊 Veu…  sticky, scrolls
+ ├──────────────┤│  ╭────╮  El meu sobrenom  [Aya    ]  │      ╭──────────────────────────╮
+ │ 📖 Lectura   ││  │boy │  El color  (🟠✓)(🔵)(🟢)(🟣) │      │ ☺ Perfil        Restableix│
+ │ 🔊 Veu i so  ││  ╰────╯  Codi de la classe   DEMO   │      │   ╭────╮ (mirror)        │
+ │ 🌐 Idioma    ││                                      │      │ El meu sobrenom          │
+ │ 🎨 Aparença  ││ 📖 Lectura                Restableix│      │ …                        │
+ │ ♿ Accessib… ││  ╭ El drac petit volia volar… 🔊 ╮   │      ╰──────────────────────────╯
+ │ 🔒 Privacitat││  Com llegeixo (🎤 En veu alta ✓)(📖) │
+ │ ? Ajuda      ││  Velocitat ───●─── Normal  [Escolta] │
+ │ ☆ Sobre      │╰──────────────────────────────────────╯
 ```
 
-Everything in `localStorage` (`saltacontes.ajustos`), nothing new sent to the server. Profile menu on the avatar:
-«El meu perfil», «Configuració», «Mode fosc» switch, «Ajuda», «Canvia d'usuari».
+Built. A folder of paper: on a laptop the sections are divider tabs on the left edge of one big sheet (each tab a
+pastel slip; the current one is the sheet's colour and joins it), on a phone and up to 960 px they become a sticky strip
+of chips (not sticky on short landscape phones). One page, all sections stacked; the tab follows the scroll
+(IntersectionObserver), a tab click scrolls and focuses the section's `h2`, `#perfil` / `#ajuda` (profile menu) jump
+there on load and on `hashchange`.
+
+- Controls are real form elements built from one table in `configuracio.js` (`AJUSTOS`): radio groups in a
+  `fieldset`/`legend` drawn as paper chips (the chosen one lifts with a tick), `role="switch"` checkboxes (the whole row
+  toggles), sliders with `aria-valuetext` in words («Lenta», «100 %»), the nickname field; every hint is
+  `aria-describedby`. Each change goes through `ajustos.desa` (live: `tema.js` re-applies `<html data-*>` at once),
+  is announced (`anuncia`: «Contrast alt: activat») and stamps a small «Desat» over the section title.
+- Search (`/` focuses it): accent-insensitive, whole words first then word starts («so» finds Veu i so, not
+  «sobrenom»), hides rows, groups, sections and tabs that do not match, says the count in a `role="status"`; Enter
+  jumps to the first match and focuses its control; Escape clears; no match shows words to try.
+- «Restableix» per section: `ajustos.restableix(seccio)` plus the loose keys of that section (`accent`, `so`,
+  `estil`); the home language is never reset (it is who the child is, not a preference).
+- Previews: the boy in a mirror wears the chosen colour and hops when it changes (the head alone when the character is
+  hidden); a page of a tale in Lectura and Accessibilitat shows the marks, the book size, the spacing, the font and the
+  home-language hint over «drac» with its direction; the drawing style plays the little dragon (engine loaded only when
+  Aparença comes near); «Prova la veu», «Prova els efectes» and «Escolta-la» play through `so.js` with the chosen
+  accent, volume and speed.
+- Privacitat: a text for the child and one for families; «Esborra les dades» opens a `<dialog>` (focus on «No»),
+  then `ajustos.esborraTot()` and the iris to the landing.
+- Ajuda: the doors, reading, writing and the keyboard shortcuts. Sobre: team, the AINA models in plain words, font
+  licences (the OFL files are linked).
+
+Everything in `localStorage` (`saltacontes.ajustos` + the older loose keys), nothing new sent to the server (the voice
+test asks `/api/tts` for a sample, as the reader does). Profile menu on the avatar: «El meu perfil», «Configuració»,
+«Mode fosc» switch, «Ajuda», «Canvia d'usuari», «Surt»; checked with the keyboard (arrows, Home/End, type-ahead, Escape
+returns focus, Tab closes). The header now follows a nickname or avatar change live.
 
 ## 5. Settings store (`comu/ajustos.js`)
 
@@ -360,26 +390,49 @@ Everything in `localStorage` (`saltacontes.ajustos`), nothing new sent to the se
 variables on `<html>` (`data-tema`, `data-moviment`, `data-personatge`, `data-contrast`, `data-textures`,
 `--escala-text`, `--interlineat`…), so a page only needs `comu/tema.js` in `<head>` and `paper.css`.
 
+Values the settings page writes (pages read them with `ajust(k)` or the `<html>` attribute):
+
+| Key | Values | On `<html>` / used by |
+| --- | --- | --- |
+| `mode` | `veu` \| `lliure` | library toggle default |
+| `midaLlibre` | `petit` \| `normal` \| `gran` | `data-llibre` (reader) |
+| `velocitatEscolta` | 0.6–1.4 | `audio.playbackRate` of «Escolta» (reader) |
+| `marques` | `tot` (colour + underline + tick) \| `ratlla` (underline only) \| `cap` | `data-marques` (reader) |
+| `traduccio` | `toc` \| `mante` (long press) | reader word hint |
+| `tolerancia` | `estandard` \| `flexible` \| `acompanyat` | reader `suport` |
+| `micro` | `toca` (toggle) \| `mante` (hold to talk) | reader mic |
+| `volumVeu`, `volumEfectes` | 0–1 | `so.js` (two gains under the master one) |
+| `so` | boolean (`saltacontes.so`) | `so.js` mute |
+| `direccio` | `auto` \| `ltr` \| `rtl` | `data-direccio` (hint bubbles) |
+| `tema` | `auto` \| `clar` \| `fosc` | `data-tema` (manual wins over the system) |
+| `midaInterficie` | `petita` \| `normal` \| `gran` | `--escala-ui` (root font size) |
+| `midaText` | 1–5 | `--escala-text` (`--cos`, `--lectura`) |
+| `interlineat`, `espaiLletres`, `espaiParaules` | 1.4–2.2, 0–0.12 em, 0–0.4 em | `--interlineat`, `--espai-*` (body) |
+| `lletra` | `andika` \| `dislexia` | `data-lletra` |
+| `contrast`, `regla`, `cursorGran`, `textures`, `celebracions`, `personatge`, `modeSimple` | boolean | `data-contrast`, `data-regla` (ruler made by `tema.js`), `data-cursor`, `data-textures`, `data-celebracions`, `data-personatge`, `data-simple` |
+| `moviment` | `auto` \| `redueix` \| `ple` | `data-moviment` |
+| `velocitat` | 0.5–1.5 | `--velocitat` (the character's clock) |
+
 ## 6. Accessibility inventory
 
 ✔ = in the hackathon build, ◐ = partial, ○ = deferred (with reason).
 
 | Area | Item | State |
 | --- | --- | --- |
-| Vision | Text size, 5 steps; reflow to 200 % zoom without horizontal scroll | ✔ |
+| Vision | Text size, 5 steps; reflow to 200 % zoom without horizontal scroll | ✔ (all settings live in `configuracio/`, previewed on a page of a tale) |
 | Vision | Line height, letter and word spacing | ✔ |
 | Vision | Dyslexia font | ◐ setting exists, falls back to Andika + wider spacing (OpenDyslexic not vendored yet) |
 | Vision | High contrast mode | ✔ |
 | Vision | Colour-blind safe: never colour alone (check + underline on read words) | ✔ |
 | Vision | Colour-blind palettes / filters | ○ the check + underline already make the states shape-coded |
-| Vision | Reading ruler / mask over other lines; current line highlight | ✔ ruler, ◐ line highlight = current word |
+| Vision | Reading ruler / mask over other lines; current line highlight | ✔ ruler on every paper page (`tema.js` makes it; follows the pointer or the focused control), ◐ line highlight = current word |
 | Vision | Big cursor; thick focus ring always visible | ✔ |
 | Vision | Reduce transparency and textures | ✔ |
 | Motion | Reduce motion (system + setting), animation speed | ✔ |
 | Motion | Turn off celebrations; hide the character | ✔ |
 | Motion | No flashing over 3 per second | ✔ (nothing blinks faster than the 2-5 s eye blink) |
 | Hearing | Everything said is shown as text (bubbles); visual feedback for every sound | ✔ |
-| Hearing | Separate voice and effects volume; mute all | ◐ mute all + one volume (separate gains need so.js routing: deferred) |
+| Hearing | Separate voice and effects volume; mute all | ✔ `so.js`: a voice gain and an effects gain under the master (mute) gain, live from the settings |
 | Motor | Targets ≥ 48 px; keyboard only; mic as a toggle; no time limits; every swipe has a button | ✔ |
 | Motor | Configurable shortcuts; single-switch scanning | ○ beyond the hackathon |
 | Cognition | Simple mode; instructions with icon + text; read-aloud of instructions | ◐ simple mode hides secondary controls |
@@ -387,7 +440,7 @@ variables on `<html>` (`data-tema`, `data-moviment`, `data-personatge`, `data-co
 | Cognition | Same navigation on every screen; confirm before leaving a half-read tale; no time pressure | ✔ |
 | Screen readers | Landmarks, one h1, skip link, live regions for words and page turns, scene alt text from the script, lang/dir on translations, ARIA dialog and menu patterns, focus after transitions | ✔ |
 | Speech | Typed alternative to the mic; adjustable tolerance (maps to `suport`); never penalise accents | ✔ |
-| Checks | axe-core in tests/dev only, keyboard and screen reader pass | ◐ axe needs a browser (see the PR notes) |
+| Checks | axe-core in tests/dev only, keyboard and screen reader pass | ◐ axe-core is not vendored (no CDN): manual pass on `configuracio/` (labels, fieldset/legend, describedby, focus order, Escape, live announcements) and a scripted keyboard pass of the profile and language menus |
 
 ## 7. Words
 
@@ -421,6 +474,9 @@ Kept here and updated as each PR lands.
 - Screenshots: `scripts/captures.py` (Playwright) shoots every size in light and dark; pass `--chromium PATH` where the
   Playwright browser download is blocked. Character poses are reviewed frame by frame with `rellotgeDeProves`
   (`galeria/personatge.html`).
+- OpenDyslexic font files, colour-blind filters, syllable split, single-switch scanning, configurable shortcuts: see §6.
+- Settings that only the reader/library can honour (`midaLlibre`, `velocitatEscolta`, `marques`, `traduccio`,
+  `tolerancia`, `micro`, `mode`) are stored and previewed in `configuracio/`; each page reads them (table in §5).
 - Reader: the cover grows from `sessionStorage["saltacontes.portada"]`, which the library page writes when its
   cover is tapped (library PR); without it the closed book simply appears. During a page turn the leaf shows a
   still copy of both pages (the scene's animation resumes when it lands).
