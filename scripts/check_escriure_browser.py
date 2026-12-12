@@ -16,6 +16,7 @@ Needs `pip install playwright && python -m playwright install chromium` (dev onl
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -45,6 +46,127 @@ IDS = "[...document.querySelectorAll('#escenari .actor')].map((a) => a.dataset.i
 
 # the book's turn arrows (comu/llibre.js) and the «finished tale» panel holding video and sound
 NOVA, ENRERE = "button.passa.endavant", "button.passa.enrere"
+
+# Computed layout, touch-target and WCAG contrast probe for desktop/mobile, dark, high-contrast, RTL and a11y modes
+A11Y_PROBE = """() => {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 1;
+  const cx = cv.getContext('2d', { willReadFrequently: true });
+  const parse = (str) => {
+    if (!str || str === 'transparent' || str === 'rgba(0, 0, 0, 0)') return [0, 0, 0, 0];
+    cx.clearRect(0, 0, 1, 1);
+    cx.fillStyle = str;
+    cx.fillRect(0, 0, 1, 1);
+    const d = cx.getImageData(0, 0, 1, 1).data;
+    return [d[0], d[1], d[2], d[3] / 255];
+  };
+  const blend = (fg, bg) => {
+    const a = fg[3];
+    return [fg[0] * a + bg[0] * (1 - a), fg[1] * a + bg[1] * (1 - a), fg[2] * a + bg[2] * (1 - a), 1];
+  };
+  const lum = (c) => {
+    const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+  };
+  const ratio = (a, b) => {
+    const l1 = lum(a), l2 = lum(b);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  };
+  const effBg = (el) => {
+    const layers = [];
+    for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+      const bg = parse(getComputedStyle(cur).backgroundColor);
+      if (bg[3] > 0) layers.push(bg);
+    }
+    let acc = [255, 255, 255, 1];
+    for (let i = layers.length - 1; i >= 0; i--) acc = blend(layers[i], acc);
+    return acc;
+  };
+  const effOp = (el) => {
+    let op = 1;
+    for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) op *= parseFloat(getComputedStyle(cur).opacity || '1');
+    return op;
+  };
+  const contrastOf = (sel, pseudo = null) => {
+    const el = document.querySelector(sel);
+    if (!el || el.closest('[hidden]')) return null;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    const fgRaw = parse(getComputedStyle(el, pseudo).color);
+    const bg = effBg(el);
+    const fg = blend([fgRaw[0], fgRaw[1], fgRaw[2], fgRaw[3] * effOp(el)], bg);
+    return { sel: sel + (pseudo || ''), cr: Math.round(ratio(fg, bg) * 100) / 100 };
+  };
+
+  const root = document.documentElement;
+  const hscroll = root.scrollWidth > window.innerWidth + 1;
+  const smallTargets = [];
+  for (const el of document.querySelectorAll('button, a[href], textarea')) {
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || el.closest('[hidden]')
+        || el.classList.contains('salta') || el.classList.contains('logo')) continue;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    if (r.width < 44 || r.height < 44) {
+      const name = el.id ? '#' + el.id : '.' + String(el.className).trim().replace(/\\s+/g, '.');
+      smallTargets.push(`${name} ${Math.round(r.width)}x${Math.round(r.height)}`);
+    }
+  }
+  const contrasts = [
+    contrastOf('.buit p'), contrastOf('#text'), contrastOf('#text', '::placeholder'),
+    contrastOf('.avisos'), contrastOf('.estat-mou'), contrastOf('#numero'),
+    contrastOf('#obre-eines'), contrastOf('#video'), contrastOf('#so'),
+    contrastOf('.suggeriment-text'), contrastOf('.suggeriment-text strong'),
+    contrastOf('.suggeriment .xip'), contrastOf('#no-entes .xip'),
+  ].filter(Boolean);
+
+  let ratlla = null;
+  const qEl = document.querySelector('.quadern');
+  if (qEl) {
+    const probe = document.createElement('div');
+    probe.style.color = 'var(--ratlla-color)';
+    qEl.appendChild(probe);
+    const rc = parse(getComputedStyle(probe).color);
+    probe.remove();
+    const bg = effBg(qEl);
+    ratlla = Math.round(ratio(blend(rc, bg), bg) * 100) / 100;
+  }
+
+  const clipped = [];
+  for (const sel of ['#panell-eines', '.bombolla-paper.suggeriment']) {
+    const el = document.querySelector(sel);
+    if (el && !el.hidden && getComputedStyle(el).display !== 'none') {
+      const r = el.getBoundingClientRect();
+      if (r.left < -1 || r.right > window.innerWidth + 1 || r.top < -1 || r.bottom > window.innerHeight + 1) {
+        clipped.push(`${sel} [${Math.round(r.left)}..${Math.round(r.right)}, ${Math.round(r.top)}..${Math.round(r.bottom)}]`);
+      }
+    }
+  }
+
+  let nenOverlap = false;
+  const nen = document.querySelector('.personatge');
+  const ein = document.getElementById('obre-eines');
+  if (nen && ein && getComputedStyle(nen).display !== 'none') {
+    const nr = nen.getBoundingClientRect(), er = ein.getBoundingClientRect();
+    nenOverlap = !(nr.right < er.left || nr.left > er.right || nr.bottom < er.top || nr.top > er.bottom);
+  }
+  return { hscroll, smallTargets, contrasts, ratlla, clipped, nenOverlap };
+}"""
+
+# (label, viewport, is_mobile, ajustos, llengua, doc_dir)
+MODE_CASES = [
+    ("desktop-light", {"width": 1280, "height": 860}, False, {"tema": "clar", "moviment": "redueix"}, "ca", None),
+    ("desktop-dark", {"width": 1280, "height": 860}, False, {"tema": "fosc", "moviment": "redueix"}, "ca", None),
+    ("desktop-hc-dark", {"width": 1280, "height": 860}, False, {"tema": "fosc", "contrast": True, "moviment": "redueix"}, "ca", None),
+    ("desktop-rtl-ar", {"width": 1280, "height": 860}, False, {"tema": "clar", "direccio": "rtl", "moviment": "redueix"}, "ar", "rtl"),
+    ("desktop-a11y", {"width": 1280, "height": 860}, False, {"tema": "clar", "lletra": "dislexia", "midaText": 5, "midaInterficie": "gran", "modeSimple": True, "moviment": "redueix"}, "ca", None),
+    ("mobile-light", {"width": 375, "height": 812}, True, {"tema": "clar", "moviment": "redueix"}, "ca", None),
+    ("mobile-dark", {"width": 375, "height": 812}, True, {"tema": "fosc", "moviment": "redueix"}, "ca", None),
+    ("mobile-hc-light", {"width": 375, "height": 812}, True, {"tema": "clar", "contrast": True, "moviment": "redueix"}, "ca", None),
+    ("mobile-hc-dark", {"width": 375, "height": 812}, True, {"tema": "fosc", "contrast": True, "moviment": "redueix"}, "ca", None),
+    ("mobile-rtl-ar", {"width": 375, "height": 812}, True, {"tema": "clar", "direccio": "rtl", "moviment": "redueix"}, "ar", "rtl"),
+    ("mobile-a11y", {"width": 375, "height": 812}, True, {"tema": "clar", "lletra": "dislexia", "midaText": 5, "midaInterficie": "gran", "modeSimple": True, "moviment": "redueix"}, "ca", None),
+]
 
 
 def gira(page, boto):
@@ -240,6 +362,66 @@ def main() -> int:
             check(not petits, f"6b. 375 px: touch targets >= 44 px {petits}")
             shot(page, "6-mobil.png")
             ctx.close()
+
+            # 7. desktop + 375 px mobile across light, dark, high contrast, RTL (ar) and a11y settings
+            for label, vp, mobile, ajustos, llengua, doc_dir in MODE_CASES:
+                ctx = br.new_context(viewport=vp, is_mobile=mobile, has_touch=mobile)
+                dir_js = (f"document.addEventListener('DOMContentLoaded', () => {{ document.documentElement.dir = {json.dumps(doc_dir)}; }});"
+                          if doc_dir else "")
+                ctx.add_init_script(
+                    f"localStorage.setItem('alumne','Prova314');localStorage.setItem('classe','T314');"
+                    f"localStorage.setItem('sessio','1');localStorage.setItem('llengua',{json.dumps(llengua)});"
+                    f"localStorage.setItem('saltacontes.ajustos',{json.dumps(json.dumps(ajustos))});{dir_js}"
+                )
+                page = ctx.new_page()
+                watch(page)
+                page.goto(url + ESC)
+                page.wait_for_selector("#text")
+                page.wait_for_timeout(150)
+                r0 = page.evaluate(A11Y_PROBE)
+
+                # write a known + unknown verb so video enables and the suggestion bubble appears
+                page.locator("#text").fill("El drac salta. El drac zigzagueja. ")
+                page.locator("#text").dispatch_event("input")
+                page.wait_for_selector(".bombolla-paper.suggeriment", timeout=6000)
+                r_bub = page.evaluate(A11Y_PROBE)
+                page.keyboard.press("Escape")
+                kb_bub = page.locator(".bombolla-paper.suggeriment").count() == 0
+
+                # open «He acabat» popover, verify contrast/bounds, then Escape returns focus to #obre-eines
+                page.locator("#obre-eines").click()
+                page.wait_for_selector("#panell-eines:not([hidden])", timeout=5000)
+                r_pop = page.evaluate(A11Y_PROBE)
+                page.keyboard.press("Escape")
+                kb_pop = (page.locator("#panell-eines").is_hidden()
+                          and page.evaluate("document.activeElement && document.activeElement.id === 'obre-eines'"))
+
+                low_c = sorted({f"{c['sel']}={c['cr']}" for r in (r0, r_bub, r_pop) for c in r["contrasts"] if c["cr"] < 4.5})
+                small = sorted({s for r in (r0, r_bub, r_pop) for s in r["smallTargets"]})
+                clipped = sorted({c for r in (r0, r_bub, r_pop) for c in r["clipped"]})
+                min_ratlla = 3.0 if ajustos.get("contrast") else 1.5
+                ok = (not r0["hscroll"] and not r_bub["hscroll"] and not r_pop["hscroll"]
+                      and not small and not low_c and not clipped
+                      and (r0["ratlla"] or 0) >= min_ratlla
+                      and not r0["nenOverlap"] and kb_bub and kb_pop)
+                detail = []
+                if r0["hscroll"] or r_bub["hscroll"] or r_pop["hscroll"]:
+                    detail.append("hscroll")
+                if small:
+                    detail.append(f"small={small}")
+                if low_c:
+                    detail.append(f"low_contrast={low_c}")
+                if clipped:
+                    detail.append(f"clipped={clipped}")
+                if (r0["ratlla"] or 0) < min_ratlla:
+                    detail.append(f"ratlla={r0['ratlla']}<{min_ratlla}")
+                if r0["nenOverlap"]:
+                    detail.append("boy_overlaps_eines")
+                if not (kb_bub and kb_pop):
+                    detail.append(f"kb(bub={kb_bub},pop={kb_pop})")
+                check(ok, f"7. {label}: layout, >=44px, contrast, lines, keyboard" + (f" ({', '.join(detail)})" if detail else ""))
+                ctx.close()
+
             br.close()
             check(not errors, f"no console/page errors and no 4xx/5xx {errors[:5]}")
     finally:
