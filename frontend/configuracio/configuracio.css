@@ -93,7 +93,7 @@ body > .capcalera { position: sticky; top: 0; z-index: 8; background: var(--fons
 .restableix .icona { width: 1.35rem; height: 1.35rem; }
 [data-moviment="ple"] .restableix.gira .icona { animation: gira .62s var(--ease-salt); }
 @keyframes gira { 0% { rotate: 0deg; } 18% { rotate: 22deg; } 100% { rotate: -360deg; } }
-.desat { position: absolute; left: 3.3rem; top: -.9rem; z-index: 1; display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .7rem .25rem .5rem; border-radius: .8rem .6rem .9rem .7rem;
+.desat { position: absolute; left: 3.3rem; bottom: -.9rem; /* hangs under the band: the sheet clips above it */ z-index: 1; display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .7rem .25rem .5rem; border-radius: .8rem .6rem .9rem .7rem;
   background: var(--salvia-pastel); color: var(--tinta); font-weight: 700; font-size: .85em; opacity: 0; scale: .6; rotate: -6deg;
   transition: opacity .2s, scale .3s var(--ease-salt), rotate .3s var(--ease-salt); pointer-events: none; }
 .desat .icona { width: 1.05rem; height: 1.05rem; stroke-width: 3; }
@@ -148,12 +148,6 @@ body > .capcalera { position: sticky; top: 0; z-index: 8; background: var(--fons
 [data-contrast="alt"] .xip:has(input:checked) { box-shadow: inset 0 0 0 4px var(--tinta); }
 
 /* avatars: the head of each colour */
-.avatars .xip { flex-direction: column; gap: .2rem; padding: .5rem .9rem .6rem; min-width: 5.4rem; }
-.avatars .xip:has(input:checked) { padding-right: .9rem; }
-.avatars .marca-xip { top: .5rem; right: .45rem; translate: 0; }
-.cap-xip { width: 3.2rem; height: 3.2rem; display: grid; place-items: center; border-radius: 50%; background: var(--full); overflow: hidden;
-  box-shadow: 0 1px 0 hsl(var(--ombra-color) / .2); }
-.cap-xip svg { width: 112%; height: 112%; margin-top: 14%; }
 /* languages: endonyms in a grid */
 .llengues .xips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr)); }
 .llengues .xip { justify-content: flex-start; }
@@ -344,7 +338,7 @@ dialog.full p { margin: 0 0 var(--e4); max-width: 34rem; }
 }
 @container (min-width: 44rem) {
   /* wide sheet: label and hint on the left, choices on the right, like a form on paper */
-  .ajust.opcions:not(.llengues):not(.avatars):not(.mides) .xips { margin-top: var(--e2); }
+  .ajust.opcions:not(.llengues):not(.mides) .xips { margin-top: var(--e2); }
 }
 
 @container (max-width: 18rem) {

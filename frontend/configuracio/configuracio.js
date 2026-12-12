@@ -227,11 +227,6 @@ function filaOpcions(def) {
     input.addEventListener("change", () => { if (input.checked) canvia(def, def.num ? Number(o.valor) : o.valor); });
     inputs.push(input);
     const xip = nou("label", { class: "xip", for: id }, input);
-    if (o.cap) {
-      const cara = nou("span", { class: "cap-xip", "aria-hidden": "true" });
-      cara.innerHTML = capSVG(o.valor); // fixed markup from personatge.js: only the colour map varies
-      xip.append(cara);
-    }
     if (o.icona) xip.append(icona(ICONES[o.icona]));
     if (o.mostraA) xip.append(nou("span", { class: "a-mostra", "aria-hidden": "true", style: `font-size:${(o.mostraA * 1.35).toFixed(2)}em`, text: "Aa" }));
     const text = nou("span", { class: "xip-text", text: o.text });
@@ -863,7 +858,7 @@ const obsSeccions = new IntersectionObserver((entrades) => {
   for (const e of entrades) visibles.set(e.target.id, e.isIntersecting);
   const primer = SECCIONS.find((s) => visibles.get(s.id));
   if (primer) marcaActual(primer.id);
-}, { rootMargin: "-20% 0px -70% 0px" });
+}, { rootMargin: "-25% 0px -70% 0px" });
 for (const s of SECCIONS) obsSeccions.observe($(`#${s.id}`));
 addEventListener("hashchange", () => vesA(location.hash.slice(1)));
 
