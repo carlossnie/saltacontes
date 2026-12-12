@@ -68,7 +68,12 @@ NO_STICKER = {
     "mars", "ocea", "coca", "portador", "portadors", "floretes", "conilleta", "costes", "partits", "partida",
     "obra", "cresta", "para", "boletes", "ratlla", "corrents", "guia", "barres", "barra", "maquina",
     "mofeta", "gel", "vel", "sirena", "arc", "focs", "gralles", "gols",
+    "mon",  # «el món» is an idea, not a map (#373)
 }
+
+# CLDR picks a near-miss emoji for a few concrete words (rei→🤴 prince, reina→👸 princess, sabates→👢 boots): swap them
+# for the faithful one so the sticker never contradicts the text (#373).
+EMOJI_CORREGIT = {"rei": "👑", "reis": "👑", "reina": "👑", "reines": "👑", "sabata": "👞", "sabates": "👞"}
 
 # Proper names that collide with concrete CLDR nouns when capitalised («L'Ona» ≠ wave).
 _NOMS_PROPIS_HOMOGRAFS = {"ona"}
@@ -177,6 +182,8 @@ def amb_extres(e: Optional[dict], frase: str, anterior: Optional[dict], nomes_em
     pers = [p["id"] for p in (e or {}).get("personatges", [])] or [p["id"] for p in (anterior or {}).get("personatges", [])]
     formes_pers = _formes_personatge()
     ex = [x for x in extres(frase, no, pers, formes_pers, nomes_emoji=nomes_emoji) if _sticker_fidel(x)]
+    ex = [{**x, "emoji": EMOJI_CORREGIT[normalitza(x["paraula"])]} if x.get("emoji") and normalitza(x["paraula"]) in EMOJI_CORREGIT else x
+          for x in ex]
     if not ex:
         return e
     e = dict(e) if e else {"text": frase[:300], "lloc": None, "personatges": [], "accions": []}

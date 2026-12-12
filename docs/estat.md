@@ -32,7 +32,10 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   `/static/llegir/index.html`, e.g. «El drac petit»): tap the cover to open, then toggle recording with the round mic
   button **«Llegeix en veu alta»** (`Toca o prem Espai` / `Toca i llegeix` on touch to start, `T'escolto. Toca per acabar`
   to stop; mock ASR always "hears" sentence 1; no typed answer since #274, guided attempts are voice only); words
-  marked ok/aprox/falta (gentle amber, never red ✗); a read sentence plays its scene on the left page; the speaker button
+  marked ok/aprox/falta (gentle amber, never red ✗); a read sentence plays its scene on the left page (the whole 2:1
+  stage fits inside a 3:2 box via `meet` so feet and low props are never cropped); on long pages (e.g. mobile or large
+  font), only the text pane auto-scrolls smoothly to keep the current word (confirmed reading or narration, never the
+  provisional guide) in view while respecting manual scrolling (`python scripts/check_reader_layout.py`); the speaker button
   **«Escolta el conte»** has Matxa read the whole page and highlights each word (timing shared out of the audio length by
   letters, no timestamps; with no voice or the mock's silence the same highlight runs silently at ~0.5 s per word);
   tapping **any word at any time** (no attempt needed first) gives a home-language hint (mock MT answers `[<lang>] word`;
@@ -119,8 +122,8 @@ _Update it whenever a flow starts or stops working; the master and the people pr
 - **Famílies**: read-only report of one child (nickname + class code), same numbers plus tales read.
 - The 2D engine (`frontend/comu/escena.js` + `comu/motor/`): springs and rigs, all 17 actions and 7 relations, the
   stage kept between sentences, four styles (`?estil=dibuixat|paper|plastilina|ombres`). The default
-  `dibuixat` style draws every catalogue character and place; the other styles draw `drac`, `nena`, `castell`, `bosc`,
-  `muntanya` and borrow the `dibuixat` drawing for the rest. Review: `/static/galeria/` (motion), `galeria/cataleg.html` (stills).
+  `dibuixat`, `paper` and `ombres` styles draw every catalogue character and place natively (checked by
+  `scripts/check_estils_cataleg.py`); `plastilina` still borrows the `dibuixat` drawing for part of the catalogue. Review: `/static/galeria/` (motion), `galeria/cataleg.html` (stills).
   Default style: «Drac pintat» (Carlos, skills `estil-drac-pintat` + `animacio-principis-disney`): white page, one
   watercolour splash, dip-pen line, dust puffs, sighs, drifting leaves in the forest; mood tint kept light (`llum`).
   Camera with parallax sky (clouds drift at half the pan), framing per beat and landing shake; mood light, grey
@@ -191,7 +194,8 @@ steps 5–6 if time is tight).
      Click the mic button again (`T'escolto. Toca per acabar`, or press `Space`) to finish.
    - *Expected:* immediate sky-blue VAD halo on the active word while speaking, provisional blue progress bar filling
      under the word at the reader's pace (never turns words green on its own), words turning green as Whisper confirms
-     them, and once read the small dragon animates in the forest matching the text.
+     them, and once read the small dragon animates in the forest matching the text (on long/mobile pages, the text pane
+     auto-scrolls to follow the current confirmed or narrated word while keeping the full scene fitted on the page).
    - Tap **«trist»** in the text.
    - *Expected:* Ukrainian hint appears (`trist → сумний` via SalamandraTA; unlimited, no attempt required first;
      language switchable any time from the header globe selector).

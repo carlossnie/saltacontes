@@ -144,3 +144,18 @@ export function vistaFinalPronunciacio(paraules, classificacio) {
     };
   });
 }
+
+// Reliable end of a spoken sentence, from the live state only (never the visual guide, never silence alone):
+// the server marked the sentence finished in this very recording, the last word was actually heard (ok/aprox, not a
+// guess) and so were the words right before it (no distant isolated final word), and most of the sentence was
+// confirmed. Slow speech, pauses and repeats do not matter: it only ever becomes true once and stays true.
+export function lecturaCompleta(estat) {
+  if (!estat || !estat.acabada) return false;
+  const idx = indexosParaules(estat.paraules);
+  if (!idx.length) return false;
+  const ok = (k) => estat.paraules[k].estat === "ok" || estat.paraules[k].estat === "aprox";
+  if (!ok(idx[idx.length - 1])) return false;
+  const cua = idx.slice(-Math.min(3, idx.length));
+  if (cua.some((k) => !ok(k))) return false;
+  return idx.filter(ok).length / idx.length >= 0.75;
+}
