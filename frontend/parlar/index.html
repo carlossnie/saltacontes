@@ -2,40 +2,37 @@
 <html lang="ca">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Parlar · Saltacontes</title>
-  <link rel="stylesheet" href="/static/comu/comu.css">
-  <style>
-    /* Parlar only: touch-friendly controls that never overflow a 375 px phone. */
-    #cerca-conte, #conte, #text { flex: 1 1 10rem; min-width: 0; min-height: 2.9rem; font: inherit; }
-    #escrit button { min-height: 2.9rem; }
-    #parla[hidden] { display: none; }
-    #missatge:empty { display: none; }
-    #sense-micro summary { padding: .6rem 0; cursor: pointer; }
-    @media (max-width: 480px) { #parla { flex: 1 1 100%; order: -1; } }
-  </style>
+  <script src="/static/comu/tema.js"></script>
+  <link rel="stylesheet" href="/static/comu/marca.css">
+  <link rel="stylesheet" href="/static/comu/paper.css">
+  <link rel="stylesheet" href="/static/parlar/parlar.css">
 </head>
-<body>
-  <main>
-    <header><a href="/"><h1>Saltacontes</h1></a><strong>Parlar</strong><span id="estat" class="estat"></span></header>
-    <div class="fila"><input id="cerca-conte" type="search" placeholder="Cerca un conte..." aria-label="Cerca un conte" autocomplete="off"><select id="conte" aria-label="Conte" style="max-width:100%"></select></div>
+<body class="parlar">
+  <a class="salta" href="#parla">Salta a parlar</a>
+  <header class="capcalera"></header>
+  <main class="full-parlar" id="parlar">
+    <h1 id="titol" tabindex="-1">Explica-li el conte</h1>
+    <div class="tria"><input id="cerca-conte" type="search" placeholder="Cerca un conte..." aria-label="Cerca un conte" autocomplete="off"><select id="conte" aria-label="Conte"></select></div>
     <div class="pagina">
-      <div id="escenari" class="escenari"></div>
+      <div id="escenari" class="escenari" role="img" aria-label="El personatge del conte"></div>
       <div class="pagina-text">
         <p id="diu" class="bombolla" aria-live="polite"></p>
         <p id="sentit" class="nota" aria-live="polite"></p>
-        <div class="fila">
-          <button type="button" id="escolta" class="secundari">🔊 Escolta</button>
-          <button type="button" id="parla" aria-pressed="false" aria-keyshortcuts="Space" title="Espai o un toc per començar i acabar">🎙 Parla · Espai o un toc</button>
-          <button type="button" id="torna" class="secundari" hidden>↺ Torna a començar</button>
+        <div class="fila botons">
+          <button type="button" id="escolta" class="boto-paper">🔊 Escolta</button>
+          <button type="button" id="parla" class="boto-paper principal" aria-pressed="false" aria-keyshortcuts="Space" title="Espai o un toc per començar i acabar">🎙 Parla · Espai o un toc</button>
+          <button type="button" id="torna" class="boto-paper" hidden>↺ Torna a començar</button>
         </div>
         <p id="missatge" class="nota" aria-live="polite"></p>
         <p id="classroom" class="fila" hidden></p>
         <details id="sense-micro" class="nota"><summary>⌨️ Sense micròfon</summary>
-          <form id="escrit" class="fila"><input id="text" placeholder="Escriu-ho aquí" aria-label="Escriu-ho aquí" autocomplete="off" maxlength="1000" enterkeyhint="send"><button>Envia</button></form>
+          <form id="escrit" class="fila"><input id="text" placeholder="Escriu-ho aquí" aria-label="Escriu-ho aquí" autocomplete="off" maxlength="1000" enterkeyhint="send"><button class="boto-paper principal">Envia</button></form>
         </details>
       </div>
     </div>
+    <p class="peu no-essencial"><span id="estat" class="estat"></span></p>
   </main>
   <script type="module" src="/static/parlar/parlar.js"></script>
 </body>
