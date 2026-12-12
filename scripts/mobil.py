@@ -1,4 +1,4 @@
-"""Phone check (375 px, touch): screenshots of home, library, reader and the family report, Jocs and Parlar.
+"""Phone check (375 px, touch): home, library, reader, settings, family, Jocs and Parlar.
 
   python scripts/mobil.py [--out docs/captures/mobil] [--url http://127.0.0.1:8018] [--chromium /path/to/chrome]
 
@@ -150,10 +150,19 @@ def main() -> int:
             page.screenshot(path=str(out / "7-familia.png"), full_page=True)
             check(no_hscroll(page), "family report: no horizontal scroll")
 
-            # Jocs and Parlar: no overflow, big touch targets, a real interaction, zero console/page errors
+            # Settings, Jocs and Parlar: check for console and page errors.
             errors: list[str] = []
             page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
             page.on("console", lambda m: errors.append(f"console: {m.text}") if m.type == "error" else None)
+
+            page.goto(url + "/static/configuracio/index.html")
+            page.locator("#pestanyes a").first.wait_for()
+            page.wait_for_load_state("networkidle")
+            page.screenshot(path=str(out / "8-configuracio.png"), full_page=True)
+            check(no_hscroll(page), "settings: no horizontal scroll")
+            page.locator("#cerca").fill("lectura")
+            check(no_hscroll(page), "settings search: no horizontal scroll")
+            check(not errors, f"settings: no console or page errors {errors}")
 
             def small_targets(sel: str) -> list[str]:
                 return page.evaluate("""(sel) => [...document.querySelectorAll(sel)].filter(e => !e.hidden && e.offsetParent)

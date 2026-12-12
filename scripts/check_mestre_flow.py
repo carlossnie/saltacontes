@@ -43,6 +43,7 @@ def run(page, context, url, classe, progress, classroom_create, mobile):
     with page.expect_response(lambda r: "/api/escriure/escenes" in r.url and r.request.method == "POST") as response:
         page.locator("#text").fill(story)
     assert response.value.ok
+    page.locator("#obre-eines").click()
     expect(page.locator("#classroom")).to_be_visible()
     layout("writing")
     pupil = progress.busca(classe, "Aya")
@@ -145,14 +146,14 @@ def run(page, context, url, classe, progress, classroom_create, mobile):
     for page_index, tale_page in enumerate(tale["pagines"]):
         for sentence_index in tale_page["frases"]:
             text = tale["frases"][sentence_index]["text"]
-            expect(page.locator("#frase")).to_have_text(text)
+            expect(page.locator(f"#frase span[data-frase='{sentence_index}'][data-fase='actual']")).to_have_count(len(text.split()))
             page.locator("#text").fill(text)
             with page.expect_response(lambda r: "/api/llegir/intent" in r.url and r.request.method == "POST") as attempt:
                 page.locator("#escrit button").click()
             assert attempt.value.ok and attempt.value.json()["llegida"]
         if page_index < len(tale["pagines"]) - 1:
-            expect(page.locator("#seguent")).to_be_enabled(timeout=30000)
-            page.locator("#seguent").click()
+            expect(page.locator(".llibre-nav .passa.endavant")).to_be_enabled(timeout=30000)
+            page.locator(".llibre-nav .passa.endavant").click()
     expect(page.locator("#missatge")).to_contain_text("Has acabat el conte")
     layout("pupil reading")
 
