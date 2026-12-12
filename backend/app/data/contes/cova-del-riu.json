@@ -7,36 +7,92 @@
   "font": "https://github.com/carlossnie/saltacontes",
   "llicencia": "CC BY-SA 4.0",
   "frases": [
-    {"text": "Un matí assolellat de primavera, el nen i el gos surten de casa i caminen junts pel bosc."},
-    {"text": "Mentre el nen camina tranquil entre els arbres alts, el gos corre content cap al riu."},
-    {"text": "Quan arriben al riu, el nen mira l'aigua clara i escolta un soroll suau prop de les pedres."},
-    {"text": "Darrere dels arbustos, un conill molt espantat s'amaga perquè no coneix els visitants."},
-    {"text": "El gos salta davant del conill per jugar, però el conill es posa trist i no vol sortir."},
-    {"text": "Llavors el nen parla amb veu dolça i el gos s'asseu al costat del nen per fer-li confiança."},
-    {"text": "De sobte, un ocell canta una melodia alegre i vola per sobre del riu cap a una cova."},
-    {"text": "El conill surt a poc a poc, mira l'ocell amb curiositat i camina cap a la cova."},
-    {"text": "El nen i el gos arriben davant de la cova i queden sorpresos en veure-hi un niu preciós a dins."},
-    {"text": "A dins de la cova, el conill menja herba fresca mentre l'ocell canta una altra cançó."},
-    {"text": "El nen riu amb ganes i el gos salta content perquè ja són tots grans amics."},
-    {"text": "Al capvespre, el nen i el gos caminen pel bosc cap a casa cansats però molt contents."}
+    {
+      "text": "Un matí assolellat de primavera, el nen i el gos surten de casa i caminen junts pel bosc."
+    },
+    {
+      "text": "Mentre el nen camina tranquil entre els arbres alts, el gos corre content cap al riu."
+    },
+    {
+      "text": "Quan arriben al riu, el nen mira l'aigua clara i escolta un soroll suau prop de les pedres."
+    },
+    {
+      "text": "Darrere dels arbustos, un conill molt espantat s'amaga perquè no coneix els visitants."
+    },
+    {
+      "text": "El gos salta davant del conill per jugar, però el conill es posa trist i no vol sortir."
+    },
+    {
+      "text": "Llavors el nen parla amb veu dolça i el gos s'asseu al costat del nen per fer-li confiança."
+    },
+    {
+      "text": "De sobte, un ocell canta una melodia alegre i vola per sobre del riu cap a una cova."
+    },
+    {
+      "text": "El conill surt a poc a poc, mira l'ocell amb curiositat i camina cap a la cova."
+    },
+    {
+      "text": "El nen i el gos arriben davant de la cova i queden sorpresos en veure-hi un niu preciós a dins."
+    },
+    {
+      "text": "A dins de la cova, el conill menja herba fresca mentre l'ocell canta una altra cançó."
+    },
+    {
+      "text": "El nen riu amb ganes i el gos salta content perquè ja són tots grans amics."
+    },
+    {
+      "text": "Al capvespre, el nen i el gos caminen pel bosc cap a casa cansats però molt contents."
+    }
   ],
   "pagines": [
-    {"frases": [0, 1, 2]},
-    {"frases": [3, 4, 5]},
-    {"frases": [6, 7, 8]},
-    {"frases": [9, 10, 11]}
+    {
+      "frases": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "frases": [
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "frases": [
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "frases": [
+        9,
+        10,
+        11
+      ]
+    }
   ],
   "preguntes": [
     {
       "tipus": "literal",
       "pregunta": "Quin animal s'amaga darrere dels arbustos prop del riu?",
-      "opcions": ["Un gat", "Un conill", "Un llop"],
+      "opcions": [
+        "Un gat",
+        "Un conill",
+        "Un llop"
+      ],
       "correcta": 1
     },
     {
       "tipus": "literal",
       "pregunta": "Què descobreixen el nen i el gos a dins de la cova?",
-      "opcions": ["Un castell antic", "Un niu preciós", "Un peix daurat"],
+      "opcions": [
+        "Un castell antic",
+        "Un niu preciós",
+        "Un peix daurat"
+      ],
       "correcta": 1
     },
     {
@@ -51,15 +107,629 @@
     }
   ],
   "glossari": {
-    "riu": {"es": "río", "en": "river", "fr": "rivière", "ar": "نهر", "uk": "річка", "ro": "râu"},
-    "cova": {"es": "cueva", "en": "cave", "fr": "grotte", "ar": "كهف", "uk": "печера", "ro": "peșteră"},
-    "conill": {"es": "conejo", "en": "rabbit", "fr": "lapin", "ar": "أرنب", "uk": "кролик", "ro": "iepure"},
-    "gos": {"es": "perro", "en": "dog", "fr": "chien", "ar": "كلب", "uk": "собака", "ro": "câine"},
-    "ocell": {"es": "pájaro", "en": "bird", "fr": "oiseau", "ar": "طائر", "uk": "птах", "ro": "pasăre"},
-    "espantat": {"es": "asustado", "en": "scared", "fr": "effrayé", "ar": "خائف", "uk": "наляканий", "ro": "speriat"},
-    "amaga": {"es": "esconde", "en": "hides", "fr": "cache", "ar": "يختبئ", "uk": "ховається", "ro": "ascunde"},
-    "niu": {"es": "nido", "en": "nest", "fr": "nid", "ar": "عش", "uk": "гніздо", "ro": "cuib"},
-    "bosc": {"es": "bosque", "en": "forest", "fr": "forêt", "ar": "غابة", "uk": "ліс", "ro": "pădure"},
-    "capvespre": {"es": "atardecer", "en": "dusk", "fr": "crépuscule", "ar": "غروب", "uk": "сутінки", "ro": "amurg"}
+    "mati": {
+      "es": "mañana",
+      "en": "morning",
+      "fr": "matin",
+      "ar": "صباح",
+      "ur": "صبح",
+      "uk": "ранок",
+      "ru": "утро",
+      "ro": "dimineață",
+      "pt": "manhã",
+      "zh": "早晨",
+      "am": "ጠዋት"
+    },
+    "assolellat": {
+      "es": "soleado",
+      "en": "sunny",
+      "fr": "ensoleillé",
+      "ar": "مشمس",
+      "ur": "دھوپ والا",
+      "uk": "сонячний",
+      "ru": "солнечный",
+      "ro": "însorit",
+      "pt": "ensolarado",
+      "zh": "晴朗",
+      "am": "ፀሐያማ"
+    },
+    "primavera": {
+      "es": "primavera",
+      "en": "spring",
+      "fr": "printemps",
+      "ar": "ربيع",
+      "ur": "بہار",
+      "uk": "весна",
+      "ru": "весна",
+      "ro": "primăvară",
+      "pt": "primavera",
+      "zh": "春天",
+      "am": "ጸደይ"
+    },
+    "nen": {
+      "es": "niño",
+      "en": "boy",
+      "fr": "garçon",
+      "ar": "ولد",
+      "ur": "لڑکا",
+      "uk": "хлопчик",
+      "ru": "мальчик",
+      "ro": "băiat",
+      "pt": "menino",
+      "zh": "男孩",
+      "am": "ወንድ ልጅ"
+    },
+    "gos": {
+      "es": "perro",
+      "en": "dog",
+      "fr": "chien",
+      "ar": "كلب",
+      "ur": "کتا",
+      "uk": "собака",
+      "ru": "собака",
+      "ro": "câine",
+      "pt": "cão",
+      "zh": "狗",
+      "am": "ውሻ"
+    },
+    "casa": {
+      "es": "casa",
+      "en": "house",
+      "fr": "maison",
+      "ar": "بيت",
+      "ur": "گھر",
+      "uk": "будинок",
+      "ru": "дом",
+      "ro": "casă",
+      "pt": "casa",
+      "zh": "房子",
+      "am": "ቤት"
+    },
+    "caminen": {
+      "es": "caminan",
+      "en": "walk",
+      "fr": "marchent",
+      "ar": "يمشون",
+      "ur": "چلتے ہیں",
+      "uk": "йдуть",
+      "ru": "идут",
+      "ro": "merg",
+      "pt": "caminham",
+      "zh": "走",
+      "am": "ይሄዳሉ"
+    },
+    "junts": {
+      "es": "juntos",
+      "en": "together",
+      "fr": "ensemble",
+      "ar": "معاً",
+      "ur": "ساتھ",
+      "uk": "разом",
+      "ru": "вместе",
+      "ro": "împreună",
+      "pt": "juntos",
+      "zh": "一起",
+      "am": "አብረው"
+    },
+    "bosc": {
+      "es": "bosque",
+      "en": "forest",
+      "fr": "forêt",
+      "ar": "غابة",
+      "ur": "جنگل",
+      "uk": "ліс",
+      "ru": "лес",
+      "ro": "pădure",
+      "pt": "floresta",
+      "zh": "森林",
+      "am": "ጫካ"
+    },
+    "camina": {
+      "es": "camina",
+      "en": "walks",
+      "fr": "marche",
+      "ar": "يمشي",
+      "ur": "چلتا ہے",
+      "uk": "йде",
+      "ru": "идёт",
+      "ro": "merge",
+      "pt": "caminha",
+      "zh": "走",
+      "am": "ይሄዳል"
+    },
+    "tranquil": {
+      "es": "tranquilo",
+      "en": "calm",
+      "fr": "calme",
+      "ar": "هادئ",
+      "ur": "پرسکون",
+      "uk": "спокійний",
+      "ru": "спокойный",
+      "ro": "liniștit",
+      "pt": "tranquilo",
+      "zh": "平静",
+      "am": "ሰላማዊ"
+    },
+    "arbres": {
+      "es": "árboles",
+      "en": "trees",
+      "fr": "arbres",
+      "ar": "أشجار",
+      "ur": "درخت",
+      "uk": "дерева",
+      "ru": "деревья",
+      "ro": "copaci",
+      "pt": "árvores",
+      "zh": "树",
+      "am": "ዛፎች"
+    },
+    "alts": {
+      "es": "altos",
+      "en": "tall",
+      "fr": "hauts",
+      "ar": "طويلة",
+      "ur": "اونچے",
+      "uk": "високі",
+      "ru": "высокие",
+      "ro": "înalți",
+      "pt": "altos",
+      "zh": "高大的",
+      "am": "ረጃጅም"
+    },
+    "corre": {
+      "es": "corre",
+      "en": "runs",
+      "fr": "court",
+      "ar": "يركض",
+      "ur": "دوڑتا ہے",
+      "uk": "біжить",
+      "ru": "бежит",
+      "ro": "aleargă",
+      "pt": "corre",
+      "zh": "跑",
+      "am": "ይሮጣል"
+    },
+    "content": {
+      "es": "contento",
+      "en": "happy",
+      "fr": "content",
+      "ar": "سعيد",
+      "ur": "خوش",
+      "uk": "щасливий",
+      "ru": "счастливый",
+      "ro": "fericit",
+      "pt": "feliz",
+      "zh": "高兴",
+      "am": "ደስተኛ"
+    },
+    "riu": {
+      "es": "río",
+      "en": "river",
+      "fr": "rivière",
+      "ar": "نهر",
+      "ur": "دریا",
+      "uk": "річка",
+      "ru": "река",
+      "ro": "râu",
+      "pt": "rio",
+      "zh": "河",
+      "am": "ወንዝ"
+    },
+    "aigua": {
+      "es": "agua",
+      "en": "water",
+      "fr": "eau",
+      "ar": "ماء",
+      "ur": "پانی",
+      "uk": "вода",
+      "ru": "вода",
+      "ro": "apă",
+      "pt": "água",
+      "zh": "水",
+      "am": "ውኃ"
+    },
+    "clara": {
+      "es": "clara",
+      "en": "clear",
+      "fr": "claire",
+      "ar": "صافية",
+      "ur": "صاف",
+      "uk": "чиста",
+      "ru": "чистая",
+      "ro": "limpede",
+      "pt": "clara",
+      "zh": "清澈",
+      "am": "ንፁህ"
+    },
+    "escolta": {
+      "es": "escucha",
+      "en": "listens",
+      "fr": "écoute",
+      "ar": "يستمع",
+      "ur": "سنتا ہے",
+      "uk": "слухає",
+      "ru": "слушает",
+      "ro": "ascultă",
+      "pt": "escuta",
+      "zh": "听",
+      "am": "ያዳምጣል"
+    },
+    "soroll": {
+      "es": "ruido",
+      "en": "noise",
+      "fr": "bruit",
+      "ar": "ضوضاء",
+      "ur": "شور",
+      "uk": "шум",
+      "ru": "шум",
+      "ro": "zgomot",
+      "pt": "barulho",
+      "zh": "声音",
+      "am": "ጫጫታ"
+    },
+    "suau": {
+      "es": "suave",
+      "en": "soft",
+      "fr": "doux",
+      "ar": "ناعم",
+      "ur": "نرم",
+      "uk": "ніжний",
+      "ru": "мягкий",
+      "ro": "blând",
+      "pt": "suave",
+      "zh": "轻柔",
+      "am": "ለስላሳ"
+    },
+    "pedres": {
+      "es": "piedras",
+      "en": "stones",
+      "fr": "pierres",
+      "ar": "حجارة",
+      "ur": "پتھر",
+      "uk": "каміння",
+      "ru": "камни",
+      "ro": "pietre",
+      "pt": "pedras",
+      "zh": "石头",
+      "am": "ድንጋዮች"
+    },
+    "arbustos": {
+      "es": "arbustos",
+      "en": "bushes",
+      "fr": "buissons",
+      "ar": "شجيرات",
+      "ur": "جھاڑیاں",
+      "uk": "кущі",
+      "ru": "кусты",
+      "ro": "tufișuri",
+      "pt": "arbustos",
+      "zh": "灌木",
+      "am": "ቁጥቋጦዎች"
+    },
+    "conill": {
+      "es": "conejo",
+      "en": "rabbit",
+      "fr": "lapin",
+      "ar": "أرنب",
+      "ur": "خرگوش",
+      "uk": "кролик",
+      "ru": "кролик",
+      "ro": "iepure",
+      "pt": "coelho",
+      "zh": "兔子",
+      "am": "ጥንቸል"
+    },
+    "espantat": {
+      "es": "asustado",
+      "en": "scared",
+      "fr": "effrayé",
+      "ar": "خائف",
+      "ur": "ڈرا ہوا",
+      "uk": "наляканий",
+      "ru": "испуганный",
+      "ro": "speriat",
+      "pt": "assustado",
+      "zh": "害怕",
+      "am": "የፈራ"
+    },
+    "amaga": {
+      "es": "se esconde",
+      "en": "hides",
+      "fr": "se cache",
+      "ar": "يختبئ",
+      "ur": "چھپتا ہے",
+      "uk": "ховається",
+      "ru": "прячется",
+      "ro": "se ascunde",
+      "pt": "esconde-se",
+      "zh": "躲藏",
+      "am": "ይደበቃል"
+    },
+    "salta": {
+      "es": "salta",
+      "en": "jumps",
+      "fr": "saute",
+      "ar": "يقفز",
+      "ur": "کودتا ہے",
+      "uk": "стрибає",
+      "ru": "прыгает",
+      "ro": "sare",
+      "pt": "salta",
+      "zh": "跳",
+      "am": "ይዘላል"
+    },
+    "jugar": {
+      "es": "jugar",
+      "en": "play",
+      "fr": "jouer",
+      "ar": "يلعب",
+      "ur": "کھیلنا",
+      "uk": "гратися",
+      "ru": "играть",
+      "ro": "a se juca",
+      "pt": "brincar",
+      "zh": "玩耍",
+      "am": "መጫወት"
+    },
+    "trist": {
+      "es": "triste",
+      "en": "sad",
+      "fr": "triste",
+      "ar": "حزين",
+      "ur": "اداس",
+      "uk": "сумний",
+      "ru": "грустный",
+      "ro": "trist",
+      "pt": "triste",
+      "zh": "难过",
+      "am": "ሀዘንተኛ"
+    },
+    "parla": {
+      "es": "habla",
+      "en": "talks",
+      "fr": "parle",
+      "ar": "يتحدث",
+      "ur": "بات کرتا ہے",
+      "uk": "розмовляє",
+      "ru": "говорит",
+      "ro": "vorbește",
+      "pt": "fala",
+      "zh": "说话",
+      "am": "ይናገራል"
+    },
+    "veu": {
+      "es": "voz",
+      "en": "voice",
+      "fr": "voix",
+      "ar": "صوت",
+      "ur": "آواز",
+      "uk": "голос",
+      "ru": "голос",
+      "ro": "voce",
+      "pt": "voz",
+      "zh": "声音",
+      "am": "ድምፅ"
+    },
+    "dolca": {
+      "es": "dulce",
+      "en": "sweet",
+      "fr": "douce",
+      "ar": "حلوة",
+      "ur": "میٹھی",
+      "uk": "солодка",
+      "ru": "сладкая",
+      "ro": "dulce",
+      "pt": "doce",
+      "zh": "甜美",
+      "am": "ጣፋጭ"
+    },
+    "ocell": {
+      "es": "pájaro",
+      "en": "bird",
+      "fr": "oiseau",
+      "ar": "طائر",
+      "ur": "پرندہ",
+      "uk": "птах",
+      "ru": "птица",
+      "ro": "pasăre",
+      "pt": "pássaro",
+      "zh": "鸟",
+      "am": "ወፍ"
+    },
+    "canta": {
+      "es": "canta",
+      "en": "sings",
+      "fr": "chante",
+      "ar": "يغني",
+      "ur": "گاتا ہے",
+      "uk": "співає",
+      "ru": "поёт",
+      "ro": "cântă",
+      "pt": "canta",
+      "zh": "唱歌",
+      "am": "ይዘምራል"
+    },
+    "melodia": {
+      "es": "melodía",
+      "en": "melody",
+      "fr": "mélodie",
+      "ar": "لحن",
+      "ur": "دھن",
+      "uk": "мелодія",
+      "ru": "мелодия",
+      "ro": "melodie",
+      "pt": "melodia",
+      "zh": "旋律",
+      "am": "ዜማ"
+    },
+    "alegre": {
+      "es": "alegre",
+      "en": "cheerful",
+      "fr": "joyeux",
+      "ar": "مبهج",
+      "ur": "خوشگوار",
+      "uk": "веселий",
+      "ru": "весёлый",
+      "ro": "vesel",
+      "pt": "alegre",
+      "zh": "欢快",
+      "am": "ደስ የሚል"
+    },
+    "vola": {
+      "es": "vuela",
+      "en": "flies",
+      "fr": "vole",
+      "ar": "يطير",
+      "ur": "اڑتا ہے",
+      "uk": "летить",
+      "ru": "летит",
+      "ro": "zboară",
+      "pt": "voa",
+      "zh": "飞",
+      "am": "ይበራል"
+    },
+    "cova": {
+      "es": "cueva",
+      "en": "cave",
+      "fr": "grotte",
+      "ar": "كهف",
+      "ur": "غار",
+      "uk": "печера",
+      "ru": "пещера",
+      "ro": "peșteră",
+      "pt": "caverna",
+      "zh": "洞穴",
+      "am": "ዋሻ"
+    },
+    "niu": {
+      "es": "nido",
+      "en": "nest",
+      "fr": "nid",
+      "ar": "عش",
+      "ur": "گھونسلا",
+      "uk": "гніздо",
+      "ru": "гнездо",
+      "ro": "cuib",
+      "pt": "ninho",
+      "zh": "鸟巢",
+      "am": "ጎጆ"
+    },
+    "precios": {
+      "es": "precioso",
+      "en": "lovely",
+      "fr": "magnifique",
+      "ar": "جميل",
+      "ur": "خوبصورت",
+      "uk": "чудовий",
+      "ru": "прекрасный",
+      "ro": "frumos",
+      "pt": "precioso",
+      "zh": "美丽",
+      "am": "ውብ"
+    },
+    "menja": {
+      "es": "come",
+      "en": "eats",
+      "fr": "mange",
+      "ar": "يأكل",
+      "ur": "کھاتا ہے",
+      "uk": "їсть",
+      "ru": "ест",
+      "ro": "mănâncă",
+      "pt": "come",
+      "zh": "吃",
+      "am": "ይበላል"
+    },
+    "herba": {
+      "es": "hierba",
+      "en": "grass",
+      "fr": "herbe",
+      "ar": "عشب",
+      "ur": "گھاس",
+      "uk": "трава",
+      "ru": "трава",
+      "ro": "iarbă",
+      "pt": "erva",
+      "zh": "草",
+      "am": "ሣር"
+    },
+    "fresca": {
+      "es": "fresca",
+      "en": "fresh",
+      "fr": "fraîche",
+      "ar": "طازجة",
+      "ur": "تازہ",
+      "uk": "свіжа",
+      "ru": "свежая",
+      "ro": "proaspătă",
+      "pt": "fresca",
+      "zh": "新鲜",
+      "am": "ትኩስ"
+    },
+    "canco": {
+      "es": "canción",
+      "en": "song",
+      "fr": "chanson",
+      "ar": "أغنية",
+      "ur": "گانا",
+      "uk": "пісня",
+      "ru": "песня",
+      "ro": "cântec",
+      "pt": "canção",
+      "zh": "歌曲",
+      "am": "ዘፈን"
+    },
+    "amics": {
+      "es": "amigos",
+      "en": "friends",
+      "fr": "amis",
+      "ar": "أصدقاء",
+      "ur": "دوست",
+      "uk": "друзі",
+      "ru": "друзья",
+      "ro": "prieteni",
+      "pt": "amigos",
+      "zh": "朋友",
+      "am": "ጓደኞች"
+    },
+    "capvespre": {
+      "es": "atardecer",
+      "en": "sunset",
+      "fr": "crépuscule",
+      "ar": "غروب",
+      "ur": "شام",
+      "uk": "захід сонця",
+      "ru": "закат",
+      "ro": "apus",
+      "pt": "anoitecer",
+      "zh": "黄昏",
+      "am": "ምሽት"
+    },
+    "cansats": {
+      "es": "cansados",
+      "en": "tired",
+      "fr": "fatigués",
+      "ar": "متعبون",
+      "ur": "تھکے ہوئے",
+      "uk": "втомлені",
+      "ru": "усталые",
+      "ro": "obosiți",
+      "pt": "cansados",
+      "zh": "累了",
+      "am": "የደከሙ"
+    },
+    "contents": {
+      "es": "contentos",
+      "en": "happy",
+      "fr": "contents",
+      "ar": "سعداء",
+      "ur": "خوش",
+      "uk": "щасливі",
+      "ru": "счастливые",
+      "ro": "fericiți",
+      "pt": "felizes",
+      "zh": "高兴的",
+      "am": "ደስተኞች"
+    }
   }
 }

@@ -57,7 +57,7 @@ def test_hint_falls_back_to_the_glossary():
 
     c = contes.conte(C)
     assert pista(Down(), c, "Drac", "uk") == {"traduccio": "дракон", "via": "glossari"}
-    assert pista(Down(), c, "petit", "uk") == {"traduccio": None, "via": "cap"}
+    assert pista(Down(), c, "elefant", "uk") == {"traduccio": None, "via": "cap"}
 
 
 def test_every_page_has_a_scene_for_the_page_view():

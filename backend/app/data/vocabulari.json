@@ -10,11 +10,13 @@
     "en": "dragon",
     "fr": "dragon",
     "ar": "تنين",
+    "ur": "ڈریگن",
     "uk": "дракон",
-    "ro": "dragon",
     "ru": "дракон",
+    "ro": "dragon",
+    "pt": "dragão",
     "zh": "龙",
-    "pt": "dragão"
+    "am": "ዘንዶ"
    }
   },
   {
@@ -26,11 +28,13 @@
     "en": "princess",
     "fr": "princesse",
     "ar": "أميرة",
+    "ur": "شہزادی",
     "uk": "принцеса",
-    "ro": "prințesă",
     "ru": "принцесса",
+    "ro": "prințesă",
+    "pt": "princesa",
     "zh": "公主",
-    "pt": "princesa"
+    "am": "ልዕልት"
    }
   },
   {
@@ -42,11 +46,13 @@
     "en": "knight",
     "fr": "chevalier",
     "ar": "فارس",
+    "ur": "شہسوار",
     "uk": "лицар",
-    "ro": "cavaler",
     "ru": "рыцарь",
+    "ro": "cavaler",
+    "pt": "cavaleiro",
     "zh": "骑士",
-    "pt": "cavaleiro"
+    "am": "ፈረሰኛ"
    }
   },
   {
@@ -58,11 +64,13 @@
     "en": "witch",
     "fr": "sorcière",
     "ar": "ساحرة",
+    "ur": "جادوگرنی",
     "uk": "відьма",
-    "ro": "vrăjitoare",
     "ru": "ведьма",
+    "ro": "vrăjitoare",
+    "pt": "bruxa",
     "zh": "女巫",
-    "pt": "bruxa"
+    "am": "ጠንቋይ"
    }
   },
   {
@@ -74,11 +82,13 @@
     "en": "girl",
     "fr": "fille",
     "ar": "بنت",
+    "ur": "لڑکی",
     "uk": "дівчинка",
-    "ro": "fată",
     "ru": "девочка",
+    "ro": "fată",
+    "pt": "menina",
     "zh": "女孩",
-    "pt": "menina"
+    "am": "ልጃገረድ"
    }
   },
   {
@@ -90,11 +100,13 @@
     "en": "boy",
     "fr": "garçon",
     "ar": "ولد",
+    "ur": "لڑکا",
     "uk": "хлопчик",
-    "ro": "băiat",
     "ru": "мальчик",
+    "ro": "băiat",
+    "pt": "menino",
     "zh": "男孩",
-    "pt": "menino"
+    "am": "ወንድ ልጅ"
    }
   },
   {
@@ -106,11 +118,13 @@
     "en": "cat",
     "fr": "chat",
     "ar": "قطة",
+    "ur": "بلی",
     "uk": "кіт",
-    "ro": "pisică",
     "ru": "кошка",
+    "ro": "pisică",
+    "pt": "gato",
     "zh": "猫",
-    "pt": "gato"
+    "am": "ድመት"
    }
   },
   {
@@ -122,11 +136,13 @@
     "en": "dog",
     "fr": "chien",
     "ar": "كلب",
+    "ur": "کتا",
     "uk": "собака",
-    "ro": "câine",
     "ru": "собака",
+    "ro": "câine",
+    "pt": "cão",
     "zh": "狗",
-    "pt": "cão"
+    "am": "ውሻ"
    }
   },
   {
@@ -138,11 +154,13 @@
     "en": "bird",
     "fr": "oiseau",
     "ar": "طائر",
+    "ur": "پرندہ",
     "uk": "птах",
-    "ro": "pasăre",
     "ru": "птица",
+    "ro": "pasăre",
+    "pt": "pássaro",
     "zh": "鸟",
-    "pt": "pássaro"
+    "am": "ወፍ"
    }
   },
   {
@@ -154,11 +172,13 @@
     "en": "fish",
     "fr": "poisson",
     "ar": "سمكة",
+    "ur": "مچھلی",
     "uk": "риба",
-    "ro": "pește",
     "ru": "рыба",
+    "ro": "pește",
+    "pt": "peixe",
     "zh": "鱼",
-    "pt": "peixe"
+    "am": "ዓሣ"
    }
   },
   {
@@ -170,11 +190,13 @@
     "en": "wolf",
     "fr": "loup",
     "ar": "ذئب",
+    "ur": "بھیڑیا",
     "uk": "вовк",
-    "ro": "lup",
     "ru": "волк",
+    "ro": "lup",
+    "pt": "lobo",
     "zh": "狼",
-    "pt": "lobo"
+    "am": "ተኩላ"
    }
   },
   {
@@ -186,11 +208,13 @@
     "en": "rabbit",
     "fr": "lapin",
     "ar": "أرنب",
+    "ur": "خرگوش",
     "uk": "кролик",
-    "ro": "iepure",
     "ru": "кролик",
+    "ro": "iepure",
+    "pt": "coelho",
     "zh": "兔子",
-    "pt": "coelho"
+    "am": "ጥንቸል"
    }
   },
   {
@@ -202,11 +226,13 @@
     "en": "castle",
     "fr": "château",
     "ar": "قلعة",
+    "ur": "قلعہ",
     "uk": "замок",
-    "ro": "castel",
     "ru": "замок",
+    "ro": "castel",
+    "pt": "castelo",
     "zh": "城堡",
-    "pt": "castelo"
+    "am": "ቤተ መንግሥት"
    }
   },
   {
@@ -218,11 +244,13 @@
     "en": "forest",
     "fr": "forêt",
     "ar": "غابة",
+    "ur": "جنگل",
     "uk": "ліс",
-    "ro": "pădure",
     "ru": "лес",
+    "ro": "pădure",
+    "pt": "floresta",
     "zh": "森林",
-    "pt": "floresta"
+    "am": "ጫካ"
    }
   },
   {
@@ -234,11 +262,13 @@
     "en": "sea",
     "fr": "mer",
     "ar": "بحر",
+    "ur": "سمندر",
     "uk": "море",
-    "ro": "mare",
     "ru": "море",
+    "ro": "mare",
+    "pt": "mar",
     "zh": "海",
-    "pt": "mar"
+    "am": "ባሕር"
    }
   },
   {
@@ -250,11 +280,13 @@
     "en": "beach",
     "fr": "plage",
     "ar": "شاطئ",
+    "ur": "ساحل",
     "uk": "пляж",
-    "ro": "plajă",
     "ru": "пляж",
+    "ro": "plajă",
+    "pt": "praia",
     "zh": "海滩",
-    "pt": "praia"
+    "am": "የባሕር ዳርቻ"
    }
   },
   {
@@ -266,11 +298,13 @@
     "en": "mountain",
     "fr": "montagne",
     "ar": "جبل",
+    "ur": "پہاڑ",
     "uk": "гора",
-    "ro": "munte",
     "ru": "гора",
+    "ro": "munte",
+    "pt": "montanha",
     "zh": "山",
-    "pt": "montanha"
+    "am": "ተራራ"
    }
   },
   {
@@ -282,11 +316,13 @@
     "en": "house",
     "fr": "maison",
     "ar": "بيت",
+    "ur": "گھر",
     "uk": "будинок",
-    "ro": "casă",
     "ru": "дом",
+    "ro": "casă",
+    "pt": "casa",
     "zh": "房子",
-    "pt": "casa"
+    "am": "ቤት"
    }
   },
   {
@@ -298,11 +334,13 @@
     "en": "school",
     "fr": "école",
     "ar": "مدرسة",
+    "ur": "اسکول",
     "uk": "школа",
-    "ro": "școală",
     "ru": "школа",
+    "ro": "școală",
+    "pt": "escola",
     "zh": "学校",
-    "pt": "escola"
+    "am": "ትምህርት ቤት"
    }
   },
   {
@@ -314,11 +352,13 @@
     "en": "river",
     "fr": "rivière",
     "ar": "نهر",
+    "ur": "دریا",
     "uk": "річка",
-    "ro": "râu",
     "ru": "река",
+    "ro": "râu",
+    "pt": "rio",
     "zh": "河",
-    "pt": "rio"
+    "am": "ወንዝ"
    }
   },
   {
@@ -330,11 +370,13 @@
     "en": "happy",
     "fr": "content",
     "ar": "سعيد",
+    "ur": "خوش",
     "uk": "щасливий",
-    "ro": "fericit",
     "ru": "счастливый",
+    "ro": "fericit",
+    "pt": "feliz",
     "zh": "高兴",
-    "pt": "feliz"
+    "am": "ደስተኛ"
    }
   },
   {
@@ -346,11 +388,13 @@
     "en": "sad",
     "fr": "triste",
     "ar": "حزين",
+    "ur": "اداس",
     "uk": "сумний",
-    "ro": "trist",
     "ru": "грустный",
+    "ro": "trist",
+    "pt": "triste",
     "zh": "难过",
-    "pt": "triste"
+    "am": "ሀዘንተኛ"
    }
   },
   {
@@ -362,11 +406,13 @@
     "en": "angry",
     "fr": "fâché",
     "ar": "غاضب",
+    "ur": "ناراض",
     "uk": "сердитий",
-    "ro": "supărat",
     "ru": "сердитый",
+    "ro": "supărat",
+    "pt": "zangado",
     "zh": "生气",
-    "pt": "zangado"
+    "am": "የተናደደ"
    }
   },
   {
@@ -378,11 +424,13 @@
     "en": "scared",
     "fr": "effrayé",
     "ar": "خائف",
+    "ur": "ڈرا ہوا",
     "uk": "наляканий",
-    "ro": "speriat",
     "ru": "испуганный",
+    "ro": "speriat",
+    "pt": "assustado",
     "zh": "害怕",
-    "pt": "assustado"
+    "am": "የፈራ"
    }
   },
   {
@@ -394,11 +442,13 @@
     "en": "apple",
     "fr": "pomme",
     "ar": "تفاحة",
+    "ur": "سیب",
     "uk": "яблуко",
-    "ro": "măr",
     "ru": "яблоко",
+    "ro": "măr",
+    "pt": "maçã",
     "zh": "苹果",
-    "pt": "maçã"
+    "am": "ፖም"
    }
   },
   {
@@ -410,11 +460,13 @@
     "en": "ball",
     "fr": "ballon",
     "ar": "كرة",
+    "ur": "گیند",
     "uk": "м'яч",
-    "ro": "minge",
     "ru": "мяч",
+    "ro": "minge",
+    "pt": "bola",
     "zh": "球",
-    "pt": "bola"
+    "am": "ኳስ"
    }
   },
   {
@@ -426,11 +478,13 @@
     "en": "hat",
     "fr": "chapeau",
     "ar": "قبعة",
+    "ur": "ٹوپی",
     "uk": "капелюх",
-    "ro": "pălărie",
     "ru": "шляпа",
+    "ro": "pălărie",
+    "pt": "chapéu",
     "zh": "帽子",
-    "pt": "chapéu"
+    "am": "ባርኔጣ"
    }
   },
   {
@@ -442,11 +496,13 @@
     "en": "book",
     "fr": "livre",
     "ar": "كتاب",
+    "ur": "کتاب",
     "uk": "книга",
-    "ro": "carte",
     "ru": "книга",
+    "ro": "carte",
+    "pt": "livro",
     "zh": "书",
-    "pt": "livro"
+    "am": "መጽሐፍ"
    }
   },
   {
@@ -458,11 +514,13 @@
     "en": "flower",
     "fr": "fleur",
     "ar": "زهرة",
+    "ur": "پھول",
     "uk": "квітка",
-    "ro": "floare",
     "ru": "цветок",
+    "ro": "floare",
+    "pt": "flor",
     "zh": "花",
-    "pt": "flor"
+    "am": "አበባ"
    }
   },
   {
@@ -474,11 +532,13 @@
     "en": "sun",
     "fr": "soleil",
     "ar": "شمس",
+    "ur": "سورج",
     "uk": "сонце",
-    "ro": "soare",
     "ru": "солнце",
+    "ro": "soare",
+    "pt": "sol",
     "zh": "太阳",
-    "pt": "sol"
+    "am": "ፀሐይ"
    }
   },
   {
@@ -490,11 +550,13 @@
     "en": "moon",
     "fr": "lune",
     "ar": "قمر",
+    "ur": "چاند",
     "uk": "місяць",
-    "ro": "lună",
     "ru": "луна",
+    "ro": "lună",
+    "pt": "lua",
     "zh": "月亮",
-    "pt": "lua"
+    "am": "ጨረቃ"
    }
   },
   {
@@ -506,11 +568,13 @@
     "en": "tree",
     "fr": "arbre",
     "ar": "شجرة",
+    "ur": "درخت",
     "uk": "дерево",
-    "ro": "copac",
     "ru": "дерево",
+    "ro": "copac",
+    "pt": "árvore",
     "zh": "树",
-    "pt": "árvore"
+    "am": "ዛፍ"
    }
   },
   {
@@ -522,11 +586,13 @@
     "en": "car",
     "fr": "voiture",
     "ar": "سيارة",
+    "ur": "گاڑی",
     "uk": "машина",
-    "ro": "mașină",
     "ru": "машина",
+    "ro": "mașină",
+    "pt": "carro",
     "zh": "汽车",
-    "pt": "carro"
+    "am": "መኪና"
    }
   },
   {
@@ -538,11 +604,13 @@
     "en": "boat",
     "fr": "bateau",
     "ar": "قارب",
+    "ur": "کشتی",
     "uk": "човен",
-    "ro": "barcă",
     "ru": "лодка",
+    "ro": "barcă",
+    "pt": "barco",
     "zh": "船",
-    "pt": "barco"
+    "am": "ጀልባ"
    }
   },
   {
@@ -554,11 +622,13 @@
     "en": "train",
     "fr": "train",
     "ar": "قطار",
+    "ur": "ریل گاڑی",
     "uk": "потяг",
-    "ro": "tren",
     "ru": "поезд",
+    "ro": "tren",
+    "pt": "trem",
     "zh": "火车",
-    "pt": "trem"
+    "am": "ባቡር"
    }
   },
   {
@@ -570,11 +640,13 @@
     "en": "star",
     "fr": "étoile",
     "ar": "نجمة",
+    "ur": "ستارہ",
     "uk": "зірка",
-    "ro": "stea",
     "ru": "звезда",
+    "ro": "stea",
+    "pt": "estrela",
     "zh": "星星",
-    "pt": "estrela"
+    "am": "ኮከብ"
    }
   },
   {
@@ -586,11 +658,13 @@
     "en": "cake",
     "fr": "gâteau",
     "ar": "كعكة",
+    "ur": "کیک",
     "uk": "торт",
-    "ro": "tort",
     "ru": "торт",
+    "ro": "tort",
+    "pt": "bolo",
     "zh": "蛋糕",
-    "pt": "bolo"
+    "am": "ኬክ"
    }
   },
   {
@@ -602,11 +676,13 @@
     "en": "pencil",
     "fr": "crayon",
     "ar": "قلم رصاص",
+    "ur": "پنسل",
     "uk": "олівець",
-    "ro": "creion",
     "ru": "карандаш",
+    "ro": "creion",
+    "pt": "lápis",
     "zh": "铅笔",
-    "pt": "lápis"
+    "am": "እርሳስ"
    }
   },
   {
@@ -618,11 +694,13 @@
     "en": "umbrella",
     "fr": "parapluie",
     "ar": "مظلة",
+    "ur": "چھتری",
     "uk": "парасолька",
-    "ro": "umbrelă",
     "ru": "зонт",
+    "ro": "umbrelă",
+    "pt": "guarda-chuva",
     "zh": "雨伞",
-    "pt": "guarda-chuva"
+    "am": "ጃንጥላ"
    }
   },
   {
@@ -634,11 +712,13 @@
     "en": "clock",
     "fr": "horloge",
     "ar": "ساعة",
+    "ur": "گھڑی",
     "uk": "годинник",
-    "ro": "ceas",
     "ru": "часы",
+    "ro": "ceas",
+    "pt": "relógio",
     "zh": "钟",
-    "pt": "relógio"
+    "am": "ሰዓት"
    }
   }
  ]

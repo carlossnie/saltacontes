@@ -7,24 +7,72 @@
   "font": "https://github.com/carlossnie/saltacontes",
   "llicencia": "CC BY-SA 4.0",
   "frases": [
-    {"text": "A l'escola de la vall, tothom explica històries sobre una bruixa enfadada que viu sola al castell de la muntanya."},
-    {"text": "Tanmateix, la princesa i el cavaller no es creuen els rumors i decideixen caminar junts cap a la muntanya per comprovar-ho."},
-    {"text": "Travessen el bosc espès mentre la princesa observa els camins antics i el cavaller mira atentament entre els arbres."},
-    {"text": "A mig camí, un llop cansat surt d'entre les branques i cau davant de la princesa perquè té una pota ferida."},
-    {"text": "Abans que el cavaller pugui reaccionar, la bruixa arriba corrent pel sender i s'agenolla prop del llop."},
-    {"text": "Amb molta cura, la bruixa abraça el llop espantat i li posa un ungüent d'herbes aromàtiques per calmar-li el dolor."},
-    {"text": "La princesa i el cavaller queden sorpresos en comprovar que la bruixa té un cor generós i ajuda els animals del bosc."},
-    {"text": "La bruixa parla amb ells amb serenitat i confessa que sovint se sent trista perquè ningú del poble no s'atreveix a visitar-la."},
-    {"text": "Aleshores la bruixa convida la princesa, el cavaller i el llop a entrar dins del castell per descansar del viatge."},
-    {"text": "Dins del castell lluminós, la bruixa, la princesa, el cavaller i el llop mengen sopa calenta i pa acabat de fer."},
-    {"text": "Quan el llop es recupera, la princesa i el cavaller riuen i ballen amb la bruixa al mig de la sala gran."},
-    {"text": "L'endemà, la princesa i el cavaller tornen a l'escola molt contents per explicar que al castell de la muntanya hi viu una amiga."}
+    {
+      "text": "A l'escola de la vall, tothom explica històries sobre una bruixa enfadada que viu sola al castell de la muntanya."
+    },
+    {
+      "text": "Tanmateix, la princesa i el cavaller no es creuen els rumors i decideixen caminar junts cap a la muntanya per comprovar-ho."
+    },
+    {
+      "text": "Travessen el bosc espès mentre la princesa observa els camins antics i el cavaller mira atentament entre els arbres."
+    },
+    {
+      "text": "A mig camí, un llop cansat surt d'entre les branques i cau davant de la princesa perquè té una pota ferida."
+    },
+    {
+      "text": "Abans que el cavaller pugui reaccionar, la bruixa arriba corrent pel sender i s'agenolla prop del llop."
+    },
+    {
+      "text": "Amb molta cura, la bruixa abraça el llop espantat i li posa un ungüent d'herbes aromàtiques per calmar-li el dolor."
+    },
+    {
+      "text": "La princesa i el cavaller queden sorpresos en comprovar que la bruixa té un cor generós i ajuda els animals del bosc."
+    },
+    {
+      "text": "La bruixa parla amb ells amb serenitat i confessa que sovint se sent trista perquè ningú del poble no s'atreveix a visitar-la."
+    },
+    {
+      "text": "Aleshores la bruixa convida la princesa, el cavaller i el llop a entrar dins del castell per descansar del viatge."
+    },
+    {
+      "text": "Dins del castell lluminós, la bruixa, la princesa, el cavaller i el llop mengen sopa calenta i pa acabat de fer."
+    },
+    {
+      "text": "Quan el llop es recupera, la princesa i el cavaller riuen i ballen amb la bruixa al mig de la sala gran."
+    },
+    {
+      "text": "L'endemà, la princesa i el cavaller tornen a l'escola molt contents per explicar que al castell de la muntanya hi viu una amiga."
+    }
   ],
   "pagines": [
-    {"frases": [0, 1, 2]},
-    {"frases": [3, 4, 5]},
-    {"frases": [6, 7, 8]},
-    {"frases": [9, 10, 11]}
+    {
+      "frases": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "frases": [
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "frases": [
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "frases": [
+        9,
+        10,
+        11
+      ]
+    }
   ],
   "preguntes": [
     {
@@ -59,15 +107,733 @@
     }
   ],
   "glossari": {
-    "escola": {"es": "escuela", "en": "school", "fr": "école", "ar": "مدرسة", "uk": "школа", "ro": "școală"},
-    "bruixa": {"es": "bruja", "en": "witch", "fr": "sorcière", "ar": "ساحرة", "uk": "відьма", "ro": "vrăjitoare"},
-    "castell": {"es": "castillo", "en": "castle", "fr": "château", "ar": "قلعة", "uk": "замок", "ro": "castel"},
-    "muntanya": {"es": "montaña", "en": "mountain", "fr": "montagne", "ar": "جبل", "uk": "гора", "ro": "munte"},
-    "princesa": {"es": "princesa", "en": "princess", "fr": "princesse", "ar": "أميرة", "uk": "принцеса", "ro": "prințesă"},
-    "cavaller": {"es": "caballero", "en": "knight", "fr": "chevalier", "ar": "فارس", "uk": "лицар", "ro": "cavaler"},
-    "llop": {"es": "lobo", "en": "wolf", "fr": "loup", "ar": "ذئب", "uk": "вовк", "ro": "lup"},
-    "enfadada": {"es": "enfadada", "en": "angry", "fr": "fâchée", "ar": "غاضبة", "uk": "сердита", "ro": "supărată"},
-    "cau": {"es": "cae", "en": "falls", "fr": "tombe", "ar": "يسقط", "uk": "падає", "ro": "cade"},
-    "abraça": {"es": "abraza", "en": "hugs", "fr": "serre dans ses bras", "ar": "يعانق", "uk": "обіймає", "ro": "îmbrățișează"}
+    "escola": {
+      "es": "escuela",
+      "en": "school",
+      "fr": "école",
+      "ar": "مدرسة",
+      "ur": "اسکول",
+      "uk": "школа",
+      "ru": "школа",
+      "ro": "școală",
+      "pt": "escola",
+      "zh": "学校",
+      "am": "ትምህርት ቤት"
+    },
+    "vall": {
+      "es": "valle",
+      "en": "valley",
+      "fr": "vallée",
+      "ar": "وادٍ",
+      "ur": "وادی",
+      "uk": "долина",
+      "ru": "долина",
+      "ro": "vale",
+      "pt": "vale",
+      "zh": "山谷",
+      "am": "ሸለቆ"
+    },
+    "explica": {
+      "es": "cuenta",
+      "en": "tells",
+      "fr": "raconte",
+      "ar": "يحكي",
+      "ur": "سناتا ہے",
+      "uk": "розповідає",
+      "ru": "рассказывает",
+      "ro": "povestește",
+      "pt": "conta",
+      "zh": "讲述",
+      "am": "ይናገራል"
+    },
+    "histories": {
+      "es": "historias",
+      "en": "stories",
+      "fr": "histoires",
+      "ar": "قصص",
+      "ur": "کہانیاں",
+      "uk": "історії",
+      "ru": "истории",
+      "ro": "povești",
+      "pt": "histórias",
+      "zh": "故事",
+      "am": "ታሪኮች"
+    },
+    "bruixa": {
+      "es": "bruja",
+      "en": "witch",
+      "fr": "sorcière",
+      "ar": "ساحرة",
+      "ur": "جادوگرنی",
+      "uk": "відьма",
+      "ru": "ведьма",
+      "ro": "vrăjitoare",
+      "pt": "bruxa",
+      "zh": "女巫",
+      "am": "ጠንቋይ"
+    },
+    "enfadada": {
+      "es": "enfadada",
+      "en": "angry",
+      "fr": "fâchée",
+      "ar": "غاضبة",
+      "ur": "ناراض",
+      "uk": "сердита",
+      "ru": "сердитая",
+      "ro": "supărată",
+      "pt": "zangada",
+      "zh": "生气",
+      "am": "የተናደደች"
+    },
+    "viu": {
+      "es": "vive",
+      "en": "lives",
+      "fr": "vit",
+      "ar": "يعيش",
+      "ur": "رہتی ہے",
+      "uk": "живе",
+      "ru": "живёт",
+      "ro": "trăiește",
+      "pt": "vive",
+      "zh": "住",
+      "am": "ትኖራለች"
+    },
+    "sola": {
+      "es": "sola",
+      "en": "alone",
+      "fr": "seule",
+      "ar": "وحيدة",
+      "ur": "اکیلی",
+      "uk": "сама",
+      "ru": "одна",
+      "ro": "singură",
+      "pt": "sozinha",
+      "zh": "独自",
+      "am": "ብቻዋን"
+    },
+    "castell": {
+      "es": "castillo",
+      "en": "castle",
+      "fr": "château",
+      "ar": "قلعة",
+      "ur": "قلعہ",
+      "uk": "замок",
+      "ru": "замок",
+      "ro": "castel",
+      "pt": "castelo",
+      "zh": "城堡",
+      "am": "ቤተ መንግሥት"
+    },
+    "muntanya": {
+      "es": "montaña",
+      "en": "mountain",
+      "fr": "montagne",
+      "ar": "جبل",
+      "ur": "پہاڑ",
+      "uk": "гора",
+      "ru": "гора",
+      "ro": "munte",
+      "pt": "montanha",
+      "zh": "山",
+      "am": "ተራራ"
+    },
+    "princesa": {
+      "es": "princesa",
+      "en": "princess",
+      "fr": "princesse",
+      "ar": "أميرة",
+      "ur": "شہزادی",
+      "uk": "принцеса",
+      "ru": "принцесса",
+      "ro": "prințesă",
+      "pt": "princesa",
+      "zh": "公主",
+      "am": "ልዕልት"
+    },
+    "cavaller": {
+      "es": "caballero",
+      "en": "knight",
+      "fr": "chevalier",
+      "ar": "فارس",
+      "ur": "شہسوار",
+      "uk": "лицар",
+      "ru": "рыцарь",
+      "ro": "cavaler",
+      "pt": "cavaleiro",
+      "zh": "骑士",
+      "am": "ፈረሰኛ"
+    },
+    "rumors": {
+      "es": "rumores",
+      "en": "rumors",
+      "fr": "rumeurs",
+      "ar": "شائعات",
+      "ur": "افواہیں",
+      "uk": "чутки",
+      "ru": "слухи",
+      "ro": "zvonuri",
+      "pt": "rumores",
+      "zh": "谣言",
+      "am": "ወሬዎች"
+    },
+    "caminar": {
+      "es": "caminar",
+      "en": "walk",
+      "fr": "marcher",
+      "ar": "يمشي",
+      "ur": "چلنا",
+      "uk": "йти",
+      "ru": "идти",
+      "ro": "a merge",
+      "pt": "caminhar",
+      "zh": "走路",
+      "am": "መሄድ"
+    },
+    "junts": {
+      "es": "juntos",
+      "en": "together",
+      "fr": "ensemble",
+      "ar": "معاً",
+      "ur": "ساتھ",
+      "uk": "разом",
+      "ru": "вместе",
+      "ro": "împreună",
+      "pt": "juntos",
+      "zh": "一起",
+      "am": "አብረው"
+    },
+    "bosc": {
+      "es": "bosque",
+      "en": "forest",
+      "fr": "forêt",
+      "ar": "غابة",
+      "ur": "جنگل",
+      "uk": "ліс",
+      "ru": "лес",
+      "ro": "pădure",
+      "pt": "floresta",
+      "zh": "森林",
+      "am": "ጫካ"
+    },
+    "espes": {
+      "es": "espeso",
+      "en": "thick",
+      "fr": "épais",
+      "ar": "كثيف",
+      "ur": "گھنا",
+      "uk": "густий",
+      "ru": "густой",
+      "ro": "des",
+      "pt": "denso",
+      "zh": "茂密",
+      "am": "ጥቅጥቅ ያለ"
+    },
+    "camins": {
+      "es": "caminos",
+      "en": "paths",
+      "fr": "chemins",
+      "ar": "طرق",
+      "ur": "راستے",
+      "uk": "стежки",
+      "ru": "дороги",
+      "ro": "drumuri",
+      "pt": "caminhos",
+      "zh": "道路",
+      "am": "መንገዶች"
+    },
+    "antics": {
+      "es": "antiguos",
+      "en": "ancient",
+      "fr": "anciens",
+      "ar": "قديمة",
+      "ur": "پرانے",
+      "uk": "давні",
+      "ru": "древние",
+      "ro": "vechi",
+      "pt": "antigos",
+      "zh": "古老",
+      "am": "ጥንታዊ"
+    },
+    "mira": {
+      "es": "mira",
+      "en": "looks",
+      "fr": "regarde",
+      "ar": "ينظر",
+      "ur": "دیکھتا ہے",
+      "uk": "дивиться",
+      "ru": "смотрит",
+      "ro": "privește",
+      "pt": "olha",
+      "zh": "看",
+      "am": "ያያል"
+    },
+    "arbres": {
+      "es": "árboles",
+      "en": "trees",
+      "fr": "arbres",
+      "ar": "أشجار",
+      "ur": "درخت",
+      "uk": "дерева",
+      "ru": "деревья",
+      "ro": "copaci",
+      "pt": "árvores",
+      "zh": "树",
+      "am": "ዛፎች"
+    },
+    "llop": {
+      "es": "lobo",
+      "en": "wolf",
+      "fr": "loup",
+      "ar": "ذئب",
+      "ur": "بھیڑیا",
+      "uk": "вовк",
+      "ru": "волк",
+      "ro": "lup",
+      "pt": "lobo",
+      "zh": "狼",
+      "am": "ተኩላ"
+    },
+    "cansat": {
+      "es": "cansado",
+      "en": "tired",
+      "fr": "fatigué",
+      "ar": "متعب",
+      "ur": "تھکا ہوا",
+      "uk": "втомлений",
+      "ru": "усталый",
+      "ro": "obosit",
+      "pt": "cansado",
+      "zh": "累了",
+      "am": "የደከመ"
+    },
+    "branques": {
+      "es": "ramas",
+      "en": "branches",
+      "fr": "branches",
+      "ar": "أغصان",
+      "ur": "شاخیں",
+      "uk": "гілки",
+      "ru": "ветки",
+      "ro": "crengi",
+      "pt": "ramos",
+      "zh": "树枝",
+      "am": "ቅርንጫፎች"
+    },
+    "cau": {
+      "es": "cae",
+      "en": "falls",
+      "fr": "tombe",
+      "ar": "يسقط",
+      "ur": "گرتا ہے",
+      "uk": "падає",
+      "ru": "падает",
+      "ro": "cade",
+      "pt": "cai",
+      "zh": "摔倒",
+      "am": "ይወድቃል"
+    },
+    "pota": {
+      "es": "pata",
+      "en": "paw",
+      "fr": "patte",
+      "ar": "مخلب",
+      "ur": "پنجہ",
+      "uk": "лапа",
+      "ru": "лапа",
+      "ro": "labă",
+      "pt": "pata",
+      "zh": "爪子",
+      "am": "መዳፍ"
+    },
+    "ferida": {
+      "es": "herida",
+      "en": "injured",
+      "fr": "blessée",
+      "ar": "جريحة",
+      "ur": "زخمی",
+      "uk": "поранена",
+      "ru": "раненая",
+      "ro": "rănită",
+      "pt": "ferida",
+      "zh": "受伤",
+      "am": "የቆሰለ"
+    },
+    "arriba": {
+      "es": "llega",
+      "en": "arrives",
+      "fr": "arrive",
+      "ar": "يصل",
+      "ur": "پہنچتی ہے",
+      "uk": "приходить",
+      "ru": "приходит",
+      "ro": "ajunge",
+      "pt": "chega",
+      "zh": "到达",
+      "am": "ትደርሳለች"
+    },
+    "sender": {
+      "es": "sendero",
+      "en": "path",
+      "fr": "sentier",
+      "ar": "مسار",
+      "ur": "راستہ",
+      "uk": "стежка",
+      "ru": "тропа",
+      "ro": "potecă",
+      "pt": "trilho",
+      "zh": "小路",
+      "am": "መንገድ"
+    },
+    "cura": {
+      "es": "cuidado",
+      "en": "care",
+      "fr": "soin",
+      "ar": "عناية",
+      "ur": "احتیاط",
+      "uk": "турбота",
+      "ru": "забота",
+      "ro": "grijă",
+      "pt": "cuidado",
+      "zh": "小心",
+      "am": "ጥንቃቄ"
+    },
+    "abraca": {
+      "es": "abraza",
+      "en": "hugs",
+      "fr": "serre dans ses bras",
+      "ar": "يعانق",
+      "ur": "گلے لگاتی ہے",
+      "uk": "обіймає",
+      "ru": "обнимает",
+      "ro": "îmbrățișează",
+      "pt": "abraça",
+      "zh": "拥抱",
+      "am": "ታቅፋለች"
+    },
+    "espantat": {
+      "es": "asustado",
+      "en": "scared",
+      "fr": "effrayé",
+      "ar": "خائف",
+      "ur": "ڈرا ہوا",
+      "uk": "наляканий",
+      "ru": "испуганный",
+      "ro": "speriat",
+      "pt": "assustado",
+      "zh": "害怕",
+      "am": "የፈራ"
+    },
+    "herbes": {
+      "es": "hierbas",
+      "en": "herbs",
+      "fr": "herbes",
+      "ar": "أعشاب",
+      "ur": "جڑی بوٹیاں",
+      "uk": "трави",
+      "ru": "травы",
+      "ro": "ierburi",
+      "pt": "ervas",
+      "zh": "草药",
+      "am": "ቅጠላ ቅጠሎች"
+    },
+    "dolor": {
+      "es": "dolor",
+      "en": "pain",
+      "fr": "douleur",
+      "ar": "ألم",
+      "ur": "درد",
+      "uk": "біль",
+      "ru": "боль",
+      "ro": "durere",
+      "pt": "dor",
+      "zh": "疼痛",
+      "am": "ሕመም"
+    },
+    "sorpresos": {
+      "es": "sorprendidos",
+      "en": "surprised",
+      "fr": "surpris",
+      "ar": "مندهشون",
+      "ur": "حیران",
+      "uk": "здивовані",
+      "ru": "удивлённые",
+      "ro": "surprinși",
+      "pt": "surpresos",
+      "zh": "惊讶的",
+      "am": "የተገረሙ"
+    },
+    "cor": {
+      "es": "corazón",
+      "en": "heart",
+      "fr": "cœur",
+      "ar": "قلب",
+      "ur": "دل",
+      "uk": "серце",
+      "ru": "сердце",
+      "ro": "inimă",
+      "pt": "coração",
+      "zh": "心",
+      "am": "ልብ"
+    },
+    "generos": {
+      "es": "generoso",
+      "en": "generous",
+      "fr": "généreux",
+      "ar": "كريم",
+      "ur": "فیاض",
+      "uk": "щедрий",
+      "ru": "щедрый",
+      "ro": "generos",
+      "pt": "generoso",
+      "zh": "慷慨",
+      "am": "ለጋስ"
+    },
+    "ajuda": {
+      "es": "ayuda",
+      "en": "helps",
+      "fr": "aide",
+      "ar": "يساعد",
+      "ur": "مدد کرتی ہے",
+      "uk": "допомагає",
+      "ru": "помогает",
+      "ro": "ajută",
+      "pt": "ajuda",
+      "zh": "帮助",
+      "am": "ትረዳለች"
+    },
+    "animals": {
+      "es": "animales",
+      "en": "animals",
+      "fr": "animaux",
+      "ar": "حيوانات",
+      "ur": "جانور",
+      "uk": "тварини",
+      "ru": "животные",
+      "ro": "animale",
+      "pt": "animais",
+      "zh": "动物",
+      "am": "እንስሳት"
+    },
+    "parla": {
+      "es": "habla",
+      "en": "talks",
+      "fr": "parle",
+      "ar": "يتحدث",
+      "ur": "بات کرتا ہے",
+      "uk": "розмовляє",
+      "ru": "говорит",
+      "ro": "vorbește",
+      "pt": "fala",
+      "zh": "说话",
+      "am": "ይናገራል"
+    },
+    "trista": {
+      "es": "triste",
+      "en": "sad",
+      "fr": "triste",
+      "ar": "حزينة",
+      "ur": "اداس",
+      "uk": "сумна",
+      "ru": "грустная",
+      "ro": "tristă",
+      "pt": "triste",
+      "zh": "难过",
+      "am": "ሀዘንተኛ"
+    },
+    "poble": {
+      "es": "pueblo",
+      "en": "village",
+      "fr": "village",
+      "ar": "قرية",
+      "ur": "گاؤں",
+      "uk": "село",
+      "ru": "деревня",
+      "ro": "sat",
+      "pt": "aldeia",
+      "zh": "村庄",
+      "am": "መንደር"
+    },
+    "convida": {
+      "es": "invita",
+      "en": "invites",
+      "fr": "invite",
+      "ar": "يدعو",
+      "ur": "دعوت دیتی ہے",
+      "uk": "запрошує",
+      "ru": "приглашает",
+      "ro": "invită",
+      "pt": "convida",
+      "zh": "邀请",
+      "am": "ትጋብዛለች"
+    },
+    "descansar": {
+      "es": "descansar",
+      "en": "rest",
+      "fr": "se reposer",
+      "ar": "يستريح",
+      "ur": "آرام کرنا",
+      "uk": "відпочити",
+      "ru": "отдохнуть",
+      "ro": "a se odihni",
+      "pt": "descansar",
+      "zh": "休息",
+      "am": "ማረፍ"
+    },
+    "viatge": {
+      "es": "viaje",
+      "en": "journey",
+      "fr": "voyage",
+      "ar": "رحلة",
+      "ur": "سفر",
+      "uk": "подорож",
+      "ru": "путешествие",
+      "ro": "călătorie",
+      "pt": "viagem",
+      "zh": "旅行",
+      "am": "ጉዞ"
+    },
+    "lluminos": {
+      "es": "luminoso",
+      "en": "bright",
+      "fr": "lumineux",
+      "ar": "مضيء",
+      "ur": "روشن",
+      "uk": "світлий",
+      "ru": "светлый",
+      "ro": "luminos",
+      "pt": "luminoso",
+      "zh": "明亮",
+      "am": "ብሩህ"
+    },
+    "mengen": {
+      "es": "comen",
+      "en": "eat",
+      "fr": "mangent",
+      "ar": "يأكلون",
+      "ur": "کھاتے ہیں",
+      "uk": "їдять",
+      "ru": "едят",
+      "ro": "mănâncă",
+      "pt": "comem",
+      "zh": "吃",
+      "am": "ይበላሉ"
+    },
+    "sopa": {
+      "es": "sopa",
+      "en": "soup",
+      "fr": "soupe",
+      "ar": "حساء",
+      "ur": "سوپ",
+      "uk": "суп",
+      "ru": "суп",
+      "ro": "supă",
+      "pt": "sopa",
+      "zh": "汤",
+      "am": "ሾርባ"
+    },
+    "calenta": {
+      "es": "caliente",
+      "en": "warm",
+      "fr": "chaude",
+      "ar": "دافئة",
+      "ur": "گرم",
+      "uk": "тепла",
+      "ru": "тёплая",
+      "ro": "caldă",
+      "pt": "quente",
+      "zh": "温暖",
+      "am": "ሞቅ ያለ"
+    },
+    "pa": {
+      "es": "pan",
+      "en": "bread",
+      "fr": "pain",
+      "ar": "خبز",
+      "ur": "روٹی",
+      "uk": "хліб",
+      "ru": "хлеб",
+      "ro": "pâine",
+      "pt": "pão",
+      "zh": "面包",
+      "am": "ዳቦ"
+    },
+    "riuen": {
+      "es": "ríen",
+      "en": "laugh",
+      "fr": "rient",
+      "ar": "يضحكون",
+      "ur": "ہنستے ہیں",
+      "uk": "сміються",
+      "ru": "смеются",
+      "ro": "râd",
+      "pt": "riem",
+      "zh": "笑",
+      "am": "ይስቃሉ"
+    },
+    "ballen": {
+      "es": "bailan",
+      "en": "dance",
+      "fr": "dansent",
+      "ar": "يرقصون",
+      "ur": "ناچتے ہیں",
+      "uk": "танцюють",
+      "ru": "танцуют",
+      "ro": "dansează",
+      "pt": "dançam",
+      "zh": "跳舞",
+      "am": "ይጨፍራሉ"
+    },
+    "sala": {
+      "es": "sala",
+      "en": "hall",
+      "fr": "salle",
+      "ar": "قاعة",
+      "ur": "ہال",
+      "uk": "зала",
+      "ru": "зал",
+      "ro": "sală",
+      "pt": "sala",
+      "zh": "大厅",
+      "am": "አዳራሽ"
+    },
+    "gran": {
+      "es": "grande",
+      "en": "big",
+      "fr": "grand",
+      "ar": "كبير",
+      "ur": "بڑا",
+      "uk": "великий",
+      "ru": "большой",
+      "ro": "mare",
+      "pt": "grande",
+      "zh": "大",
+      "am": "ትልቅ"
+    },
+    "contents": {
+      "es": "contentos",
+      "en": "happy",
+      "fr": "contents",
+      "ar": "سعداء",
+      "ur": "خوش",
+      "uk": "щасливі",
+      "ru": "счастливые",
+      "ro": "fericiți",
+      "pt": "felizes",
+      "zh": "高兴的",
+      "am": "ደስተኞች"
+    },
+    "amiga": {
+      "es": "amiga",
+      "en": "friend",
+      "fr": "amie",
+      "ar": "صديقة",
+      "ur": "دوست",
+      "uk": "подруга",
+      "ru": "подруга",
+      "ro": "prietenă",
+      "pt": "amiga",
+      "zh": "朋友",
+      "am": "ጓደኛ"
+    }
   }
 }
