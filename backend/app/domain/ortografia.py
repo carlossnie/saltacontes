@@ -124,8 +124,8 @@ the end, the same word twice, double spaces, and a short list of common slips of
 accents on frequent words, Spanish words, chat spellings). `valida_model(text, propostes)` keeps only the model's
 corrections that are safe to show: the original really is in the text, the fix differs, short reasons.
 
-Each correction: {"original", "correcte", "per_que", "tipus", "inici"?} with tipus in TIPUS; `inici` (rules only) is
-the character offset of `original` in the text, so the page can fix exactly that place. Reasons are written for a child:
+Each correction: {"original", "correcte", "per_que", "tipus", "inici"} with tipus in TIPUS; `inici` is the character
+offset of `original` in the text, so the page can fix exactly that place. Corrections never overlap. Reasons are written for a child:
 short, warm, never a score.
 """
 
@@ -159,7 +159,7 @@ PARAULES: dict[str, tuple[str, str, str]] = {  # (correct, tipus, why)
     "pinguí": ("pingüí", "accent", "«Pingüí» porta dièresi a la u: ü."),
     "pastis": ("pastís", "accent", "«Pastís» porta accent a la i."),
     "nuvol": ("núvol", "accent", "«Núvol» porta accent a la u."),
-    "musica": ("música", "accent", "«Música» porta accent a la u."),  # placeholder never used (kept out below)
+    "musica": ("música", "accent", "«Música» porta accent a la u."),
     "pais": ("país", "accent", "«País» porta accent a la i."),
     "germa": ("germà", "accent", "«Germà» porta accent a la a."),
     "cosi": ("cosí", "accent", "«Cosí» porta accent a la i."),
@@ -191,7 +191,6 @@ PARAULES: dict[str, tuple[str, str, str]] = {  # (correct, tipus, why)
     "qe": ("que", "ortografia", "«Que» s'escriu amb qu i e."),
     "q": ("que", "ortografia", "Escriu la paraula sencera: «que»."),
     "xq": ("perquè", "ortografia", "Escriu la paraula sencera: «perquè»."),
-    "dons": ("doncs", "ortografia", "«Doncs» acaba amb -ncs."),
     "voltros": ("vosaltres", "paraula", "Quan escrivim diem «vosaltres»."),
     "naltros": ("nosaltres", "paraula", "Quan escrivim diem «nosaltres»."),
 }
@@ -209,12 +208,19 @@ def revisa_regles(text: str) -> list[dict[str, str]]:
     """Corrections rules are sure about, in text order, at most MAX_CORRECCIONS."""
     out: list[dict[str, str]] = []
     vistos: set[tuple[str, str]] = set()
+    ocults: dict[int, tuple[str, str, str, str]] = {}  # fixes skipped as repeats: (original, correct, why, tipus)
 
     per_inici: dict[int, dict[str, Any]] = {}
 
+    def solapa(inici: int, fi: int) -> bool:
+        return any(inici < c["inici"] + len(c["original"]) and c["inici"] < fi for c in out)
+
     def afegeix(original: str, correcte: str, per_que: str, tipus: str, inici: int) -> None:
         clau = (original.lower(), correcte.lower())
-        if clau in vistos or original == correcte or inici in per_inici:
+        if original == correcte or inici in per_inici or solapa(inici, inici + len(original)):
+            return
+        if clau in vistos:  # the same slip again: one note is enough, but the full stop may still need it
+            ocults[inici] = (original, correcte, per_que, tipus)
             return
         vistos.add(clau)
         c = {"original": original, "correcte": correcte, "per_que": per_que, "tipus": tipus, "inici": inici}
@@ -242,12 +248,17 @@ def revisa_regles(text: str) -> list[dict[str, str]]:
                         "gramatica", anterior.start())
             anterior = pm
     final = text.rstrip()
-    if final and PARAULA.search(final) and not re.search(r"[.!?…][\"»”')]*$", final):
+    if final and any(ch.isalpha() for ch in final) and not re.search(r"[.!?…][\"»”')]*$", final):
         darrera = list(PARAULA.finditer(final))[-1]
-        ja = per_inici.get(darrera.start())
-        if ja:  # the last word already has a fix: add the full stop to it
+        fi = darrera.end()
+        # a fix that already ends on the last word takes the full stop (even one that starts earlier: «gos gos»)
+        ja = next((c for c in out if c["inici"] + len(c["original"]) == fi), None)
+        if ja:
             ja["correcte"] += "."
             ja["per_que"] += " I al final de la frase hi va un punt."
+        elif darrera.start() in ocults:  # a repeated slip on the last word: its fix with the full stop
+            o, c, per_que, tipus = ocults[darrera.start()]
+            afegeix(o, c + ".", per_que + " I al final de la frase hi va un punt.", tipus, darrera.start())
         else:
             afegeix(darrera.group(0), f"{darrera.group(0)}.", "Quan acaba una frase hi posem un punt.", "puntuacio", darrera.start())
     doble = re.search(r"(?<=\S)  +(?=\S)", text)
@@ -257,25 +268,52 @@ def revisa_regles(text: str) -> list[dict[str, str]]:
     return out[:MAX_CORRECCIONS]
 
 
-def valida_model(text: str, propostes: Any) -> list[dict[str, str]]:
-    """The model's corrections that are safe to show (each original found in the text, a real change, short)."""
+def _troba(text: str, original: str) -> int:
+    """Offset of `original` in `text` as whole words (exact case first), or -1: never a piece of a longer word."""
+    for flags in (0, re.IGNORECASE):
+        for m in re.finditer(re.escape(original), text, flags):
+            davant = text[m.start() - 1:m.start()] if m.start() else ""
+            darrere = text[m.end():m.end() + 1]
+            if (not (original[0].isalnum() and davant and (davant.isalnum() or davant in "'’·-"))
+                    and not (original[-1].isalnum() and darrere and (darrere.isalnum() or darrere in "'’·-"))):
+                return m.start()
+    return -1
+
+
+def valida_model(text: str, propostes: Any, ocupat: list[tuple[int, int]] | None = None) -> list[dict[str, Any]]:
+    """The model's corrections that are safe to show: the original is really in the text (whole words, as written there,
+    with its place in `inici`), the fix is a real, short, plain-text change, and it does not overlap another one
+    (`ocupat` = spans already taken, e.g. by the rules)."""
     if not isinstance(propostes, list):
         return []
-    baix = text.lower()
-    out, vistos = [], set()
+    out: list[dict[str, Any]] = []
+    vistos: set[tuple[str, str]] = set()
+    pres = list(ocupat or [])
     for p in propostes:
-        if not isinstance(p, dict):
+        if not isinstance(p, dict) or not isinstance(p.get("original"), str) or not isinstance(p.get("correcte"), str):
             continue
-        original = str(p.get("original") or "").strip()
-        correcte = str(p.get("correcte") or "").strip()
+        original, correcte = p["original"].strip(), p["correcte"].strip()
         per_que = " ".join(str(p.get("per_que") or "").split())[:160]
         tipus = p.get("tipus") if p.get("tipus") in TIPUS else "ortografia"
-        if not original or not correcte or original == correcte or len(original) > 60 or len(correcte) > 80:
+        if not original or not correcte or len(original) > 60 or len(correcte) > 80:
             continue
-        if original.lower() not in baix or (original, correcte) in vistos:
+        if any(ch in correcte + per_que for ch in "<>") or not all(ch.isprintable() for ch in correcte):
+            continue  # markup or control characters never reach the child's sheet
+        inici = _troba(text, original)
+        if inici < 0:
+            continue
+        original = text[inici:inici + len(original)]  # as the child wrote it (the model may change the capital)
+        if original[:1].isupper() and correcte[:1].islower():
+            correcte = correcte[:1].upper() + correcte[1:]
+        if original == correcte or (original, correcte) in vistos:
+            continue
+        fi = inici + len(original)
+        if any(inici < b and a < fi for a, b in pres):
             continue
         vistos.add((original, correcte))
-        out.append({"original": original, "correcte": correcte, "per_que": per_que or "Així s'escriu en català.", "tipus": tipus})
+        pres.append((inici, fi))
+        out.append({"original": original, "correcte": correcte, "per_que": per_que or "Així s'escriu en català.",
+                    "tipus": tipus, "inici": inici})
         if len(out) >= MAX_CORRECCIONS:
             break
     return out
