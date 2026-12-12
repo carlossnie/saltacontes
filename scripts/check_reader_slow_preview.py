@@ -42,13 +42,16 @@ SNAP = """() => {
   const has = (e, c) => e.classList.contains(c);
   const idx = (c) => s.map((e, k) => has(e, c) ? k : -1).filter(k => k >= 0);
   const okIdx = idx('ok'), faltaIdx = idx('falta'), pendentIdx = idx('pendent');
+  const live = [...document.querySelectorAll('div.visualment-amagat[aria-live]')].pop();
   return {
     ok: okIdx.length, okIdx,
     aprox: s.filter(e => has(e, 'aprox')).length,
     falta: faltaIdx.length, faltaIdx,
     pendent: pendentIdx.length, pendentIdx,
     actual: s.findIndex(e => has(e, 'actual')),
+    ariaCurrent: s.map((e, k) => e.getAttribute('aria-current') === 'step' ? k : -1).filter(k => k >= 0),
     msg: (document.getElementById('missatge')?.textContent || '').trim(),
+    live: (live?.textContent || '').trim(),
     pressed: document.getElementById('llegeix')?.getAttribute('aria-pressed'),
   };
 }"""
@@ -199,13 +202,19 @@ def main() -> int:
                 check(len(reqs) == 3, f"preview 3 is the only one in flight ({len(reqs)} total)")
             ok_n = max(2, len(ws) - 2)
             pending_n = len(ws) - ok_n
-            pending_names = [clean_word(w) for w in ws[ok_n:] if clean_word(w)]
+            pending_idx = list(range(ok_n, len(ws)))
+            first_pending = clean_word(ws[ok_n])
             t_stop = time.monotonic()
             mic.tap()
             done = wait_for(
                 lambda: bool(finals) and page.evaluate(
-                    "document.querySelectorAll('#frase span[data-fase=actual].pendent').length > 0 "
-                    "&& document.getElementById('llegeix')?.getAttribute('aria-pressed') === 'false'"
+                    "() => {"
+                    "  const live = [...document.querySelectorAll('div.visualment-amagat[aria-live]')].pop();"
+                    "  return document.querySelectorAll('#frase span[data-fase=actual].pendent').length > 0"
+                    "    && document.querySelector('#frase span[data-fase=actual].pendent.actual[aria-current=\"step\"]') !== null"
+                    "    && (live?.textContent || '').trim().length > 0"
+                    "    && document.getElementById('llegeix')?.getAttribute('aria-pressed') === 'false';"
+                    "}"
                 ),
                 "final scoring", a.final_ms,
             )
@@ -215,12 +224,16 @@ def main() -> int:
             if done:
                 check(after["ok"] == ok_n and after["okIdx"] == list(range(ok_n)),
                       f"final scoring keeps confirmed words ({after['ok']}/{len(ws)})")
-                check(after["actual"] == ok_n,
-                      f"final scoring sets current target to first pending word (actual={after['actual']}, expected {ok_n})")
-                check(after["falta"] == pending_n and after["pendent"] == pending_n,
-                      f"final scoring marks pending words (falta={after['falta']}, pendent={after['pendent']}, expected {pending_n})")
-                msg_ok = after["msg"].startswith("Digues només") and all(f"«{w}»" in after["msg"] for w in pending_names)
-                check(msg_ok, f"final pending-word feedback shown ({after['msg']!r})")
+                check(after["actual"] == ok_n and after["ariaCurrent"] == [ok_n],
+                      f"final scoring sets single active target to first pending word "
+                      f"(actual={after['actual']}, ariaCurrent={after['ariaCurrent']}, expected {ok_n})")
+                check(after["falta"] == pending_n and after["faltaIdx"] == pending_idx
+                      and after["pendent"] == pending_n and after["pendentIdx"] == pending_idx,
+                      f"final scoring marks pending/missed words (falta={after['faltaIdx']}, "
+                      f"pendent={after['pendentIdx']}, expected {pending_idx})")
+                check(after["msg"] == "" and after["live"] == first_pending,
+                      f"final #479 retry feedback clears #missatge and announces active target "
+                      f"(msg={after['msg']!r}, live={after['live']!r}, expected {first_pending!r})")
                 check(after["pressed"] == "false", "capture ended")
             shot(page, "slow-3-final.png")
 
