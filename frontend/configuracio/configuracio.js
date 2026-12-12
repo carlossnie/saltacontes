@@ -606,22 +606,27 @@ const ICONES_PECA = { // little drawings for the shapes that are not a colour or
   "estampat:cor": "M7 5h10l3 4-3 1v9H7v-9l-3-1Z|M12 16c-3-2-3.5-3.5-2.5-4.5s2-.5 2.5.3c.5-.8 1.5-1.3 2.5-.3s.5 2.5-2.5 4.5Z",
   "estampat:estrella": "M7 5h10l3 4-3 1v9H7v-9l-3-1Z|M12 10.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.5 2.2-.3Z",
   "estampat:llamp": "M7 5h10l3 4-3 1v9H7v-9l-3-1Z|M13 10l-2.5 3.5h2.5L11 17",
+  "estampat:lluna": "M7 5h10l3 4-3 1v9H7v-9l-3-1Z|M13.5 10.5a3 3 0 1 0 0 5 2.4 2.4 0 1 1 0-5Z",
+  "estampat:flor": "M7 5h10l3 4-3 1v9H7v-9l-3-1Z|M12 11.5a1.2 1.2 0 1 1 0 .1|M12 10v-.5|M10.3 12.6l-.5.3|M13.7 12.6l.5.3|M11 14.6l-.3.5|M13 14.6l.3.5",
+  "estampat:nota": "M7 5h10l3 4-3 1v9H7v-9l-3-1Z|M11 16.5a1.3 1 0 1 1 0-.1V11l3 1",
   "pantalo:curt": "M7 6h10l1 8h-4.5L12 10l-1.5 4H6Z",
   "pantalo:llarg": "M7 4h10l1 16h-4L12 9l-2 11H6Z",
   "pantalo:faldilla": "M8 6h8l3 9H5Z",
   "complement:cap": "M8 8l8 8|M16 8l-8 8",
   "complement:capa": "M8 5h8l3 15H5Z|M10 5l2 3 2-3",
   "complement:bufanda": "M6 9c4 2 8 2 12 0v3c-4 2-8 2-12 0Z|M14 12l1 7h-3l-.5-6",
+  "complement:ales": "M11 9C7 4 2 7 4 11c-2 2 1 5 4 3 0 2 2 2 3 0Z|M13 9c4-5 9-2 7 2 2 2-1 5-4 3 0 2-2 2-3 0Z",
+  "complement:llacet": "M12 12L6 9v6Z|M12 12l6-3v6Z",
   "complement:motxilla": "M8 7h8a2 2 0 0 1 2 2v10H6V9a2 2 0 0 1 2-2Z|M10 7V5h4v2|M9 13h6",
   "barret:cap": "M8 8l8 8|M16 8l-8 8",
   "ulleres:cap": "M8 8l8 8|M16 8l-8 8",
 };
-const CAP = new Set(["pell", "cabell", "colorCabell", "barret", "ulleres"]);
+const CAP = new Set(["pell", "cabell", "colorCabell", "barret", "ulleres", "pigues", "celles"]);
 
 function miniatura(p) {
   const m = nou("span", { class: "miniatura", "aria-hidden": "true" });
   if (ICONES_PECA[p.id]) m.append(icona(ICONES_PECA[p.id], "icona dibuix-peca"));
-  else if (CAP.has(p.part) || p.part === "avatar") {
+  else if (CAP.has(p.part) || p.part === "avatar" || p.part === "conjunt") {
     const { avatar, vestit } = armari.vestitDe(p.id);
     m.innerHTML = capSVG(avatar, vestit); // fixed markup from personatge.js (ids validated there)
   } else if (p.color) m.append(cercle(p.color));
@@ -636,7 +641,8 @@ function pintaParts() {
   for (const [g, nomG] of armari.GRUPS) {
     const fila = nou("div", { class: "grup-parts" }, nou("span", { class: "nom-grup", text: nomG }));
     for (const part of armari.PARTS.filter((x) => x.grup === g)) {
-      const noves = armari.PECES.filter((p) => p.part === part.clau && p.preu > 0 && !estat.comprats.has(p.id) && p.preu <= estat.saldo).length;
+      const noves = armari.PECES.filter((p) => p.part === part.clau && armari.obert(p.id, estat)
+        && armari.preuDe(p.id, estat) > 0 && armari.preuDe(p.id, estat) <= estat.saldo).length;
       const b = nou("button", { type: "button", role: "tab", class: "part", "aria-selected": String(part.clau === partActual), "aria-controls": "peces",
         tabindex: part.clau === partActual ? "0" : "-1", "data-part": part.clau }, nou("span", { text: part.nom }),
         noves ? nou("span", { class: "punt-nou", title: "Pots comprar-ne", "aria-label": `, ${plural(noves, "peça que pots comprar", "peces que pots comprar")}` }) : null);
@@ -663,12 +669,15 @@ function pintaPeces() {
   elPeces.setAttribute("aria-label", part.nom);
   elPeces.replaceChildren();
   for (const p of armari.PECES.filter((x) => x.part === partActual)) {
-    const meva = armari.teLa(p.id, estat), posada = armari.posat(p.id);
-    const etiqueta = meva ? (posada ? "La portes" : p.preu ? "Ja és teva" : "Gratis") : monedes(p.preu);
-    const b = nou("button", { type: "button", role: "radio", class: `peca${meva ? " meva" : " botiga"}${prova === p.id ? " provant" : ""}`,
+    const meva = armari.teLa(p.id, estat), posada = armari.posat(p.id), preu = armari.preuDe(p.id, estat);
+    const tancada = !meva && !armari.obert(p.id, estat);
+    const etiqueta = meva ? (posada ? "La portes" : p.preu ? "Ja és teva" : "Gratis") : tancada ? "Llegeix-lo" : monedes(preu);
+    const b = nou("button", { type: "button", role: "radio", class: `peca${meva ? " meva" : " botiga"}${tancada ? " tancada" : ""}${prova === p.id ? " provant" : ""}`,
       "aria-checked": String(posada), "data-id": p.id, "aria-label": `${p.nom}, ${etiqueta}` },
       miniatura(p), nou("span", { class: "nom-peca", text: p.nom }),
-      nou("span", { class: "preu" }, !meva ? nou("span", { class: "moneda", "aria-hidden": "true" }) : null, nou("span", { text: meva ? etiqueta : String(p.preu) })));
+      p.titol ? nou("span", { class: "conte-peca", text: `«${p.titol}»` }) : null,
+      nou("span", { class: "preu" }, tancada ? icona(ICONES.privacitat) : !meva ? nou("span", { class: "moneda", "aria-hidden": "true" }) : null,
+        nou("span", { text: meva || tancada ? etiqueta : String(preu) })));
     b.addEventListener("click", () => tria(p));
     elPeces.append(b);
   }
@@ -694,30 +703,36 @@ function tria(p) {
 }
 
 function pintaEmprovador(p) {
-  const { saldo } = armari.saldo();
+  const estat = armari.saldo(), { saldo } = estat, preu = armari.preuDe(p.id, estat);
   emprovador.hidden = false;
   emprovador.replaceChildren();
-  const text = nou("p", { class: "text-emprovador" }, nou("strong", { text: p.nom }), ` costa ${monedes(p.preu)}.`);
+  const conjunt = Boolean(p.peces);
+  const text = nou("p", { class: "text-emprovador" }, nou("strong", { text: conjunt ? `Conjunt ${p.nom}` : p.nom }),
+    conjunt ? ` (${p.peces.map((id) => armari.peca(id).nomLlarg).join(", ")}) costa ${monedes(preu)}, menys que les peces soltes.` : ` costa ${monedes(preu)}.`);
   const treu = nou("button", { type: "button", class: "boto-paper petit", text: "Treu-t'ho" });
   treu.addEventListener("click", () => { treuProva(); pintaPeces(); });
-  if (saldo >= p.preu) {
+  if (!armari.obert(p.id, estat)) {
+    const llegeix = nou("a", { class: "boto-paper petit compra", href: `/static/llegir/index.html?conte=${encodeURIComponent(p.conte)}`, text: "Llegeix-lo" });
+    emprovador.append(text, nou("p", { class: "falten", text: `S'obre quan llegeixes una pàgina de «${p.titol}».` }),
+      nou("div", { class: "botons-emprovador" }, llegeix, treu));
+  } else if (saldo >= preu) {
     const compra = nou("button", { type: "button", class: "boto-paper petit compra" }, nou("span", { class: "moneda", "aria-hidden": "true" }),
-      nou("span", { text: `Compra-la per ${p.preu}` }));
+      nou("span", { text: `${conjunt ? "Compra'l" : "Compra-la"} per ${preu}` }));
     compra.addEventListener("click", () => {
       const r = armari.compra(p.id);
       if (!r.ok) return pintaEmprovador(p);
       prova = null;
       emprovador.hidden = true;
       personatge.celebra();
-      anuncia(`Ja és teva: ${p.nom}. Et queden ${monedes(armari.saldo().saldo)}.`);
-      segell("armari", "Ja és teva!");
+      anuncia(`Ja és ${conjunt ? "teu el conjunt" : "teva"}: ${p.nom}. Et queden ${monedes(armari.saldo().saldo)}.`);
+      segell("armari", conjunt ? "Ja és teu!" : "Ja és teva!");
       pintaArmari();
       $(`.peca[data-id="${CSS.escape(p.id)}"]`)?.focus();
     });
     emprovador.append(text, nou("div", { class: "botons-emprovador" }, compra, treu));
   } else {
-    const falten = p.preu - saldo;
-    emprovador.append(text, nou("p", { class: "falten", text: `Et falten ${monedes(falten)}. Llegeix ${falten <= armari.VALOR.pagina ? "una pàgina" : `unes ${Math.ceil(falten / armari.VALOR.pagina)} pàgines`} i la podràs tenir.` }),
+    const falten = preu - saldo;
+    emprovador.append(text, nou("p", { class: "falten", text: `Et falten ${monedes(falten)}. Llegeix ${falten <= armari.VALOR.pagina ? "una pàgina" : `unes ${Math.ceil(falten / armari.VALOR.pagina)} pàgines`} i ${conjunt ? "el podràs tenir" : "la podràs tenir"}.` }),
       nou("div", { class: "botons-emprovador" }, treu));
   }
   anuncia(emprovador.textContent);
