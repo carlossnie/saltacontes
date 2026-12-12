@@ -221,7 +221,7 @@ def router(ctx: Context) -> APIRouter:
         curs = PROGRES.curs(classe)
         tasques = _estat_tasques(classe, alumnes, noms)
         rs = [_fila(nom, alumnes.get(nom), llista, curs, tasques, PROGRES.grup(classe, nom)) for nom in noms]
-        return {"classe": classe.strip().upper() or "DEMO", "curs": curs, "grups": PROGRES.grups(classe)["grups"],
+        return {"classe": classe.strip().upper()[:20] or "DEMO", "curs": curs, "grups": PROGRES.grups(classe)["grups"],
                 "barem": {"curs": curs, "ppm": BAREMS.get(curs), "font": "XTEC, orientatiu (final de curs)"} if curs else None,
                 "alumnes": rs, "classe_resum": _agrega(rs, alumnes)}
 
@@ -272,14 +272,17 @@ def router(ctx: Context) -> APIRouter:
             raise HTTPException(404, "No trobo aquest conte.")
         if t.grup and t.grup not in PROGRES.grups(t.classe)["grups"]:
             raise HTTPException(422, "Aquest grup no existeix a la classe.")
-        if t.data:
-            try:
-                date.fromisoformat(t.data)
+        data = None
+        if t.data.strip():
+            try:  # strict YYYY-MM-DD: due dates compare as text, so «20261218» or «2026-W51» must not slip in
+                data = date.fromisoformat(t.data.strip()).isoformat()
+                if data != t.data.strip():
+                    raise ValueError
             except ValueError:
                 raise HTTPException(422, "La data ha de ser AAAA-MM-DD.") from None
         if t.conte not in PROGRES.assignats(t.classe):  # homework also shows first in the class library
             PROGRES.assigna(t.classe, [*PROGRES.assignats(t.classe), t.conte][-50:], PROGRES.modes_assignats(t.classe))
-        nova = PROGRES.afegeix_tasca(t.classe, {"conte": t.conte, "grup": t.grup or None, "data": t.data or None,
+        nova = PROGRES.afegeix_tasca(t.classe, {"conte": t.conte, "grup": t.grup or None, "data": data,
                                                 "nota": t.nota.strip()[:300]})
         alumnes = PROGRES.classe(t.classe)
         return {"tasca": next(x for x in _estat_tasques(t.classe, alumnes, _noms(t.classe, alumnes))

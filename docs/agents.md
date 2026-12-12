@@ -31,7 +31,7 @@ idea / /goal ──► master (AI, rare) ──► issues estado:libre
 | `scripts/agentes/vigilante.py` | Watcher loop: heartbeat, picks reviews first then tasks, runs the CLI, saves and pushes work, opens the PR, detects usage limits |
 | `scripts/agentes/despachador.py` | Dispatcher cycle: dependencies, release work of silent agents, assign tasks and reviewers, merge, 📊 Estado panel |
 | `scripts/agentes/modelo.py` | All the rules, pure and unit-tested (`tests/test_agentes.py`) |
-| `scripts/agentes/cola.py` | Queue CLI for people and agents: `preparar`, `lista`, `nueva`, `idea`, `bloquear`, `humano`, `liberar` |
+| `scripts/agentes/cola.py` | Queue CLI for people and agents: `preparar`, `lista`, `nueva`, `idea`, `pregunta`, `bloquear`, `humano`, `liberar` |
 | `.agents/trabajador.md`, `revisor.md`, `maestro.md` | Prompts of worker, reviewer and master (every CLI gets the same ones) |
 | `.agents/local.example.json` | Per-machine config template; the real one, `.agents/local.json`, is git-ignored |
 | `GOAL.md` | Goal and checkable criteria; the master keeps it up to date on `dev` |
@@ -42,6 +42,7 @@ idea / /goal ──► master (AI, rare) ──► issues estado:libre
 - Type: `tipo:claude` (architecture, hard code), `tipo:codex` (tests, debugging, evaluation, audits), `tipo:gemini`
   (long context: data, scraping, docs, performance), `tipo:projects`, `tipo:cualquiera` (default).
 - `agente:<ID>` on an issue = who works on it (only the dispatcher assigns). `revisa:<ID>` on a PR = who reviews it.
+- `pregunta:<ID>` on an issue = a read-only question for that agent (`cola.py pregunta X1 "…"` or create the issue with that label by hand). Its watcher answers as a comment (no branch, no PR), swaps it for `pregunta:respondida` and closes it. Prompt: `.agents/pregunta.md`. Not a task: the dispatcher ignores it.
 - `prioridad:alta`, `necesita-humano` (never assigned to agents), `idea` / `idea:procesada`, `latido` (one issue per
   agent with its heartbeat), `panel` (the 📊 Estado issue).
 - Dependencies: a line `Depende de: #12, #14` in the issue body. Free tasks with open dependencies become

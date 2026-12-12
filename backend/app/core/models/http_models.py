@@ -83,6 +83,20 @@ def reset_circuit() -> None:
     _down_until.clear()
 
 
+_RE_BEARER = re.compile(r"(?i)(bearer|authorization|api[-_ ]?key|token)([\"']?\s*[:=]?\s*[\"']?)[A-Za-z0-9._~+/=-]{6,}")
+_RE_TAGS = re.compile(r"<[^>]*>")
+
+
+def _redact(text: str, token: str | None) -> str:
+    """An error detail safe to log or show: the token and anything that looks like a credential are masked, and an
+    HTML error page (proxy 502/503) is reduced to its words."""
+    text = str(text)
+    if token:
+        text = text.replace(token, "***")
+    text = _RE_BEARER.sub(lambda m: m.group(1) + m.group(2) + "***", text)
+    return " ".join(_RE_TAGS.sub(" ", text).split())
+
+
 def _post(url: str, *, token: str | None, timeout: float, retries: int = 2, **kw) -> httpx.Response:
     end = deadline.get()
     if end is not None:
@@ -106,12 +120,18 @@ def _post(url: str, *, token: str | None, timeout: float, retries: int = 2, **kw
         except (httpx.ConnectError, httpx.ConnectTimeout, httpx.ProxyError) as e:
             last, unreachable, busy = str(e), True, None
         except httpx.HTTPError as e:
-            last, unreachable, busy = str(e), False, None
+            last, unreachable, busy = str(e) or type(e).__name__, False, None
+        except Exception as e:  # noqa: BLE001 - InvalidURL, StreamError, h11/ssl oddities: never a 500 for the child
+            last, unreachable, busy = type(e).__name__, False, None
         else:
             unreachable = False
             if r.status_code < 400:
                 return r
-            last = f"HTTP {r.status_code}: {r.text[:200]}"
+            try:
+                body = r.text[:400]
+            except Exception:  # noqa: BLE001 - undecodable body
+                body = ""
+            last = f"HTTP {r.status_code}: {_redact(body, token)[:200]}"
             busy = (r.status_code, _retry_after(r)) if r.status_code == 429 or r.status_code >= 500 else None
             if r.status_code not in RETRY_STATUS:
                 break
@@ -119,6 +139,7 @@ def _post(url: str, *, token: str | None, timeout: float, retries: int = 2, **kw
             time.sleep(2 * (attempt + 1))
     if unreachable and end is None:
         _down_until[host] = time.monotonic() + DOWN_SECONDS
+    last = _redact(last, token)
     if busy:
         raise ModelBusy(f"{url}: {last}", *busy)
     raise ModelError(f"{url}: {last}")
@@ -149,6 +170,14 @@ def _transcript(r: httpx.Response) -> str:
     except (ValueError, KeyError, TypeError, RecursionError) as e:
         raise ModelError("Resposta inesperada") from e
     return _response_text(text)
+
+
+def _wav(r: httpx.Response) -> bytes:
+    """The TTS reply only if it is a RIFF/WAVE file: an HTML error page, JSON error or empty 200 is a ModelError."""
+    data = r.content
+    if len(data) < 12 or data[:4] != b"RIFF" or data[8:12] != b"WAVE":
+        raise ModelError("La veu no ha retornat WAV")
+    return data
 
 
 class OpenAICompatLLM(LLM):
@@ -218,8 +247,8 @@ class HFEndpointASR(ASR):
                         out.append(ASRSegment(x["text"].strip(), ts[0], ts[1], x.get("speaker")))
                 return out
             return [ASRSegment(j["text"].strip())]
-        except (ValueError, KeyError, AttributeError, TypeError) as e:
-            raise ModelError(f"Resposta inesperada: {e}") from e
+        except (ValueError, KeyError, IndexError, AttributeError, TypeError, RecursionError) as e:
+            raise ModelError(f"Resposta inesperada ({type(e).__name__})") from e
 
 
 _EXT = {"audio/wav": "wav", "audio/x-wav": "wav", "audio/wave": "wav", "audio/mpeg": "mp3", "audio/mp3": "mp3",
@@ -257,9 +286,7 @@ class GatewayTTS(TTS):
         body = {"model": self.model, "input": text, "voice": v, "response_format": "wav"}
         r = _post(self.url, token=self.token, timeout=self.timeout, content=json.dumps(body),
                   headers={"Content-Type": "application/json"})
-        if not r.content.startswith(b"RIFF"):
-            raise ModelError("La veu no ha retornat WAV")
-        return r.content
+        return _wav(r)
 
 
 class HTTPMatxaTTS(TTS):
@@ -272,6 +299,4 @@ class HTTPMatxaTTS(TTS):
         body = {"text": text, "voice": voice or MATXA_VOICES[accent], "accent": accent, "type": "text"}
         r = _post(self.url, token=self.token, timeout=self.timeout, content=json.dumps(body),
                   headers={"Content-Type": "application/json"})
-        if not r.content.startswith(b"RIFF"):
-            raise ModelError("La veu no ha retornat WAV")
-        return r.content
+        return _wav(r)

@@ -4,6 +4,7 @@
   python scripts/agentes/cola.py lista                     # open tasks with state, type and agent
   python scripts/agentes/cola.py nueva "Title" --tipo codex --depende 12,14 --cuerpo "Goal… Done when: …" [--alta]
   python scripts/agentes/cola.py idea "Text of the idea"   # for the master to fold into the goal
+  python scripts/agentes/cola.py pregunta X1 "Question"   # read-only question to one agent; it answers on the issue
   python scripts/agentes/cola.py bloquear 17 --depende 12 --motivo "needs the endpoint of #12"
   python scripts/agentes/cola.py humano 17 --motivo "needs the AINA key"
   python scripts/agentes/cola.py liberar 17                # back to the queue (e.g. a human finished their part)
@@ -99,6 +100,9 @@ def main() -> None:
     p.add_argument("--humano", action="store_true")
     p = sub.add_parser("idea")
     p.add_argument("texto")
+    p = sub.add_parser("pregunta")
+    p.add_argument("agente")
+    p.add_argument("texto")
     for c in ("bloquear", "humano", "liberar"):
         p = sub.add_parser(c)
         p.add_argument("n", type=int)
@@ -116,6 +120,9 @@ def main() -> None:
     elif a.cmd == "idea":
         n = gh.crear_issue(a.texto[:80], a.texto, [m.IDEA])["number"]
         print(f"Idea #{n}: el maestro la incorporará en su próximo despertar.")
+    elif a.cmd == "pregunta":
+        i = gh.crear_issue(a.texto.strip().splitlines()[0][:80], a.texto, [f"pregunta:{a.agente}"])
+        print(f"Pregunta #{i['number']} para {a.agente}: {i['html_url']}\nResponderá en esa issue en 1-2 min (si su vigilante está encendido).")
     elif a.cmd == "bloquear":
         cambiar(gh, a.n, m.BLOQUEADA, f"⛔ Bloqueada: {a.motivo}" if a.motivo else "", depende=nums(a.depende))
     elif a.cmd == "humano":

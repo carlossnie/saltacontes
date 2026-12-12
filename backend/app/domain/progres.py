@@ -216,6 +216,15 @@ class Alumne:
 
 
 MODES = ("veu", "lliure")  # reading modes a teacher can set per assigned tale: aloud / on their own
+MAX_CLASSES = 500  # teacher settings kept per class code; the oldest class is forgotten past this (memory bound)
+MAX_VALORACIONS = 5000  # teacher assessments kept, all classes together
+
+
+def _fita(d: dict, clau, maxim: int) -> None:
+    """Make room for a new key: drop the oldest entries so `d` never grows past `maxim` (call under the lock)."""
+    if clau not in d:
+        while len(d) >= maxim:
+            del d[next(iter(d))]
 
 
 class Progres:
@@ -271,6 +280,8 @@ class Progres:
         ok = [i for i in dict.fromkeys(ids) if contes.conte(i)]
         modes = modes or {}
         with self._lock:
+            _fita(self._assignats, c, MAX_CLASSES)
+            _fita(self._modes, c, MAX_CLASSES)
             self._assignats[c] = ok
             self._modes[c] = {i: modes.get(i) if modes.get(i) in MODES else "veu" for i in ok}
         return list(ok)
@@ -289,6 +300,7 @@ class Progres:
         c = self._clau(classe, "x")[0]
         ok = [n for n in dict.fromkeys(self._clau(c, n)[1] for n in noms if n.strip())][:60]
         with self._lock:
+            _fita(self._llistes, c, MAX_CLASSES)
             self._llistes[c] = ok
         return list(ok)
 
@@ -297,8 +309,10 @@ class Progres:
             return list(self._llistes.get(self._clau(classe, "x")[0], []))
 
     def valora(self, classe: str, alumne: str, valoracio: dict) -> dict:
+        clau = self._clau(classe, alumne)
         with self._lock:
-            self._valoracions[self._clau(classe, alumne)] = valoracio
+            _fita(self._valoracions, clau, MAX_VALORACIONS)
+            self._valoracions[clau] = valoracio
         return dict(valoracio)
 
     def valoracio(self, classe: str, alumne: str) -> Optional[dict]:
@@ -310,6 +324,7 @@ class Progres:
         c = self._clau(classe, "x")[0]
         with self._lock:
             if curs:
+                _fita(self._cursos, c, MAX_CLASSES)
                 self._cursos[c] = curs
             else:
                 self._cursos.pop(c, None)
@@ -325,6 +340,7 @@ class Progres:
         noms = [g for g in dict.fromkeys(g.strip()[:30] for g in grups) if g][:8]
         membres = {self._clau(c, n)[1]: g.strip()[:30] for n, g in alumnes.items() if n.strip() and g.strip()[:30] in noms}
         with self._lock:
+            _fita(self._grups, c, MAX_CLASSES)
             self._grups[c] = {"grups": noms, "alumnes": membres}
         return {"grups": list(noms), "alumnes": dict(membres)}
 
@@ -341,6 +357,7 @@ class Progres:
     def afegeix_tasca(self, classe: str, tasca: dict) -> dict:
         c = self._clau(classe, "x")[0]
         with self._lock:
+            _fita(self._tasques, c, MAX_CLASSES)
             ll = self._tasques.setdefault(c, [])
             t = {**tasca, "id": uuid.uuid4().hex[:10], "creada": round(time.time()),
                  "classroom": None}
@@ -363,7 +380,9 @@ class Progres:
     def esborra_tasca(self, classe: str, id_: str) -> bool:
         c = self._clau(classe, "x")[0]
         with self._lock:
-            ll = self._tasques.get(c, [])
+            ll = self._tasques.get(c)
+            if not ll:  # an unknown class code must not leave an empty entry behind
+                return False
             n = len(ll)
             self._tasques[c] = [t for t in ll if t["id"] != id_]
             return len(self._tasques[c]) < n

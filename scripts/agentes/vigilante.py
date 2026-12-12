@@ -347,6 +347,39 @@ class Vigilante:
             return None
 
     # --- worker: review --------------------------------------------------------------------------
+    def preguntar(self, issue: dict) -> None:
+        """Answer a question issue (`pregunta:<id>`): read-only, the answer goes back as a comment, then close."""
+        n = issue["number"]
+        etiqueta = f"pregunta:{self.id}"
+        self.preparar_wt(f"origin/{self.base}")
+        self.poner_estado("trabajando", trabajo=f"pregunta #{n}")
+        (self.wt / ".pregunta.md").write_text(f"# {issue['title']}\n\n{issue.get('body') or ''}\n", encoding="utf-8")
+        salida_md = self.wt / ".respuesta.md"
+        prompt = (f"You are agent {self.id} ({self.c['familia']}) of {self.gh.repo}. Read .agents/pregunta.md and "
+                  f"follow it to answer the question in .pregunta.md (GitHub issue #{n}).")
+        code, salida, interrumpido = 1, "", False
+        try:
+            code, salida = self.ejecutar(prompt, f"pregunta{n}")
+        except KeyboardInterrupt:
+            interrumpido = True
+        texto = salida_md.read_text(encoding="utf-8", errors="replace").strip() if salida_md.exists() else ""
+        texto = texto or (salida.strip() if code == 0 else "")
+        if interrumpido or (not texto and code != 0 and self.sin_uso(salida)):
+            if interrumpido:
+                raise KeyboardInterrupt  # the label stays: it is answered on the next start
+            self.entrar_sin_uso(salida)
+            return
+        if not texto:
+            if m.sin_sesion(salida):
+                self.sin_login()
+            texto = f"⚠️ `{self.id}` no pudo responder (código {code}). Vuelve a lanzar la pregunta cuando quieras."
+        else:
+            texto = f"💬 **Respuesta de `{self.id}`** ({self.c['familia']})\n\n{texto[:60000]}"
+        self.gh.comentar(n, texto)
+        self.gh.etiquetar(n, [m.RESPONDIDA], [etiqueta])
+        self.gh.editar(n, state="closed")
+        log(f"pregunta #{n}: respondida")
+
     def revisar(self, issue_pr: dict) -> None:
         n = issue_pr["number"]
         pr = self.gh.api(f"repos/{{repo}}/pulls/{n}")
@@ -417,6 +450,9 @@ class Vigilante:
 
     # --- loop ------------------------------------------------------------------------------------
     def buscar_trabajo(self) -> tuple[str, dict] | None:
+        qs = [i for i in self.gh.issues_abiertas(f"pregunta:{self.id}") if "pull_request" not in i]
+        if qs:
+            return "pregunta", sorted(qs, key=lambda i: i["number"])[0]
         revs = self.gh.issues_abiertas(f"revisa:{self.id}")
         if revs:
             return "revision", revs[0]
@@ -449,9 +485,9 @@ class Vigilante:
                     self.poner_estado("libre")
                 self.mem["maestro"] = nueva
                 self.guardar_mem()
-            if self.c["maestro"]:
-                return
         trabajo = self.buscar_trabajo()
+        if self.c["maestro"] and not (trabajo and trabajo[0] == "pregunta"):
+            return
         if not trabajo:
             if not self.mem.get("_avisado") or t - m.fecha(self.mem["_avisado"]) > timedelta(minutes=10):
                 log("esperando trabajo (sin gastar uso de IA; la asignación tarda 1-2 min en llegar)")
@@ -462,6 +498,8 @@ class Vigilante:
         try:
             if tipo == "revision":
                 self.revisar(item)
+            elif tipo == "pregunta":
+                self.preguntar(item)
             else:
                 self.tarea(item)
         except Exception as e:  # noqa: BLE001  a crash here must not leave the task held by a live agent forever

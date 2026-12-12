@@ -246,7 +246,8 @@ Replaces the class's groups (≤ 8 names of ≤ 30 chars) and members (≤ 80 en
   "fets": 1, "total": 3 }   // done = every page of the tale read
 ```
 #### `POST /api/mestre/tasques` (JSON `{ "classe", "conte", "grup?", "data?": "YYYY-MM-DD", "nota?" }`) → `{ "tasca" }`
-`nota` trimmed to ≤ 300 chars. Also appends the tale to the class's assigned tales. 404 unknown tale; 422 unknown group or bad date.
+`nota` trimmed to ≤ 300 chars. `data` must be a real day written exactly `YYYY-MM-DD` (blank = no due date). Also
+appends the tale to the class's assigned tales. 404 unknown tale; 422 unknown group or bad date.
 #### `DELETE /api/mestre/tasques/{id}?classe=` → `{ "esborrada": id }` (404 if gone)
 #### `GET /api/mestre/curs?classe=` → `{ "curs": "2n"|null, "cursos": ["1r",…,"6è"], "barems": {"1r": 40, …} }`
 #### `POST /api/mestre/curs` (JSON `{ "classe", "curs" }`, `""` clears) → `{ "curs" }`; 422 for anything but 1r-6è.
@@ -256,6 +257,9 @@ Replaces the class's assigned tales (unknown ids dropped, ≤ 50) and the teache
 aloud, `"lliure"` on their own (any other value reads `"veu"`). The old form `{ "classe", "contes": [id, …] }` still
 works and assigns every tale in `"veu"`.
 Readers record with `PROGRES.registra_lectura(classe, alumne, conte, frase, res, durada_s)` (`domain/progres.py`).
+Teacher settings (roster, tales, year, groups, homework) are kept for the 500 most recent class codes and
+assessments for 5,000 children; older ones are forgotten (memory only). The browser's CSV export prefixes a `'` to
+text cells starting with `=`, `+`, `-`, `@`, tab or CR so spreadsheets never run them as formulas.
 
 ### Classroom (`classroom`, #181, guide: `docs/classroom.md`)
 Teacher's Google sign-in is server-side (cookie `sc_classroom`, tokens in memory); `CLASSROOM_PROVIDER=mock|google`.
