@@ -2,6 +2,13 @@
 export const veu = { channelCount: { ideal: 1 }, echoCancellation: { ideal: true },
   noiseSuppression: { ideal: true }, autoGainControl: { ideal: true } };
 
+// Tell comu/so.js while the microphone records, so no scene sound is captured as the child's voice (#283).
+function avisaMicro(s, on) {
+  if (!!s.avisat === on) return;
+  s.avisat = on;
+  try { globalThis.dispatchEvent?.(new CustomEvent("saltacontes:micro", { detail: on })); } catch { /* no DOM (tests) */ }
+}
+
 // Prefer compact mono Opus speech encoding; native OGG avoids backend webm->ogg remuxing when supported.
 function opcionsGravacio() {
   const opts = { audioBitsPerSecond: 32000 };
@@ -139,6 +146,7 @@ export function mantenPerGravar(boto, onAudio, onError, onProgres, opcions = {})
     aturaMonitor(s);
     s.control.abort();
     s.stream?.getTracks().forEach(t => t.stop());
+    avisaMicro(s, false);
     if (actual === s) {
       actual = null;
       opcions.ocupat?.(false);
@@ -168,6 +176,7 @@ export function mantenPerGravar(boto, onAudio, onError, onProgres, opcions = {})
       return;
     }
     if (actual !== s) return allibera(s);
+    avisaMicro(s, true);
     try {
       let rec;
       try { rec = new MediaRecorder(s.stream, opcionsGravacio()); }
@@ -273,6 +282,7 @@ export function mantenPerGravar(boto, onAudio, onError, onProgres, opcions = {})
         if (actual !== s) return;
         aturaMonitor(s);
         s.stream.getTracks().forEach(t => t.stop());
+        avisaMicro(s, false);
         s.control.abort();
         try {
           if (!s.final) return onError("S’ha interromput la gravació. Torna-ho a provar.");

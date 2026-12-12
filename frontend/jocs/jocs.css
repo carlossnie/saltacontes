@@ -23,7 +23,6 @@
 .jocs .joc-carta { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: .3rem; text-align: left;
   padding: var(--e3) var(--e4); border-radius: var(--r-tall); box-shadow: var(--ombra-2); font-weight: 400; }
 .joc-carta b { font: var(--t1)/1.2 var(--titol); }
-.joc-carta .icona { font-size: 2.4rem; line-height: 1; }
 .joc-carta span { color: var(--tinta-suau); }
 .joc-cap { display: flex; align-items: center; gap: var(--e3); flex-wrap: wrap; margin: var(--e2) 0; }
 .joc-cap h2 { margin: 0; }
@@ -41,6 +40,8 @@
 .jocs .pont button.no { animation: tremola .35s; background: hsl(36 80% 88%); }
 .jocs .cartes button { aspect-ratio: 1; display: grid; place-items: center; }
 .jocs .cartes button.tapada { background: repeating-linear-gradient(45deg, var(--plec) 0 10px, var(--full-2) 10px 20px); color: transparent; }
+.jocs .cartes button:has(.dibuix) { padding: .45rem; }
+.cartes button .dibuix { width: 100%; height: 100%; min-height: 0; }
 .cartes button .gran { font-size: calc(2.8rem * var(--escala-text, 1)); }
 .frase-joc { font-size: var(--lectura); line-height: 1.6; margin: var(--e2) 0; }
 .frase-joc input { font-size: var(--cos); width: 9em; border-style: dashed; }

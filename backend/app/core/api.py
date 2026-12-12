@@ -10,7 +10,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
-from .audio_conv import transcriu_async
+from .audio_conv import normalitza_veu, transcriu_async
 from .context import Context
 from .models import MATXA_VOICES, ModelError
 
@@ -72,6 +72,7 @@ def router(ctx: Context) -> APIRouter:
         except ModelError as e:
             log.warning("TTS: %s", e)
             raise HTTPException(503, "La veu no està disponible ara mateix")
-        return Response(content=audio, media_type="audio/wav")
+        # Matxa comes out quiet and uneven: one steady, bounded speech level for every sentence (#283)
+        return Response(content=normalitza_veu(audio), media_type="audio/wav")
 
     return r
