@@ -182,6 +182,13 @@ th[aria-sort="descending"] .ordena::after { content: " ↓"; color: var(--tomaqu
 .conte-info { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
 .conte-info strong { line-height: 1.2; }
 .conte-meta { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; font-size: .82rem; color: var(--tinta-suau); }
+.conte-fila { display: grid; gap: .3rem; align-content: start; }
+.conte-mode { display: flex; gap: .3rem; flex-wrap: wrap; padding-left: .4rem; }
+.conte-mode-opcio { display: inline-flex; align-items: center; gap: .3rem; min-height: 2.75rem; padding: .25rem .7rem; border-radius: 1rem;
+  font-size: .88rem; font-weight: 600; cursor: pointer; color: var(--tinta-suau); }
+.conte-mode-opcio input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.conte-mode-opcio:has(input:checked) { background: var(--salvia-pastel); color: var(--tinta); box-shadow: inset 0 0 0 2px var(--tinta); }
+.conte-mode-opcio:has(input:focus-visible) { outline: 3px solid var(--tinta); outline-offset: 2px; }
 .conte-meta .etiqueta { font-size: .78rem; padding: .02rem .5rem; border-radius: 1rem; background: var(--salvia-pastel); color: var(--tinta); }
 
 /* ---------- one child's file ---------- */

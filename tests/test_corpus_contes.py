@@ -158,8 +158,8 @@ def test_unified_app_flows_work_on_scraped_corpus_books():
     assert r_exp.status_code == 200 and len(r_exp.json()["preguntes"]) >= 2
 
     # 4. Mestre & Família: teacher can assign corpus book and see reading progress
-    r_ass = client.post("/api/mestre/assignats", json={"classe": "CORPUS1", "contes": [cid]})
-    assert r_ass.status_code == 200 and r_ass.json()["contes"] == [cid]
+    r_ass = client.post("/api/mestre/assignats", json={"classe": "CORPUS1", "contes": [{"id": cid, "mode": "lliure"}]})
+    assert r_ass.status_code == 200 and r_ass.json()["contes"] == [cid] and r_ass.json()["modes"] == {cid: "lliure"}
     fam = client.get("/api/familia/informe", params=who).json()
     assert any(c["id"] == cid and c["pagines_llegides"] >= 1 for c in fam["contes"])
 
