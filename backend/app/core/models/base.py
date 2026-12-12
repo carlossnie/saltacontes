@@ -24,6 +24,15 @@ class ModelError(Exception):
     """The model could not answer; use the rule-based path."""
 
 
+class ModelBusy(ModelError):
+    """The gateway is overloaded (HTTP 429 or 5xx after retries). `status` is the upstream code, `retry_after` the
+    seconds it asked us to wait (`Retry-After`), or None. Still a `ModelError`: every rule fallback keeps working."""
+
+    def __init__(self, message: str, status: int = 429, retry_after: float | None = None):
+        super().__init__(message)
+        self.status, self.retry_after = status, retry_after
+
+
 @dataclass
 class ASRSegment:
     text: str

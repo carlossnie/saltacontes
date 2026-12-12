@@ -49,6 +49,7 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   sentences still give some odd stickers (a 💔 for «desolat» was fixed by hand); «El drac petit» now shows a small dragon,
   as its text says.
 - **Jocs (#203)**: four general vocabulary games on 40 everyday words: «Troba-la a l'escena» (Matxa says a word, the child taps it in an animated scene), «Pont de llengües» (Catalan ↔ home language), «Memory parlant» (picture ↔ word, every card speaks), «Completa la frase» (the missing word is parsed and animated like Escriure). Words to review come first; results reach the teacher (`jocs`, `paraules_practicades`). The per-tale comprehension questions are off the page (API kept), so the report's comprehension stays empty unless another screen uses them.
+  Browser check (#220): `python scripts/check_jocs.py` plays all four rounds on desktop and at 375 px with touch and Ukrainian home-language settings, using mock models. `python scripts/mobil.py` also checks the menu and Memory at 375 px. These are automated Chromium checks, not trials with children or real AINA voices.
 - **Mestres**: per class code, per child: sentences read, words/minute, comprehension, looked up, stuck at.
 - **Teacher report on classic metrics (#181):** words correct per minute with its weekly growth and the XTEC
   orientative benchmark of the class's course, accuracy levels (≥97/90-96/<90 %), literal vs inferential comprehension,
@@ -138,8 +139,14 @@ _Fill in: the exact clicks and sentences of the demo, in order, and the plan B f
     reading: 2.13 → 1.72 words at 1000 ms) and costs 37.5 → 60 req/min for **one** continuous reader, i.e. the whole
     team budget (60 req/min, 20 concurrent, shared with `intent`, TTS, MT and every agent). Even at 1500 ms three
     continuous readers would ask ~113 req/min, so production stays at 1500 ms; `mantenPerGravar(..., {cadenciaMs})`
-    (clamped ≥ 750 ms) exists for offline benchmarks and controlled trials only and no page passes it. Shared
-    limiting, 429 / Retry-After backoff and adaptive spacing are follow-up work.
+    (clamped ≥ 750 ms) exists for offline benchmarks and controlled trials only and no page passes it.
+  - *Load handling (#218):* gateway 429/5xx surface from `/api/llegir/segueix` as `429`/`503` + `Retry-After`
+    (`ModelBusy` in `core/models`); `comu/micro.js` backs off previews (Retry-After, else 3 s → 20 s doubling, reset on
+    success; never below 1500 ms; one in flight; the final `intent` is never delayed or throttled) and a refused
+    preview changes no word state. An optional in-process token bucket (`features/llegir/limiter.py`, 90/min, burst 8)
+    drops previews first; it only knows its own process, so it is **not** a team-wide guarantee. Bench
+    (`node scripts/bench_live_reading.mjs`, 429 burst 2–12 s, Retry-After 4 s): slow reader 8 → 4 requests, normal
+    reader 3 → 2, zero lost greens / false positives / cursor jumps in both. Production spacing stays 1500 ms.
   - *Pending team trials (#16):* end-to-end live-follow latency with real microphones and children's or accented voices
     has not been measured yet.
   The audio sent grows with the sentence (sentences are short), as webm/ogg chunks are not decodable alone. On ASR
