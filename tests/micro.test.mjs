@@ -140,8 +140,8 @@ test("a slow preview immediately catches up with the latest cumulative audio", a
   assert.deepEqual(ui.results, ["onetwothreeend"]);
 });
 
-test("VAD emits provisional speech activity and skips silent pauses between previews", async t => {
-  let now = 1000, level = 0.05;
+test("VAD emits provisional speech activity, avoids empty initial previews and waits for resumed speech", async t => {
+  let now = 1000, level = 0;
   t.mock.method(performance, "now", () => now);
   let vadTick = null;
   t.mock.method(globalThis, "setInterval", (fn) => { vadTick = fn; return 1; });
@@ -161,9 +161,23 @@ test("VAD emits provisional speech activity and skips silent pauses between prev
     const ui = setup(stream, blob => { blobs.push(blob); }, { onVeu: v => veuEvents.push(v) });
     ui.down();
     await Promise.resolve();
-    // Immediate voice activity -> provisional onVeu(true) before any preview lands.
+
+    // Pure silence before speech starts: no empty initial preview is sent.
+    vadTick();
+    now += 800;
+    recorder.chunk("leading-silence");
+    await Promise.resolve();
+    assert.equal(blobs.length, 0);
+
+    // Speech starts at t=1800 -> provisional onVeu(true) immediately, first preview after 750 ms of speech.
+    level = 0.05;
     vadTick();
     assert.deepEqual(veuEvents, [true]);
+    now += 300;
+    recorder.chunk("partial");
+    await Promise.resolve();
+    assert.equal(blobs.length, 0);
+    now += 450;
     recorder.chunk("first");
     await Promise.resolve();
     assert.equal(blobs.length, 1);
@@ -177,18 +191,95 @@ test("VAD emits provisional speech activity and skips silent pauses between prev
     await Promise.resolve();
     assert.equal(blobs.length, 1);
 
-    // Child resumes speaking -> provisional onVeu(true) and preview fires immediately.
+    // Child resumes speaking -> provisional onVeu(true) immediately, waits 450 ms so resumed words are captured.
     level = 0.05;
     vadTick();
     await Promise.resolve();
     assert.equal(veuEvents.at(-1), true);
+    assert.equal(blobs.length, 1);
+    now += 450;
+    recorder.chunk("resumed");
+    await Promise.resolve();
     assert.equal(blobs.length, 2);
-    assert.equal(await blobs[1].text(), "firstsilence");
+    assert.equal(await blobs[1].text(), "leading-silencepartialfirstsilenceresumed");
 
     ui.up();
     await recorder.done;
     assert.equal(veuEvents.at(-1), false);
   } finally {
     delete globalThis.AudioContext;
+  }
+});
+
+test("adaptive VAD detects quiet voices, ignores steady background hum and skips redundant final decode", async t => {
+  let now = 1000, level = 0.015;
+  t.mock.method(performance, "now", () => now);
+  let vadTick = null;
+  t.mock.method(globalThis, "setInterval", (fn) => { vadTick = fn; return 1; });
+  t.mock.method(globalThis, "clearInterval", () => { vadTick = null; });
+  let decodeCalls = 0;
+  const origOffline = globalThis.OfflineAudioContext;
+  globalThis.OfflineAudioContext = class {
+    async decodeAudioData() {
+      decodeCalls++;
+      return { numberOfChannels: 1, length: 1, getChannelData: () => new Float32Array([0.05]) };
+    }
+  };
+  globalThis.AudioContext = class {
+    createMediaStreamSource() { return { connect() {} }; }
+    createAnalyser() {
+      return {
+        fftSize: 8,
+        getFloatTimeDomainData(buf) { buf.fill(level); },
+      };
+    }
+    close() { return Promise.resolve(); }
+  };
+  try {
+    // 1) Steady room hum (0.015 RMS) does not trigger empty previews; real speech above it does.
+    const blobs = [], veuEvents = [];
+    const ui = setup(stream, blob => { blobs.push(blob); }, { onVeu: v => veuEvents.push(v) });
+    ui.down();
+    await Promise.resolve();
+    vadTick();
+    now += 800;
+    vadTick();
+    recorder.chunk("hum");
+    await Promise.resolve();
+    assert.equal(blobs.length, 0);
+    assert.deepEqual(veuEvents, []);
+
+    level = 0.055;
+    vadTick();
+    assert.deepEqual(veuEvents, [true]);
+    now += 750;
+    recorder.chunk("speech");
+    await Promise.resolve();
+    assert.equal(blobs.length, 1);
+
+    ui.up();
+    await recorder.done;
+    assert.equal(decodeCalls, 0, "live VAD already confirmed non-silent audio");
+
+    // 2) Quiet voice (0.008 RMS) in a quiet room still triggers local feedback and previews.
+    level = 0.0005;
+    const quietBlobs = [], quietVeu = [];
+    const ui2 = setup(stream, blob => { quietBlobs.push(blob); }, { onVeu: v => quietVeu.push(v) });
+    ui2.down();
+    await Promise.resolve();
+    vadTick();
+    now += 400;
+    level = 0.008;
+    vadTick();
+    assert.deepEqual(quietVeu, [true]);
+    now += 750;
+    recorder.chunk("quiet");
+    await Promise.resolve();
+    assert.equal(quietBlobs.length, 1);
+    ui2.up();
+    await recorder.done;
+  } finally {
+    delete globalThis.AudioContext;
+    globalThis.OfflineAudioContext = origOffline;
   }
 });

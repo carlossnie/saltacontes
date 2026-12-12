@@ -15,6 +15,7 @@ from ...core.api import asr_unavailable, read_audio
 from ...core.audio_conv import transcriu_async
 from ...core.context import Context
 from ...core.models import MATXA_VOICES, ModelError
+from ...core.perf import fase
 from ...core.security import heavy
 from ...domain import contes
 from ...domain.alineacio import alinea, avalua_paraula, segueix
@@ -99,7 +100,8 @@ def router(ctx: Context) -> APIRouter:
             sentit = text.strip()[:500]  # typed reading: tests and the no-microphone mode
         else:
             raise HTTPException(400, "Llegeix la frase en veu alta.")
-        res = alinea(f["text"], sentit, suport=suport)
+        with fase("alineacio"):
+            res = alinea(f["text"], sentit, suport=suport)
         ppm = PROGRES.alumne(classe, alumne).registra_lectura(conte, frase, res, durada_ms / 1000 or None)
         return {**res, "sentit": sentit, "ppm": ppm, "escena": f["escena"] if res["llegida"] or res["assistida"] else None}
 
@@ -118,7 +120,9 @@ def router(ctx: Context) -> APIRouter:
             sentit = text.strip()[:500]
         else:
             raise HTTPException(400, "Llegeix la frase en veu alta.")
-        return {**segueix(f["text"], sentit), "sentit": sentit}
+        with fase("alineacio"):
+            res = segueix(f["text"], sentit)
+        return {**res, "sentit": sentit}
 
     @r.post("/api/llegir/practica")
     async def practica_paraula(conte: str = Form(...), frase: int = Form(...), paraula_idx: int = Form(...),
