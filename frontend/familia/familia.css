@@ -12,9 +12,9 @@ h2 { margin-top: var(--e3); }
   padding: var(--e3); margin: var(--e3) 0; }
 .targeta h3 { margin-bottom: var(--e2); }
 .targeta label { display: inline-flex; flex-direction: column; gap: var(--e1); font-weight: 700; max-width: 100%; }
-input { font: inherit; color: var(--tinta); background: #fff; border: 2px solid var(--plec); border-radius: var(--r-xip);
+main input { font: inherit; color: var(--tinta); background: #fff; border: 2px solid var(--plec); border-radius: var(--r-xip);
   padding: .5rem .7rem; min-height: 44px; max-width: 100%; }
-button { cursor: pointer; font-weight: 700; color: var(--tinta); background: var(--llum); border: 0; border-radius: var(--r-xip);
+main button { cursor: pointer; font-weight: 700; color: var(--tinta); background: var(--llum); border: 0; border-radius: var(--r-xip);
   padding: .6rem 1.1rem; min-height: 44px; box-shadow: var(--ombra-1); }
 .resum { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--e2); margin: var(--e3) 0; }
 .resum > div { background: var(--full); color: var(--tinta); border-radius: var(--r-xip); box-shadow: var(--ombra-1);
@@ -27,7 +27,7 @@ button { cursor: pointer; font-weight: 700; color: var(--tinta); background: var
 }
 @media print {
   body { background: #fff !important; color: #000; }
-  .capcalera, .salta, .cap-familia, main > p, #form, #imprimeix { display: none !important; }
+  .capcalera, .regla, .salta, .cap-familia, main > p, #form, #imprimeix { display: none !important; }
   main { max-width: none; padding: 0; }
   .targeta, .resum > div { box-shadow: none; border: 1px solid #999; background: #fff; color: #000; }
   h2 { color: #000; }
