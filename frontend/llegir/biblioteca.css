@@ -1,0 +1,217 @@
+/* The library (docs/disseny-app.md §4 Library): the teacher's carousel, the shelves of tales, the mode toggle, the
+   filter sheet and the search that unfolds. Paper pieces from comu/paper.css; reduced motion: paper.css cuts every
+   animation and keeps only short opacity/colour transitions. */
+
+.biblioteca { --tapa: .7rem .8rem .65rem .75rem;  /* covers: small, slightly uneven corners */
+  --fusta-a: var(--full-2); --fusta-b: var(--plec); --fusta-c: var(--full-2); }
+main { width: min(100%, 78rem); margin: 0 auto; padding: var(--e2) max(var(--e4), env(safe-area-inset-right)) var(--e6) max(var(--e4), env(safe-area-inset-left));
+  display: grid; gap: var(--e5); position: relative; }
+.titol-seccio { font: 700 var(--t2)/1.1 var(--lletra); letter-spacing: -.01em; text-wrap: balance; }
+.titol-seccio:focus { outline: none; box-shadow: none; }
+
+/* ── the mode toggle: a strip of paper with a sliding slip (centre of the header; a bottom bar on phones) ── */
+.modes { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: .3rem; border-radius: 1.6rem 1.4rem 1.7rem 1.5rem;
+  background: var(--full); color: var(--tinta); box-shadow: var(--ombra-1); isolation: isolate; }
+.modes .polze { position: absolute; z-index: -1; top: .3rem; bottom: .3rem; left: .3rem; width: calc(50% - .3rem);
+  border-radius: 1.3rem 1.1rem 1.4rem 1.2rem; background: var(--girasol); box-shadow: 0 .14rem 0 hsl(36 70% 40% / .55);
+  transition: transform .42s var(--ease-salt); }
+.modes[data-mode="lliure"] .polze { transform: translateX(100%); }
+.modes [role="radio"] { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 3rem;
+  padding: .3rem 1.05rem; border: 0; border-radius: 1.3rem; background: transparent; color: var(--tinta-suau); font-weight: 700;
+  white-space: nowrap; cursor: pointer; transition: color .2s, transform .2s var(--ease-salt); }
+.modes [role="radio"] .ico { font-size: 1.2em; line-height: 1; display: inline-block; transition: transform .35s var(--ease-salt); }
+.modes [aria-checked="true"] { color: var(--tinta); }
+.modes [aria-checked="true"] .ico { transform: scale(1.18) rotate(-6deg); }
+.modes [role="radio"]:active { transform: scale(.95); }
+.modes [role="radio"]:focus-visible { outline-offset: -2px; box-shadow: 0 0 0 5px var(--halo); }
+
+/* phones and narrow tablets: the toggle moves to a bar fixed at the bottom (above the home indicator) */
+@media (max-width: 60rem) and (min-width: 50.01rem) {
+  .modes [role="radio"] { padding-inline: .7rem; gap: .3rem; }
+}
+@media (max-width: 50rem) {
+  .capcalera .centre { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; translate: none; justify-content: center;
+    padding: var(--e2) max(var(--e3), env(safe-area-inset-right)) max(var(--e2), env(safe-area-inset-bottom)) max(var(--e3), env(safe-area-inset-left));
+    background: var(--textura), var(--fons); background-attachment: fixed;
+    box-shadow: 0 -.9rem 1.4rem -1.1rem hsl(var(--ombra-color) / .45); }
+  [data-textures="no"] .capcalera .centre { background: var(--fons); }
+  .capcalera .centre .modes { width: min(100%, 26rem); }
+  main { padding-bottom: calc(var(--e6) + 3.6rem + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 40rem) { main { gap: var(--e4); } }
+@media (max-width: 22rem) { .modes [role="radio"] { padding-inline: .5rem; gap: .3rem; font-size: .95em; } }
+
+/* ── a cover: a square of printed paper, a stamp and a bookmark ribbon ── */
+.tapa { position: relative; display: grid; gap: var(--e2); color: inherit; text-decoration: none; border-radius: var(--tapa);
+  -webkit-tap-highlight-color: transparent; }
+.tapa:focus-visible { outline: none; box-shadow: none; }
+.marc { position: relative; display: block; aspect-ratio: 1; border-radius: var(--tapa); overflow: hidden;
+  background: linear-gradient(135deg, var(--full-2), var(--plec)); box-shadow: var(--ombra-1);
+  transform-origin: 50% 100%; transition: transform .34s var(--ease-salt), box-shadow .25s; }
+.marc img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s; }
+.marc img.carregada { opacity: 1; }
+.marc::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;   /* printed paper sheen */
+  box-shadow: inset 0 0 0 1px hsl(36 40% 30% / .12), inset .5rem 0 .7rem -.6rem hsl(28 45% 20% / .35); }
+@media (hover: hover) {
+  .tapa:hover .marc { transform: scale(1.06) rotate(-1deg); box-shadow: 0 0 0 .3rem var(--halo), 0 0 1.6rem .35rem hsl(42 100% 60% / .45), var(--ombra-1); }
+}
+.tapa:focus-visible .marc { transform: scale(1.06) rotate(-1deg);
+  box-shadow: 0 0 0 3px var(--focus), 0 0 0 .5rem var(--halo), 0 0 1.6rem .35rem hsl(42 100% 60% / .45), var(--ombra-1); }
+.tapa.toc .marc { animation: toc .42s var(--ease-salt); }
+@keyframes toc { 0% { transform: scale(1); } 30% { transform: scale(.94, 1.04); } 65% { transform: scale(1.07, .96); } 100% { transform: scale(1); } }
+.text-tapa { display: block; min-width: 0; }
+.titol-tapa { font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.autor-tapa { display: block; margin-top: .15rem; font-weight: 400; font-size: .86em; color: var(--text-suau); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.data-tapa { display: block; margin-top: .2rem; font-weight: 600; font-size: .84em; color: var(--accio); white-space: nowrap; }
+
+/* the teacher's mode: a rubber stamp in the corner */
+.segell { position: absolute; z-index: 2; top: -.55rem; left: -.55rem; display: grid; place-items: center; width: 2.9rem; height: 2.9rem;
+  border-radius: 50%; background: var(--full); color: var(--tinta); font-size: 1.35rem; rotate: -12deg;
+  box-shadow: inset 0 0 0 .16rem var(--tomaquet), inset 0 0 0 .3rem var(--full), inset 0 0 0 .38rem hsl(9.5 72% 50% / .55), var(--ombra-1); }
+/* pages read: a bookmark ribbon hanging from the top edge; a finished tale gets a star sticker */
+.cinta { position: absolute; z-index: 1; top: 0; right: 14%; width: 1.1rem; height: calc(1.2rem + 2.2rem * var(--fet, .3));
+  background: var(--salvia-fosc); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); filter: drop-shadow(0 .1rem .1rem hsl(28 45% 20% / .35)); }
+.estrella { position: absolute; z-index: 1; top: .4rem; right: .4rem; width: 2.2rem; height: 2.2rem; display: grid; place-items: center;
+  border-radius: 50%; background: var(--girasol); color: var(--tinta); font-size: 1.1rem; rotate: 8deg; box-shadow: var(--ombra-1); }
+
+/* skeletons: cover-shaped pieces of blank paper while the list arrives */
+.esquelet .marc { background: var(--full-2); box-shadow: none; }
+.esquelet .titol-tapa { display: block; height: 1.2em; width: 70%; border-radius: .4rem; background: var(--full-2); opacity: .7; }
+
+/* ── the teacher's carousel ── */
+.carrusel { position: relative; }
+.tira { --vora-e: 0px; --vora-d: 4.5rem; display: flex; gap: clamp(1rem, 2.4vw, 1.8rem); margin: 0; padding: 1.2rem .6rem 1.4rem; list-style: none;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: .6rem; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--vora-e), #000 calc(100% - var(--vora-d)), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 var(--vora-e), #000 calc(100% - var(--vora-d)), transparent);
+  cursor: grab; touch-action: pan-x pan-y; }
+.tira::-webkit-scrollbar { display: none; }
+.tira.inici { --vora-e: 0px; } .tira:not(.inici) { --vora-e: 4.5rem; } .tira.final { --vora-d: 0px; }
+.tira.arrossega { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+.tira.arrossega .tapa { pointer-events: none; }
+.tira > li { flex: 0 0 clamp(8.5rem, min(38cqi, 46dvh), 14rem); scroll-snap-align: start; }
+.carrusel { container-type: inline-size; }
+.tira > li .marc { transition: transform .38s var(--ease-salt), box-shadow .25s, opacity .3s; }
+.tira > li.fora .marc { transform: scale(.8, .72); opacity: .6; }
+.tira > li.cau .marc { animation: cau .62s var(--ease-salt); }
+@keyframes cau { 0% { transform: translateY(-16%) scale(.78, .7); } 38% { transform: translateY(0) scale(.88, 1.14); }
+  62% { transform: scale(1.09, .9); } 82% { transform: scale(.98, 1.03); } 100% { transform: none; } }
+.fletxa { position: absolute; z-index: 3; top: calc(50% - 2.4rem); display: grid; place-items: center; width: 3.2rem; height: 3.2rem;
+  border: 0; border-radius: 50% 46% 52% 48%; background: var(--full); color: var(--tinta); box-shadow: var(--ombra-1); cursor: pointer;
+  transition: transform .25s var(--ease-salt), opacity .2s; }
+.fletxa svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.fletxa.anterior { left: -1.1rem; } .fletxa.seguent { right: -1.1rem; }
+.fletxa:hover { transform: scale(1.08); } .fletxa:active { transform: scale(.9); }
+.fletxa[disabled] { opacity: 0; pointer-events: none; }
+@media (hover: none) { .fletxa { display: none; } }
+
+/* ── the shelves: covers standing on paper planks that join along each row ── */
+.contes { container-type: inline-size; display: grid; gap: var(--e3); }
+.barra-contes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); min-height: 3.2rem; }
+.barra-contes h2 { margin-right: var(--e2); }
+.embut, .lupa { position: relative; }
+.embut svg, .lupa svg, .tanca svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.embut .actius { position: absolute; top: .2rem; right: .1rem; min-width: 1.35rem; height: 1.35rem; padding: 0 .3rem; border-radius: 1rem;
+  background: var(--tomaquet); color: hsl(42 100% 97%); font-size: .8rem; line-height: 1.35rem; font-weight: 700; }
+.cerca { display: flex; align-items: center; min-width: 0; flex: 0 1 auto; }
+.cerca input { flex: 1 1 auto; width: 0; min-width: 0; max-width: 19rem; height: 3rem; padding: 0; border: 0; border-radius: 1.4rem 1.1rem 1.3rem 1.2rem; opacity: 0;
+  background: var(--full); color: var(--tinta); font: inherit; box-shadow: var(--ombra-1); visibility: hidden;
+  transition: width .46s var(--ease-salt), padding .3s, opacity .2s, visibility 0s .46s; }
+.cerca input::placeholder { color: var(--tinta-suau); opacity: 1; }
+.cerca input::-webkit-search-cancel-button { cursor: pointer; }
+.cerca.oberta { flex: 1 1 11rem; }
+.cerca.oberta input { width: min(100%, 19rem); padding: 0 .9rem; opacity: 1; visibility: visible; transition: width .46s var(--ease-salt), padding .3s, opacity .15s; }
+.cerca.oberta input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.cerca.oberta .lupa { color: var(--text); }
+
+.graella { --gap: clamp(1rem, 3cqi, 2.2rem); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gap); row-gap: var(--e4);
+  margin: 0; padding: .6rem 0 0; list-style: none; }
+@container (min-width: 34rem) { .graella { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (min-width: 54rem) { .graella { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.graella > li { min-width: 0; }
+.graella .tapa { gap: 0; }
+.graella .marc { width: 86%; margin: 0 auto; }
+@container (max-width: 34rem) { .graella .marc { width: 90%; } .graella .text-tapa { padding-inline: 5%; } }
+/* a plank: a light top face and a darker front edge, joined to its neighbours across the gap */
+.fusta { display: block; height: 1.7rem; margin: -.25rem calc(var(--gap) / -2 - 1px) var(--e2);
+  background: linear-gradient(var(--fusta-c) 0 30%, var(--fusta-b) 30% 62%, color-mix(in srgb, var(--fusta-b), hsl(var(--ombra-color)) 30%) 62% 72%, transparent 72%); }
+.graella .text-tapa { padding-inline: 7%; }
+.graella.passa-surt > li { opacity: 0; transform: translateX(calc(var(--cap, 1) * -1.2rem)); transition: opacity .12s, transform .12s ease-in; }
+.graella.passa-entra > li { animation: entra-pagina .34s var(--ease-salt) both; animation-delay: calc(var(--n, 0) * 18ms); }
+@keyframes entra-pagina { from { opacity: 0; transform: translateX(calc(var(--cap, 1) * 1.6rem)); } }
+.buit { display: grid; justify-items: start; gap: var(--e3); padding: var(--e4); border-radius: var(--r-tall); background: var(--full); color: var(--tinta);
+  box-shadow: var(--ombra-1); max-width: 34rem; }
+.buit p { margin: 0; font-size: var(--t1); font-weight: 700; line-height: 1.3; }
+.avis { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e3); margin: 0; padding: var(--e3) var(--e4); border-radius: var(--r-tall);
+  background: var(--full); color: var(--tinta); box-shadow: var(--ombra-1); font-weight: 700; }
+
+/* ── the foot of the shelves: pages and the ledge where the boy stands ── */
+.peu { display: flex; align-items: flex-end; justify-content: center; gap: var(--e3); min-height: clamp(10rem, 13vw, 12.5rem); position: relative; }
+.paginacio { display: flex; align-items: center; justify-content: center; gap: .3rem; flex-wrap: wrap; padding-bottom: .4rem; min-width: 0; }
+.paginacio button, .paginacio .on { min-width: 3rem; height: 3rem; padding: 0 .6rem; border: 0; border-radius: 1.2rem 1rem 1.3rem 1.1rem;
+  background: transparent; color: var(--text); font-weight: 700; cursor: pointer; transition: transform .2s var(--ease-salt), background-color .15s; }
+.paginacio button:hover { background: hsl(var(--ombra-color) / .08); }
+[data-tema="fosc"] .paginacio button:hover { background: hsl(42 80% 80% / .12); }
+.paginacio button:active { transform: scale(.9); }
+.paginacio [aria-current="page"] { background: var(--full); color: var(--tinta); box-shadow: var(--ombra-1); cursor: default; }
+.paginacio .fletxeta svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.paginacio button[disabled] { opacity: .35; cursor: default; }
+.paginacio .on { display: inline-grid; place-items: center; cursor: default; white-space: nowrap; }
+.paginacio .punts { padding: 0 .2rem; color: var(--text-suau); }
+.repisa { position: absolute; right: 0; bottom: .4rem; width: 8rem; height: clamp(9rem, 12vw, 11.5rem); pointer-events: none; }
+.repisa::after { content: ""; position: absolute; left: -.4rem; right: -.6rem; bottom: -.4rem; height: 1.35rem; border-radius: .3rem .5rem .4rem .3rem;   /* the ledge */
+  background: linear-gradient(var(--fusta-c) 0 38%, var(--fusta-b) 38%); box-shadow: 0 .6rem .8rem -.45rem hsl(var(--ombra-color) / .5); }
+.repisa .post { position: absolute; right: 1.2rem; bottom: -1.1rem; width: .9rem; height: 1.2rem; border-radius: 0 0 .4rem .4rem; background: var(--fusta-b); }
+.repisa .personatge { z-index: 2; }
+[data-personatge="amagat"] .repisa { display: none; }
+@container (max-width: 34rem) {
+  .peu { justify-content: flex-start; min-height: 8rem; }
+  .repisa { width: 6rem; height: 8.5rem; }
+  .paginacio { padding-right: 6.5rem; }
+  [data-personatge="amagat"] .paginacio { padding-right: 0; }
+}
+
+/* ── the filter sheet ── */
+dialog.filtres { width: min(44rem, calc(100vw - 1.5rem)); padding: 0; overflow: hidden; }
+.filtres-cos { display: grid; gap: var(--e3); max-height: calc(100dvh - 2rem); overflow: auto; padding: var(--e4) var(--e4) 0; overscroll-behavior: contain; }
+.filtres-cap { display: flex; align-items: center; gap: var(--e3); }
+.filtres-cap h2 { flex: 1; font: var(--t2)/1.05 var(--titol); color: var(--tomaquet-fosc); text-wrap: balance; }
+.filtres-cap .tanca { color: var(--tinta); }
+.filtres fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.filtres legend { padding: 0; margin-bottom: var(--e2); font-weight: 700; font-size: var(--t0); }
+.xips { display: flex; flex-wrap: wrap; gap: .55rem; }
+.xip { display: inline-grid; grid-auto-flow: column; align-items: center; gap: .45rem; min-height: 3.25rem; padding: .35rem .95rem .35rem .65rem;
+  border: 0; border-radius: var(--r-xip); background: var(--full-2); color: var(--tinta); font-weight: 700; cursor: pointer;
+  transition: transform .26s var(--ease-salt), background-color .15s, box-shadow .15s; }
+.xip .ico { display: grid; place-items: center; min-width: 1.9rem; font-size: 1.5rem; line-height: 1; }
+.xip .ico svg { height: 1.6rem; width: auto; }
+.xip .edat { font: 1.35rem/1 var(--titol); color: var(--tomaquet-fosc); }
+.xip:hover { transform: translateY(-2px) rotate(-1deg); }
+.xip:active { transform: scale(.94); }
+.xip[aria-pressed="true"] { background: var(--girasol-pastel); box-shadow: inset 0 0 0 2px var(--tinta), 0 .18rem 0 var(--tinta); transform: translateY(-2px); }
+.xip[aria-pressed="true"]::after { content: ""; width: .55rem; height: .95rem; margin-left: .1rem; border: solid var(--tinta); border-width: 0 .2rem .2rem 0;
+  rotate: 40deg; translate: 0 -.15rem; }
+.fulla-ico path { fill: var(--fulla); stroke: hsl(94.5 44% 22%); stroke-width: 1.2; }
+.filtres-peu { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--e2);
+  margin: 0 calc(var(--e4) * -1); padding: var(--e3) var(--e4) max(var(--e3), env(safe-area-inset-bottom)); background: var(--full);
+  box-shadow: 0 -.8rem 1rem -1rem hsl(var(--ombra-color) / .6); }
+.n-esborrany { margin: 0 auto 0 0; font-weight: 700; color: var(--tinta-suau); }
+@media (max-width: 30rem) {
+  dialog.filtres { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; margin: 0; border-radius: 0; }
+  .filtres-cos { max-height: 100dvh; height: 100%; padding-top: max(var(--e4), env(safe-area-inset-top)); align-content: start; }
+  .filtres-peu { margin-top: auto; }
+  .n-esborrany { flex-basis: 100%; }
+  .filtres-peu .boto-paper { flex: 1 1 auto; white-space: nowrap; padding-inline: 1rem; }
+}
+
+/* ── choosing a tale: the cover that grows to fill the screen, the boy's layer over everything ── */
+.capa-salt { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.tapa-creix { position: fixed; z-index: 55; margin: 0; overflow: hidden; border-radius: var(--tapa); box-shadow: var(--ombra-2); pointer-events: none;
+  transform-origin: 0 0; will-change: transform; }
+.tapa-creix img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.filtres-svg { position: absolute; width: 0; height: 0; }
+html.triant { cursor: progress; }
+html.triant main { pointer-events: none; }
+
+/* dark: covers keep their printed colours; the ledge and planks are dimmed paper */
+[data-tema="fosc"] .marc::after { box-shadow: inset 0 0 0 1px hsl(42 60% 80% / .12); }

@@ -1,10 +1,15 @@
 // Sound for the scenes (#132): small sounds synthesised with WebAudio (no files, nothing to download) and the Matxa
 // narration, all through one master volume so the video export (comu/gravacio.js) records exactly what is heard.
-// The child (or the teacher) can turn it all off; the choice is kept in this browser only.
+// The child (or the teacher) can turn it all off; the choice is kept in this browser only. The voice and the effects
+// have their own volume (settings: volumVeu, volumEfectes), each a gain under the master one.
+import { ajust, escolta } from "./ajustos.js";
 
 const CLAU = "saltacontes.so";
 let ctx = null;
 let mestre = null;
+let veuG = null;
+let efectesG = null;
+const volum = (k) => { const v = Number(ajust(k)); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; };
 let actiu = (() => {
   try { return localStorage.getItem(CLAU) !== "0"; } catch { return true; }
 })();
@@ -17,6 +22,12 @@ function audio() {
     mestre = ctx.createGain();
     mestre.gain.value = actiu ? 1 : 0;
     mestre.connect(ctx.destination);
+    veuG = ctx.createGain();
+    veuG.gain.value = volum("volumVeu");
+    veuG.connect(mestre);
+    efectesG = ctx.createGain();
+    efectesG.gain.value = volum("volumEfectes");
+    efectesG.connect(mestre);
   }
   if (ctx.state === "suspended") ctx.resume().catch(() => {});
   return ctx;
@@ -32,6 +43,14 @@ export function posaSo(on) {
   if (mestre) mestre.gain.setTargetAtTime(actiu ? 1 : 0, ctx.currentTime, 0.05);
 }
 
+// the settings page changes them live (this tab or another)
+escolta((a) => {
+  if (a.so !== actiu) posaSo(a.so);
+  if (!ctx) return;
+  veuG.gain.setTargetAtTime(volum("volumVeu"), ctx.currentTime, 0.05);
+  efectesG.gain.setTargetAtTime(volum("volumEfectes"), ctx.currentTime, 0.05);
+});
+
 /** A stream of everything that sounds (for MediaRecorder), or null without WebAudio. */
 export function flux() {
   const c = audio();
@@ -46,8 +65,8 @@ export function reprodueix(a, max = 14) {
   const c = audio();
   if (!a) return Promise.resolve();
   try {
-    if (c) c.createMediaElementSource(a).connect(mestre);
-    else a.muted = !actiu;
+    if (c) c.createMediaElementSource(a).connect(veuG);
+    else { a.muted = !actiu; a.volume = volum("volumVeu"); }
   } catch { /* already connected */ }
   return new Promise((ok) => {
     const fi = setTimeout(ok, max * 1000);
@@ -67,7 +86,7 @@ function to(c, { tipus = "sine", f0, f1 = f0, t = 0, dur = 0.2, vol = 0.25, corb
   g.gain.setValueAtTime(0.0001, ara);
   g.gain.exponentialRampToValueAtTime(vol, ara + 0.015);
   g.gain.exponentialRampToValueAtTime(0.0001, ara + dur);
-  o.connect(g).connect(mestre);
+  o.connect(g).connect(efectesG);
   o.start(ara);
   o.stop(ara + dur + 0.05);
 }
@@ -91,7 +110,7 @@ function brunzit(c, { t = 0, dur = 0.3, vol = 0.2, filtre = "bandpass", f0 = 800
   g.gain.setValueAtTime(0.0001, ara);
   g.gain.exponentialRampToValueAtTime(vol, ara + Math.min(0.08, dur / 3));
   g.gain.exponentialRampToValueAtTime(0.0001, ara + dur);
-  s.connect(f).connect(g).connect(mestre);
+  s.connect(f).connect(g).connect(efectesG);
   s.start(ara);
   s.stop(ara + dur + 0.05);
 }

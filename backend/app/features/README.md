@@ -1,7 +1,7 @@
 # Features: one folder per screen/flow of Saltacontes
 
 Mounted by `main.py` when listed in `FEATURES` (default `llegir,escriure,jocs,mestre,parlar,familia`). `/` serves
-`frontend/index.html` (the menu) unless a mounted feature defines `PAGE` or `HOME_PAGE` is set.
+`frontend/inici/index.html` (the home with two doors) unless a mounted feature defines `PAGE` or `HOME_PAGE` is set.
 
 | Feature | Endpoints | Front end | Tests |
 | --- | --- | --- | --- |

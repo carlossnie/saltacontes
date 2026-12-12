@@ -17,7 +17,12 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   The first preview waits for 750 ms of actual speech after detected onset (avoiding empty requests and short-clip
   Whisper hallucinations), silent pauses are skipped, resumed speech waits 450 ms before flushing fresh audio via
   `requestData()`, and releasing runs the authoritative `intent` (skipping redundant `OfflineAudioContext` decoding when
-  live VAD already confirmed signal). No chunk is stored.
+  live VAD already confirmed signal). No chunk is stored. Between ASR answers a **provisional guide** (#202,
+  `frontend/llegir/guia.js`) fills a blue bar under the current target word only while the VAD hears speech, at the
+  reader's measured pace (EMA of speech time per confirmed word weight, clamped), never past 90 % of the word; once the
+  pace is known, the last answer advanced and a full estimated word of speech has passed, a faint dotted blue hint may
+  mark the next word (one word ahead at most, dropped in silence and after an answer with no advance). The guide never
+  changes colours, the cursor, credit, scene unlocks or teacher reports; it resets with the recording.
 - **Escriure** (a book the child writes, #85): the writing area sits where Llegir shows the text, the stage beside it.
   Each sentence is animated as soon as it is finished (. ! ? followed by a space, a pause of 0.8 s, or Enter, which
   adds a missing full stop); later sentences add to the same scene; editing an earlier one rebuilds the page's scene.
@@ -44,6 +49,7 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   sentences still give some odd stickers (a 💔 for «desolat» was fixed by hand); «El drac petit» now shows a small dragon,
   as its text says.
 - **Jocs (#203)**: four general vocabulary games on 40 everyday words: «Troba-la a l'escena» (Matxa says a word, the child taps it in an animated scene), «Pont de llengües» (Catalan ↔ home language), «Memory parlant» (picture ↔ word, every card speaks), «Completa la frase» (the missing word is parsed and animated like Escriure). Words to review come first; results reach the teacher (`jocs`, `paraules_practicades`). The per-tale comprehension questions are off the page (API kept), so the report's comprehension stays empty unless another screen uses them.
+  Browser check (#220): `python scripts/check_jocs.py` plays all four rounds on desktop and at 375 px with touch and Ukrainian home-language settings, using mock models. `python scripts/mobil.py` also checks the menu and Memory at 375 px. These are automated Chromium checks, not trials with children or real AINA voices.
 - **Mestres**: per class code, per child: sentences read, words/minute, comprehension, looked up, stuck at.
 - **Teacher report on classic metrics (#181):** words correct per minute with its weekly growth and the XTEC
   orientative benchmark of the class's course, accuracy levels (≥97/90-96/<90 %), literal vs inferential comprehension,
@@ -116,6 +122,31 @@ _Fill in: the exact clicks and sentences of the demo, in order, and the plan B f
     (`0.75 s`: 374 ms, `2.0 s`: 473 ms, `4.0 s`: 582 ms, `7.48 s`: 638 ms — rolling windows rejected). Short prefixes
     under 750 ms (`450 / 550 / 650 ms`) hallucinated Catalan filler on `whisper-large-v3-ca`, whereas `750 ms` returned
     clean `«Una vegada.»` — confirming the 750 ms post-onset initial window.
+  - *Visual synchronization (#202, synthetic, `node scripts/bench_live_reading.mjs`, scripted word timing as ground
+    truth, 400 ms gateway, 1500 ms spacing):* **actual** recognition latency is unchanged (same onset → first green and
+    request counts as above). **Perceived** sync: mean distance between the reader and the display drops
+    2.68 → 1.92 words (normal princess), 2.00 → 1.29 (El gat al bosc), 0.96 → 0.45 (slow), 1.25 → 0.63 (syllable by
+    syllable), 4.42 → 3.65 (fast); mean time from the reader starting a word to the display reaching it drops
+    962 → 696 ms (-28 %), 825 → 556 ms (-33 %), 395 → 215 ms (-46 %), 514 → 279 ms (-46 %), 1017 → 853 ms (-16 %).
+    Across 0–3000 ms delays the display is ahead of the reader at most 0.68 word (slow reader, 0 ms delay; ≤ 0.43 at
+    ≥ 200 ms); zero false greens, cursor jumps or lost greens; 1–7 hints per sentence are withdrawn without
+    confirmation. Without VAD the guide is off (no change). The within-word fill gives the distance gain, the next-word
+    hint gives the time-to-reach gain (ablation `BENCH_NO_HINT=1`). Browser: `python scripts/check_reader_guia.py`.
+  - *Rejected in #202:* a staggered reveal of words confirmed together (40–80 ms per word, ≤ 200 ms;
+    `BENCH_STAGGER=1`) made the display reach each word ~70–80 ms later and 0.2 words further behind, with no
+    measurable continuity gain over the guide and the existing CSS colour fades, so batches still render at once.
+    Shorter request spacing (offline sweep 1500/1250/1100/1000/900/750 ms) helps less than the guide (immediate
+    reading: 2.13 → 1.72 words at 1000 ms) and costs 37.5 → 60 req/min for **one** continuous reader, i.e. the whole
+    team budget (60 req/min, 20 concurrent, shared with `intent`, TTS, MT and every agent). Even at 1500 ms three
+    continuous readers would ask ~113 req/min, so production stays at 1500 ms; `mantenPerGravar(..., {cadenciaMs})`
+    (clamped ≥ 750 ms) exists for offline benchmarks and controlled trials only and no page passes it.
+  - *Load handling (#218):* gateway 429/5xx surface from `/api/llegir/segueix` as `429`/`503` + `Retry-After`
+    (`ModelBusy` in `core/models`); `comu/micro.js` backs off previews (Retry-After, else 3 s → 20 s doubling, reset on
+    success; never below 1500 ms; one in flight; the final `intent` is never delayed or throttled) and a refused
+    preview changes no word state. An optional in-process token bucket (`features/llegir/limiter.py`, 90/min, burst 8)
+    drops previews first; it only knows its own process, so it is **not** a team-wide guarantee. Bench
+    (`node scripts/bench_live_reading.mjs`, 429 burst 2–12 s, Retry-After 4 s): slow reader 8 → 4 requests, normal
+    reader 3 → 2, zero lost greens / false positives / cursor jumps in both. Production spacing stays 1500 ms.
   - *Pending team trials (#16):* end-to-end live-follow latency with real microphones and children's or accented voices
     has not been measured yet.
   The audio sent grows with the sentence (sentences are short), as webm/ogg chunks are not decodable alone. On ASR

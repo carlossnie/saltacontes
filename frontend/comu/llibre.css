@@ -1,0 +1,166 @@
+/* The open book (comu/llibre.js): a hardcover (two boards), page stacks whose thickness follows the progress, two
+   paper pages with the spine's curvature shadow, the ribbon, the closed cover, the turning leaf and the arrows.
+   Load after paper.css. The page sizes the box (.llibre); the book fits two pages (or one in phone portrait) inside.
+   Variables the page may set on .llibre: --tapa-color (the boards), --part-esquerra (one-page split, default .4). */
+
+.llibre { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 0; min-height: 0; --vora: clamp(.4rem, 1.1vmin, .72rem); --tapa-color: var(--salvia-fosc); }
+.llibre-vol { position: relative; }
+.llibre-cos { position: relative; --avancat: 0; --pw: 300px; --ph: 400px;
+  --te: calc(2px + var(--avancat) * 7px); --td: calc(2px + (1 - var(--avancat)) * 7px); }
+
+/* boards: cloth over card, larger than the pages; hand-cut irregular corners */
+.tapa { position: absolute; top: calc(-1 * var(--vora)); height: calc(var(--ph) + 2 * var(--vora) + 4px);
+  width: calc(var(--pw) + var(--vora)); background:
+  repeating-linear-gradient(28deg, hsl(0 0% 100% / .045) 0 2px, transparent 2px 5px),
+  repeating-linear-gradient(-62deg, hsl(0 0% 0% / .05) 0 1px, transparent 1px 4px), var(--tapa-color);
+  box-shadow: var(--ombra-2); }
+.tapa-esquerra { left: calc(-1 * var(--vora)); border-radius: 1.1rem .25rem .3rem 1.4rem; }
+.tapa-dreta { left: var(--pw); border-radius: .25rem 1.3rem 1.2rem .3rem; }
+[data-tema="fosc"] .tapa { box-shadow: var(--ombra-2), inset 0 0 0 1px hsl(42 60% 70% / .18); }
+
+/* page stacks: the page edges seen at the outer side and the bottom; left grows as the child advances */
+.gruix { position: absolute; top: 3px; height: var(--ph); width: var(--pw); border-radius: .9rem .2rem .2rem 1.1rem;
+  background: repeating-linear-gradient(90deg, var(--full-2) 0 1px, var(--plec) 1px 2px) left / var(--te) 100% no-repeat,
+  repeating-linear-gradient(180deg, var(--full-2) 0 1px, var(--plec) 1px 2px); }
+.gruix-esquerra { left: calc(-1 * var(--te)); translate: 0 calc(var(--te) * .55); }
+.gruix-dreta { left: var(--pw); width: calc(var(--pw) + var(--td)); translate: 0 calc(var(--td) * .55); border-radius: .2rem .9rem 1.1rem .2rem;
+  background: repeating-linear-gradient(90deg, var(--full-2) 0 1px, var(--plec) 1px 2px) right / var(--td) 100% no-repeat,
+  repeating-linear-gradient(180deg, var(--full-2) 0 1px, var(--plec) 1px 2px); }
+
+/* the pages: raised paper with the fibre texture, the outer corners rounder than the spine ones */
+.full { position: absolute; top: 0; width: var(--pw); height: var(--ph); background: var(--textura), var(--full);
+  color: var(--tinta); overflow: hidden; }
+[data-textures="no"] .full { background: var(--full); }
+.full-esquerra { left: 0; border-radius: 1rem .15rem .2rem 1.3rem; }
+.full-dreta { left: var(--pw); border-radius: .15rem 1.2rem 1.1rem .2rem; }
+.full > .contingut { position: absolute; inset: 0; transition: opacity .17s ease; }
+/* the curve of the page towards the spine and the outer edges (light falls from the top left) */
+.full::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.full-esquerra::after { background: linear-gradient(90deg, hsl(var(--ombra-color) / .07), transparent 9%, transparent 78%,
+  hsl(42 100% 99% / .18) 90%, hsl(var(--ombra-color) / .1) 97%, hsl(var(--ombra-color) / .24)); }
+.full-dreta::after { background: linear-gradient(270deg, hsl(var(--ombra-color) / .06), transparent 9%, transparent 80%,
+  hsl(42 100% 99% / .14) 90%, hsl(var(--ombra-color) / .1) 97%, hsl(var(--ombra-color) / .22)); }
+/* the spine: a deep narrow fold between the pages */
+.llom { position: absolute; top: 0; left: calc(var(--pw) - 1.4rem); width: 2.8rem; height: var(--ph); pointer-events: none; z-index: 3;
+  background: linear-gradient(90deg, transparent, hsl(var(--ombra-color) / .12) 38%, hsl(var(--ombra-color) / .34) 49.2%,
+  hsl(var(--ombra-color) / .5) 50%, hsl(var(--ombra-color) / .3) 50.8%, hsl(var(--ombra-color) / .1) 62%, transparent); }
+
+/* the ribbon bookmark hanging over the top edge; it swings after a turn */
+.cinta { position: absolute; z-index: 6; top: calc(-1 * var(--vora) - 3px); left: calc(var(--pw) * 1.12); width: clamp(.8rem, 1.6vmin, 1.15rem);
+  height: clamp(3rem, 9vmin, 4.6rem); transform-origin: 50% 0; pointer-events: none;
+  background: linear-gradient(90deg, hsl(9.5 70% 42%), var(--tomaquet) 40%, hsl(9.5 80% 58%) 70%, hsl(9.5 70% 44%));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); filter: drop-shadow(0 2px 1px hsl(var(--ombra-color) / .35)); }
+
+/* the corner that peels a little under the pointer: click to turn */
+.cantonada { position: absolute; z-index: 7; width: 3.2rem; height: 3.2rem; top: calc(var(--ph) - 3.2rem); cursor: pointer;
+  transition: width .22s var(--ease-salt), height .22s var(--ease-salt), top .22s var(--ease-salt), left .22s var(--ease-salt); }
+.cantonada::before { content: ""; position: absolute; inset: 0; }
+.cantonada-dreta { left: calc(var(--pw) * 2 - 3.2rem); }
+.cantonada-dreta::before { background: linear-gradient(315deg, var(--fons) 0 47%, hsl(var(--ombra-color) / .2) 48%, var(--full-2) 52%, var(--full) 72%);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%); border-radius: 0 0 1.1rem 0; }
+.cantonada-esquerra { left: 0; }
+.cantonada-esquerra::before { background: linear-gradient(45deg, var(--fons) 0 47%, hsl(var(--ombra-color) / .2) 48%, var(--full-2) 52%, var(--full) 72%);
+  clip-path: polygon(0 0, 100% 100%, 0 100%); border-radius: 0 0 0 1.3rem; }
+.cantonada::before { opacity: .0; transition: opacity .2s; }
+@media (hover: hover) {
+  .llibre-cos:hover .cantonada::before { opacity: .9; }
+  .cantonada:hover { width: 4.4rem; height: 4.4rem; top: calc(var(--ph) - 4.4rem); }
+  .cantonada-dreta:hover { left: calc(var(--pw) * 2 - 4.4rem); }
+  .cantonada:hover::before { opacity: 1; }
+}
+
+/* the closed cover: a board with the tale's picture and its title in Bagel */
+.portada-llibre { position: absolute; z-index: 8; left: var(--pw); top: calc(-1 * var(--vora)); width: calc(var(--pw) + var(--vora));
+  height: calc(var(--ph) + 2 * var(--vora) + 4px); display: flex; flex-direction: column; align-items: center; gap: 4%;
+  padding: 9% 9% 7%; background: inherit; border-radius: .3rem 1.4rem 1.2rem .4rem; cursor: pointer;
+  background: repeating-linear-gradient(28deg, hsl(0 0% 100% / .05) 0 2px, transparent 2px 5px),
+  repeating-linear-gradient(-62deg, hsl(0 0% 0% / .05) 0 1px, transparent 1px 4px), var(--tapa-color);
+  box-shadow: inset .5rem 0 .6rem -.4rem hsl(var(--ombra-color) / .45), var(--ombra-2); color: hsl(42 100% 96%); }
+.portada-llibre .marc { width: 100%; aspect-ratio: 1; max-height: 62%; flex: none; padding: 3.5%; background: var(--full);
+  border-radius: .9rem 1.2rem .8rem 1.1rem; rotate: -1.2deg; box-shadow: var(--ombra-1); display: grid; place-items: center; overflow: hidden; }
+.portada-llibre .marc img { width: 100%; height: 100%; object-fit: cover; border-radius: .6rem .8rem .5rem .7rem; display: block; }
+.portada-llibre .titol-portada { margin: 0; font: clamp(1.1rem, calc(var(--pw) * .085), var(--t4))/1.05 var(--titol); text-align: center;
+  text-wrap: balance; text-shadow: 0 2px 0 hsl(var(--ombra-color) / .45); overflow-wrap: anywhere; max-height: 30%; overflow: hidden; }
+.portada-llibre .autor-portada { margin: auto 0 0; font-size: clamp(.75rem, calc(var(--pw) * .032), 1rem); opacity: .85; text-align: center;
+  max-width: 90%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-moviment="ple"] .llibre-cos[data-estat="tancat"] .portada-llibre:hover { rotate: -.6deg; }
+.portada-llibre { transition: rotate .25s var(--ease-salt); }
+
+/* closed: the cover lies where the right page will be; the left half waits for it */
+.llibre-cos:is([data-estat="tancat"], [data-estat="obrint"]) > :is(.tapa-esquerra, .gruix-esquerra, .full-esquerra, .llom, .cinta, .cantonada) { visibility: hidden; }
+.llibre-cos[data-estat="tancat"] > .full-dreta > .contingut { visibility: hidden; }
+
+/* the leaf being turned: strips nested in 3D so the paper curls */
+.escena-gir { position: absolute; inset: 0; z-index: 9; pointer-events: none; perspective: calc(var(--pw) * 7); }
+.fulla { position: absolute; transform-style: preserve-3d; }
+.tira { position: absolute; top: 0; transform-style: preserve-3d; will-change: transform; }
+.tira.esquerra { transform-origin: 0 50%; }
+.tira.dreta { transform-origin: 100% 50%; }
+.tira .tira.esquerra { left: 100%; }
+.tira .tira.dreta { right: 100%; }
+.cara { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.cara.darrere { transform: rotateY(180deg); }
+.tira.esquerra > .cara { right: -1px; } /* strips overlap by a pixel: no seams between them */
+.tira.dreta > .cara { left: -1px; }
+.fulla.paper .cara { background: var(--textura), var(--full); }
+.cara .dins { position: absolute; top: 0; }
+.cara .dins > .contingut { position: absolute; inset: 0; }
+.cara .dins > .portada-llibre { left: 0; top: 0; width: 100%; height: 100%; rotate: none; box-shadow: none; }
+.cara .llum { position: absolute; inset: 0; pointer-events: none; }
+.fulla.coberta .cara.darrere { background: var(--tapa-color); }
+.fulla.coberta .cara.darrere .dins > .full { left: var(--vora); top: var(--vora); }
+.copia { position: absolute; }
+.copia-una, .una-copia { position: absolute; inset: 0; }
+.ombra-gir { position: absolute; top: 0; width: var(--pw); height: var(--ph); opacity: 0; pointer-events: none; z-index: 4; }
+.ombra-gir[data-cap="esquerra"] { left: 0; background: linear-gradient(270deg, hsl(var(--ombra-color) / .45), transparent 55%); }
+.ombra-gir[data-cap="dreta"] { left: var(--pw); background: linear-gradient(90deg, hsl(var(--ombra-color) / .45), transparent 55%); }
+
+/* reduced motion and the plain turn: a short cross-fade of the pages */
+.llibre-cos.esvaint .full > .contingut { opacity: 0; }
+
+/* the arrows: dog-eared corners under the book, half transparent until hover/focus */
+.llibre-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); width: 100%;
+  max-width: calc(var(--amplada-nav, 100%)); padding-top: calc(var(--vora) + var(--e3)); }
+.llibre-centre { display: flex; align-items: center; justify-content: center; gap: var(--e2); min-width: 0; flex: 1; }
+.passa { width: 3.4rem; height: 3.4rem; padding: .3rem; border: 0; border-radius: 1rem 1.2rem .9rem 1.1rem; background: transparent;
+  cursor: pointer; opacity: .62; display: grid; place-items: center; transition: opacity .18s, transform .22s var(--ease-salt); flex: none; }
+.passa svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 2px hsl(var(--ombra-color) / .3)); }
+.passa .plec-full { fill: var(--full); }
+.passa .plec-gir { fill: var(--plec); }
+.passa .plec-fletxa { stroke: var(--tinta); }
+.passa.enrere svg { scale: -1 1; }
+.passa:hover:not(:disabled), .passa:focus-visible { opacity: 1; transform: translateY(-2px) rotate(-3deg); }
+.passa.enrere:hover:not(:disabled), .passa.enrere:focus-visible { transform: translateY(-2px) rotate(3deg); }
+.passa:active:not(:disabled) { transform: scale(.9); }
+.passa:disabled { opacity: .22; cursor: default; }
+
+/* one page (phone portrait): the left content above the right content on a single sheet */
+.llibre[data-pagines="1"] { --part-esquerra: .4; }
+.llibre[data-pagines="1"] .full-esquerra { left: 0; top: 0; height: calc(var(--ph) * var(--part-esquerra)); border-radius: 1.1rem 1.3rem 0 0; }
+.llibre[data-pagines="1"] .full-dreta { left: 0; top: calc(var(--ph) * var(--part-esquerra)); height: calc(var(--ph) * (1 - var(--part-esquerra)));
+  border-radius: 0 0 1.2rem 1rem; }
+.llibre[data-pagines="1"] .full::after, .llibre[data-pagines="1"] .llom, .llibre[data-pagines="1"] .tapa-esquerra,
+.llibre[data-pagines="1"] .gruix-esquerra, .llibre[data-pagines="1"] .ombra-gir { display: none; }
+.llibre[data-pagines="1"] .tapa-dreta { left: calc(-1 * var(--vora)); width: calc(var(--pw) + 2 * var(--vora)); border-radius: 1rem 1.3rem 1.2rem 1.1rem; }
+.llibre[data-pagines="1"] .gruix-dreta { left: 0; }
+.llibre[data-pagines="1"] .cinta { left: calc(var(--pw) * .78); }
+.llibre[data-pagines="1"] .cantonada-dreta { left: calc(var(--pw) - 3.2rem); }
+.llibre[data-pagines="1"] .portada-llibre { left: calc(-1 * var(--vora)); width: calc(var(--pw) + 2 * var(--vora)); padding: 12% 10% 8%; }
+.llibre[data-pagines="1"] .fulla.paper .cara { border-radius: 1.1rem 1.3rem 1.2rem 1rem; }
+@media (hover: hover) { .llibre[data-pagines="1"] .cantonada-dreta:hover { left: calc(var(--pw) - 4.4rem); } }
+
+/* phone landscape and very short windows: the arrows sit on both sides of the book, not under it */
+@media (max-height: 30rem) and (orientation: landscape) {
+  .llibre-nav { position: absolute; inset: 0; padding: 0; pointer-events: none; z-index: 12; }
+  .llibre-nav > * { pointer-events: auto; }
+  .llibre-centre { position: absolute; left: 50%; bottom: 0; translate: -50% 0; flex: none; }
+  .passa { width: 3rem; height: 3rem; }
+  /* little room above the text here: the ribbon hangs short, close to the spine */
+  .cinta { left: calc(var(--pw) * 1.025); height: 2.2rem; }
+}
+
+[data-contrast="alt"] .passa { opacity: 1; }
+[data-contrast="alt"] .full { box-shadow: 0 0 0 2px var(--tinta); }
+[data-moviment="redueix"] .cinta { animation: none; }
+@media print { .llibre-nav, .cinta, .cantonada { display: none; } }
