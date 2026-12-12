@@ -42,14 +42,16 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   recording with the round mic button **«Llegeix en veu alta»** (`Toca o prem Espai` / `Toca i llegeix` on touch to
   start, `T'escolto. Toca per acabar` to stop; mock ASR always "hears" sentence 1; no typed answer since #274, guided
   attempts are voice only); words marked ok/aprox/falta (gentle amber, never red ✗). When a sentence has missed words
-  (#427), `decideixRepas` targets only the missed words if **< 50 %** were missed (highlights the first missed word as
-  `.actual`, sends `fetes` to `/api/llegir/intent` and `/api/llegir/segueix`, and marks the sentence complete / unlocks
-  the page once those words are said — including via single-word practice), or clears sticky words and asks for a
-  full-sentence retry from the start if **≥ 50 %** were missed. Since #458 `decideixFinal` makes it deterministic: the
-  backend's `llegida`/`assistida` flags never complete a sentence with words still missing (they only keep it in
-  word retry); every word still to say is shown **red with a solid underline and dashed outline** («digues-me!», the
-  current one outlined, with a small mic, breathing), turning normal once said; after 4 attempts, or 2 failed ASR
-  requests in a row, the child goes on anyway. A forward corner tap on an unread page explains why. A read sentence plays its scene on the left page (the
+  (#427, #458, #479), `decideixRepas`/`decideixFinal` always preserve confirmed words (including when **≥ 50 %** of
+  the sentence is missed or when the backend's tolerant `llegida`/`assistida` pass still has omissions) and keep **one
+  active missed-word target** in reading order (`actual` + `aria-current="step"`), sending confirmed `fetes` to
+  `/api/llegir/intent` and `/api/llegir/segueix`. The text itself cues the retry (no written retry instructions or word
+  lists below the text): pending words use accessible red with a thick underline, only the active target has a solid
+  outline and mic cue (breathing disabled under reduced motion), and screen readers announce only the active word.
+  Saying a pending word clears it immediately and resets the stall budget (allowing gradual corrections beyond 4 turns);
+  after 4 stalled attempts with no newly confirmed word, or 2 failed ASR requests in a row, the emergency exit lets the
+  child go on without giving unheard words reading credit. A forward corner tap on an unread page explains why gently
+  (respecting reduced motion). A read sentence plays its scene on the left page (the
   whole 2:1 stage fits inside a 3:2 box via `meet` so feet and low props are never cropped); on long pages (e.g. mobile
   or large font), only the text pane auto-scrolls smoothly to keep the current word (confirmed reading or narration,
   never the provisional guide) in view while respecting manual scrolling (`python scripts/check_reader_layout.py`); the

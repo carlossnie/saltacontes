@@ -34,18 +34,46 @@ FAKE_MIC = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-strea
 SNAP_SENTENCE = """(frase) => {
   const s = [...document.querySelectorAll(`#frase span[data-frase="${frase}"]`)];
   const has = (e, c) => e.classList.contains(c);
-  const ok = [], amber = [];
+  const ok = [], amber = [], pendent = [];
   s.forEach((e, k) => {
     if (has(e, 'ok') || has(e, 'aprox')) ok.push(k);
     if (has(e, 'falta') || has(e, 'escolta')) amber.push(k);
+    if (has(e, 'pendent')) pendent.push(k);
   });
+  const live = [...document.querySelectorAll('div.visualment-amagat[aria-live]')].pop();
+  const active = s.find(e => has(e, 'pendent') && has(e, 'actual'));
+  const nonActivePendent = s.filter(e => has(e, 'pendent') && !has(e, 'actual'));
   return {
     total: s.length,
     ok,
     amber,
+    pendent,
     actual: s.findIndex(e => has(e, 'actual')),
+    ariaCurrent: s.map((e, k) => e.getAttribute('aria-current') === 'step' ? k : -1).filter(k => k >= 0),
+    activeOutline: active ? getComputedStyle(active).outlineStyle : null,
+    otherOutlines: nonActivePendent.map(e => getComputedStyle(e).outlineStyle),
     msg: (document.getElementById('missatge')?.textContent || '').trim(),
+    live: (live?.textContent || '').trim(),
   };
+}"""
+
+CHECK_CUE_CLEAR = """() => {
+  const target = document.querySelector('#frase span.pendent.actual');
+  if (!target) return { ok: false, reason: 'no .pendent.actual' };
+  const r = target.getBoundingClientRect();
+  const fs = parseFloat(getComputedStyle(target).fontSize) || 20;
+  // expand box by the ::after mic cue (top -.55em, right -.35em)
+  const cue = { left: r.left, top: r.top - fs * 0.55, right: r.right + fs * 0.35, bottom: r.bottom };
+  const overlaps = (a, b) => !(a.right <= b.left + 1 || a.left >= b.right - 1 || a.bottom <= b.top + 1 || a.top >= b.bottom - 1);
+  const mic = document.getElementById('llegeix')?.getBoundingClientRect();
+  if (mic && mic.width > 0 && overlaps(cue, mic)) return { ok: false, reason: 'overlaps mic', cue, mic };
+  for (const btn of document.querySelectorAll('.llibre-nav .passa')) {
+    const cs = getComputedStyle(btn);
+    if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+    const br = btn.getBoundingClientRect();
+    if (br.width > 0 && overlaps(cue, br)) return { ok: false, reason: 'overlaps corner ' + btn.className, cue, br };
+  }
+  return { ok: true };
 }"""
 
 CHECK_OVERFLOW = """() => {
@@ -97,7 +125,10 @@ def goto_drac_petit(page, url: str) -> None:
     page.wait_for_timeout(400)
 
 
-def toggle_mic(page, mobile: bool) -> None:
+def toggle_mic(page, mobile: bool, keyboard: bool = False) -> None:
+    if keyboard:
+        page.keyboard.press("Space")
+        return
     loc = page.locator("#llegeix")
     if mobile:
         loc.tap()
@@ -166,13 +197,13 @@ def run_stale_preview_check(br, url: str, check, shot) -> None:
         wait_recording(page, False, timeout=5000)
         shot(page, "retry-1-A-final.png")
 
-        # 2) attempt B on the same sentence (>=50% missed in A -> full-sentence retry, clean start at word 1)
+        # 2) attempt B on the same sentence (#479: preserves confirmed word 0, targets pending word 1)
         who["now"] = "B"
         touch("touchStart")
         wait_recording(page, True)
         b0 = page.evaluate(SNAP_SENTENCE, 0)
-        check(pressed() and b0["actual"] == 0 and not b0["ok"] and not b0["amber"],
-              f"stale-preview: attempt B starts clean at word 1 ({b0})")
+        check(pressed() and b0["ok"] == [0] and b0["actual"] == 1 and 1 in b0["pendent"] and b0["msg"] == "",
+              f"stale-preview: attempt B preserves confirmed word 0 and targets word 2 ({b0})")
         shot(page, "retry-2-B-start.png")
 
         # 3) release the stale A preview AFTER B began
@@ -184,34 +215,35 @@ def run_stale_preview_check(br, url: str, check, shot) -> None:
                 pass  # browser already cancelled A's request: accepted
         page.wait_for_timeout(700)
         b1 = page.evaluate(SNAP_SENTENCE, 0)
-        check(pressed() and b1["ok"] == b0["ok"] and b1["amber"] == b0["amber"] and b1["actual"] == b0["actual"],
+        check(pressed() and b1["ok"] == b0["ok"] and b1["pendent"] == b0["pendent"] and b1["actual"] == b0["actual"],
               f"stale-preview: stale A preview changed nothing in B (before {b0}, after {b1})")
         shot(page, "retry-3-after-stale.png")
 
-        # 4) fresh B preview advances normally
+        # 4) fresh B preview advances normally (confirms word 1 -> moves target to word 2)
         state["mode"] = "live"
         for route, w in held["B"]:
-            reply(route, {"paraules": [{"text": t, "estat": "ok" if k < 1 else "pendent"} for k, t in enumerate(w)],
-                          "actual": 1, "acabada": False, "encerts": 1, "total": len(w), "llegida": False, "sentit": ""})
+            reply(route, {"paraules": [{"text": t, "estat": "ok" if k < 2 else "pendent"} for k, t in enumerate(w)],
+                          "actual": 2, "acabada": False, "encerts": 2, "total": len(w), "llegida": False, "sentit": ""})
         try:
             page.wait_for_function(
-                "[...document.querySelectorAll('#frase span[data-frase=\"0\"]')].findIndex(s => s.classList.contains('actual')) === 1",
+                "[...document.querySelectorAll('#frase span[data-frase=\"0\"]')].findIndex(s => s.classList.contains('actual')) === 2",
                 timeout=8000,
             )
         except Exception:
             pass
         b2 = page.evaluate(SNAP_SENTENCE, 0)
-        check(b2["actual"] == 1 and b2["ok"] == [0] and not b2["amber"],
-              f"stale-preview: fresh B preview advances to word 2 ({b2})")
+        check(b2["actual"] == 2 and b2["ok"] == [0, 1] and 1 not in b2["pendent"],
+              f"stale-preview: fresh B preview clears word 2 and advances to word 3 ({b2})")
         shot(page, "retry-4-B-advanced.png")
 
-        # 5) B final scoring wins
+        # 5) B final scoring preserves confirmed words [0, 1] and keeps remaining words pending with no written list
         with page.expect_response("**/api/llegir/intent", timeout=10000):
             touch("touchEnd")
-        page.wait_for_function("document.querySelector('#frase span[data-frase=\"0\"].falta')", timeout=5000)
+        page.wait_for_function("document.querySelector('#frase span[data-frase=\"0\"].pendent.actual')", timeout=5000)
+        page.wait_for_timeout(100)
         b3 = page.evaluate(SNAP_SENTENCE, 0)
-        check("Tornem-hi amb tota la frase" in b3["msg"] and len(b3["amber"]) > 0,
-              f"stale-preview: B final wins with amber marks and full-sentence prompt ({b3})")
+        check(b3["ok"] == [0, 1] and b3["actual"] == 2 and b3["msg"] == "" and b3["live"] == "una",
+              f"stale-preview: B final preserves [0,1], clears #missatge, announces only active word ({b3})")
         shot(page, "retry-5-B-final.png")
         ov = page.evaluate(CHECK_OVERFLOW)
         check(not ov["overflowX"] and ov["micVisible"], f"stale-preview: no overflow ({ov})")
@@ -279,13 +311,19 @@ def run_targeted_retry(br, url: str, mobile: bool, check, shot) -> None:
         expected_ok = [0, 1, 2, 3, 4, 6, 8]
         expected_missed = [5, 7, 9, 10]
         check(
-            s1["ok"] == expected_ok and s1["amber"] == expected_missed and s1["actual"] == 5,
-            f"targeted ({tag}): attempt 1 marks 7 green + 4 amber, cursor on first missed ({s1})",
+            s1["ok"] == expected_ok and s1["pendent"] == expected_missed and s1["actual"] == 5 and s1["ariaCurrent"] == [5],
+            f"targeted ({tag}): attempt 1 marks 7 green + 4 pending, single active target ({s1})",
         )
         check(
-            "Digues només" in s1["msg"],
-            f"targeted ({tag}): attempt 1 prompts for missed words only ({s1['msg']!r})",
+            s1["msg"] == "" and s1["live"] == "drac",
+            f"targeted ({tag}): attempt 1 hides written instructions and announces only active word ({s1})",
         )
+        check(
+            s1["activeOutline"] == "solid" and all(o == "none" for o in s1["otherOutlines"]),
+            f"targeted ({tag}): outline only on active pending word ({s1['activeOutline']}, {s1['otherOutlines']})",
+        )
+        cue1 = page.evaluate(CHECK_CUE_CLEAR)
+        check(cue1["ok"], f"targeted ({tag}): active cue stays clear of mic and corners ({cue1})")
         check(
             script["final_fetes"].get(1) == "",
             f"targeted ({tag}): attempt 1 sent empty fetes ({script['final_fetes'].get(1)!r})",
@@ -294,18 +332,18 @@ def run_targeted_retry(br, url: str, mobile: bool, check, shot) -> None:
         check(not ov1["overflowX"] and ov1["micVisible"], f"targeted ({tag}): no overflow after attempt 1 ({ov1})")
         shot(page, f"targeted-1-after-attempt1-{ 'mobile' if mobile else 'desktop' }.png")
 
-        # Attempt 2: start recording -> greens must stay intact, cursor on first missed word
+        # Attempt 2: start recording -> greens must stay intact, cursor on first missed word, no written retry text
         script["attempt"] = 2
         toggle_mic(page, mobile)
         wait_recording(page, True)
         s2_start = page.evaluate(SNAP_SENTENCE, 0)
         check(
-            s2_start["ok"] == expected_ok and s2_start["amber"] == expected_missed and s2_start["actual"] == 5,
+            s2_start["ok"] == expected_ok and s2_start["pendent"] == expected_missed and s2_start["actual"] == 5,
             f"targeted ({tag}): attempt 2 keeps 7 green words intact at start ({s2_start})",
         )
         check(
-            "Digues les paraules marcades" in s2_start["msg"],
-            f"targeted ({tag}): attempt 2 start message asks for marked words ({s2_start['msg']!r})",
+            s2_start["msg"] == "",
+            f"targeted ({tag}): attempt 2 start keeps #missatge clear ({s2_start['msg']!r})",
         )
 
         # Wait for a live preview during attempt 2 ("drac que" -> indices 5 and 7 turn green)
@@ -424,20 +462,15 @@ def run_live_kept_retry(br, url: str, mobile: bool, check, shot) -> None:
         ctx.close()
 
 
-def run_full_sentence_retry(br, url: str, mobile: bool, check, shot) -> None:
-    """>=50% missed words -> full-sentence retry (resets greens/ambers, cursor at word 1, no `fetes`)."""
-    tag = "375px touch" if mobile else "1280px desktop"
+def run_middle_omission_retry(br, url: str, mobile: bool, check, shot) -> None:
+    """#479: one middle omission on a tolerant sentence pass (>=70%) stays pending; saying it clears immediately."""
+    tag = "375px touch" if mobile else "1280px keyboard"
     ctx, page, errors = open_reader(br, url, mobile=mobile)
     try:
+        # Sentence 0 (11 words): omit word 5 ("drac") -> 10/11 = 91% (backend returns llegida=True)
         script = {
             "attempt": 1,
-            "preview_text": {1: "Hi", 2: "Hi havia una"},
-            "final_text": {
-                1: "Hi havia",
-                2: "Hi havia una vegada un drac petit que vivia al bosc.",
-            },
-            "preview_fetes": {1: [], 2: []},
-            "final_fetes": {},
+            "final_text": {1: "Hi havia una vegada un petit que vivia al bosc.", 2: "drac"},
         }
 
         def forward(endpoint: str):
@@ -445,22 +478,11 @@ def run_full_sentence_retry(br, url: str, mobile: bool, check, shot) -> None:
                 body = route.request.post_data_buffer or b""
                 att = script["attempt"]
                 fetes = parse_field(body, "fetes")
-                if endpoint == "segueix":
-                    script["preview_fetes"][att].append(fetes)
-                    text = script["preview_text"][att]
-                else:
-                    script["final_fetes"][att] = fetes
-                    text = script["final_text"][att]
-                form = {
-                    "conte": parse_field(body, "conte") or "drac-petit",
-                    "frase": parse_field(body, "frase") or "0",
-                    "text": text,
-                }
+                text = "" if endpoint == "segueix" else script["final_text"][att]
+                form = {"conte": parse_field(body, "conte") or "drac-petit",
+                        "frase": parse_field(body, "frase") or "0", "text": text}
                 if fetes:
                     form["fetes"] = fetes
-                dur = parse_field(body, "durada_ms")
-                if dur:
-                    form["durada_ms"] = dur
                 real = ctx.request.post(f"{url}/api/llegir/{endpoint}", multipart=form)
                 route.fulfill(status=real.status, content_type="application/json", body=real.body())
             return handler
@@ -469,76 +491,208 @@ def run_full_sentence_retry(br, url: str, mobile: bool, check, shot) -> None:
         page.route("**/api/llegir/intent", forward("intent"))
         goto_drac_petit(page, url)
 
-        # Attempt 1: only 2/11 words read (9 missed = 82% >= 50%) -> full-sentence retry
-        toggle_mic(page, mobile)
+        toggle_mic(page, mobile, keyboard=not mobile)
         wait_recording(page, True)
         page.wait_for_timeout(750)
         with page.expect_response("**/api/llegir/intent", timeout=10000):
-            toggle_mic(page, mobile)
+            toggle_mic(page, mobile, keyboard=not mobile)
         wait_recording(page, False)
-        page.wait_for_function("document.querySelectorAll('#frase span[data-frase=\"0\"].falta').length === 9", timeout=5000)
-
+        page.wait_for_function("document.querySelectorAll('#frase span[data-frase=\"0\"].pendent').length === 1", timeout=5000)
+        page.wait_for_timeout(100)
         s1 = page.evaluate(SNAP_SENTENCE, 0)
         check(
-            s1["ok"] == [0, 1] and s1["amber"] == list(range(2, 11)),
-            f"full-retry ({tag}): attempt 1 marks 2 green + 9 amber ({s1})",
+            s1["ok"] == [0, 1, 2, 3, 4, 6, 7, 8, 9, 10] and s1["pendent"] == [5] and s1["actual"] == 5
+            and s1["ariaCurrent"] == [5] and s1["msg"] == "" and s1["live"] == "drac",
+            f"middle-omission ({tag}): tolerant pass keeps omitted word pending, no written prompt, announces only 'drac' ({s1})",
         )
-        check(
-            "Tornem-hi amb tota la frase" in s1["msg"],
-            f"full-retry ({tag}): attempt 1 prompts full-sentence retry ({s1['msg']!r})",
-        )
-        ov1 = page.evaluate(CHECK_OVERFLOW)
-        check(not ov1["overflowX"] and ov1["micVisible"], f"full-retry ({tag}): no overflow after attempt 1 ({ov1})")
-        shot(page, f"full-1-after-attempt1-{ 'mobile' if mobile else 'desktop' }.png")
+        cue = page.evaluate(CHECK_CUE_CLEAR)
+        check(cue["ok"], f"middle-omission ({tag}): cue stays clear of mic and corners ({cue})")
+        shot(page, f"middle-omission-{'mobile' if mobile else 'desktop'}.png")
 
-        # Attempt 2: starts completely clean at word 1 (no carried-over greens or ambers)
         script["attempt"] = 2
-        toggle_mic(page, mobile)
+        toggle_mic(page, mobile, keyboard=not mobile)
         wait_recording(page, True)
-        s2_start = page.evaluate(SNAP_SENTENCE, 0)
-        check(
-            not s2_start["ok"] and not s2_start["amber"] and s2_start["actual"] == 0,
-            f"full-retry ({tag}): attempt 2 resets clean to word 1 ({s2_start})",
-        )
-        check(
-            "Llegeix la frase en veu alta" in s2_start["msg"],
-            f"full-retry ({tag}): attempt 2 start message asks for full sentence ({s2_start['msg']!r})",
-        )
-
-        # Wait for live preview during attempt 2 -> must send empty fetes and advance from word 1
-        deadline = 8000
-        while not script["preview_fetes"][2] and deadline > 0:
-            page.wait_for_timeout(200)
-            deadline -= 200
-        page.wait_for_function("document.querySelectorAll('#frase span[data-frase=\"0\"].ok').length >= 3", timeout=5000)
-        s2_live = page.evaluate(SNAP_SENTENCE, 0)
-        check(
-            bool(script["preview_fetes"][2]) and all(f == "" for f in script["preview_fetes"][2]),
-            f"full-retry ({tag}): live preview sent empty fetes (got {script['preview_fetes'][2]})",
-        )
-        check(
-            s2_live["ok"] == [0, 1, 2] and not s2_live["amber"] and s2_live["actual"] == 3,
-            f"full-retry ({tag}): live preview advances from word 1 ({s2_live})",
-        )
-
-        # Finish attempt 2 with the full sentence -> completes sentence 0 and advances to sentence 1
+        page.wait_for_timeout(750)
         with page.expect_response("**/api/llegir/intent", timeout=10000):
-            toggle_mic(page, mobile)
+            toggle_mic(page, mobile, keyboard=not mobile)
         wait_recording(page, False)
         page.wait_for_function("document.querySelector('#frase span[data-frase=\"1\"][data-fase=\"actual\"]')", timeout=5000)
-        s2_done = page.evaluate(SNAP_SENTENCE, 0)
+        s2 = page.evaluate(SNAP_SENTENCE, 0)
+        check(s2["ok"] == list(range(11)) and not s2["pendent"],
+              f"middle-omission ({tag}): saying 'drac' completes sentence 0 ({s2})")
+        check(not errors, f"middle-omission ({tag}): zero console/JS errors ({errors[:3]})")
+    finally:
+        ctx.close()
+
+
+def run_half_missed_gradual_retry(br, url: str, mobile: bool, check, shot) -> None:
+    """#479: >=50% missed preserves confirmed words and allows gradual word-by-word corrections beyond 4 turns."""
+    tag = "375px touch" if mobile else "1280px keyboard"
+    ctx, page, errors = open_reader(br, url, mobile=mobile)
+    try:
+        # Sentence 0 (11 words): attempt 1 confirms 5 words [0..4], misses 6 [5..10] (55% >= 50%).
+        # Turns 2..7 confirm 1 word per turn (6 turns total > MAX_INTENTS=4) -> stall budget resets each turn.
+        pending_words = ["drac", "petit", "que", "vivia", "al", "bosc"]
+        script = {"attempt": 1}
+
+        def forward(endpoint: str):
+            def handler(route):
+                body = route.request.post_data_buffer or b""
+                att = script["attempt"]
+                fetes = parse_field(body, "fetes")
+                if endpoint == "segueix":
+                    text = ""
+                elif att == 1:
+                    text = "Hi havia una vegada un"
+                else:
+                    text = pending_words[att - 2]
+                form = {"conte": parse_field(body, "conte") or "drac-petit",
+                        "frase": parse_field(body, "frase") or "0", "text": text}
+                if fetes:
+                    form["fetes"] = fetes
+                real = ctx.request.post(f"{url}/api/llegir/{endpoint}", multipart=form)
+                route.fulfill(status=real.status, content_type="application/json", body=real.body())
+            return handler
+
+        page.route("**/api/llegir/segueix", forward("segueix"))
+        page.route("**/api/llegir/intent", forward("intent"))
+        goto_drac_petit(page, url)
+
+        def do_turn(att: int) -> None:
+            script["attempt"] = att
+            toggle_mic(page, mobile, keyboard=not mobile)
+            wait_recording(page, True)
+            page.wait_for_timeout(750)
+            with page.expect_response("**/api/llegir/intent", timeout=10000):
+                toggle_mic(page, mobile, keyboard=not mobile)
+            wait_recording(page, False)
+
+        # Turn 1: 5 confirmed, 6 missed (>=50%)
+        do_turn(1)
+        page.wait_for_function("document.querySelectorAll('#frase span[data-frase=\"0\"].pendent').length === 6", timeout=5000)
+        page.wait_for_timeout(100)
+        s1 = page.evaluate(SNAP_SENTENCE, 0)
         check(
-            script["final_fetes"].get(2) == "",
-            f"full-retry ({tag}): final intent sent empty fetes (got {script['final_fetes'].get(2)!r})",
+            s1["ok"] == [0, 1, 2, 3, 4] and s1["pendent"] == [5, 6, 7, 8, 9, 10]
+            and s1["actual"] == 5 and s1["ariaCurrent"] == [5] and s1["msg"] == "" and s1["live"] == "drac",
+            f"half-missed ({tag}): >=50% missed preserves 5 greens and targets first pending word ({s1})",
         )
         check(
-            s2_done["ok"] == list(range(11)) and not s2_done["amber"] and "frase següent" in s2_done["msg"],
-            f"full-retry ({tag}): full sentence completes sentence 0 and advances ({s2_done})",
+            s1["activeOutline"] == "solid" and all(o == "none" for o in s1["otherOutlines"]),
+            f"half-missed ({tag}): outline only on active target ({s1['activeOutline']}, {s1['otherOutlines']})",
         )
-        ov2 = page.evaluate(CHECK_OVERFLOW)
-        check(not ov2["overflowX"] and ov2["micVisible"], f"full-retry ({tag}): no overflow after completion ({ov2})")
-        check(not errors, f"full-retry ({tag}): zero console/JS errors ({errors[:3]})")
-        shot(page, f"full-2-done-{ 'mobile' if mobile else 'desktop' }.png")
+        cue = page.evaluate(CHECK_CUE_CLEAR)
+        check(cue["ok"], f"half-missed ({tag}): cue stays clear of mic and corners ({cue})")
+        shot(page, f"half-missed-1-{'mobile' if mobile else 'desktop'}.png")
+
+        # Turns 2..6: correct one word per turn (5 more turns -> 6 total > 4!)
+        for idx, next_word in enumerate(pending_words[1:], start=2):
+            do_turn(idx)
+            expected_pend = list(range(4 + idx, 11))
+            page.wait_for_function(
+                f"document.querySelectorAll('#frase span[data-frase=\"0\"].pendent').length === {len(expected_pend)}",
+                timeout=5000,
+            )
+            page.wait_for_timeout(80)
+            st = page.evaluate(SNAP_SENTENCE, 0)
+            check(
+                st["pendent"] == expected_pend and st["actual"] == expected_pend[0]
+                and st["msg"] == "" and st["live"] == next_word,
+                f"half-missed ({tag}): turn {idx} clears target, resets stall budget, advances to '{next_word}' ({st})",
+            )
+
+        # Turn 7: last word completes sentence 0 cleanly
+        do_turn(7)
+        page.wait_for_function("document.querySelector('#frase span[data-frase=\"1\"][data-fase=\"actual\"]')", timeout=5000)
+        done = page.evaluate(SNAP_SENTENCE, 0)
+        check(done["ok"] == list(range(11)) and not done["pendent"],
+              f"half-missed ({tag}): turn 7 completes sentence 0 cleanly after >4 turns ({done})")
+        ov = page.evaluate(CHECK_OVERFLOW)
+        check(not ov["overflowX"] and ov["micVisible"], f"half-missed ({tag}): no overflow ({ov})")
+        check(not errors, f"half-missed ({tag}): zero console/JS errors ({errors[:3]})")
+    finally:
+        ctx.close()
+
+
+def run_stalls_and_asr_failures(br, url: str, mobile: bool, check, shot) -> None:
+    """#479: repeated misses exit after 4 stalls without crediting unheard words; 2 ASR 503 failures also unlock."""
+    tag = "375px touch" if mobile else "1280px desktop"
+    ctx, page, errors = open_reader(br, url, mobile=mobile)
+    try:
+        mode = {"kind": "stall"}
+
+        def handle_segueix(route):
+            route.fulfill(status=200, content_type="application/json", body=json.dumps({
+                "paraules": [{"text": w, "estat": "pendent"} for w in words(page, 0 if mode["kind"] == "stall" else 1)],
+                "actual": 0, "acabada": False, "encerts": 0, "total": 1, "llegida": False, "sentit": "",
+            }))
+
+        def handle_intent(route):
+            if mode["kind"] == "asr503":
+                route.fulfill(status=503, content_type="application/json", body=json.dumps({"detail": "ASR down"}))
+                return
+            body = route.request.post_data_buffer or b""
+            fetes = parse_field(body, "fetes")
+            # Always omit word 5 ("drac") on sentence 0
+            form = {"conte": "drac-petit", "frase": "0", "text": "Hi havia una vegada un petit que vivia al bosc."}
+            if fetes:
+                form["fetes"] = fetes
+            real = ctx.request.post(f"{url}/api/llegir/intent", multipart=form)
+            route.fulfill(status=real.status, content_type="application/json", body=real.body())
+
+        page.route("**/api/llegir/segueix", handle_segueix)
+        page.route("**/api/llegir/intent", handle_intent)
+        goto_drac_petit(page, url)
+
+        def do_turn() -> None:
+            toggle_mic(page, mobile)
+            wait_recording(page, True)
+            page.wait_for_timeout(750)
+            with page.expect_response("**/api/llegir/intent", timeout=10000):
+                toggle_mic(page, mobile)
+            wait_recording(page, False)
+
+        # 3 stalled attempts keep word 5 pending
+        for attempt in (1, 2, 3):
+            do_turn()
+            page.wait_for_function("document.querySelectorAll('#frase span[data-frase=\"0\"].pendent').length === 1", timeout=5000)
+            st = page.evaluate(SNAP_SENTENCE, 0)
+            check(st["pendent"] == [5] and 5 not in st["ok"] and st["msg"] == "",
+                  f"stalls ({tag}): attempt {attempt} keeps word 5 pending without credit ({st})")
+
+        # Locked corner tap during retry gives gentle feedback
+        corner = page.locator(".llibre-nav .passa.endavant")
+        if mobile:
+            corner.tap(force=True)
+        else:
+            corner.click(force=True)
+        page.locator("#missatge", has_text="Primer").wait_for(timeout=3000)
+        check(True, f"stalls ({tag}): locked corner gives gentle feedback during retry")
+
+        # 4th stalled attempt triggers emergency exit to sentence 1 without giving word 5 credit
+        do_turn()
+        page.wait_for_function("document.querySelector('#frase span[data-frase=\"1\"][data-fase=\"actual\"]')", timeout=5000)
+        s0 = page.evaluate(SNAP_SENTENCE, 0)
+        check(5 not in s0["ok"], f"stalls ({tag}): emergency exit never gives unheard word 5 reading credit ({s0})")
+
+        # Two consecutive ASR 503 failures on sentence 1 unlock the page without crediting unheard words
+        mode["kind"] = "asr503"
+        do_turn()
+        page.locator("#missatge", has_text="no et puc escoltar").wait_for(timeout=3000)
+        check(page.locator(".llibre-nav .passa.endavant").get_attribute("aria-disabled") == "true",
+              f"asr-503 ({tag}): first ASR failure keeps page locked")
+        do_turn()
+        page.locator("#missatge", has_text="Seguim igualment").wait_for(timeout=5000)
+        page.wait_for_function(
+            "(b => !b.disabled && b.getAttribute('aria-disabled') !== 'true')(document.querySelector('button.passa.endavant'))",
+            timeout=5000,
+        )
+        s1 = page.evaluate(SNAP_SENTENCE, 1)
+        check(not s1["ok"], f"asr-503 ({tag}): second ASR failure unlocks page without crediting unheard words ({s1})")
+        # ignore the two expected 503 resource console errors
+        real_errors = [e for e in errors if "503" not in e]
+        check(not real_errors, f"stalls+asr ({tag}): zero unexpected console/JS errors ({real_errors[:3]})")
+        shot(page, f"stalls-asr-{'mobile' if mobile else 'desktop'}.png")
     finally:
         ctx.close()
 
@@ -578,9 +732,11 @@ def main() -> int:
             br = pw.chromium.launch(executable_path=a.chromium, args=FAKE_MIC)
             run_stale_preview_check(br, url, check, shot)
             for mobile in (False, True):
+                run_middle_omission_retry(br, url, mobile, check, shot)
                 run_targeted_retry(br, url, mobile, check, shot)
+                run_half_missed_gradual_retry(br, url, mobile, check, shot)
                 run_live_kept_retry(br, url, mobile, check, shot)
-                run_full_sentence_retry(br, url, mobile, check, shot)
+                run_stalls_and_asr_failures(br, url, mobile, check, shot)
             br.close()
     finally:
         if srv:

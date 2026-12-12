@@ -13,7 +13,7 @@ function indexosParaules(paraules) {
   return idx;
 }
 
-export function creaSeguiment(paraules, { pronunciacio = false, jaFetes = null } = {}) {
+export function creaSeguiment(paraules, { pronunciacio = false, jaFetes = null, enRepas = false } = {}) {
   const fetes = jaFetes ? new Set(jaFetes) : null;
   const llista = paraules.map((w) => ({
     text: typeof w === "string" ? w : w.text,
@@ -23,7 +23,7 @@ export function creaSeguiment(paraules, { pronunciacio = false, jaFetes = null }
     incorrectaVistes: 0,
   }));
   const idx = indexosParaules(llista);
-  let repas = false;
+  let repas = Boolean(enRepas && !pronunciacio);
   if (fetes && fetes.size && !pronunciacio) {
     for (let b = 0; b < idx.length; b++) {
       if (fetes.has(b)) {
@@ -55,13 +55,13 @@ export function confirmadesViu(estat) {
   return s;
 }
 
-/** Decide after a failed reading attempt whether to ask only for the missed words (<50% missing) or the whole sentence (>=50% missing). */
+/** Collect confirmed words and remaining pending words in reading order (#479: always preserve confirmed words,
+ *  even when half or more of the sentence is missed, so one active target guides the child word by word). */
 export function decideixRepas(paraules, prevFetes = null) {
   const idx = indexosParaules(paraules);
   const total = idx.length;
   const fetes = new Set();
-  const enRepas = Boolean(prevFetes && prevFetes.size > 0);
-  if (enRepas) {
+  if (prevFetes && prevFetes.size > 0) {
     for (const b of prevFetes) if (b >= 0 && b < total) fetes.add(b);
   }
   for (let b = 0; b < total; b++) {
@@ -75,38 +75,29 @@ export function decideixRepas(paraules, prevFetes = null) {
   if (total > 0 && pendents.length === 0) {
     return { mode: "completada", fetes: new Set(), pendents: [] };
   }
-  if (!enRepas && total > 0 && pendents.length * 2 >= total) {
-    return { mode: "frase", fetes: new Set(), pendents };
-  }
   return { mode: "paraules", fetes, pendents };
 }
 
-/** Gentle limit (#458): after this many attempts at one sentence the child goes on even with words still pending,
- *  and after this many failed requests in a row (ASR/gateway down) the sentence counts as read. */
+/** Gentle limit (#458/#479): after this many stalled attempts (no newly confirmed word) the child goes on even with
+ *  words still pending, and after MAX_FALLADES failed requests in a row (ASR/gateway down) the sentence counts as read. */
 export const MAX_INTENTS = 4;
 export const MAX_FALLADES = 2;
 
 /**
- * The final decision for one reading attempt (#458), deterministic in the words alone: a sentence is read only when
- * every word is ok/aprox (now or in an earlier attempt). The backend's `llegida` (>= 70 % of the words) and
- * `assistida` flags no longer complete a sentence with words still missing: that is what made a word skipped in the
- * middle of a long sentence pass silently while the same skip in a short one was asked again. They only keep a mostly
- * read sentence in word-by-word retry instead of asking for the whole sentence. After `MAX_INTENTS` attempts the
- * child is never kept stuck (`forcada`).
- * Returns { completa, forcada, repas } where `repas` is the decideixRepas() result.
+ * The final decision for one reading attempt (#458/#479), deterministic in the words alone: a sentence is read only
+ * when every word is ok/aprox (now or in an earlier attempt). The backend's `llegida` (>= 70 % of the words) and
+ * `assistida` flags never complete a sentence with words still missing. Confirmed words are always preserved and
+ * confirming any new pending word resets the stall budget (`estancats = 0`), allowing gradual corrections beyond
+ * `MAX_INTENTS` turns while still letting the child move on (`forcada`) after `MAX_INTENTS` stalled turns.
+ * Returns { completa, forcada, repas, progres, estancats }.
  */
-export function decideixFinal(paraules, { prevFetes = null, llegida = false, assistida = false, intents = 1 } = {}) {
-  let repas = decideixRepas(paraules, prevFetes);
-  if (repas.mode === "completada") return { completa: true, forcada: false, repas };
-  if (repas.mode === "frase" && (llegida || assistida)) {
-    const pendents = new Set(repas.pendents);
-    const idx = indexosParaules(paraules);
-    const fetes = new Set();
-    idx.forEach((k, b) => { if (!pendents.has(k)) fetes.add(b); });
-    repas = { mode: "paraules", fetes, pendents: repas.pendents };
-  }
-  if (intents >= MAX_INTENTS) return { completa: true, forcada: true, repas };
-  return { completa: false, forcada: false, repas };
+export function decideixFinal(paraules, { prevFetes = null, llegida = false, assistida = false, intents = 1, estancats = null } = {}) {
+  const repas = decideixRepas(paraules, prevFetes);
+  if (repas.mode === "completada") return { completa: true, forcada: false, repas, progres: true, estancats: 0 };
+  const progres = Boolean(prevFetes && repas.fetes.size > prevFetes.size);
+  const nousEstancats = progres ? 0 : (estancats !== null && estancats !== undefined ? estancats + 1 : intents);
+  if (nousEstancats >= MAX_INTENTS) return { completa: true, forcada: true, repas, progres, estancats: nousEstancats };
+  return { completa: false, forcada: false, repas, progres, estancats: nousEstancats };
 }
 
 export function aplicaParcial(estat, resposta) {
@@ -178,6 +169,15 @@ export function aplicaParcial(estat, resposta) {
     if (nou !== prev.estat || esIncert !== prev.incert || vistes !== (prev.incorrectaVistes || 0)) {
       paraules[d] = { ...prev, estat: nou, incert: esIncert, incorrectaVistes: vistes };
     }
+  }
+
+  if (estat.repas) {
+    // In retry mode the single active target is always the first still-pending word in reading order,
+    // and the sentence finishes only once every pending word has been confirmed.
+    const primeraPendent = idx.find((k) => !paraules[k].estat);
+    const actual = primeraPendent !== undefined ? primeraPendent : n;
+    const acabada = idx.length > 0 && primeraPendent === undefined;
+    return { ...estat, paraules, actual, acabada };
   }
 
   const m = mapa.length;
