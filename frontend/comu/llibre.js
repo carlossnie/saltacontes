@@ -1,22 +1,25 @@
 // The open book of the paper pages (docs/disseny-app.md §4, reader and writer): two pages on a hardcover with a spine
-// shadow and visible page thickness, a closed cover that opens with a 3D turn, page turns with a curling leaf, the
-// arrows under the book (folded page corners), ←/→ keys, swipe and a click on the page corner. One page (left content
-// over right content) on a phone in portrait. The component knows nothing about reading or writing: the page fills
+// shadow and visible page thickness, a closed cover that opens with a 3D turn, page turns with a curling leaf, ←/→ keys,
+// swipe and the two lower page corners as the turn buttons (#458: no bar under the book; lower-left goes back,
+// lower-right goes forward, mirrored in RTL). One page (left content over right content) on a phone in portrait. The component knows nothing about reading or writing: the page fills
 // `paginaEsquerra` / `paginaDreta` and decides what a turn does.
 //
 //   import { muntaLlibre } from "/static/comu/llibre.js";
 //   const llibre = muntaLlibre(el, {
 //     portada: { src, titol, autor },   // the closed cover (null: the book starts open)
 //     etiqueta: "El drac petit",        // accessible name of the book
-//     onPassa: (dir) => { … },          // the child asked to turn (+1 next, -1 previous): arrows, keys, swipe, corner
+//     onPassa: (dir) => { … },          // the child asked to turn (+1 next, -1 previous): corners, keys, swipe
+//     onBloquejat: (dir) => { … },      // optional: a turn the page forbids was asked; the corner stays visible
+//                                       // (aria-disabled) so the page can say why instead of doing nothing
 //     onMida: (geo) => { … },           // after every layout: { cos, esquerra, dreta, portada, nav } DOMRects, unaPagina
 //   });
 //   llibre.paginaEsquerra / llibre.paginaDreta   // content slots (the scene, the text or the notebook sheet)
-//   llibre.centre                                // a slot between the two arrows (options, a page hint…)
+//   llibre.centre                                // a slot in the book's top outer corner (options, «He acabat»…)
 //   await llibre.creixDes(rect)                  // closed book grows from a viewport rect (the library's cover)
 //   await llibre.obre()                          // the cover turns open (with a slight bend); resolves when open
 //   await llibre.passa(dir, canvia)              // a leaf turns; `canvia()` (may be async) swaps the content first
-//   llibre.permet({ enrere, endavant })          // which turns are allowed (arrows, keys, corners)
+//   llibre.permet({ enrere, endavant, bloquejat }) // which turns are allowed; bloquejat keeps forward tappable to explain
+//   llibre.fletxes.{enrere, endavant}            // the corner buttons (button.passa.cantonada)
 //   llibre.progres(0…1)                          // page stacks thickness + the ribbon
 //   llibre.geometria(), llibre.unaPagina(), llibre.obert(), llibre.destrueix()
 //
@@ -114,7 +117,7 @@ function fulla(pare, { rect, frontissa, davant, darrere, n, classe = "" }) {
   return { arrel, posa };
 }
 
-export function muntaLlibre(el, { portada = null, etiqueta = "Llibre", onPassa = null, onMida = null } = {}) {
+export function muntaLlibre(el, { portada = null, etiqueta = "Llibre", onPassa = null, onBloquejat = null, onMida = null } = {}) {
   el.classList.add("llibre");
   el.replaceChildren();
   el.setAttribute("role", "region");
@@ -136,9 +139,9 @@ export function muntaLlibre(el, { portada = null, etiqueta = "Llibre", onPassa =
   ombraGir.setAttribute("aria-hidden", "true");
   const cinta = nou("div", "cinta", cos);
   cinta.setAttribute("aria-hidden", "true");
-  const cantE = nou("div", "cantonada cantonada-esquerra", cos);
-  const cantD = nou("div", "cantonada cantonada-dreta", cos);
-  for (const c of [cantE, cantD]) c.setAttribute("aria-hidden", "true");
+  // the turn buttons: the two lower page corners, over the pages, under the turning leaf
+  const nav = nou("div", "llibre-nav", cos);
+  const centre = nou("div", "llibre-centre", cos);
   const gir = nou("div", "escena-gir", cos);
 
   let tapa = null;
@@ -162,44 +165,53 @@ export function muntaLlibre(el, { portada = null, etiqueta = "Llibre", onPassa =
   }
   cos.dataset.estat = portada ? "tancat" : "obert";
 
-  // the arrows: folded page corners, semi-transparent until hover or focus
-  const nav = nou("div", "llibre-nav", el);
+  // the corners: a curled page corner + a small chevron, always visible but quiet; a real <button> each
   const fletxa = (dir) => {
-    const b = nou("button", `passa ${dir < 0 ? "enrere" : "endavant"}`, null);
+    const b = nou("button", `passa cantonada ${dir < 0 ? "enrere" : "endavant"}`, null);
     b.type = "button";
     b.setAttribute("aria-label", dir < 0 ? "Pàgina anterior" : "Pàgina següent");
+    b.setAttribute("aria-keyshortcuts", dir < 0 ? "ArrowLeft" : "ArrowRight");
     const s = document.createElementNS(SVGNS, "svg");
     s.setAttribute("viewBox", "0 0 48 48");
     s.setAttribute("aria-hidden", "true");
-    // a page corner folded over (the fold points the way it turns) + a small chevron
-    s.innerHTML = '<path class="plec-full" d="M6 8 H34 L42 16 V40 H6 Z"/><path class="plec-gir" d="M34 8 V16 H42 Z"/>' +
-      '<path class="plec-fletxa" d="M20 18 L27 24 L20 30" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>';
+    s.innerHTML = '<path class="plec-fletxa" d="M20 16 L28 24 L20 32" fill="none" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>';
     b.append(s);
     b.addEventListener("click", () => demana(dir));
     return b;
   };
   const enrere = fletxa(-1);
-  const centre = nou("div", "llibre-centre", null);
   const endavant = fletxa(1);
-  nav.append(enrere, centre, endavant);
+  nav.append(enrere, endavant);
+  const esRtl = () => getComputedStyle(el).direction === "rtl";
 
-  let permes = { enrere: false, endavant: false };
+  let permes = { enrere: false, endavant: false, bloquejat: Boolean(onBloquejat) };
   let ocupat = false;
+  const explicaEndavant = () => Boolean(onBloquejat) && permes.bloquejat && !permes.endavant && !ocupat;
   const demana = (dir) => {
     if (ocupat || cos.dataset.estat !== "obert") return;
-    if (dir < 0 ? !permes.enrere : !permes.endavant) return;
+    if (dir < 0 ? !permes.enrere : !permes.endavant) {
+      if (dir > 0 && explicaEndavant()) onBloquejat?.(dir);
+      return;
+    }
     onPassa?.(dir);
   };
   const pinta = () => {
     const obert = cos.dataset.estat === "obert";
-    enrere.disabled = !obert || !permes.enrere;
-    endavant.disabled = !obert || !permes.endavant;
-    cantE.hidden = !obert || !permes.enrere;
-    cantD.hidden = !obert || !permes.endavant;
+    // RTL: forward is the lower-left corner (the book opens the other way)
+    const rtl = esRtl();
+    el.dataset.rtl = rtl ? "1" : "0";
+    enrere.classList.toggle("cantonada-esquerra", !rtl);
+    enrere.classList.toggle("cantonada-dreta", rtl);
+    endavant.classList.toggle("cantonada-dreta", !rtl);
+    endavant.classList.toggle("cantonada-esquerra", rtl);
+    for (const [b, ok] of [[enrere, permes.enrere], [endavant, permes.endavant]]) {
+      // a forbidden forward turn the page can explain stays tappable (aria-disabled); otherwise the corner is off
+      const explica = b === endavant && obert && explicaEndavant();
+      b.disabled = !obert || (!ok && !explica);
+      if (explica) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
+    }
   };
   const permet = (p) => { permes = { ...permes, ...p }; pinta(); };
-  cantE.addEventListener("click", () => demana(-1));
-  cantD.addEventListener("click", () => demana(1));
 
   // ←/→ when the child is not typing
   const tecla = (e) => {
@@ -208,7 +220,8 @@ export function muntaLlibre(el, { portada = null, etiqueta = "Llibre", onPassa =
     const t = e.target;
     if (t.isContentEditable || t.closest?.("input, textarea, select, [role=menu], [role=listbox], [role=slider], dialog")) return;
     e.preventDefault();
-    demana(e.key === "ArrowLeft" ? -1 : 1);
+    const cap = e.key === "ArrowLeft" ? -1 : 1;
+    demana(esRtl() ? -cap : cap);
   };
   document.addEventListener("keydown", tecla);
 
@@ -223,7 +236,7 @@ export function muntaLlibre(el, { portada = null, etiqueta = "Llibre", onPassa =
     const dx = e.clientX - inici.x, dy = e.clientY - inici.y;
     const rapid = performance.now() - inici.t < 900;
     inici = null;
-    if (rapid && Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.6) demana(dx < 0 ? 1 : -1);
+    if (rapid && Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.6) demana((dx < 0 ? 1 : -1) * (esRtl() ? -1 : 1));
   });
   cos.addEventListener("pointercancel", () => { inici = null; });
 
@@ -235,11 +248,10 @@ export function muntaLlibre(el, { portada = null, etiqueta = "Llibre", onPassa =
   // ── layout: the page gives the box, the book picks two pages (or one in portrait) that fit ──
   let una = false, pw = 0, ph = 0;
   const mida = () => {
-    // the arrows sit under the book, or on both sides of it in short landscape windows (llibre.css)
-    const alCostat = getComputedStyle(nav).position === "absolute";
+    // #458: nothing under the book any more, the whole box is for the book
     const vora = Math.max(0, -cos.querySelector(".tapa-esquerra").offsetLeft); // the boards stick out of the pages
-    const W = el.clientWidth - (alCostat ? 2 * (enrere.offsetWidth + 10) : 0) - 2 * vora - 12;
-    const H = el.clientHeight - (alCostat ? 0 : nav.offsetHeight) - 2 * vora - 12;
+    const W = el.clientWidth - 2 * vora - 8;
+    const H = el.clientHeight - 2 * vora - 8;
     if (!W || H <= 0) return;
     una = W < 600 && H > W * 0.9;
     if (una) {
@@ -255,7 +267,7 @@ export function muntaLlibre(el, { portada = null, etiqueta = "Llibre", onPassa =
     cos.style.setProperty("--ph", `${Math.floor(ph)}px`);
     cos.style.width = `${Math.floor(una ? pw : pw * 2)}px`;
     cos.style.height = `${Math.floor(ph)}px`;
-    nav.style.width = alCostat ? "" : `${Math.floor(una ? pw : pw * 2)}px`;
+    pinta();
     onMida?.(geometria());
   };
   const geometria = () => ({
