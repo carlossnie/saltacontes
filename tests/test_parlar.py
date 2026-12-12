@@ -1,11 +1,14 @@
 """Parlar: retell a tale to its character, answer its questions; ALIA's reply when valid, rules otherwise."""
 import json
 
+import pytest
 from fastapi.testclient import TestClient
 
+from app.core.models import Models, ModelBusy, ModelError
+from app.core.models.mock import MockASR, MockLLM, MockMT, MockTTS
 from app.domain import contes
 from app.features.parlar import explica, respon
-from app.main import app
+from app.main import app, ctx
 from conftest import ScriptedLLM
 
 client = TestClient(app)
@@ -68,3 +71,53 @@ def test_every_tale_has_a_character_and_questions():
     for t in contes.llista():
         j = client.get(f"/api/parlar/{t['id']}").json()
         assert j["personatge"]["id"] and j["salutacio"]
+
+
+def _models(monkeypatch, **fallen):
+    """Swap the app's models for mocks, some failing with the given exception."""
+    m = Models(asr=MockASR(), llm=MockLLM(), mt=MockMT(), tts=MockTTS())
+    for field in ("asr", "llm"):
+        monkeypatch.setattr(ctx.models, field, getattr(m, field))
+    for meth, exc in fallen.items():
+        obj, name = {"transcribe": (m.asr, "transcribe"), "chat": (m.llm, "chat")}[meth]
+
+        def boom(*a, _exc=exc, **k):
+            raise _exc
+        monkeypatch.setattr(obj, name, boom)
+    return m
+
+
+AUDIO = {"audio": ("v.webm", b"\x1aE\xdf\xa3", "audio/webm")}
+
+
+@pytest.mark.parametrize("exc", [ModelError("down"), ModelBusy("busy", 429, 3), RuntimeError("bug")],
+                         ids=["outage", "busy", "unexpected"])
+def test_llm_outage_or_busy_falls_back_to_kind_rules(monkeypatch, exc):
+    _models(monkeypatch, chat=exc)
+    e = client.post("/api/parlar/explica", data={"conte": C, "text": "El drac vivia al bosc."})
+    assert e.status_code == 200 and e.json()["via"] == "regles" and not e.json()["repeteix"]
+    assert 2 <= len(e.json()["preguntes"]) <= 3 and e.json()["resposta"]
+    r = client.post("/api/parlar/respon", data={"conte": C, "pregunta": "0", "text": "al bosc"})
+    assert r.status_code == 200 and r.json()["via"] == "regles" and r.json()["resposta"].startswith("Molt bé")
+
+
+@pytest.mark.parametrize("exc,paraula", [(ModelError("down"), "sentir"), (ModelBusy("busy", 503), "molts"),
+                                         (ValueError("bad audio"), "sentir")], ids=["outage", "busy", "undecodable"])
+def test_asr_failure_asks_again_kindly_on_the_same_step(monkeypatch, exc, paraula):
+    _models(monkeypatch, transcribe=exc)
+    for path, data in (("explica", {"conte": C}), ("respon", {"conte": C, "pregunta": "0"})):
+        r = client.post(f"/api/parlar/{path}", data=data, files=AUDIO)
+        j = r.json()
+        assert r.status_code == 200 and j["repeteix"] and j["via"] == "regles" and j["sentit"] == ""
+        assert paraula in j["resposta"] and "escriu" in j["resposta"].lower()
+        assert j["escena"]["personatges"][0]["emocio"] == "sorpres"
+
+
+def test_silent_answer_is_not_a_miss(monkeypatch):
+    m = _models(monkeypatch)
+    monkeypatch.setattr(m.asr, "transcribe", lambda *a, **k: "  ")
+    j = client.post("/api/parlar/respon", data={"conte": C, "pregunta": "0"}, files=AUDIO).json()
+    assert j["repeteix"] and "encert" not in j
+    # A silent retelling still moves on: the character helps with questions.
+    e = client.post("/api/parlar/explica", data={"conte": C}, files=AUDIO).json()
+    assert not e["repeteix"] and e["preguntes"]

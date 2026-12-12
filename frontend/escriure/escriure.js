@@ -423,7 +423,8 @@ async function passaPagina(dir) {
     await empeny;
     const nova = !pagines[actual].text;
     anuncia(nova ? `Pàgina nova, la ${actual + 1}. Escriu què passa ara.` : `Pàgina ${actual + 1} de ${pagines.length}.`);
-    if (!tactil) text.focus({ preventScroll: true });
+    // the push ends a few seconds later: by then the child may be in «He acabat», which must stay open
+    if (!tactil && !$("eines").contains(document.activeElement)) text.focus({ preventScroll: true });
   } finally {
     girant = false;
   }
