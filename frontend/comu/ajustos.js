@@ -9,7 +9,7 @@ const CLAU = "saltacontes.ajustos";
 export const PER_DEFECTE = {
   perfil: { avatar: "taronja" },
   lectura: { mode: "veu", midaLlibre: "normal", velocitatEscolta: 1, marques: "tot", traduccio: "toc",
-    tolerancia: "estandard", micro: "toca" },
+    micro: "toca" },
   so: { volumVeu: 1, volumEfectes: 1 },
   idioma: { direccio: "auto" },
   aparenca: { tema: "auto", midaInterficie: "normal" },

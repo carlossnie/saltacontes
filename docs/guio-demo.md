@@ -49,7 +49,7 @@ Sempre explica en veu alta què fas. Temps orientatius dins de la diapositiva 7.
    paraula (**🔊 Escolta la paraula** + **🎙 Mantén i repeteix**). Digues: «no puntua fonemes ni fa diagnòstic».
 
 **Pla B (soroll del recinte / micròfon):**
-- Soroll o el micròfon no recull: obre el desplegable **Sense micròfon** i escriu la frase al camp «Escriu el que has llegit» → **Comprova**. L'escena es mou igualment.
+- Soroll o el micròfon no recull: toca **🔊 Escolta el conte** o passa a **Al meu aire** (navegació silenciosa); la lectura guiada és només amb veu.
 - Cap dels dos va: **Següent ▶** o **🔊 Escolta el conte** (mode escolta: no necessita micròfon) i narra tu la lectura.
 - Una paraula no es confirma en verd: no repeteixis; l'ambre és suau per disseny («mai creu vermella»). Digues-ho i continua.
 - Pista en ucraïnès no arriba (passarel·la caiguda): el **glossari** local respon igualment; si no la tria, digues que hi ha alternativa per regles.
@@ -83,7 +83,7 @@ Sempre explica en veu alta què fas. Temps orientatius dins de la diapositiva 7.
 
 | Fallada | Què fer | Què dir |
 | --- | --- | --- |
-| **Soroll / micròfon** | Pas 2: **Sense micròfon** + «Comprova»; o **🔊 Escolta el conte** / **Següent ▶** | «El micròfon no ajuda amb tant de soroll; l'app té camí alternatiu.» |
+| **Soroll / micròfon** | **🔊 Escolta el conte** / **Al meu aire** / **Següent ▶** | «El micròfon no ajuda amb tant de soroll; l'app té camí alternatiu.» |
 | **Passarel·la AINA caiguda o lenta** | Segueix: l'app respon amb **alternativa per regles** (catàleg + glossari local per a les pistes; Escriure per regles). No esperis més de ~5 s per cap resposta | «Cada crida a un model té alternativa per regles: l'infant mai es queda penjat.» |
 | **Wi-Fi caigut** | 1) prova el punt d'accés del mòbil; 2) si no, reprodueix `video/out/pla-b.mp4` i narra'l en directe (els subtítols en català es poden seguir sense so); 3) si cal demostrar l'app, `python scripts/serve.py` amb `*_PROVIDER=mock` (és el valor per defecte sense `.env`): tot funciona sense xarxa, **indicant-ho transparentment** | «Sense xarxa, això va amb models simulats; les latències reals les vam mesurar ahir amb Aina.» |
 | **Servidor caigut** | Torna a executar `python scripts/serve.py`; el perfil és al navegador, però **l'informe de mestres es perd** | — |

@@ -49,7 +49,7 @@ The child's library: tales the teacher assigned to the class first (in the teach
 #### `GET /api/llegir/contes/{id}` → `{ "id", "titol", "autor", "nivell", "portada", "frases": [{ "text", "escena" }], "pagines": [{ "text", "frases": [index, …], "escena" }] }` (404 unknown). A page groups 1-3 consecutive sentences with one scene (`escena` may be `null` on a corpus page without catalogue words; the reader displays `portada` as fallback). `frases` stays for per-sentence reading (`intent`/`pista` still index sentences).
 Questions and glossary are not sent.
 
-#### `POST /api/llegir/intent` (multipart: `conte`, `frase` (index), `audio` **or** `text`, `suport?`, `durada_ms?`, `alumne?`, `classe?`)
+#### `POST /api/llegir/intent` (multipart: `conte`, `frase` (index), `audio` **or** `text` (kept for tests/integrations; the reader only sends audio), `suport?` (ignored by the reader since #274), `durada_ms?`, `alumne?`, `classe?`)
 ```jsonc
 { "paraules": [{ "text": "drac", "estat": "ok|aprox|falta" }],
   "classificacio": [{ "text": "drac", "categoria": "correcta|aproximada|pronunciacio_possible|incompleta|omesa|substituida|repetida|autocorregida|incerta|pendent",
