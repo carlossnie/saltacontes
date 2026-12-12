@@ -122,6 +122,20 @@ h1, h2, h3 { margin: 0; font-weight: 700; }
 .boto-paper:active { transform: translateY(1px) scale(.97); }
 .boto-paper.principal { background: var(--accio); color: hsl(42 100% 97%); }
 
+/* nickname card for a child who arrives by a Classroom link (comu/classroom.js demanaNom(), built in JS) */
+.nom-classroom { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2) var(--e3); width: fit-content; max-width: 100%;
+  margin: var(--e3) auto var(--e4); padding: var(--e3) var(--e4); background: var(--full); color: var(--tinta);
+  border-radius: var(--r-tall); box-shadow: var(--ombra-2); }
+.nom-classroom label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2); font: var(--t1)/1.2 var(--titol); }
+.nom-classroom input { min-height: 3rem; width: 10ch; padding: .4rem .8rem; border: 2px solid var(--tinta); border-radius: .8rem .6rem .9rem .7rem;
+  background: hsl(0 0% 100% / .7); color: var(--tinta); font: 600 var(--cos)/1 var(--lletra); }
+.nom-classroom input:focus-visible { outline: 3px solid var(--halo); outline-offset: 2px; }
+.nom-classroom button { display: inline-flex; align-items: center; min-height: 3rem; padding: .55rem 1.3rem .65rem; border: 0;
+  border-radius: 1.1rem .9rem 1.2rem 1rem; background: var(--accio); color: hsl(42 100% 97%); box-shadow: var(--ombra-1);
+  font-weight: 700; cursor: pointer; transition: transform .18s var(--ease-salt); }
+.nom-classroom button:hover { transform: translateY(-2px) rotate(-.6deg); }
+.nom-classroom button:active { transform: translateY(1px) scale(.97); }
+
 /* the language picker (globe + code) and the avatar */
 .globus { font-size: var(--t0); }
 .avatar { width: 3.2rem; height: 3.2rem; padding: 0; border: 0; border-radius: 50%; background: var(--full);
