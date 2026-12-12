@@ -1,0 +1,633 @@
+// 2D engine entry: plays one scene script (contracts/escena.md) on a stage and resolves when it is done.
+// The stage persists between calls on the same element (same place, same characters where they stood), so a tale
+// reads as one animated story. Motion: ./motor/motor.js; looks: ./motor/estils/*.js (skill animacio-escenes).
+// Ids a style does not draw yet borrow the «Conte dibuixat» drawing (which covers the whole catalogue), moved by the
+// same engine; the emoji in sprites.json is only the last resort.
+import { Escena, NS, TERRA, W, clamp, lerp } from "/movil/motor/motor.js";
+import drac_pintat from "/movil/motor/estils/drac_pintat.js";
+import dibuixat from "/movil/motor/estils/dibuixat.js";
+import paper from "/movil/motor/estils/paper.js";
+import plastilina from "/movil/motor/estils/plastilina.js";
+import ombres from "/movil/motor/estils/ombres.js";
+import { escenaSona, reprodueix, so, soAccio, sonsFets } from "/movil/motor/so.js";
+import vectorial from "/movil/motor/estils/vectorial.js";
+import { ajust } from "../nucli/ajustos.js";
+const DIBUIX = dibuixat; // the style that draws every catalogue id: the look other styles borrow
+
+export const ESTILS = { drac_pintat, dibuixat, paper, plastilina, ombres, vectorial };
+const params = new URLSearchParams(location.search);
+// ?estil= (gallery, demos) wins over the child's choice in the home profile
+const desat = ajust("estil"); // the mobile app's own settings (movil/nucli/ajustos.js)
+let estilId = ESTILS[params.get("estil")] ? params.get("estil") : ESTILS[desat] ? desat : "drac_pintat";
+/** Style for stages created from now on (a stage keeps its style until the page empties it). */
+export function triaEstil(id) {
+  if (ESTILS[id]) estilId = id;
+}
+
+let sprites = null;
+async function carrega() {
+  sprites = sprites || (await (await fetch("/movil/motor/sprites.json")).json());
+  return sprites;
+}
+
+// Size of each drawing (height at scale 1) and its scale on stage; fallback puppets are ~160 tall.
+const MIDA = {
+  drac: { s: 0.72, alcada: 250 }, nena: { s: 0.86, alcada: 230 }, nen: { s: 0.84, alcada: 230 },
+  princesa: { s: 0.92, alcada: 245 }, cavaller: { s: 0.92, alcada: 255 }, bruixa: { s: 0.92, alcada: 290 },
+  gat: { s: 0.8, alcada: 150 }, gos: { s: 0.85, alcada: 150 }, llop: { s: 0.9, alcada: 172 },
+  conill: { s: 0.72, alcada: 178 }, ocell: { s: 0.85, alcada: 122 }, peix: { s: 0.9, alcada: 96 },
+};
+const TITELLA = { s: 1, alcada: 160 };
+const VOLADORS = new Set(["drac", "ocell"]);
+/** «tres gats»: copies are `gat#2`, `gat#3`, drawn and moving as `gat` (#132). */
+const baseId = (id) => id.split("#")[0];
+const EMOJI_A_ESQUERRA = new Set(["drac", "gat", "gos", "conill", "ocell", "peix"]); // flipped to face right
+const SLOTS = [330, 560, 1020, 170];
+// The hero object of a place: x, top (cim), door (porta) and width, shared by every style.
+const PROPS = {
+  castell: { x: 800, cim: 225, amplada: 180 }, muntanya: { x: 830, cim: 225, amplada: 260 },
+  casa: { x: 800, cim: 300, amplada: 180 }, escola: { x: 800, cim: 240, amplada: 250 },
+  ciutat: { x: 810, cim: 262, amplada: 330 }, cova: { x: 820, cim: 312, amplada: 160 },
+  mar: { x: 815, cim: 318, amplada: 180 }, platja: { x: 815, cim: 318, amplada: 170 },
+  riu: { x: 815, cim: 390, amplada: 160 }, cel: { x: 820, cim: 280, amplada: 260 },
+};
+const PROP_DEFECTE = { x: 820, cim: 290, amplada: 200 };
+// Buildings are drawn at a puppet-theatre size (a castle barely taller than a princess). The engine scales every
+// style's hero object (`<g class="heroi">`) about its base so a castle is ~2× a grown-up, a house ~1.5×, and the
+// relations (cim, amplada) follow the scaled drawing. Styles keep drawing at their usual coordinates.
+const ESCALA = { castell: 1.35, casa: 1.35, escola: 1.2 };
+for (const [id, k] of Object.entries(ESCALA)) {
+  const p = PROPS[id];
+  p.escala = k;
+  p.cim = Math.round(TERRA - (TERRA - p.cim) * k);
+  p.amplada = Math.round(p.amplada * k);
+}
+function posaFons(e, id, prop) {
+  e.lloc(id, prop);
+  e.llocId = id;
+  const p = PROPS[id];
+  if (p?.escala) for (const g of e.capa("fons").querySelectorAll(".heroi, .prop"))
+    g.setAttribute("transform", `translate(${p.x} ${TERRA}) scale(${p.escala}) translate(${-p.x} ${-TERRA})`);
+}
+const VORA = [90, W - 90];
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** A character the active style does not draw: the «Conte dibuixat» rig, or (last resort) the emoji puppet. */
+function titella(id, s) {
+  if (DIBUIX.personatges[id]) return `<g class="generic">${DIBUIX.personatge(id)}</g>`;
+  const flip = EMOJI_A_ESQUERRA.has(id) ? ' transform="scale(-1 1)"' : "";
+  const insignies = Object.entries(s.emocions)
+    .map(([k, v]) => `<g class="insignia insignia-${k}"><text x="62" y="-138" font-size="50" text-anchor="middle">${esc(v)}</text></g>`)
+    .join("");
+  return `<ellipse cx="0" cy="-2" rx="56" ry="9" fill="#000" opacity=".12"/>
+    <g data-part="cap" data-pivot="0 -10"><g class="generic"${flip}><text x="0" y="-18" font-size="150" text-anchor="middle">${esc(s.personatges[id] ?? "❓")}</text></g></g>${insignies}`;
+}
+
+const escenes = new WeakMap();
+/** The engine behind a stage (review tools step it by hand: escena.atura(), then escena.pas(1 / 240), escena.pinta()). */
+export const escenaDe = (el) => escenes.get(el);
+
+/** Play `escena` on `el`; resolves when it has played. Calls on the same stage queue up. */
+export function pinta(el, escena, opts = {}) {
+  let e = escenes.get(el);
+  if (!e || !el.contains(e.svg)) {
+    e?.atura();
+    e = new Escena(el, ESTILS[estilId], { moviment: params.get("moviment") ?? "auto" });
+    e.engega();
+    escenes.set(el, e);
+  }
+  const torn = (e.cua ?? Promise.resolve()).then(() => juga(e, escena, opts));
+  e.cua = torn.catch(() => {});
+  return torn;
+}
+
+// ── extres: things the sentence names beyond the catalogue (contracts/escena.md) ──
+const SVG_OK = new Set(["g", "path", "circle", "ellipse", "rect", "polygon", "polyline", "line"]);
+const ATTR_OK = new Set(["d", "cx", "cy", "r", "rx", "ry", "x", "y", "x1", "y1", "x2", "y2", "width", "height", "points",
+  "transform", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "opacity", "fill-opacity", "stroke-opacity"]);
+/** A model drawing (already reduced to shapes by the backend) rebuilt here from allowed tags and attributes only. */
+function dibuixNet(frag) {
+  const doc = new DOMParser().parseFromString(`<svg xmlns="${NS}">${frag}</svg>`, "image/svg+xml");
+  if (doc.querySelector("parsererror")) return null;
+  const copia = (el) => {
+    if (!SVG_OK.has(el.localName)) return null;
+    const c = document.createElementNS(NS, el.localName);
+    for (const at of el.attributes) if (ATTR_OK.has(at.name) && !/url|[<>"']/i.test(at.value)) c.setAttribute(at.name, at.value);
+    for (const f of el.children) { const x = copia(f); if (x) c.appendChild(x); }
+    return c;
+  };
+  const g = document.createElementNS(NS, "g");
+  g.setAttribute("transform", "translate(-50 -50)"); // drawn in a 0-100 box, centred here
+  for (const f of doc.documentElement.children) { const x = copia(f); if (x) g.appendChild(x); }
+  return g.childNodes.length ? g : null;
+}
+
+/** A sticker 100 units wide centred on 0 0: the emoji, else a small sign with the word (until a drawing arrives). */
+function adhesiu(ex, tinta = "#2B2118") {
+  const g = document.createElementNS(NS, "g");
+  if (ex.emoji) {
+    const n = clamp(ex.quants ?? 1, 1, 5); // «tres pomes»: a little row of them
+    for (let i = 0; i < n; i++) {
+      const t = document.createElementNS(NS, "text");
+      t.textContent = ex.emoji;
+      const x = (i - (n - 1) / 2) * 64;
+      for (const [k, v] of Object.entries({ "font-size": n > 1 ? 70 : 92, "text-anchor": "middle", "dominant-baseline": "central", x, y: 4 + (i % 2) * 10 })) t.setAttribute(k, v);
+      g.appendChild(t);
+    }
+    return g;
+  }
+  const amplada = clamp(ex.paraula.length * 15 + 34, 80, 220);
+  g.innerHTML = `<rect x="${-amplada / 2}" y="-30" width="${amplada}" height="52" rx="12" fill="#FFF6DC" stroke="${tinta}" stroke-width="4"/>` +
+    `<path d="M -6 22 L -6 48 M 6 22 L 6 48" stroke="${tinta}" stroke-width="5" stroke-linecap="round"/>`;
+  const t = document.createElementNS(NS, "text");
+  t.textContent = ex.paraula; // the child's word: text only, never markup
+  for (const [k, v] of Object.entries({ "font-size": 26, "font-weight": 700, "text-anchor": "middle", y: 5, fill: tinta })) t.setAttribute(k, v);
+  g.appendChild(t);
+  return g;
+}
+
+/** Put the scene's extres on stage; a sign is swapped for the model's drawing when `dibuixa` brings one. */
+async function posaExtres(e, escena, s, dibuixa) {
+  const nous = [];
+  for (const ex of escena.extres ?? []) {
+    const amo = ex.qui && actor(e, ex.qui);
+    const el = adhesiu(ex, e.estil.tinta);
+    let lloc;
+    if (amo) {
+      lloc = amo.porta(ex.paraula, el, ex.on)?.el;
+      if (ex.color) amo.tenyeix(ex.color, el);
+    } else {
+      const id = `extra:${ex.paraula.toLowerCase()}`;
+      const ja = actor(e, id);
+      if (ja) {
+        if (ex.color) ja.tenyeix(ex.color);
+        if (ex.mida) nous.push(ja.mida(ex.mida));
+        continue;
+      }
+      const a = entra(e, id, s, false, el);
+      if (ex.color) a.tenyeix(ex.color);
+      if (ex.mida) a.mida(ex.mida);
+      so("pop");
+      nous.push(a.apareix().then(() => a.salta(70)));
+      lloc = a.g.querySelector(".generic");
+    }
+    if (lloc && !ex.emoji && dibuixa) {
+      dibuixa(ex.paraula).then((frag) => {
+        const d = frag && dibuixNet(frag);
+        if (!d) return;
+        const vell = lloc.querySelector("g") ?? lloc.firstElementChild;
+        vell?.replaceWith(d);
+      }).catch(() => {});
+    }
+  }
+  await Promise.all(nous);
+}
+
+async function juga(e, escena, { text = true, dibuixa = null, veu = null } = {}) {
+  const s = await carrega();
+  const sons0 = sonsFets();
+  // the Matxa voice reads the sentence while it plays (#132); the next sentence waits for it to finish
+  const parla = veu ? Promise.resolve(veu).then((a) => reprodueix(a)).catch(() => {}) : null;
+  e.svg.setAttribute("aria-label", escena.text || "");
+  let t = e.el.querySelector(":scope > .text");
+  if (text && escena.text) {
+    if (!t) {
+      t = document.createElement("div");
+      t.className = "text";
+      e.el.appendChild(t);
+    }
+    t.textContent = escena.text;
+  } else t?.remove();
+
+  // who leaves: in the same place, characters already there stay quietly (continuity, like a picture book);
+  // a new place starts with only the characters the sentence names
+  const ids = escena.personatges.flatMap((p) => [p.id, ...Array.from({ length: clamp(p.quants ?? 1, 1, 5) - 1 }, (_, i) => `${p.id}#${i + 2}`)]);
+  const canvi = e.llocId === undefined || (escena.lloc && escena.lloc !== e.llocId);
+  if (canvi) {
+    e.enfoca(null); // a wide shot to leave and to discover the new place
+    const surten = e.actors.filter((a) => !ids.includes(a.id));
+    // a rider whose mount leaves gets off first; anyone up on the old place's things comes down
+    await Promise.all(e.actors.filter((a) => !surten.includes(a) && (surten.includes(a.sobre) || (!a.sobre && a.y < TERRA - 2)))
+      .map((a) => ((a.sobre = null), a.saltaA(a.x, TERRA, 30))));
+    await Promise.all(surten.map((a) => surt(e, a)));
+    await posaLloc(e, escena.lloc ?? null, s);
+  }
+
+  // who enters: walking in for «arribar», a pop otherwise
+  const arriben = new Set(escena.accions.filter((a) => a.fa === "arribar").map((a) => a.qui));
+  const pops = [];
+  for (const id of ids) {
+    let a = actor(e, id);
+    if (!a) {
+      a = entra(e, id, s, arriben.has(baseId(id)));
+      if (!arriben.has(baseId(id))) {
+        so("pop");
+        pops.push(a.apareix());
+      }
+    } else if (a.amagat) {
+      a.amagat = false;
+      a.opacitat = 1;
+      a.sy.t = a.sx.t = 1;
+    }
+  }
+  await Promise.all(pops);
+  const looks = [];
+  for (const p of escena.personatges) {
+    for (const a of e.actors.filter((x) => baseId(x.id) === p.id && ids.includes(x.id))) {
+      if (p.emocio) a.emocio(p.emocio);
+      else if (!a.dormint) a.emocio("neutre");
+      if (p.color) a.tenyeix(p.color);
+      if (p.mida) looks.push(a.mida(p.mida));
+    }
+  }
+  await Promise.all(looks);
+  if (escena.ambient) e.temps(escena.ambient);
+  await posaExtres(e, escena, s, dibuixa);
+  // #283: a page with nobody new and no action that sounds still gets a soft page cue (never an unrelated sound)
+  if (sonsFets() === sons0 && !escenaSona(escena, 0, (fa) => !!ICONES[fa])) so("pagina");
+  // the light and the sky follow the strongest emotion the sentence names
+  const emos = escena.personatges.map((p) => p.emocio).filter(Boolean);
+  e.ambient(PES.find((m) => emos.includes(m)) ?? "neutre");
+  // establishing shot: everyone the sentence names, and the place's hero object
+  const nomenats = [...ids, ...(escena.extres ?? []).filter((x) => !x.qui).map((x) => `extra:${x.paraula.toLowerCase()}`)].map((id) => actor(e, id));
+  e.enfoca(e.enquadra(nomenats, {caixa: heroi(e), zmax: 1.3}));
+  await e.espera(0.3);
+
+  // actions in order; consecutive same verb without a target play together («van ballar junts»)
+  const grups = [];
+  for (const ac of escena.accions) {
+    const g = grups.at(-1);
+    if (g && g[0].fa === ac.fa && !ac.desti && !g[0].desti) g.push(ac);
+    else grups.push([ac]);
+  }
+  // one action failing must never stop the tale: log it and go on
+  for (const g of grups) {
+    enfocaAccio(e, g);
+    // copies («tres gats») do what the first one does, a beat apart
+    const tots = g.flatMap((ac) => [ac, ...e.actors.filter((x) => x.id.startsWith(ac.qui + "#")).map((x) => ({ ...ac, qui: x.id }))]);
+    await Promise.all(tots.map((ac, i) => e.espera(ac.qui.includes("#") ? 0.18 * i : 0).then(() => fes(e, ac)).catch((err) => console.error("escena:", ac, err))));
+    if (e.estil.pausa) await e.espera(e.estil.pausa); // a beat between actions, so each one reads on its own
+  }
+  // after the sentence, characters left standing together turn to each other instead of staring away
+  for (const a of e.actors) if (!a.dormint) encara(a, veiNet(e, a));
+  e.estil.remat?.(e, nomenats.filter(Boolean)); // the style's payoff for the sentence (a pulse, a glow)
+  e.enfoca(e.enquadra(nomenats, {zmax: 1.25})); // settle on the characters for the last beat
+  await e.espera(escena.accions.length ? 0.6 : 1.2);
+  if (parla) await parla;
+}
+
+// Mood priority when a sentence names several emotions: the strongest feeling sets the light.
+const PES = ["espantat", "trist", "enfadat", "cansat", "content", "sorpres"];
+const VIATGE = new Set(["arribar", "caminar", "correr", "volar", "nedar", "saltar"]);
+/** The place's hero object as a framing box, if the stage shows one. */
+const heroi = (e) => (e.llocId && e.llocId !== "cel" && e.llocId !== "bosc" ? PROPS[e.llocId] ?? null : null);
+
+/** Camera for one beat: the star(s) of the action and where they go; close for acting in place, wider for travel. */
+function enfocaAccio(e, g) {
+  const estrelles = g.map((ac) => actor(e, ac.qui)).filter(Boolean);
+  estrelles.push(...e.actors.filter((x) => estrelles.includes(x.sobre))); // whoever rides along stays in frame
+  const ac = g[0];
+  const t = objectiu(e, ac.desti, estrelles[0]);
+  if (t?.actor) estrelles.push(t.actor);
+  const caixa = t && !t.actor ? t : null;
+  e.enfoca(e.enquadra(estrelles, {caixa, zmax: ac.fa === "volar" ? 1.1 : VIATGE.has(ac.fa) ? 1.2 : 1.5}));
+}
+
+const actor = (e, id) => e.actors.find((a) => a.id === id);
+
+async function posaLloc(e, id, s) {
+  const prop = !id || e.estil.llocs?.includes(id) ? ""
+    : DIBUIX.llocs.includes(id) ? `<g class="prop">${DIBUIX.objecte(id)}</g>`
+    : `<text class="prop" x="${PROP_DEFECTE.x}" y="495" font-size="230" text-anchor="middle">${esc(s.llocs[id] ?? "")}</text>`;
+  if (e.llocId !== undefined && e.estil.transicio && !e.reduit) {
+    // the style owns the change of set (an iris, a wipe…): the new place is drawn under the old one, never a blank frame
+    await e.estil.transicio(e, () => posaFons(e, id, prop));
+    return;
+  }
+  const capes = [e.capa("fons"), e.capa("davant")];
+  const opacitat = (v) => capes.forEach((c) => c.setAttribute("opacity", v.toFixed(3)));
+  if (e.llocId !== undefined) await e.anima(0.3, (k) => opacitat(1 - k)); // a soft change of set, never a cut
+  posaFons(e, id, prop);
+  await e.anima(0.35, (k) => opacitat(k));
+}
+
+function entra(e, id, s, arriba, adhesiuEl = null) {
+  const lliure = SLOTS.find((x) => !e.actors.some((a) => Math.abs(a.x - x) < 120)) ?? SLOTS[e.actors.length % SLOTS.length] ?? 600;
+  const b = baseId(id);
+  const dibuixat = !adhesiuEl && !!e.estil.personatges?.[b];
+  const m = adhesiuEl ? { s: 1.3, alcada: 120 } : dibuixat || DIBUIX.personatges[b] ? MIDA[b] ?? TITELLA : TITELLA;
+  const dir = lliure < W / 2 ? 1 : -1;
+  const x = arriba ? (lliure < W / 2 ? -140 : W + 140) : lliure;
+  // a thing or creature beyond the catalogue: its sticker as a puppet (the springs still squash and hop it)
+  const svg = adhesiuEl ? `<ellipse cx="0" cy="-2" rx="40" ry="7" fill="#000" opacity=".12"/><g data-part="cap" data-pivot="0 -10"><g class="generic" transform="translate(0 -52)"></g></g>`
+    : dibuixat ? (b === id ? undefined : e.estil.personatge(b)) : titella(b, s);
+  const a = e.afegeix(id, { x, s: m.s, alcada: m.alcada, dir, svg });
+  if (adhesiuEl) {
+    a.g.querySelector(".generic").appendChild(adhesiuEl);
+    a.dir = 1; // a sticker (and a sign's word) is never drawn mirrored
+  }
+  a.lloc = lliure;
+  return a;
+}
+
+async function surt(e, a) {
+  if (a.amagat || e.reduit) {
+    if (!a.amagat) await a.desapareix();
+    return e.treu(a);
+  }
+  const x = a.x < W / 2 ? -160 : W + 160;
+  if (VOLADORS.has(baseId(a.id))) await a.volaPer([(a.x + x) / 2, TERRA - 260], [x, TERRA - 120], 1.2);
+  else await a.caminaFins(x, { vel: 420 });
+  e.treu(a);
+}
+
+// ── relation planner: where an action goes, shared by every style (references/accions.md) ──
+function objectiu(e, desti, jo) {
+  if (!desti) return null;
+  const b = actor(e, desti);
+  if (b && b !== jo) return { x: b.x, cim: b.y + b.alt - b.alcada * b.s, amplada: b.alcada * b.s * 0.8, actor: b };
+  if (desti === e.llocId) return { ...(PROPS[desti] ?? PROP_DEFECTE) };
+  return null;
+}
+
+const costat = (a, t) => Math.sign(t.x - a.x) || 1;
+/** The other character on stage closest to `a` (who it talks to, or turns to when idle). */
+const veiNet = (e, a) => e.actors.filter((b) => b !== a && !b.amagat && b.opacitat > 0.5)
+  .reduce((m, b) => (!m || Math.abs(b.x - a.x) < Math.abs(m.x - a.x) ? b : m), null);
+/** Turn `a` to face `b` and rest its gaze on it (eyes and head follow the springs). */
+function encara(a, b) {
+  if (!b || a.camina || a.vola) return;
+  a.dir = Math.sign(b.x - a.x) || a.dir;
+  a.mira.t = 0.35;
+}
+/** Ground point for a relation to `t` (character or place). */
+function punt(a, t, relacio) {
+  const vora = t.amplada / 2 + 0.3 * a.alcada * a.s + 20;
+  const x = {
+    cap_a: lerp(a.x, t.x, 0.6),
+    davant: t.x - costat(a, t) * 20,
+    darrere: t.x + costat(a, t) * 30,
+    dins: t.x,
+    sota: t.x,
+    sobre: t.x,
+  }[relacio] ?? t.x - costat(a, t) * vora; // al_costat, or no relation: beside it, on the near side
+  return clamp(x, ...VORA);
+}
+
+async function dins(e, a, t) {
+  a.sy.t = a.sx.t = 0.6;
+  await e.anima(0.45, (k) => (a.opacitat = +(1 - k).toFixed(2)));
+  a.amagat = true;
+  e.espurnes(t.x, TERRA - 60, 4);
+}
+
+async function posa(a, t, relacio) {
+  if (relacio === "davant") a.g.parentNode.appendChild(a.g);
+  if (relacio === "darrere") {
+    a.g.parentNode.prepend(a.g);
+    a.sy.t = a.sx.t = 0.9;
+  }
+}
+
+async function camina(e, a, t, relacio, corre) {
+  const vel = corre ? 320 : 170;
+  if (!t) {
+    let x = a.x + 300 * a.dir;
+    if (x < VORA[0] || x > VORA[1]) x = a.x - 300 * a.dir;
+    return a.caminaFins(clamp(x, ...VORA), { vel, corre });
+  }
+  if (relacio === "sobre") return saltaSobre(a, t, { vel, corre });
+  await a.caminaFins(punt(a, t, relacio), { vel, corre });
+  await posa(a, t, relacio);
+  if (relacio === "dins") await dins(e, a, t);
+}
+
+async function saltaSobre(a, t, { vel = 170, corre = false } = {}) {
+  const c = costat(a, t);
+  await a.caminaFins(clamp(t.x - c * (t.amplada / 2 + 70), ...VORA), { vel, corre });
+  const h = clamp(TERRA - t.cim + 40, 90, 260);
+  const fins = clamp(t.x + c * (t.amplada / 2 + 70), ...VORA);
+  await a.salta(h, fins - a.x);
+}
+
+async function vola(e, a, t, relacio) {
+  const minim = a.alcada * a.s + 15; // the whole actor stays inside the stage
+  const arc = (fins, apex) => {
+    const y = Math.max(apex, minim);
+    const cy = (y - 0.25 * (a.y + fins[1])) / 0.5;
+    return a.volaPer([(a.x + fins[0]) / 2, cy], fins, clamp(Math.abs(fins[0] - a.x) / 260 + 1, 1.6, 2.8));
+  };
+  if (!t) {
+    let x = a.x + 380 * a.dir;
+    if (x < VORA[0] || x > VORA[1]) x = a.x - 380 * a.dir;
+    return arc([clamp(x, ...VORA), TERRA], 140);
+  }
+  const c = costat(a, t);
+  const enllà = clamp(t.x + c * (t.amplada / 2 + 160), ...VORA);
+  if (relacio === "sobre") return arc([enllà, TERRA], t.cim - 30);
+  if (relacio === "sota") return arc([enllà, TERRA], TERRA - 40);
+  await arc([punt(a, t, relacio), TERRA], Math.min(t.cim, a.y) - 120);
+  await posa(a, t, relacio);
+  if (relacio === "dins") await dins(e, a, t);
+}
+
+// Activities shown with an icon over the actor (#116).
+const ICONES = { llegir: "📖", escriure: "✏️", pintar: "🎨", cuinar: "🍳", rentar: "🫧", construir: "🔨", estudiar: "📚",
+  plantar: "🌱", pescar: "🎣", celebrar: "🎉", fotografiar: "📷", telefonar: "📞", cosir: "🧵", musica: "🎵", comprar: "🛍️" };
+const VIATGES = new Set(["arribar", "caminar", "correr", "volar", "saltar", "nedar", "entrar", "sortir", "jugar", "buscar"]);
+const esExtra = (a) => a?.id?.startsWith("extra:");
+const vola_ = (a) => VOLADORS.has(baseId(a.id)) || esExtra(a); // any sticker may fly: a plane, a balloon, a kite…
+
+/** Up onto a character, a sticker or a place's hero object; on an actor it rides along. */
+async function puja(e, a, t, rel) {
+  if (!t) return a.salta(150);
+  if (rel === "dins") return camina(e, a, t, "dins", false);
+  const c = costat(a, t);
+  await a.caminaFins(clamp(t.x - c * (t.amplada / 2 + 50), ...VORA), { vel: 200 });
+  if (t.actor) {
+    const b = t.actor;
+    await a.saltaA(b.x, b.y + b.alt - b.alcada * b.s * 0.72);
+    a.sobre = b;
+    a.sobreDx = 0;
+    e.espurnes(a.x, a.y - 40, 4);
+    return;
+  }
+  await a.saltaA(t.x, Math.max(t.cim + 6, 60));
+}
+
+async function baixa(e, a) {
+  a.sobre = null;
+  if (a.y < TERRA - 2) return a.saltaA(clamp(a.x + 90 * a.dir, ...VORA), TERRA, 40);
+  return a.salta(50);
+}
+
+/** Take a sticker in the hand (it leaves the ground and goes with the actor). */
+async function agafa(e, a, t) {
+  if (!t?.actor || !esExtra(t.actor)) return a.salta(50);
+  const b = t.actor;
+  await a.caminaFins(clamp(b.x - costat(a, t) * 70, ...VORA), { vel: 200 });
+  const dibuix = b.g.querySelector(".generic > *");
+  const paraula = b.id.slice(6);
+  await b.desapareix();
+  e.treu(b);
+  if (dibuix) a.porta(paraula, dibuix, "ma");
+  e.espurnes(a.x + 30 * a.dir, a.y - 60, 4);
+}
+
+/** Hand over what it holds to someone («La nena dona la pilota al gat»). */
+async function dona(e, a, t) {
+  const b = t?.actor;
+  if (b) await a.caminaFins(clamp(b.x - costat(a, t) * 0.4 * (a.alcada * a.s + b.alcada * b.s), ...VORA), { vel: 180 });
+  const h = [...a.adorns].reverse().find((x) => x.on === "ma") ?? a.adorns.at(-1);
+  if (h && b && !esExtra(b)) {
+    a.adorns.splice(a.adorns.indexOf(h), 1);
+    const dibuix = h.el.firstElementChild;
+    h.el.remove();
+    if (dibuix) b.porta(h.paraula, dibuix, "ma");
+    const [hx, hy] = b.cap;
+    e.marca(hx, hy - 10, "♥", { color: "#E06F8C", mida: 44, dur: 1.2 });
+    return e.espera(0.6);
+  }
+  const [hx, hy] = a.cap;
+  return e.marca(hx, hy, "🎁", { mida: 44, dur: 1.2 });
+}
+
+async function jugaAmb(e, a, t) {
+  if (t) await camina(e, a, t, "al_costat", false);
+  for (let i = 0; i < 3; i++) {
+    const jo = a.salta(55);
+    if (t?.actor && !t.actor.dormint) t.actor.salta(40);
+    await jo;
+  }
+  e.espurnes(a.x, a.y - 80, 5);
+}
+
+async function busca(e, a, t) {
+  await a.caminaFins(clamp(a.x + 160 * a.dir, ...VORA), { vel: 150 });
+  await a.miraA(a.x - 100);
+  await a.miraA(a.x + 100);
+  const [hx, hy] = a.cap;
+  if (!t) return e.marca(hx, hy, "?", { mida: 48, dur: 1 });
+  await camina(e, a, t, "al_costat", false);
+  return e.marca(hx, hy, "!", { mida: 52, dur: 0.9 });
+}
+
+async function empeny(e, a, t) {
+  if (!t?.actor) return a.salta(40);
+  const b = t.actor;
+  const c = costat(a, t);
+  await a.caminaFins(clamp(b.x - c * 0.45 * (a.alcada * a.s + b.alcada * b.s), ...VORA), { vel: 180 });
+  a.sx.v += 4;
+  b.sx.v -= 3;
+  const x0 = b.x;
+  await e.anima(0.5, (k) => (b.x = clamp(x0 + 70 * c * k, ...VORA)));
+}
+
+async function sortDe(e, a, t) {
+  if (a.amagat) {
+    a.amagat = false;
+    a.opacitat = 1;
+    await a.apareix();
+  }
+  const lluny = t ? t.x + costat(t, a) * (t.amplada / 2 + 120) : a.x + 220 * a.dir;
+  return a.caminaFins(clamp(lluny, ...VORA), { vel: 190 });
+}
+
+async function fes(e, ac) {
+  const a = actor(e, ac.qui);
+  if (!a) return;
+  if (ac.fa !== "dormir") a.desperta();
+  if (ac.fa !== "seure") a.aixeca?.();
+  // leaving a mount or a high place before travelling (pujar and volar leave it themselves)
+  if (VIATGES.has(ac.fa) && ac.fa !== "volar") {
+    a.sobre = null;
+    if (a.y < TERRA - 2) await a.saltaA(clamp(a.x + 80 * a.dir, ...VORA), TERRA, 40);
+  }
+  if (ac.fa === "volar") a.sobre = null;
+  const t = objectiu(e, ac.desti, a);
+  const rel = ac.relacio;
+  if (ac.no) { // «el drac no vola»: it does not; it shakes its head
+    if (t) await a.miraA(t.x);
+    so(soAccio(ac));
+    return a.nega();
+  }
+  so(soAccio(ac, !!ICONES[ac.fa]));
+  if (ICONES[ac.fa]) {
+    if (t) await camina(e, a, t, "al_costat", false);
+    return a.activitat(ICONES[ac.fa]);
+  }
+  switch (ac.fa) {
+    case "pujar":
+      return puja(e, a, t, rel);
+    case "baixar":
+      return baixa(e, a);
+    case "entrar":
+      return t ? camina(e, a, t, "dins", false) : a.caminaFins(clamp(a.x + 200 * a.dir, ...VORA));
+    case "sortir":
+      return sortDe(e, a, t);
+    case "seure":
+      if (t) await camina(e, a, t, rel === "sobre" ? "al_costat" : rel || "al_costat", false);
+      return a.seu();
+    case "saludar":
+      if (t) await a.miraA(t.x);
+      return a.saluda();
+    case "agafar":
+      return agafa(e, a, t);
+    case "donar":
+      return dona(e, a, t);
+    case "jugar":
+      return jugaAmb(e, a, t);
+    case "buscar":
+      return busca(e, a, t);
+    case "pensar":
+      return a.pensa();
+    case "esperar":
+      return a.esperaQuiet();
+    case "empenyer":
+      return empeny(e, a, t);
+    case "arribar": {
+      const x = t ? punt(a, t, rel) : a.lloc;
+      if (VOLADORS.has(baseId(a.id))) {
+        a.y = TERRA - 160;
+        return a.volaPer([(a.x + x) / 2, TERRA - 240], [x, TERRA], 1.8);
+      }
+      return a.caminaFins(x, { vel: 220 });
+    }
+    case "caminar":
+    case "correr":
+      return camina(e, a, t, rel, ac.fa === "correr");
+    case "volar":
+      return vola_(a) ? vola(e, a, t, rel) : t && rel === "sobre" ? saltaSobre(a, t) : a.salta(150);
+    case "saltar":
+      if (t && rel === "sobre") return saltaSobre(a, t);
+      if (t) return a.salta(110, punt(a, t, rel) - a.x);
+      return a.salta(130);
+    case "nedar":
+      return a.nedaFins(t ? punt(a, t, rel) : clamp(a.x + 260 * a.dir, ...VORA));
+    case "amagar":
+      if (t?.actor) t.actor.g.before(a.g); // behind the one it hides behind
+      return a.amaga(t ? punt(a, t, "darrere") : null);
+    case "mirar":
+      return a.miraA(t ? t.x : a.x + a.dir);
+    case "abracar":
+      if (t?.actor) return a.abraca(t.actor);
+      a.emocio("content");
+      return e.espera(0.8);
+    default: {
+      // verbs that happen in place: move first if the sentence says where
+      if (t) await camina(e, a, t, rel === "sobre" ? "al_costat" : rel, false);
+      const verb = { dormir: "dorm", menjar: "menja", parlar: "parla", cantar: "canta", ballar: "balla", riure: "riu", plorar: "plora", caure: "cau" }[ac.fa];
+      if (ac.fa === "parlar") { // a conversation: speaker and listener look at each other while it lasts
+        const b = t?.actor ?? veiNet(e, a);
+        encara(a, b);
+        if (b && !b.dormint) encara(b, a);
+      }
+      if (verb) await a[verb]();
+      if (ac.fa === "menjar" && esExtra(t?.actor)) { // eaten: the cake is gone
+        await t.actor.desapareix();
+        e.treu(t.actor);
+      }
+    }
+  }
+}

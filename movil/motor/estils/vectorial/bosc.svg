@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="220 230 960 300">
+<!-- «Món vectorial» forest, the hero object of «bosc»: the trees standing on the stage line (ground y = 500). Hand-drawn
+     vector in stage units. Each tree sways from its base (.vec-balanc, skewed by the style); ground shadows stay
+     still. Light from the top-left. -->
+<defs>
+  <linearGradient id="a-bosc-tronc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B07A52"/><stop offset=".55" stop-color="#8A5A38"/><stop offset="1" stop-color="#6A4128"/></linearGradient>
+  <linearGradient id="a-bosc-g-bolet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF8A8A"/><stop offset="1" stop-color="#E0465A"/></linearGradient>
+  <g id="a-bosc-roure">
+    <path d="M -30 2 C -22 -2 -16 -4 -12 -8 C -11 -40 -10 -76 -8 -112 L 10 -112 C 11 -76 12 -40 15 -8 C 20 -4 26 -2 32 2 Z" fill="url(#a-bosc-tronc)"/>
+    <path d="M 5 -112 L 10 -112 C 11 -76 12 -40 15 -8 C 20 -4 26 -2 32 2 L 18 2 C 12 -20 8 -60 5 -112 Z" fill="#5E3A24" opacity=".55"/>
+    <path d="M 2 -78 C 14 -94 26 -102 40 -110 L 43 -104 C 29 -96 19 -88 9 -72 Z" fill="#8A5A38"/>
+    <path d="M -3 -92 C -14 -104 -24 -110 -36 -114 L -37 -108 C -26 -104 -16 -98 -7 -86 Z" fill="#9C6844"/>
+    <g fill="#17765F"><circle cx="-46" cy="-136" r="40"/><circle cx="48" cy="-132" r="42"/><circle cx="2" cy="-114" r="44"/><circle cx="-62" cy="-168" r="30"/><circle cx="66" cy="-166" r="32"/></g>
+    <g fill="#24A07A"><circle cx="-30" cy="-172" r="48"/><circle cx="34" cy="-172" r="50"/><circle cx="0" cy="-206" r="50"/><circle cx="-8" cy="-150" r="42"/></g>
+    <g fill="#3DB88C"><circle cx="-34" cy="-186" r="32"/><circle cx="-6" cy="-220" r="32"/><circle cx="26" cy="-196" r="26"/></g>
+    <g fill="#62D3A4"><circle cx="-40" cy="-196" r="17"/><circle cx="-12" cy="-232" r="16"/></g>
+    <g fill="#9BEBC6" opacity=".85"><ellipse cx="-46" cy="-204" rx="7" ry="4.5" transform="rotate(-30 -46 -204)"/><ellipse cx="-18" cy="-242" rx="6" ry="4" transform="rotate(-20 -18 -242)"/><ellipse cx="18" cy="-210" rx="5" ry="3.4"/></g>
+    <g fill="#126A56" opacity=".55"><path d="M -60 -118 C -40 -100 30 -96 74 -122 C 60 -104 20 -88 -14 -90 C -36 -92 -52 -102 -60 -118 Z"/></g>
+    <g fill="#17765F"><circle cx="44" cy="-150" r="3"/><circle cx="58" cy="-140" r="2.4"/><circle cx="-56" cy="-148" r="2.6"/><circle cx="20" cy="-132" r="2.4"/></g>
+  </g>
+  <g id="a-bosc-pi">
+    <path d="M -6 2 L -5 -36 L 5 -36 L 6 2 Z" fill="url(#a-bosc-tronc)"/>
+    <path d="M 0 -150 Q -22 -96 -58 -38 Q -28 -30 0 -32 Z" fill="#2AA39A"/><path d="M 0 -150 Q 22 -96 58 -38 Q 28 -30 0 -32 Z" fill="#167068"/>
+    <path d="M 0 -192 Q -18 -142 -46 -92 Q -22 -84 0 -86 Z" fill="#33B2A8"/><path d="M 0 -192 Q 18 -142 46 -92 Q 22 -84 0 -86 Z" fill="#1A7C73"/>
+    <path d="M 0 -230 Q -14 -186 -34 -142 Q -16 -136 0 -138 Z" fill="#45C4B8"/><path d="M 0 -230 Q 14 -186 34 -142 Q 16 -136 0 -138 Z" fill="#1F877E"/>
+    <path d="M -54 -40 Q -28 -36 -6 -34 Q -28 -40 -48 -46 Z M -42 -94 Q -22 -90 -6 -88 Q -22 -94 -38 -98 Z M -30 -144 Q -16 -140 -6 -140 Q -16 -145 -27 -148 Z" fill="#7FE0D2" opacity=".8"/>
+    <path d="M -4 -146 Q -16 -110 -30 -80 Q -12 -112 -2 -144 Z M -4 -188 Q -12 -160 -22 -136 Q -9 -160 -2 -186 Z" fill="#7FE0D2" opacity=".55"/>
+  </g>
+  <g id="a-bosc-bolet">
+    <path d="M -6 0 C -7 -8 -6 -14 -5 -18 L 6 -18 C 7 -14 8 -8 7 0 Z" fill="#F4E6C8"/><path d="M 2 -18 L 6 -18 C 7 -14 8 -8 7 0 L 3 0 Z" fill="#D9C49C"/>
+    <path d="M -20 -16 C -18 -34 -8 -40 0 -40 C 10 -40 20 -32 22 -16 C 8 -12 -8 -12 -20 -16 Z" fill="url(#a-bosc-g-bolet)"/>
+    <path d="M -20 -16 C 8 -12 -8 -12 22 -16 C 20 -14 10 -11 0 -11 C -10 -11 -18 -13 -20 -16 Z" fill="#B53247"/>
+    <g fill="#fff"><ellipse cx="-8" cy="-28" rx="4" ry="3"/><ellipse cx="6" cy="-33" rx="3" ry="2.4"/><ellipse cx="12" cy="-22" rx="2.6" ry="2"/></g>
+  </g>
+</defs>
+
+<g fill="#0B3A4A" opacity=".2"><ellipse cx="340" cy="501" rx="62" ry="8"/><ellipse cx="500" cy="501" rx="44" ry="6"/><ellipse cx="660" cy="501" rx="56" ry="7"/><ellipse cx="990" cy="501" rx="70" ry="9"/><ellipse cx="1110" cy="503" rx="52" ry="7"/></g>
+<g transform="translate(660 500) scale(.86)"><g class="vec-balanc" data-f="660"><use href="#a-bosc-roure" opacity=".92"/></g></g>
+<g transform="translate(500 500) scale(1.05)"><g class="vec-balanc" data-f="500"><use href="#a-bosc-pi"/></g></g>
+<g transform="translate(340 500)"><g class="vec-balanc" data-f="340"><use href="#a-bosc-roure"/></g></g>
+<g transform="translate(1110 502) scale(1.2)"><g class="vec-balanc" data-f="1110"><use href="#a-bosc-pi"/></g></g>
+<g transform="translate(990 500) scale(1.15)"><g class="vec-balanc" data-f="990"><use href="#a-bosc-roure"/></g></g>
+
+<!-- a fallen log, mushrooms, a mossy stone -->
+<g>
+  <path d="M 760 500 C 760 486 768 478 780 478 L 868 474 C 878 474 884 482 884 492 C 884 500 878 504 868 504 L 780 506 C 768 506 760 508 760 500 Z" fill="url(#a-bosc-tronc)"/>
+  <ellipse cx="872" cy="489" rx="11" ry="15" fill="#E7C79A"/><ellipse cx="872" cy="489" rx="6" ry="9" fill="none" stroke="#C49A68" stroke-width="2"/>
+  <path d="M 780 480 C 800 476 830 476 860 475" fill="none" stroke="#C49068" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>
+  <path d="M 770 482 C 780 472 800 472 812 478 C 800 478 786 478 770 486 Z" fill="#3DB88C"/>
+</g>
+<use href="#a-bosc-bolet" transform="translate(420 502)"/><use href="#a-bosc-bolet" transform="translate(438 504) scale(.62)"/>
+<use href="#a-bosc-bolet" transform="translate(1040 506) scale(.85)"/>
+<g transform="translate(580 502)">
+  <path d="M -24 0 Q -22 -20 -4 -24 Q 16 -24 24 0 Z" fill="#8E96C8"/><path d="M -4 -24 Q 16 -24 24 0 L 4 0 Q 6 -12 -4 -24 Z" fill="#6B73A6"/>
+  <path d="M -20 -10 Q -16 -24 -2 -24 Q -14 -18 -14 -8 Z" fill="#3DB88C"/>
+</g>
+</svg>
