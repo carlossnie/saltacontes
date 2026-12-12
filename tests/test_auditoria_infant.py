@@ -176,3 +176,60 @@ def test_noise_sharing_only_function_words_is_never_marked_wrong():
     assert not r["llegida"] and {c["estat_visual"] for c in r["classificacio"]} == {"pendent"}
     r = alinea("El drac va volar per sobre del castell.", "El drac va")
     assert [c["estat_visual"] for c in r["classificacio"]][:3] == ["ok", "ok", "ok"]  # a real start still counts
+
+
+# ── follow-up: classroom previews and the story state the model sees ────────────────────────────────────────
+def test_children_without_a_nickname_are_not_grouped_by_address():
+    from app.main import app as aplicacio
+    c = TestClient(aplicacio)
+    from app.features.llegir import limiter as mod
+    vistos = []
+    original = mod.PreviewLimiter.take
+
+    def espia(self, lector=""):
+        vistos.append(lector)
+        return original(self, lector)
+
+    mp = pytest.MonkeyPatch()
+    mp.setattr(mod.PreviewLimiter, "take", espia)
+    audio = {"audio": ("a.wav", _wav(), "audio/wav")}
+    c.post("/api/llegir/segueix", data={"conte": "drac-petit", "frase": "0"}, files=audio)
+    c.post("/api/llegir/segueix", data={"conte": "drac-petit", "frase": "0", "alumne": "anonim"}, files=audio)
+    c.post("/api/llegir/segueix", data={"conte": "drac-petit", "frase": "0", "alumne": " Aya ", "classe": "dracs"},
+           files=audio)
+    mp.undo()
+    assert vistos == ["", "", "DRACS\x00aya"]
+
+
+def test_preview_limiter_is_off_by_default_on_the_mock_asr(monkeypatch):
+    from app.core.models.mock import MockASR
+    from app.features.llegir.limiter import desde_entorn
+    monkeypatch.delenv("LLEGIR_PREVIEWS_PER_MIN", raising=False)
+    assert desde_entorn(MockASR()).rate == 0
+    assert desde_entorn(object()).rate == 40 / 60
+    monkeypatch.setenv("LLEGIR_PREVIEWS_PER_MIN", "12")
+    assert desde_entorn(MockASR()).rate == 12 / 60  # an explicit setting always wins
+
+
+def test_model_sees_where_the_story_is_when_the_new_sentence_starts():
+    llm = ScriptedLLM({"escriure_escenes": _answer(DRAC)})
+    vistos = []
+    chat = llm.chat
+
+    def guarda(messages, **kw):
+        vistos.append(messages[-1]["content"])
+        return chat(messages, **kw)
+
+    llm.chat = guarda
+    escenes(llm, "El drac viu al castell.")
+    escenes(llm, "El drac viu al castell.\nLlavors salta.")
+    assert "On som ara:" in vistos[-1] and "castell" in vistos[-1].split("On som ara:")[1]
+
+
+def _wav() -> bytes:
+    import io
+    import wave
+    b = io.BytesIO()
+    with wave.open(b, "wb") as w:
+        w.setnchannels(1), w.setsampwidth(2), w.setframerate(16000), w.writeframes(b"\x00\x10" * 8000)
+    return b.getvalue()

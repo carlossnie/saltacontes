@@ -116,7 +116,7 @@ def escenes(llm, text: str, context: str = "") -> dict:
     context = " ".join(context.split())[-1500:]  # the most recent part is what matters
     inici = estat_de(context) if context else None
     per_regles, no_entes = regles(text, inici)
-    model = propostes(llm, fr, context=context, inici=inici)
+    model = propostes(llm, fr, context=context, inici=inici, per_regles=per_regles)
     entesos_ = entesos(no_entes)  # size, colour, numbers, weather: code reads them (domain.atributs)
     out, del_model, anterior, dibuixades = [], 0, inici, set(entesos_)
     for i, (f, r) in enumerate(zip(fr, per_regles)):
@@ -145,7 +145,8 @@ def te_paraules(frase: str) -> bool:
     return any(len(t) >= 2 and t.isalpha() for t in tokens(frase))
 
 
-def propostes(llm, fr: list[str], context: str = "", inici: Optional[dict] = None) -> list[Optional[dict]]:
+def propostes(llm, fr: list[str], context: str = "", inici: Optional[dict] = None,
+              per_regles: Optional[list] = None) -> list[Optional[dict]]:
     """ALIA's scene proposal for each sentence (None where it had none), asking only for the ones not answered yet,
     with the sentences just before (and any earlier-page context) as context, within `LLM_S`."""
     ctx_key = normalitza(context[-200:]) if context else ""
@@ -162,8 +163,13 @@ def propostes(llm, fr: list[str], context: str = "", inici: Optional[dict] = Non
             peticio += f"Història fins ara (no la dibuixis: només per saber qui és qui i on som):\n{context}\n\n"
         if abans:
             peticio += "Abans:\n" + "\n".join(abans) + "\n\n"
-        if inici:
-            peticio += f"On som ara: {_resum_estat(inici)}\n\n"
+        # where the story is when the first new sentence starts (not where the page started): sentence 5 continues
+        # from sentences 1-4, which the model no longer sees as numbered sentences
+        estat = inici
+        for r in (per_regles or [])[:falten[0]]:
+            estat = continua(estat, r)
+        if estat:
+            peticio += f"On som ara: {_resum_estat(estat)}\n\n"
         fr_falten = [fr[i] for i in falten]
         peticio += "Frases:\n" + "\n".join(f"{n + 1}. {per_al_model(f)}" for n, f in enumerate(fr_falten))
         token = deadline.set(time.monotonic() + LLM_S)
