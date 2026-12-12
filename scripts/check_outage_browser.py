@@ -638,11 +638,12 @@ def _run_viewport_suite(
             issues = []
             if not resp or resp.status != 200:
                 issues.append(f"HTTP {resp.status if resp else 0}")
+            _press(page.locator("#tria-classe"), mobile)
             _press(page.locator("#nova-classe"), mobile)
             page.locator("#nova-nom").fill("Outage 3r")
             page.locator("#nova-codi").fill(classe)
             with page.expect_response(lambda r: f"/api/mestre/informe?classe={classe}" in r.url, timeout=timeout_ms) as inf_resp:
-                _press(page.locator("#form-nova button[type=submit], #form-nova button.boto").first, mobile)
+                _press(page.locator("#form-nova button.boto-contorn").first, mobile)
             if inf_resp.value.status != 200:
                 issues.append(f"mestre/informe HTTP {inf_resp.value.status}")
             page.wait_for_function(
