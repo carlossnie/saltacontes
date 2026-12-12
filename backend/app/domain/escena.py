@@ -159,11 +159,12 @@ def valida(d: object, text: str = "") -> Optional[dict]:
     if not isinstance(d, dict):
         return None
     P, L, A, E, R = (ids(t) for t in ("personatges", "llocs", "accions", "emocions", "relacions"))
-    lloc = d.get("lloc") if d.get("lloc") in L else None
+    en = lambda x, S: isinstance(x, str) and x in S  # model JSON may hold lists/dicts: unhashable in a set
+    lloc = d.get("lloc") if en(d.get("lloc"), L) else None
     pers: list[dict] = []
     for p in d.get("personatges") or []:
-        if isinstance(p, dict) and p.get("id") in P and p["id"] not in [x["id"] for x in pers]:
-            pers.append({"id": p["id"], "emocio": p.get("emocio") if p.get("emocio") in E else None})
+        if isinstance(p, dict) and en(p.get("id"), P) and p["id"] not in [x["id"] for x in pers]:
+            pers.append({"id": p["id"], "emocio": p.get("emocio") if en(p.get("emocio"), E) else None})
     pers = pers[:MAX_PERSONATGES]
     noms = {p["id"] for p in pers}
     # a sticker the sentence names may act or be a target (`extra:<word>`, #116); `paraula` is the sentence's word the
@@ -172,10 +173,10 @@ def valida(d: object, text: str = "") -> Optional[dict]:
     extra = lambda x: isinstance(x, str) and x.startswith("extra:") and normalitza(x[6:]) in paraules
     accions = []
     for a in d.get("accions") or []:
-        if isinstance(a, dict) and a.get("fa") in A and (a.get("qui") in noms or extra(a.get("qui"))):
+        if isinstance(a, dict) and en(a.get("fa"), A) and (en(a.get("qui"), noms) or extra(a.get("qui"))):
             ac = {"qui": a["qui"] if a["qui"] in noms else "extra:" + a["qui"][6:].lower(), "fa": a["fa"],
-                  "relacio": a.get("relacio") if a.get("relacio") in R else None,
-                  "desti": a.get("desti") if a.get("desti") in P | L else
+                  "relacio": a.get("relacio") if en(a.get("relacio"), R) else None,
+                  "desti": a.get("desti") if en(a.get("desti"), P | L) else
                   ("extra:" + a["desti"][6:].lower() if extra(a.get("desti")) else None)}
             if isinstance(a.get("paraula"), str) and normalitza(a["paraula"]) in paraules:
                 ac["paraula"] = normalitza(a["paraula"])
