@@ -74,7 +74,11 @@ export function munta(el) {
     bMou.lastChild.textContent = "Pensant…";
     avisos.replaceChildren();
     const context = estat.pagines.slice(0, pag).join("\n").slice(-4000) || undefined;
-    const r = await api("/api/escriure/escenes", { json: { text, alumne, classe, pagina: pag + 1, context } });
+    // the page's id is a string (the server's model is `pagina: str`; a number is refused as «Entrada no vàlida»),
+    // random and kept per page like the web's, so the teacher's report counts each page once
+    if (!Array.isArray(estat.ids)) estat.ids = [];
+    const pagina = (estat.ids[pag] ||= Math.random().toString(36).slice(2, 12));
+    const r = await api("/api/escriure/escenes", { json: { text, alumne, classe, pagina, context } });
     bMou.disabled = false;
     bMou.lastChild.textContent = "Fes-ho moure";
     if (!viu) return;

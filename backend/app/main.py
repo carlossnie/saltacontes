@@ -6,6 +6,7 @@ Only wiring lives here: core endpoints plus every feature listed in FEATURES.
 from __future__ import annotations
 
 import atexit
+import hashlib
 import importlib
 import logging
 import time
@@ -108,6 +109,22 @@ if MOVIL_DIR.exists():
     @app.get("/movil")
     def movil_arrel():
         return RedirectResponse("/movil/", status_code=308)
+
+    _versio_movil: dict = {}
+
+    @app.get("/api/movil/versio")
+    def movil_versio():
+        """The phone app's version (a hash of its files) and the files its service worker keeps. The phone asks on
+        every opening: a new hash installs the new version at once, so a phone never stays on old code."""
+        fitxers = sorted(f for f in MOVIL_DIR.rglob("*") if f.is_file() and f.suffix != ".md" and not f.name.startswith("."))
+        signatura = tuple((str(f), f.stat().st_mtime_ns, f.stat().st_size) for f in fitxers)
+        if _versio_movil.get("signatura") != signatura:
+            h = hashlib.sha256()
+            for f in fitxers:
+                h.update(f.relative_to(MOVIL_DIR).as_posix().encode() + b"\0" + f.read_bytes())
+            _versio_movil.update(signatura=signatura, versio=h.hexdigest()[:12],
+                                 fitxers=["/movil/"] + [f"/movil/{f.relative_to(MOVIL_DIR).as_posix()}" for f in fitxers if f.name != "sw.js"])
+        return {"versio": _versio_movil["versio"], "fitxers": _versio_movil["fitxers"]}
 
     app.mount("/movil", StaticFiles(directory=MOVIL_DIR, html=True), name="movil")
 
