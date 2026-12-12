@@ -193,3 +193,10 @@ body.gravant .quadern, body.gravant .mou-zona { opacity: .45; pointer-events: no
 /* very large screens (4K): grow everything so the book keeps its writing size */
 @media (min-width: 120rem) and (min-height: 70rem) { :root { font-size: calc(125% * var(--escala-ui, 1)); } }
 @media (min-width: 200rem) and (min-height: 112rem) { :root { font-size: calc(175% * var(--escala-ui, 1)); } }
+
+/* the page-turn corners keep their size on hover (only the peel's opacity and the cursor answer the pointer) */
+@media (hover: hover) {
+  .escriptor .cantonada:hover { width: 3.2rem; height: 3.2rem; top: calc(var(--ph) - 3.2rem); }
+  .escriptor .cantonada-dreta:hover { left: calc(var(--pw) * 2 - 3.2rem); }
+  .escriptor .llibre[data-pagines="1"] .cantonada-dreta:hover { left: calc(var(--pw) - 3.2rem); }
+}
