@@ -109,25 +109,27 @@ def sweep(browser, url, mobile, mode, ajustos, out):
         f"localStorage.setItem('saltacontes.ajustos', {json.dumps(json.dumps(ajustos))});"
         f"localStorage.setItem('sessio','1');localStorage.setItem('alumne','Aya');localStorage.setItem('classe','{classe}');"
         + (f"localStorage.setItem('llengua','{llengua}');" if llengua else ""))
+    # the pupil must exist on the server, or /api/familia/informe answers 404 (a console error)
+    context.request.post(f"{url}/api/jocs/partida", data={"alumne": "Aya", "classe": classe, "joc": "memory",
+                                                         "encerts": 6, "intents": 8, "paraules": ["gat"]})
     failures = []
     try:
         page = context.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        page.on("console", lambda m: errors.append(f"{m.text} {m.location.get('url', '')}") if m.type == "error" else None)
 
         def audit(view, tabs=0):
             page.wait_for_timeout(300)
+            # let finite transitions settle: a mid-fade colour is not a contrast bug
+            page.evaluate("""() => Promise.all(document.getAnimations()
+              .filter((a) => Number.isFinite(a.effect.getComputedTiming().endTime))
+              .map((a) => a.finished.catch(() => {})))""")
             found = page.evaluate(AUDIT)
             if found["scroll"][0] > found["scroll"][1] + 1:
                 failures.append(f"{label} {view}: page scrolls sideways {found['scroll']}")
             failures.extend(f"{label} {view}: overflow {o}" for o in found["overflow"][:8])
             failures.extend(f"{label} {view}: contrast {c}" for c in found["contrast"][:8])
-            if llengua:
-                want = "rtl"
-                got = page.evaluate("document.documentElement.dir || getComputedStyle(document.documentElement).direction")
-                if llengua in ("ar", "ur") and view == "configuracio-idioma" and got != want and False:
-                    failures.append(f"{label} {view}: dir {got}")
             for _ in range(tabs):
                 if not mobile:
                     page.keyboard.press("Tab")
