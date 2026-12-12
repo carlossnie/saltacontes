@@ -220,6 +220,28 @@ button { cursor: pointer; touch-action: manipulation; }
 .lectura .p.aprox, .lectura .p.falta, .lectura .p.escolta, .lectura .p.incorrecta { color: var(--repassa);
   text-decoration: underline wavy .09em; text-underline-offset: .22em; }
 .lectura .p.dita { background: hsl(204 70% 60% / .25); }
+/* guided sentences (pantalles/llegir.js): 2+ sentences on a page → one per line, numbered; the current one on a band with a
+   tomato arrow, read ones ✓, the ones still to come faded; «Frase 1 de 2» dots above */
+.lectura.varies .frase { display: block; position: relative; padding: .1rem .35rem .1rem 2.6rem; margin: 0 0 .55rem; }
+.lectura.varies .frase::before { content: attr(data-num); position: absolute; left: .2rem; top: .32em; width: 1.8rem; height: 1.8rem;
+  border-radius: 50%; display: grid; place-items: center; font-size: 1rem; font-weight: 700; line-height: 1;
+  color: var(--tinta); background: var(--full); box-shadow: inset 0 0 0 .14rem var(--plec); }
+.lectura.varies .frase.activa { background: hsl(42 88% 59.3% / .26); box-shadow: 0 0 0 .2rem hsl(42 88% 59.3% / .5); }
+.lectura.varies .frase.activa::before { width: 2.2rem; left: 0; border-radius: .4rem 0 0 .4rem; padding-right: .35rem;
+  color: hsl(42 100% 97%); background: var(--tomaquet); box-shadow: none; clip-path: polygon(0 0, 66% 0, 100% 50%, 66% 100%, 0 100%); }
+[data-moviment="ple"] .lectura.varies .frase.activa::before { animation: assenyala 1.3s ease-in-out infinite; }
+@keyframes assenyala { 50% { translate: .2rem 0; } }
+.lectura.varies .frase.feta::before { content: "✓"; color: hsl(42 100% 97%); background: var(--ok); box-shadow: none; }
+.lectura.varies .frase.ve { opacity: .42; }
+[data-moviment="ple"] .lectura.varies .frase.entra { animation: entra-frase .6s cubic-bezier(.34, 1.56, .64, 1) both; }
+@keyframes entra-frase { from { opacity: .35; transform: translateY(.4rem); } }
+.guia-frases { display: flex; align-items: center; justify-content: center; gap: .6rem; margin: 0 0 .5rem; font-weight: 700; font-size: 1rem; }
+.guia-frases[hidden] { display: none; }
+.punts-frases { display: inline-flex; gap: .4rem; }
+.punt-frase { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; font-size: .85rem;
+  background: var(--full); box-shadow: inset 0 0 0 .14rem var(--plec); }
+.punt-frase.feta { background: var(--ok); color: hsl(42 100% 97%); box-shadow: none; }
+.punt-frase.ara { background: var(--tomaquet); color: hsl(42 100% 97%); box-shadow: none; transform: scale(1.2); }
 .paginador { display: flex; align-items: center; gap: .5rem; justify-content: center; }
 .paginador .punt { width: .7rem; height: .7rem; border-radius: 50%; background: var(--plec); }
 .paginador .punt.fet { background: var(--fulla); }

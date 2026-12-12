@@ -16,6 +16,7 @@ import { anuncia } from "/static/comu/anuncia.js";
 import { so, reprodueix, encamina } from "/static/comu/so.js";
 import { creaAutoAtura } from "/static/llegir/autoatura.js";
 import { creaGuia, estatGuia, notaResposta, notaVeu, veuTotal } from "/static/llegir/guia.js";
+import { guiaFrases, missatgeSeguent } from "/static/llegir/frases.js";
 
 demanaNom();
 const p = perfil();
@@ -131,11 +132,45 @@ function seguiActual(j = i) {
 }
 addEventListener("resize", () => { manualFins = 0; seguiActual(seguida); });
 
+// Guided sentences (frases.js): the «Frase 1 de 2» dots above the text follow the sentence being read (or narrated).
+function pintaGuiaFrases(j = i) {
+  const g = conte && !alFinal() ? guiaFrases(pagina().frases, j, (jj) => vistes.has(`${pg}:${jj}`), lliure) : { visible: false };
+  const caixa = $("guia-frases");
+  caixa.hidden = !g.visible;
+  if (!g.visible) return;
+  const clau = `${g.text}|${g.punts.map((p) => p.estat).join(",")}`;
+  if (caixa.dataset.clau === clau) return;
+  caixa.dataset.clau = clau;
+  const punts = document.createElement("span");
+  punts.className = "punts-frases";
+  punts.setAttribute("aria-hidden", "true");
+  for (const p of g.punts) {
+    const d = document.createElement("span");
+    d.className = `punt-frase ${p.estat}`;
+    d.textContent = p.estat === "feta" ? "✓" : String(p.num);
+    punts.append(d);
+  }
+  const t = document.createElement("span");
+  t.className = "text-frases";
+  t.textContent = g.text;
+  caixa.replaceChildren(punts, t);
+}
+const numeroFrase = () => (pagina().frases.length > 1 ? ` número ${pagina().frases.indexOf(i) + 1}` : "");
+// the next sentence of the page slides in on its band so the eye goes there (no motion with reduced motion)
+function canviDeFrase() {
+  const cont = $("frase");
+  cont.classList.remove("canvia-frase");
+  void cont.offsetWidth;
+  cont.classList.add("canvia-frase");
+  setTimeout(() => cont.classList.remove("canvia-frase"), 1100);
+  anuncia(`Frase ${pagina().frases.indexOf(i) + 1} de ${pagina().frases.length}`);
+}
+
 function pintaFrase(paraules, { j = i, cascada = false } = {}) {
   const cont = $("frase");
   cont.classList.toggle("mode-pronunciacio", pronunciacio && !lliure);
   cont.classList.toggle("lliure", lliure);
-  if (!conte || alFinal()) { cont.replaceChildren(); return; }
+  if (!conte || alFinal()) { cont.replaceChildren(); cont.parentElement.classList.remove("varies"); pintaGuiaFrases(); return; }
   const ws = pagina().frases.flatMap((jj) => {
     if (jj === j && paraules) return paraules.map((w) => ({ ...w, frase: jj, fase: lliure ? "lliure" : "actual" }));
     if (lliure) return conte.frases[jj].text.split(" ").map((text) => ({ text, estat: "", frase: jj, fase: "lliure" }));
@@ -157,7 +192,8 @@ function pintaFrase(paraules, { j = i, cascada = false } = {}) {
         return marcades;
       }
       const primera = Math.max(0, parts.findIndex(esParaula));
-      return parts.map((text, k) => ({ text, estat: "", actual: k === primera, frase: jj, fase: "actual" }));
+      const fase = jj === j ? "actual" : "despres"; // narrating another sentence: the one to read waits like the rest
+      return parts.map((text, k) => ({ text, estat: "", actual: k === primera && jj === j, frase: jj, fase }));
     }
     return parts.map((text) => ({ text, estat: "", frase: jj, fase: jj < i ? "llegida" : "despres" }));
   });
@@ -171,6 +207,7 @@ function pintaFrase(paraules, { j = i, cascada = false } = {}) {
       if (!fets.has(idx) && w.estat !== "ok" && w.estat !== "aprox") w.pendent = true;
     }
   }
+  pintaGuiaFrases(j);
   const classe = (w) => [w.estat || "", w.actual ? "actual" : "", w.pendent ? "pendent" : ""].filter(Boolean).join(" ");
   const spans = cont.children;
   const mateix = spans.length === ws.length && ws.every((w, k) =>
@@ -212,8 +249,15 @@ function pintaFrase(paraules, { j = i, cascada = false } = {}) {
     s.dataset.fase = w.fase;
     return s;
   });
+  // guided sentences: with 2+ sentences each one starts on its own line («\n» in a pre-line paragraph, so the spans stay
+  // the only children) and its first word carries the sentence number painted in the margin
+  const varies = pagina().frases.length > 1;
+  let num = 0;
+  const inici = nodes.map((n, k) => !k || n.dataset.frase !== nodes[k - 1].dataset.frase);
+  if (varies) nodes.forEach((n, k) => { if (inici[k]) n.dataset.num = String(++num); });
+  cont.parentElement.classList.toggle("varies", varies);
   // words are inline blocks (they hop and get a check); the spaces stay real text for screen readers and wrapping
-  cont.replaceChildren(...nodes.flatMap((n, k) => (k ? [" ", n] : [n])), " ");
+  cont.replaceChildren(...nodes.flatMap((n, k) => (k ? [varies && inici[k] ? "\n" : " ", n] : [n])), " ");
   const llarg = pagina().text.length;
   $("text-pagina").dataset.llarg = llarg > 360 ? "2" : llarg > 200 ? "1" : "0";
 }
@@ -669,8 +713,9 @@ function completaFrase(vista, { ppm = null } = {}) {
   if (k < fs.length - 1) { // more sentences on this page: read the next one before the scene moves
     i = fs[k + 1];
     reiniciaSeguiment();
-    setTimeout(() => mostraFrase(), 650);
-    $("missatge").textContent = "Molt bé! Ara la frase següent.";
+    const pagina0 = pg;
+    setTimeout(() => { if (pg === pagina0 && i === fs[k + 1]) { mostraFrase(); canviDeFrase(); } }, 650);
+    $("missatge").textContent = missatgeSeguent(k + 2, fs.length);
     return;
   }
   llegides.add(pg);
@@ -1043,7 +1088,7 @@ microCtl = mantenPerGravar(micro, async (blob, ms) => {
     guia = creaGuia();
     $("missatge").textContent = enRepas
       ? ""
-      : (tactil ? "Llegeix la frase en veu alta." : "Llegeix la frase en veu alta. Esc per cancel·lar.");
+      : `Llegeix la frase${numeroFrase()} en veu alta.${tactil ? "" : " Esc per cancel·lar."}`;
     mostraFrase(vistaSeguiment(seguiment));
   },
 });

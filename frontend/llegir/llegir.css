@@ -100,6 +100,38 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .opcions-lectura { display
 @keyframes onada { 30% { transform: translateY(-.34em) scale(.96, 1.08); } 58% { transform: translateY(0) scale(1.08, .9); }
   78% { transform: translateY(-.05em) scale(.99, 1.02); } }
 .frase.lliure span { color: var(--tinta); }
+/* Guided sentences (llegir/frases.js): with 2+ sentences on a page each starts on its own line with its number in the
+   margin; the one to read now sits on a yellow band with a big tomato number pointing at it, the ones still to come are
+   faded, the read ones get a green ✓. «Frase 1 de 2» dots above the text. The next one slides in when it becomes current. */
+.lectura.varies { white-space: pre-line; padding-inline-start: 1.85em; }
+.lectura.varies .frase span[data-num]::before { content: attr(data-num); position: absolute; inset-inline-start: -2.75em; top: 50%;
+  width: 1.9em; height: 1.9em; margin-top: -.95em; font-size: .6em; font-weight: 700; line-height: 1.9; text-align: center;
+  border-radius: 50%; color: color-mix(in srgb, var(--tinta) 70%, var(--full)); background: var(--full);
+  box-shadow: inset 0 0 0 .14em color-mix(in srgb, var(--tinta) 30%, var(--full)); pointer-events: none; text-decoration: none; }
+.lectura.varies .frase span[data-fase="llegida"][data-num]::before { content: "✓"; color: hsl(43 100% 97%); background: var(--ok);
+  box-shadow: none; }
+.lectura.varies .frase span[data-fase="actual"][data-num]::before { width: 2.3em; padding-inline-end: .35em; margin-top: -1.15em;
+  height: 2.3em; line-height: 2.3; inset-inline-start: -3.15em; border-radius: .45em 0 0 .45em; color: hsl(43 100% 97%);
+  background: var(--tomaquet); box-shadow: none; clip-path: polygon(0 0, 66% 0, 100% 50%, 66% 100%, 0 100%); }
+[dir="rtl"] .lectura.varies .frase span[data-fase="actual"][data-num]::before { clip-path: polygon(100% 0, 34% 0, 0 50%, 34% 100%, 100% 100%); }
+[data-moviment="ple"] .lectura.varies .frase span[data-fase="actual"][data-num]::before { animation: assenyala 1.3s ease-in-out infinite; }
+@keyframes assenyala { 50% { translate: .22em 0; } }
+.lectura.varies .frase span[data-fase="actual"] { box-shadow: .3em 0 0 color-mix(in srgb, var(--girasol) 30%, var(--full)); }
+.lectura.varies .frase span[data-fase="actual"]:not(.actual):not(.pendent) { background-color: color-mix(in srgb, var(--girasol) 30%, var(--full)); }
+.lectura.varies .frase span[data-fase="despres"] { opacity: .4; }
+.lectura.varies .frase span[data-fase="despres"][data-num]::before { opacity: 1; }
+[data-moviment="ple"] .frase.canvia-frase span[data-fase="actual"] { animation: entra-frase .6s var(--ease-salt) both; }
+@keyframes entra-frase { from { opacity: .35; transform: translateY(.35em); } }
+.guia-frases { margin: 0; display: flex; align-items: center; justify-content: center; gap: .55em; flex: none;
+  font-weight: 700; font-size: var(--t0, .95rem); color: color-mix(in srgb, var(--tinta) 78%, var(--full)); }
+.guia-frases[hidden] { display: none; }
+.punts-frases { display: inline-flex; gap: .4em; }
+.punt-frase { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; font-size: .85em;
+  background: var(--full); box-shadow: inset 0 0 0 .14em color-mix(in srgb, var(--tinta) 30%, var(--full)); }
+.punt-frase.feta { background: var(--ok); color: hsl(43 100% 97%); box-shadow: none; }
+.punt-frase.ara { background: var(--tomaquet); color: hsl(43 100% 97%); box-shadow: none; transform: scale(1.2); }
+@media (forced-colors: active) { .punt-frase.ara, .lectura.varies .frase span[data-fase="actual"][data-num]::before { forced-color-adjust: none;
+  background: Highlight; color: HighlightText; } }
 /* optional pronunciation practice: five states, soft amber tones instead of red */
 .frase.mode-pronunciacio .aprox { color: var(--repassa); text-decoration: underline dotted var(--repassa); }
 .frase.mode-pronunciacio .aprox::after { display: none; }

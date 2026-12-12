@@ -18,12 +18,13 @@ export async function munta(el, [id, modeRuta]) {
   const lliure = modeRuta === "lliure";
   const escenari = h("div.escenari", { role: "img", "aria-label": "L'escena del conte" });
   const text = h("div.lectura", { lang: "ca" });
+  const indicador = h("p.guia-frases", { hidden: true }); // «Frase 1 de 2» dots on pages with 2+ sentences
   const progres = h("div.progres", { role: "progressbar", "aria-label": "Pàgines llegides" }, h("i", { style: "width:0" }));
   const accions = h("nav.accions", { "aria-label": "Controls de lectura" });
   const titol = h("h1", "…");
   const cap = barra(titol, { enrere: "#/biblioteca" });
   cap.querySelector("h1").replaceWith(titol);
-  el.append(cap, h("div.cos", progres, h("div.duo", escenari, h("div", text)), accions));
+  el.append(cap, h("div.cos", progres, h("div.duo", escenari, h("div", indicador, text)), accions));
 
   const r = await apiCau(`/api/llegir/contes/${encodeURIComponent(id)}`);
   if (!el.isConnected) return;
@@ -44,8 +45,8 @@ export async function munta(el, [id, modeRuta]) {
   const { alumne, classe } = qui();
 
   // ── words of a sentence as buttons (tap = help) ──
-  function frase(i) {
-    const s = h("span.frase", { dataset: { i } });
+  function frase(i, num) {
+    const s = h("span.frase", { dataset: { i, num } });
     const toks = conte.frases[i].text.split(/\s+/).filter(Boolean);
     let n = 0;
     toks.forEach((w, k) => {
@@ -59,7 +60,7 @@ export async function munta(el, [id, modeRuta]) {
   function mostraPagina() {
     const p = pagines[pag];
     actual = 0;
-    text.replaceChildren(...p.frases.flatMap((i, k) => (k ? [" ", frase(i)] : [frase(i)])));
+    text.replaceChildren(...p.frases.flatMap((i, k) => (k ? [" ", frase(i, k + 1)] : [frase(i, k + 1)])));
     marcaActual();
     progres.firstChild.style.width = `${Math.round((100 * pag) / pagines.length)}%`;
     progres.setAttribute("aria-valuenow", String(pag + 1));
@@ -81,9 +82,28 @@ export async function munta(el, [id, modeRuta]) {
     escenari.classList.remove("amb-portada");
     try { await pinta(escenari, escena); } catch { /* the text is still there */ }
   }
+  // Guided sentences: with 2+ sentences each one gets its own line and number; the one to read is on a yellow band with
+  // a tomato arrow, the read ones get a green ✓, the ones still to come are faded. The next lights up only once the
+  // current one is read (acaba).
+  const varies = () => !lliure && pagines[pag].frases.length > 1;
   function marcaActual() {
-    text.querySelectorAll(".frase").forEach((s, k) => s.classList.toggle("activa", !lliure && k === actual));
+    const fs = pagines[pag].frases, multi = varies();
+    text.classList.toggle("varies", multi);
+    text.querySelectorAll(".frase").forEach((s, k) => {
+      s.classList.toggle("activa", !lliure && k === actual);
+      s.classList.toggle("feta", multi && k !== actual && llegides.has(fs[k]));
+      s.classList.toggle("ve", multi && k > actual && !llegides.has(fs[k]));
+    });
+    indicador.hidden = !multi;
+    if (!multi) return;
+    indicador.replaceChildren(
+      h("span.punts-frases", { "aria-hidden": "true" }, ...fs.map((i, k) => {
+        const estat = k === actual ? "ara" : llegides.has(i) ? "feta" : "falta";
+        return h(`span.punt-frase.${estat}`, estat === "feta" ? "✓" : String(k + 1));
+      })),
+      h("span", `Frase ${actual + 1} de ${fs.length}`));
   }
+  const quinaFrase = () => (varies() ? ` la frase ${actual + 1}` : "");
   const paginaLlegida = () => lliure || pagines[pag].frases.every((i) => llegides.has(i));
 
   // ── the bottom bar ──
@@ -104,7 +124,7 @@ export async function munta(el, [id, modeRuta]) {
       etiqueta.textContent = "Escolta";
       accions.replaceChildren(bEnrere, h("div.mig", escolta, etiqueta), bEndavant);
     } else {
-      etiqueta.textContent = gravant ? "Toca quan acabis" : paginaLlegida() ? "Molt bé! Passa la pàgina" : "Toca i llegeix";
+      etiqueta.textContent = gravant ? "Toca quan acabis" : paginaLlegida() ? "Molt bé! Passa la pàgina" : `Toca i llegeix${quinaFrase()}`;
       accions.replaceChildren(bEnrere, escolta, h("div.mig", micro, etiqueta), bEndavant);
       if (!potGravar()) { micro.disabled = true; etiqueta.textContent = "Sense micròfon"; }
     }
@@ -178,8 +198,16 @@ export async function munta(el, [id, modeRuta]) {
       llegides.add(i);
       so("espurna");
       if (res.data.escena) juga(res.data.escena);
-      if (actual < pagines[pag].frases.length - 1) actual++;
+      const seguent = actual < pagines[pag].frases.length - 1;
+      if (seguent) actual++;
       marcaActual();
+      if (seguent) { // the next sentence of the page: name it, and let it slide in so the eye goes there
+        const s = text.querySelectorAll(".frase")[actual];
+        s?.classList.add("entra");
+        setTimeout(() => s?.classList.remove("entra"), 900);
+        s?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+        guia(`Molt bé! Ara la frase ${actual + 1}.`);
+      }
     } else {
       avisa("Quasi! Escolta la frase i torna-ho a provar.");
       digues("Quasi! Escolta i torna-ho a provar.");
