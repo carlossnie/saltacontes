@@ -1,0 +1,22 @@
+# movil/ — the phone app (PWA, ages 3-8)
+
+A single-page app for phones, served by the backend at `/movil/` (`backend/app/main.py`) and installable as a PWA
+("Add to home screen"). It is **independent from `frontend/`**: changing the web never changes the phone app. Only the
+HTTP contract (`docs/API.md`) and the cover URLs the API returns (`/static/comu/portades/*`) are shared
+(`tests/test_movil.py` enforces it). Plain ES modules, no build, no inline scripts (CSP), text set with `textContent`.
+
+## Files
+| Path | What |
+| --- | --- |
+| `index.html`, `app.js`, `app.css` | Shell, hash router (`#/`, `#/hola`, `#/biblioteca`, `#/llegir/<id>[/lliure]`, `#/escriure`, `#/jocs[/troba\|/parelles]`, `#/parlar[/<id>]`, `#/ajustos`); each screen module exports `munta(el, params)` → cleanup |
+| `sw.js`, `manifest.webmanifest`, `icones/` | Offline shell: app files and covers stale-while-revalidate, `/api` never cached. Bump `VERSIO` when the precache list changes |
+| `nucli/ajustos.js` | Settings in `localStorage` key `saltacontes.movil` (own key, not the web's), `aplica()` → `html[data-*]`, `magatzem(nom)` for small stores (written pages, bookmarks) |
+| `nucli/api.js` | `api()`, `apiCau()`, TTS `digues()`, `grava()` (MediaRecorder + level), `transcriu()` |
+| `nucli/ui.js` | `h()` element builder, icons, `barra()`, `full()` bottom sheet, spoken `guia()` |
+| `nucli/lletra.js` | Photo of a written page → cleaned canvas (orientation, size, background, contrast). `llegeix()` returns `null` until a recognizer is chosen (see the PR) |
+| `motor/`, `fonts/` | **Frozen copy** of the web's engine, styles, character, sounds and fonts, paths rewritten to `/movil/`. Re-copy on purpose, never import from `frontend/` |
+| `pantalles/*.js` | One file per screen: `inici` (two doors), `hola` (first run), `biblioteca`, `llegir`, `escriure` (+ photo), `jocs`, `parlar`, `ajustos` |
+
+## Layout rules
+Targets ≥ 44 px (main ones 56-90 px), no horizontal scroll, no text clamped or cut, portrait and landscape. Check with
+`python scripts/movil_captures.py` (Chromium; 360/375/390/430 px, big text, dark, landscape): it exits 1 on any cut.

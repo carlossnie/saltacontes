@@ -18,6 +18,8 @@ BASE_DIR = Path(__file__).resolve().parents[1]  # backend/app
 DATA_DIR = BASE_DIR / "data"
 PROMPTS_DIR = BASE_DIR / "prompts"
 FRONTEND_DIR = BASE_DIR.parent.parent / "frontend"
+# The phone app (movil/): its own pages, independent of frontend/ (it only shares the /api contract)
+MOVIL_DIR = BASE_DIR.parent.parent / "movil"
 
 
 ROOT_DIR = BASE_DIR.parent.parent

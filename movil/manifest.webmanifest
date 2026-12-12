@@ -1,0 +1,20 @@
+{
+  "name": "Saltacontes",
+  "short_name": "Saltacontes",
+  "description": "Contes que es mouen amb la teva veu",
+  "lang": "ca",
+  "id": "/movil/",
+  "start_url": "/movil/",
+  "scope": "/movil/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FCF6E8",
+  "theme_color": "#FCF6E8",
+  "categories": ["education", "kids", "books"],
+  "icons": [
+    { "src": "/movil/icones/icona-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/movil/icones/icona-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/movil/icones/icona-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/movil/icones/icona.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

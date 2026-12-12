@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-240 -290 440 300">
+<!-- «Món vectorial» dragon. Hand-drawn vector, origin at the feet, facing right. Rig: data-part groups with pivots
+     (cua, ala, pota-e2, pota-d2, pota-e, pota-d with *-baix knees, cap), eye data-ull with a .nina pupil, mouths
+     .boca-*. Light from the top-left: shadows are drawn shapes on the lower-right of each form. -->
+<defs>
+  <linearGradient id="a-drac-g" gradientUnits="userSpaceOnUse" x1="-60" y1="-150" x2="-10" y2="0"><stop offset="0" stop-color="#6AD88E"/><stop offset=".45" stop-color="#3BBA6E"/><stop offset="1" stop-color="#2A9E5B"/></linearGradient>
+  <linearGradient id="a-drac-gc" gradientUnits="userSpaceOnUse" x1="70" y1="-240" x2="110" y2="-110"><stop offset="0" stop-color="#6AD88E"/><stop offset=".5" stop-color="#3BBA6E"/><stop offset="1" stop-color="#33AE66"/></linearGradient>
+  <linearGradient id="a-drac-gf" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#3FA867"/><stop offset="1" stop-color="#22814B"/></linearGradient>
+  <linearGradient id="a-drac-bel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFEDBE"/><stop offset="1" stop-color="#F2C172"/></linearGradient>
+  <linearGradient id="a-drac-esp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC77F"/><stop offset=".55" stop-color="#FF9F43"/><stop offset="1" stop-color="#E7762A"/></linearGradient>
+  <radialGradient id="a-drac-ala" gradientUnits="userSpaceOnUse" cx="-70" cy="-226" r="120"><stop offset="0" stop-color="#55CF8B"/><stop offset=".55" stop-color="#2FA466"/><stop offset="1" stop-color="#1E7F4F"/></radialGradient>
+  <clipPath id="a-drac-c-cos"><path d="M 58 -96 C 60 -122 40 -142 8 -144 C -28 -146 -62 -130 -72 -104 C -80 -82 -66 -58 -40 -52 C -12 -46 22 -48 42 -60 C 54 -68 57 -82 58 -96 Z"/></clipPath>
+  <clipPath id="a-drac-c-cua"><path d="M -54 -108 C -94 -114 -128 -98 -150 -72 C -168 -50 -180 -32 -196 -24 C -194 -18 -192 -14 -188 -12 C -172 -20 -158 -36 -140 -58 C -120 -80 -94 -88 -60 -70 Z"/></clipPath>
+  <clipPath id="a-drac-c-cap"><path d="M 72 -200 C 72 -226 92 -238 112 -234 C 128 -231 136 -222 142 -213 C 156 -211 172 -205 176 -193 C 179 -181 169 -171 152 -169 C 136 -167 112 -167 96 -171 C 81 -175 72 -186 72 -200 Z"/></clipPath>
+  <clipPath id="a-drac-c-coll"><path d="M 22 -120 C 30 -150 46 -176 70 -192 C 84 -198 98 -190 98 -178 C 86 -166 72 -146 64 -110 C 50 -102 32 -106 22 -120 Z"/></clipPath>
+  <path id="a-drac-pua" d="M -7 2 Q -3 -9 0 -17 Q 4 -9 7 2 Q 0 4 -7 2 Z"/>
+  <!-- the tail is drawn once and shown in two pieces (base, tip) that bend at a joint near x = -140 -->
+  <g id="a-drac-cua-dib">
+  <path d="M -54 -108 C -94 -114 -128 -98 -150 -72 C -168 -50 -180 -32 -196 -24 C -194 -18 -192 -14 -188 -12 C -172 -20 -158 -36 -140 -58 C -120 -80 -94 -88 -60 -70 Z" fill="url(#a-drac-g)"/>
+  <g clip-path="url(#a-drac-c-cua)">
+    <path d="M -60 -79 C -94 -96 -122 -88 -142 -66 C -160 -44 -174 -28 -192 -20 L -200 0 L -40 0 Z" fill="#24965A"/>
+    <path d="M -52 -102 C -92 -107 -124 -92 -146 -67 C -164 -46 -176 -30 -194 -21 L -230 -150 L -40 -150 Z" fill="#7EE2A0" opacity=".55"/>
+  </g>
+  <use href="#a-drac-pua" transform="translate(-90 -111) rotate(-14) scale(1)" fill="url(#a-drac-esp)"/>
+  <use href="#a-drac-pua" transform="translate(-119 -101) rotate(-32) scale(.9)" fill="url(#a-drac-esp)"/>
+  <use href="#a-drac-pua" transform="translate(-143 -83) rotate(-44) scale(.78)" fill="url(#a-drac-esp)"/>
+  <use href="#a-drac-pua" transform="translate(-163 -60) rotate(-52) scale(.64)" fill="url(#a-drac-esp)"/>
+  <path d="M -186 -18 C -192 -34 -206 -42 -222 -40 C -214 -32 -212 -22 -218 -10 C -206 -4 -194 -6 -184 -12 Z" fill="url(#a-drac-esp)"/>
+  <path d="M -218 -10 C -206 -4 -194 -6 -184 -12 L -188 -16 C -196 -12 -206 -12 -214 -16 Z" fill="#D9681F"/>
+</g>
+  <clipPath id="a-drac-c-cuabase"><path d="M -222 -150 L -22 50 L 60 50 L 60 -220 L -222 -220 Z"/></clipPath>
+  <clipPath id="a-drac-c-cuapunta"><path d="M -216 -150 L -16 50 L -260 50 L -260 -150 Z"/></clipPath>
+</defs>
+
+<g data-part="cua" data-pivot="-55 -75">
+  <g clip-path="url(#a-drac-c-cuabase)"><use href="#a-drac-cua-dib"/></g>
+  <g data-part="cua-punta" data-pivot="-140 -72"><g clip-path="url(#a-drac-c-cuapunta)"><use href="#a-drac-cua-dib"/></g></g>
+</g>
+
+<g data-part="ala" data-pivot="-10 -128">
+  <g transform="translate(26 -4) scale(.86)" opacity=".95">
+    <path d="M -4 -124 C -18 -160 -42 -200 -70 -230 C -100 -242 -132 -244 -160 -236 C -150 -224 -144 -208 -146 -192 C -134 -188 -122 -180 -116 -162 C -104 -160 -92 -152 -86 -138 C -66 -132 -38 -128 -18 -116 Z" fill="#1D7A4A"/>
+    <path d="M -12 -124 C -26 -158 -46 -196 -72 -230 L -64 -234 C -40 -202 -18 -164 -2 -128 Z" fill="#17643D"/>
+  </g>
+  <path d="M -4 -124 C -18 -160 -42 -200 -70 -230 C -100 -242 -132 -244 -160 -236 C -150 -224 -144 -208 -146 -192 C -134 -188 -122 -180 -116 -162 C -104 -160 -92 -152 -86 -138 C -66 -132 -38 -128 -18 -116 Z" fill="url(#a-drac-ala)"/>
+  <path d="M -160 -236 C -150 -224 -144 -208 -146 -192 C -134 -188 -122 -180 -116 -162 C -104 -160 -92 -152 -86 -138 C -66 -132 -38 -128 -18 -116 L -22 -122 C -40 -132 -64 -138 -86 -144 C -94 -158 -106 -166 -120 -168 C -126 -184 -138 -194 -150 -198 C -150 -214 -154 -226 -160 -236 Z" fill="#1E7F4F" opacity=".75"/>
+  <path d="M -68 -233 Q -112 -242 -158 -236 Q -112 -235 -68 -227 Z" fill="#1E8A52"/>
+  <path d="M -68 -232 Q -104 -214 -146 -192 Q -102 -210 -66 -226 Z" fill="#1E8A52"/>
+  <path d="M -69 -230 Q -90 -196 -116 -162 Q -86 -194 -64 -227 Z" fill="#1E8A52"/>
+  <path d="M -70 -228 Q -78 -184 -86 -138 Q -72 -184 -64 -228 Z" fill="#1E8A52"/>
+  <path d="M -12 -124 C -26 -158 -46 -196 -72 -230 L -64 -234 C -40 -202 -18 -164 -2 -128 Z" fill="#2DA35F"/>
+  <path d="M -10 -126 C -24 -158 -44 -194 -68 -228 L -66 -230 C -42 -198 -20 -162 -6 -128 Z" fill="#7EE2A0" opacity=".7"/>
+  <path d="M -72 -232 C -76 -242 -74 -250 -68 -255 C -68 -246 -66 -240 -61 -234 Z" fill="#FFF0D2"/>
+</g>
+
+<g data-part="pota-e2" data-pivot="-42 -44"><g transform="translate(-14 -3)">
+  <g data-part="pota-e2-baix" data-pivot="-38 -48">
+    <path d="M -46 -50 C -50 -36 -52 -22 -50 -10 L -34 -10 C -34 -24 -30 -38 -28 -50 Z" fill="url(#a-drac-gf)"/>
+    <path d="M -60 -12 C -58 -18 -46 -21 -30 -19 C -16 -17 -6 -11 -6 -4 C -6 0 -10 0 -14 0 L -60 0 C -63 -4 -62 -9 -60 -12 Z" fill="#22814B"/>
+  </g>
+  <path d="M -70 -92 C -50 -104 -22 -98 -14 -76 C -8 -58 -18 -44 -36 -42 C -56 -42 -70 -54 -74 -70 C -76 -80 -74 -88 -70 -92 Z" fill="url(#a-drac-gf)"/>
+</g></g>
+<g data-part="pota-d2" data-pivot="18 -44"><g transform="translate(-16 -3)">
+  <g data-part="pota-d2-baix" data-pivot="32 -50">
+    <path d="M 24 -52 C 24 -38 26 -24 28 -10 L 42 -10 C 42 -24 42 -38 40 -52 Z" fill="url(#a-drac-gf)"/>
+    <path d="M 20 -12 C 26 -18 42 -19 52 -14 C 60 -10 62 -3 60 0 L 20 0 C 18 -4 18 -8 20 -12 Z" fill="#22814B"/>
+  </g>
+  <path d="M 20 -88 C 34 -94 46 -84 46 -66 C 46 -54 38 -46 30 -46 C 20 -46 14 -56 14 -70 C 14 -78 16 -84 20 -88 Z" fill="url(#a-drac-gf)"/>
+</g></g>
+
+<g data-part="cap" data-pivot="42 -128">
+  <use href="#a-drac-pua" transform="translate(34 -150) rotate(-34) scale(.95)" fill="url(#a-drac-esp)"/>
+  <use href="#a-drac-pua" transform="translate(46 -170) rotate(-40) scale(.85)" fill="url(#a-drac-esp)"/>
+  <use href="#a-drac-pua" transform="translate(60 -185) rotate(-48) scale(.75)" fill="url(#a-drac-esp)"/>
+  <path d="M 22 -120 C 30 -150 46 -176 70 -192 C 84 -198 98 -190 98 -178 C 86 -166 72 -146 64 -110 C 50 -102 32 -106 22 -120 Z" fill="url(#a-drac-gc)"/>
+  <g clip-path="url(#a-drac-c-coll)">
+    <path d="M 64 -110 C 72 -146 86 -166 98 -178 L 110 -170 L 110 -100 Z" fill="url(#a-drac-bel)"/>
+    <path d="M 70 -124 Q 78 -126 82 -120 M 75 -140 Q 83 -141 87 -135 M 82 -155 Q 90 -155 93 -149 M 89 -168 Q 96 -168 98 -162" fill="none" stroke="#E2A653" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M 28 -128 C 36 -152 50 -172 70 -187 C 56 -170 44 -150 38 -124 Z" fill="#9BEBB4" opacity=".7"/>
+  </g>
+  <g data-part="testa" data-pivot="86 -182">
+  <path d="M 86 -227 C 80 -244 68 -256 54 -260 C 63 -250 70 -238 73 -222 Z" fill="#D9BE8E"/>
+  <use href="#a-drac-pua" transform="translate(76 -212) rotate(-70) scale(.85)" fill="url(#a-drac-esp)"/>
+  <use href="#a-drac-pua" transform="translate(73 -196) rotate(-88) scale(.7)" fill="url(#a-drac-esp)"/>
+  <path d="M 72 -200 C 72 -226 92 -238 112 -234 C 128 -231 136 -222 142 -213 C 156 -211 172 -205 176 -193 C 179 -181 169 -171 152 -169 C 136 -167 112 -167 96 -171 C 81 -175 72 -186 72 -200 Z" fill="url(#a-drac-gc)"/>
+  <g clip-path="url(#a-drac-c-cap)">
+    <path d="M 74 -180 C 92 -172 122 -172 150 -176 C 166 -178 176 -184 180 -192 L 186 -160 L 74 -160 Z" fill="#26995B"/>
+    <path d="M 80 -212 C 88 -228 104 -234 122 -230 C 106 -227 94 -220 86 -206 Z" fill="#9BEBB4" opacity=".75"/>
+    <path d="M 142 -211 C 154 -210 166 -205 172 -198 C 162 -202 152 -205 142 -206 Z" fill="#9BEBB4" opacity=".7"/>
+  </g>
+  <path d="M 100 -229 C 98 -250 90 -266 75 -275 C 83 -262 87 -248 87 -227 Z" fill="#FFF0D2"/>
+  <path d="M 100 -229 C 98 -250 90 -266 75 -275 C 86 -262 92 -248 93 -228 Z" fill="#E3C896"/>
+  <path d="M 100 -221 C 108 -227 122 -226 129 -217 C 120 -219 110 -219 102 -215 Z" fill="#1E8A52"/>
+  <g data-ull="115 -205"><g class="nina">
+    <ellipse cx="115" cy="-205" rx="7.5" ry="9" fill="#141A3A"/>
+    <ellipse cx="117.6" cy="-208.6" rx="2.6" ry="3" fill="#fff"/>
+    <circle cx="112.6" cy="-201" r="1.1" fill="#fff" opacity=".6"/>
+  </g></g>
+  <ellipse cx="166" cy="-197" rx="3.6" ry="2.2" fill="#146841" transform="rotate(-18 166 -197)"/>
+  <g class="boca boca-neutre"><path d="M 133 -179 Q 151 -176 168 -182" fill="none" stroke="#146841" stroke-width="3" stroke-linecap="round"/></g>
+  <g class="boca boca-content"><path d="M 128 -183 Q 150 -164 173 -185 Q 150 -175 128 -183 Z" fill="#3A1E2E"/><path d="M 127 -186 Q 125 -182 128 -179" fill="none" stroke="#146841" stroke-width="2.4" stroke-linecap="round"/></g>
+  <g class="boca boca-trist"><path d="M 133 -175 Q 151 -183 168 -177" fill="none" stroke="#146841" stroke-width="3" stroke-linecap="round"/><path d="M 104 -219 L 124 -226" stroke="#146841" stroke-width="3.2" stroke-linecap="round"/></g>
+  <g class="boca boca-sorpres"><ellipse cx="156" cy="-177" rx="5" ry="6" fill="#3A1E2E"/><path d="M 103 -226 Q 115 -233 128 -226" fill="none" stroke="#146841" stroke-width="3.2" stroke-linecap="round"/></g>
+  </g>
+</g>
+<g>
+  <use href="#a-drac-pua" transform="translate(-48 -133) rotate(-26) scale(1.15)" fill="url(#a-drac-esp)"/>
+  <use href="#a-drac-pua" transform="translate(-20 -143) rotate(-9) scale(1.3)" fill="url(#a-drac-esp)"/>
+  <use href="#a-drac-pua" transform="translate(8 -144) rotate(6) scale(1.3)" fill="url(#a-drac-esp)"/>
+  <use href="#a-drac-pua" transform="translate(32 -136) rotate(20) scale(1.1)" fill="url(#a-drac-esp)"/>
+  <path d="M 58 -96 C 60 -122 40 -142 8 -144 C -28 -146 -62 -130 -72 -104 C -80 -82 -66 -58 -40 -52 C -12 -46 22 -48 42 -60 C 54 -68 57 -82 58 -96 Z" fill="url(#a-drac-g)"/>
+  <g clip-path="url(#a-drac-c-cos)">
+    <path d="M -82 -86 C -70 -68 -46 -62 -14 -62 C 18 -62 42 -72 54 -94 L 72 -94 L 72 -30 L -82 -30 Z" fill="#26995B"/>
+    <path d="M 46 -132 C 60 -118 64 -96 56 -76 C 48 -60 28 -52 4 -50 C -18 -48 -34 -52 -44 -58 C -20 -60 6 -66 24 -78 C 40 -90 46 -110 46 -132 Z" fill="url(#a-drac-bel)"/>
+    <path d="M 47 -118 Q 40 -114 33 -118" fill="none" stroke="#E2A653" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M 52 -102 Q 43 -94 34 -98" fill="none" stroke="#E2A653" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M 50 -84 Q 40 -76 29 -82" fill="none" stroke="#E2A653" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M 40 -68 Q 30 -60 18 -68" fill="none" stroke="#E2A653" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M 22 -59 Q 12 -53 1 -61" fill="none" stroke="#E2A653" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M -58 -116 C -40 -136 -6 -142 22 -136 C -4 -133 -32 -126 -50 -108 Z" fill="#9BEBB4" opacity=".75"/>
+    <ellipse cx="-30" cy="-110" rx="7" ry="5" fill="#26995B" opacity=".55"/>
+    <ellipse cx="-48" cy="-92" rx="5" ry="3.6" fill="#26995B" opacity=".55"/>
+    <ellipse cx="-12" cy="-122" rx="5.5" ry="4" fill="#26995B" opacity=".55"/>
+    <ellipse cx="-56" cy="-110" rx="3.6" ry="2.8" fill="#26995B" opacity=".55"/>
+  </g>
+</g>
+
+<g data-part="pota-e" data-pivot="-30 -42">
+  <g data-part="pota-e-baix" data-pivot="-38 -48">
+    <path d="M -46 -50 C -50 -36 -52 -22 -50 -10 L -34 -10 C -34 -24 -30 -38 -28 -50 Z" fill="url(#a-drac-g)"/>
+    <path d="M -34 -10 C -34 -24 -30 -38 -28 -50 L -33 -50 C -36 -38 -39 -24 -40 -10 Z" fill="#24965A"/>
+    <path d="M -60 -12 C -58 -18 -46 -21 -30 -19 C -16 -17 -6 -11 -6 -4 C -6 0 -10 0 -14 0 L -60 0 C -63 -4 -62 -9 -60 -12 Z" fill="url(#a-drac-g)"/>
+    <path d="M -62 -4 C -40 -6 -20 -6 -6 -4 C -6 0 -10 0 -14 0 L -60 0 Z" fill="#24965A"/>
+    <path d="M -14 -4 L -5 -1 L -14 0 Z M -22 -4 L -13 -1 L -22 0 Z M -30 -4 L -21 -1 L -30 0 Z" fill="#FFF0D2"/>
+  </g>
+  <path d="M -70 -92 C -50 -104 -22 -98 -14 -76 C -8 -58 -18 -44 -36 -42 C -56 -42 -70 -54 -74 -70 C -76 -80 -74 -88 -70 -92 Z" fill="url(#a-drac-g)"/>
+  <path d="M -14 -76 C -8 -58 -18 -44 -36 -42 C -52 -42 -64 -50 -70 -62 C -58 -52 -42 -50 -30 -56 C -20 -60 -14 -68 -14 -76 Z" fill="#24965A"/>
+  <path d="M -62 -88 C -50 -96 -36 -96 -28 -90 C -40 -92 -52 -90 -62 -84 Z" fill="#9BEBB4" opacity=".45"/>
+</g>
+
+<g data-part="pota-d" data-pivot="32 -42">
+  <g data-part="pota-d-baix" data-pivot="32 -50">
+    <path d="M 24 -52 C 24 -38 26 -24 28 -10 L 42 -10 C 42 -24 42 -38 40 -52 Z" fill="url(#a-drac-g)"/>
+    <path d="M 42 -10 C 42 -24 42 -38 40 -52 L 35 -52 C 36 -38 36 -24 36 -10 Z" fill="#24965A"/>
+    <path d="M 20 -12 C 26 -18 42 -19 52 -14 C 60 -10 62 -3 60 0 L 20 0 C 18 -4 18 -8 20 -12 Z" fill="url(#a-drac-g)"/>
+    <path d="M 18 -4 C 32 -6 48 -6 61 -3 C 61 -1 61 0 60 0 L 20 0 Z" fill="#24965A"/>
+    <path d="M 52 -4 L 61 -1 L 52 0 Z M 44 -4 L 53 -1 L 44 0 Z M 36 -4 L 45 -1 L 36 0 Z" fill="#FFF0D2"/>
+  </g>
+  <path d="M 20 -88 C 34 -94 46 -84 46 -66 C 46 -54 38 -46 30 -46 C 20 -46 14 -56 14 -70 C 14 -78 16 -84 20 -88 Z" fill="url(#a-drac-g)"/>
+  <path d="M 46 -66 C 46 -54 38 -46 30 -46 C 24 -46 19 -50 16 -56 C 24 -52 34 -54 40 -60 C 43 -63 45 -65 46 -66 Z" fill="#24965A"/>
+</g>
+
+</svg>

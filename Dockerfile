@@ -12,6 +12,7 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt
 COPY backend ./backend
 COPY frontend ./frontend
+COPY movil ./movil
 
 USER app
 WORKDIR /srv/backend
