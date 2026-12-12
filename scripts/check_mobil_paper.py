@@ -1,4 +1,4 @@
-"""375 px touch audit of Parlar, Mestres and Famílies: overflow, clipped controls and text contrast.
+"""375 px touch audit of Parlar, Mestres, Famílies, Biblioteca (#289) and Configuració (#288): overflow, clipped controls, JS errors and text contrast.
 
 Variants: default, dark, RTL Arabic, and accessibility settings (contrast alt, spaced letters, simple mode).
 Run: python scripts/check_mobil_paper.py [--port 8045] [--out docs/captures/mobil-paper]
@@ -12,6 +12,7 @@ import json
 import os
 import subprocess
 import sys
+import urllib.request
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -20,8 +21,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "scripts")]
 from mobil import wait_up  # noqa: E402
 
-PAGES = {"parlar": "/static/parlar/index.html?conte=drac-petit", "mestre": "/static/mestre/index.html",
-         "familia": "/static/familia/index.html"}
+PAGES = {
+    "parlar": "/static/parlar/index.html?conte=drac-petit",
+    "mestre": "/static/mestre/index.html",
+    "familia": "/static/familia/index.html",
+    "biblioteca": "/static/llegir/biblioteca.html",
+    "configuracio": "/static/configuracio/index.html",
+}
 VARIANTS = {
     "clar": {},
     "fosc": {"tema": "fosc"},
@@ -64,6 +70,41 @@ JS = r"""() => {
 }"""
 
 
+def _seed_pupil(url: str) -> None:
+    """Register Aya/DEMO so GET /api/familia/informe (Settings wardrobe & Family) returns 200."""
+    body = json.dumps({"alumne": "Aya", "classe": "DEMO", "llengua": "es", "accent": "central"}).encode("utf-8")
+    req = urllib.request.Request(
+        f"{url}/api/llegir/perfil",
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=5) as resp:
+        resp.read()
+
+
+def _check_view_ui(pname: str, page) -> list[str]:
+    """Assert key #289 Library carousel and #288 Settings wardrobe controls are rendered."""
+    issues: list[str] = []
+    if pname == "biblioteca":
+        page.wait_for_selector("#pista > li", timeout=5000)
+        if page.locator("#pista > li").count() < 1:
+            issues.append("carousel #pista has no tales")
+        for sel in ("#sala", "#coleccions", "#obre-filtres", "#terra"):
+            if not page.locator(sel).is_visible():
+                issues.append(f"{sel} not visible")
+    elif pname == "configuracio":
+        page.wait_for_selector("#peces > *", timeout=5000)
+        for sel in ("#armari", "#escenari", "#saldo"):
+            if not page.locator(sel).is_visible():
+                issues.append(f"{sel} not visible")
+        if page.locator("#parts [role='tab']").count() < 2:
+            issues.append("wardrobe #parts tabs missing")
+        if page.locator("#peces > *").count() < 1:
+            issues.append("wardrobe #peces items missing")
+    return issues
+
+
 def main() -> int:
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace", line_buffering=True)
     ap = argparse.ArgumentParser()
@@ -80,6 +121,7 @@ def main() -> int:
     fails = 0
     try:
         wait_up(url)
+        _seed_pupil(url)
         with sync_playwright() as pw:
             br = pw.chromium.launch()
             for vname, ajustos in VARIANTS.items():
@@ -88,19 +130,23 @@ def main() -> int:
                                          has_touch=True, color_scheme="dark" if ajustos.get("tema") == "fosc" else "light")
                     soltes = {k: ajustos[k] for k in ("llengua",) if k in ajustos}
                     ajs = {k: v for k, v in ajustos.items() if k != "llengua"}
-                    ctx.add_init_script("localStorage.alumne='Aya';localStorage.classe='DEMO';"
+                    ctx.add_init_script("localStorage.sessio='1';localStorage.alumne='Aya';localStorage.classe='DEMO';"
                                         f"localStorage.setItem('saltacontes.ajustos',{json.dumps(json.dumps(ajs))});"
                                         + "".join(f"localStorage.setItem('{k}','{v}');" for k, v in soltes.items()))
                     page = ctx.new_page()
+                    js_errs: list[str] = []
+                    page.on("pageerror", lambda exc: js_errs.append(f"pageerror: {exc}"))
+                    page.on("console", lambda msg: js_errs.append(f"console.error: {msg.text}") if msg.type == "error" else None)
                     page.goto(url + path)
                     page.wait_for_load_state("networkidle")
                     page.wait_for_timeout(500)
+                    ui_issues = _check_view_ui(pname, page)
                     r = page.evaluate(JS)
                     page.screenshot(path=str(out / f"{pname}-{vname}.png"), full_page=True)
-                    bad = r["overflow"] > 1 or r["clipped"] or (a.contrast and r["contrast"])
+                    bad = r["overflow"] > 1 or r["clipped"] or js_errs or ui_issues or (a.contrast and r["contrast"])
                     fails += bool(bad)
-                    print(("FAIL " if bad else "ok   ") + f"{pname:7} {vname:20} overflow={r['overflow']} clipped={len(r['clipped'])} lowcontrast={len(r['contrast'])}")
-                    for x in r["clipped"][:6] + r["contrast"][:8]:
+                    print(("FAIL " if bad else "ok   ") + f"{pname:12} {vname:20} overflow={r['overflow']} clipped={len(r['clipped'])} jserr={len(js_errs)} ui={len(ui_issues)} lowcontrast={len(r['contrast'])}")
+                    for x in js_errs[:4] + ui_issues[:4] + r["clipped"][:6] + r["contrast"][:8]:
                         print("       ", x)
                     ctx.close()
             br.close()
