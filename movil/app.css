@@ -24,19 +24,21 @@
   --tomaquet: hsl(9.5 72% 50%); --tomaquet-fosc: hsl(9.5 72% 36.6%); --cel: hsl(204 62% 46%); --cel-fosc: hsl(204 60% 32%);
   --lletra: "Andika", system-ui, sans-serif; --titol: "Bagel Fat One", "Andika", system-ui, sans-serif;
 
-  --fons: var(--paper); --full: hsl(42 100% 97.5%); --full-2: hsl(40 60% 91%); --plec: hsl(40 45% 81%);
-  --text: var(--tinta); --text-suau: var(--tinta-suau); --vora: hsl(36 30% 76%);
+  /* light: cream paper behind, near-white cards on it (enough contrast that cards read as cards, never muddy) */
+  --fons: hsl(42 72% 94%); --full: hsl(40 100% 99%); --full-2: hsl(40 58% 90%); --plec: hsl(40 42% 80%);
+  --text: var(--tinta); --text-suau: var(--tinta-suau); --vora: hsl(36 32% 80%);
+  --relleu: hsl(36 34% 80%); /* the ledge under a raised button (its "3D" bottom edge) */
   --ok: var(--fulla); --repassa: hsl(36 72% 34%); --focus: var(--girasol);
-  --ombra: 0 .12rem .2rem hsl(28 45% 30% / .16), 0 .5rem 1.2rem -.3rem hsl(28 45% 30% / .22);
-  --ombra-gran: 0 .2rem .35rem hsl(28 45% 30% / .14), 0 1rem 2.4rem -.6rem hsl(28 45% 30% / .3);
+  --ombra: 0 .1rem .18rem hsl(28 40% 30% / .1), 0 .45rem 1rem -.3rem hsl(28 45% 30% / .16);
+  --ombra-gran: 0 .15rem .3rem hsl(28 40% 30% / .1), 0 .9rem 2rem -.6rem hsl(28 45% 30% / .24);
   --r1: .9rem; --r2: 1.4rem 1.7rem 1.2rem 1.6rem; --toc: 3.5rem; /* the smallest target: 56 px at the default size */
   --vora-segura: max(.9rem, env(safe-area-inset-left));
-  color-scheme: light;
+  color-scheme: only light; /* "only": the browser must not force-darken the light theme */
 }
 [data-tema="fosc"] {
   --fons: var(--nit); --full: hsl(232 32% 22%); --full-2: hsl(232 30% 28%); --plec: hsl(232 24% 36%);
   --text: hsl(42 60% 94%); --text-suau: hsl(42 26% 78%); --vora: hsl(232 22% 40%);
-  --ok: hsl(94.5 50% 62%); --repassa: hsl(38 80% 62%);
+  --ok: hsl(94.5 50% 62%); --repassa: hsl(38 80% 62%); --relleu: hsl(232 34% 12%);
   --ombra: 0 .12rem .2rem hsl(232 60% 5% / .5), 0 .5rem 1.2rem -.3rem hsl(232 60% 5% / .6);
   --ombra-gran: 0 .2rem .35rem hsl(232 60% 5% / .5), 0 1rem 2.4rem -.6rem hsl(232 60% 5% / .7);
   color-scheme: dark;
@@ -329,6 +331,77 @@ dialog.full::backdrop { background: hsl(232 42% 14% / .55); }
   background: #fff; box-shadow: 0 .1rem .2rem hsl(0 0% 0% / .3); transition: transform .2s; }
 .interruptor[aria-checked="true"] .llum { background: var(--fulla); }
 .interruptor[aria-checked="true"] .llum::after { transform: translateX(1.4rem); }
+
+/* ── design pass (12 Dec): soft paper background, raised "3D" buttons that press down, white framed covers ──
+   Colours only and box-shadows / transforms: no size or layout changes, so nothing new can be cut. */
+body { background-color: var(--fons);
+  background-image:
+    radial-gradient(42rem 22rem at 110% -6%, hsl(42 92% 72% / .34), transparent 70%),
+    radial-gradient(30rem 20rem at -12% 8%, hsl(179.5 40% 70% / .22), transparent 70%),
+    radial-gradient(36rem 26rem at 50% 118%, hsl(9.5 80% 70% / .12), transparent 70%);
+  background-attachment: fixed; }
+[data-tema="fosc"] body { background-image:
+    radial-gradient(42rem 22rem at 110% -6%, hsl(42 80% 50% / .12), transparent 70%),
+    radial-gradient(ellipse at 50% -10%, hsl(232 40% 24%), transparent 60%); }
+.barra { background: linear-gradient(var(--fons) 70%, hsl(42 72% 94% / 0)); }
+[data-tema="fosc"] .barra { background: linear-gradient(var(--fons) 70%, hsl(232 42% 14% / 0)); }
+.barra h1 { color: var(--text); }
+
+/* raised buttons: a solid ledge under them; pressing sinks the button onto it */
+.rodo, .boto, .eina, .opcio, .interruptor { transition: transform .12s ease, box-shadow .12s ease, background-color .15s; }
+.rodo, .boto:not(.principal):not(.verd), .eina:not(.foto):not(.grava), .opcio, .interruptor {
+  box-shadow: 0 .28rem 0 var(--relleu), var(--ombra); }
+.rodo:active, .boto:active, .eina:active, .opcio:active, .interruptor:active {
+  transform: translateY(.22rem); box-shadow: 0 .06rem 0 var(--relleu), 0 .1rem .2rem hsl(28 40% 30% / .12); }
+.rodo.accio, .boto.principal { box-shadow: 0 .3rem 0 var(--tomaquet-fosc), 0 .6rem 1.2rem -.4rem hsl(9.5 72% 36% / .5); }
+.boto.verd, .eina.grava { box-shadow: 0 .3rem 0 hsl(94.5 44% 24%), var(--ombra); }
+.eina.foto { box-shadow: 0 .3rem 0 hsl(38 80% 40%), var(--ombra); }
+.rodo.accio:active, .boto.principal:active { box-shadow: 0 .06rem 0 var(--tomaquet-fosc); }
+.boto.principal, .rodo.accio { background: linear-gradient(180deg, hsl(9.5 78% 57%), var(--tomaquet)); }
+
+/* home doors: big glossy tiles, the icon on a soft round badge, a ledge in the door's own dark colour */
+.rajola { border-radius: 1.8rem; transition: transform .14s ease, box-shadow .14s ease;
+  box-shadow: 0 .45rem 0 var(--rajola-fosc, hsl(0 0% 0% / .25)), 0 1rem 1.8rem -.6rem hsl(28 45% 20% / .35); }
+.rajola:active { transform: translateY(.35rem); box-shadow: 0 .1rem 0 var(--rajola-fosc, hsl(0 0% 0% / .25)), 0 .3rem .6rem -.2rem hsl(28 45% 20% / .3); }
+.r-llegir { --rajola-fosc: hsl(204 62% 26%); }
+.r-escriure { --rajola-fosc: hsl(94.5 46% 22%); }
+.r-jocs { --rajola-fosc: hsl(30 78% 30%); }
+.r-parlar { --rajola-fosc: hsl(317 32% 26%); }
+.rajola::after { content: ""; position: absolute; inset: 0 0 auto; height: 45%; border-radius: inherit;
+  background: linear-gradient(hsl(0 0% 100% / .18), transparent); pointer-events: none; }
+.rajola .icona { padding: .1em; border-radius: 50%; z-index: 1;
+  background: hsl(0 0% 100% / .2); box-shadow: inset 0 -.06em 0 hsl(0 0% 0% / .12); }
+.rajola .nom { z-index: 1; text-shadow: 0 .12rem 0 hsl(0 0% 0% / .18); }
+[data-moviment="ple"] .rajola .icona { animation: sura 3.2s ease-in-out infinite; }
+[data-moviment="ple"] .rajola:nth-child(2) .icona { animation-delay: -1.6s; }
+@keyframes sura { 50% { transform: translateY(-.25rem) rotate(-4deg); } }
+
+/* speech bubble: white card with a thin warm outline */
+.bombolla { background: var(--full); border: .14rem solid var(--vora); }
+.bombolla::after { background: var(--full); }
+
+/* segmented choice and chips: a white pill track; the chosen one in sky blue */
+.tria { background: var(--full-2); box-shadow: inset 0 .12rem .25rem hsl(28 40% 30% / .12); }
+.tria button { transition: background-color .15s, color .15s; }
+.tria button[aria-pressed="true"], [data-tema="fosc"] .tria button[aria-pressed="true"] {
+  background: var(--cel); color: hsl(42 100% 98%); box-shadow: 0 .2rem 0 var(--cel-fosc); }
+.xip { background: var(--full); border-color: transparent; box-shadow: 0 .18rem 0 var(--relleu); transition: transform .12s, background-color .15s; }
+.xip:active { transform: translateY(.14rem); box-shadow: none; }
+.xip[aria-pressed="true"] { background: var(--tomaquet); color: hsl(42 100% 98%); border-color: transparent;
+  box-shadow: 0 .18rem 0 var(--tomaquet-fosc); }
+.cerca input, .camp input, .camp select { background: var(--full); border-color: var(--vora); box-shadow: inset 0 .1rem .2rem hsl(28 40% 30% / .08); }
+
+/* library: covers in a white frame, like a printed card, lifted a little */
+.portada .img { border: .3rem solid var(--full); border-radius: 1.2rem; transition: transform .14s ease;
+  box-shadow: 0 .3rem 0 var(--relleu), 0 .7rem 1.4rem -.5rem hsl(28 45% 25% / .3); }
+.portada:active .img { transform: translateY(.18rem) scale(.98); }
+.portada .titol { padding-inline: .2rem; }
+.portada .edat { background: var(--girasol); color: var(--tinta); box-shadow: 0 .1rem .2rem hsl(28 40% 20% / .2); }
+.secciotitol, .grup > h2 { color: var(--text); }
+
+/* cards and sheets: whiter, a hairline edge so they read on the paper */
+.targeta, .avis, .full-ratllat, .xat .ell { box-shadow: 0 0 0 .08rem hsl(36 30% 70% / .35), var(--ombra); }
+[data-tema="fosc"] .targeta, [data-tema="fosc"] .avis, [data-tema="fosc"] .full-ratllat, [data-tema="fosc"] .xat .ell { box-shadow: var(--ombra); }
 
 /* landscape phone: stage and text side by side, so nothing is pushed off screen */
 @media (orientation: landscape) and (max-height: 560px) {

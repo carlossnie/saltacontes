@@ -8,7 +8,7 @@ export const PER_DEFECTE = {
   alumne: "", classe: "DEMO", llengua: "es", accent: "central", estil: "vectorial", // «Món vectorial» by default (Carlos, 12 Dec)
   avatar: "taronja", vestit: {},
   mode: "veu",          // library: "veu" read aloud, "lliure" on my own
-  tema: "auto",         // auto | clar | fosc
+  tema: "clar",         // clar (default: light even on a dark phone) | fosc | auto (follow the phone)
   midaText: 2,          // 1 normal, 2 big (default for small children), 3 huge
   so: true, volumVeu: 1, volumEfectes: 1,
   guia: true,           // the boy reads each screen's instruction aloud
