@@ -46,6 +46,21 @@ def test_server_timing_header_on_a_feature():
     assert "total;dur=" in st and "llm-chat;dur=" in st  # the model call is timed even when it fails (mock)
 
 
+def test_server_timing_header_on_llegir_endpoints():
+    from app.main import app
+
+    c = TestClient(app)
+    r_prev = c.post("/api/llegir/segueix", data={"conte": "drac-petit", "frase": "0", "text": "Hi havia una vegada"})
+    assert r_prev.status_code == 200
+    st_prev = r_prev.headers.get("server-timing", "")
+    assert "total;dur=" in st_prev and "alineacio;dur=" in st_prev
+
+    r_fin = c.post("/api/llegir/intent", data={"conte": "drac-petit", "frase": "0", "text": "Hi havia una vegada", "classe": "PERF177"})
+    assert r_fin.status_code == 200
+    st_fin = r_fin.headers.get("server-timing", "")
+    assert "total;dur=" in st_fin and "alineacio;dur=" in st_fin
+
+
 def test_server_timing_hidden_in_public_mode(monkeypatch):
     import app.main as main_mod
 

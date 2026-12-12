@@ -41,7 +41,7 @@ default `"DEMO"`) key the in-memory progress; nothing is stored. Children are ne
 #### `GET /api/llegir/contes` → `{ "contes": [{ "id", "titol", "autor", "nivell", "nivell_etiqueta", "edat_min", "edat_max", "tipus", "genere", "generes", "epoca", "portada", "resum", "frases", "pagines", "destacat" }], "llengues": { "es": "castellà", … }, "catalegs": { … }, "edats": [3..8] }`
 Returns the full unified library (curated Saltacontes originals + all scraped corpus books), all with uniform `/static/comu/portades/<id>.webp` covers and ready for `llegir`, `jocs`, `parlar` and `mestre`. `nivell_etiqueta` = school years (`"P3-P5"`, `"1r-2n"`, `"3r-4t"`, `"5è-6è"`).
 #### `GET /api/llegir/biblioteca?alumne=&classe=` → `{ "contes": [{ …as above, "pagines_llegides", "assignat" }], "catalegs": { … }, "edats": [3..8] }`
-The child's library: tales the teacher assigned to the class first (in the teacher's order), then curated originals, then the rest by level. `pagines_llegides` = pages whose sentences were all read (in memory).
+The child's library (each tale also has `data_lliurament`: the earliest due date of homework for this child, or null): tales the teacher assigned to the class first (in the teacher's order), then curated originals, then the rest by level. `pagines_llegides` = pages whose sentences were all read (in memory).
 #### `GET /api/llegir/contes/{id}` → `{ "id", "titol", "autor", "nivell", "portada", "frases": [{ "text", "escena" }], "pagines": [{ "text", "frases": [index, …], "escena" }] }` (404 unknown). A page groups 1-3 consecutive sentences with one scene (`escena` may be `null` on a corpus page without catalogue words; the reader displays `portada` as fallback). `frases` stays for per-sentence reading (`intent`/`pista` still index sentences).
 Questions and glossary are not sent.
 
@@ -99,7 +99,7 @@ Stores the child's home language (`es`, `ar`, `uk`, `ur`, `zh`, `ro`, `en`, `fr`
 (`central`, `balear`, `nord-occidental`, `valencia`; else 400). Memory only.
 
 ### Escriure (`escriure`)
-#### `POST /api/escriure/escenes` (JSON `{ "text" }`) → `{ "escenes": [ … ], "via": "model|regles", "no_entes": ["pintava"] }`
+#### `POST /api/escriure/escenes` (JSON `{ "text", "alumne?", "classe?", "pagina?" }`; with `alumne` + `pagina` the teacher report counts words and sentences of that page, never keeping the text) → `{ "escenes": [ … ], "via": "model|regles", "no_entes": ["pintava"] }`
 One scene per sentence that names something drawable (≤ 12 sentences, 2,000 chars). Things beyond the catalogue come
 as `escena.extres` (emoji sticker or a sign, worn or on their own: `contracts/escena.md`). `no_entes` = content words
 the scene still does not show (mostly unknown verbs; drawn words, wearing verbs and adjectives are not listed).
@@ -176,10 +176,47 @@ Replaces the roster (trimmed, no duplicates, ≤ 60).
 #### `POST /api/mestre/valoracio` (JSON `{ "classe", "alumne", "criteris": { criterion: level }, "nota" }`) → `{ "criteris", "nota" }`
 Criteria `fluidesa`, `comprensio`, `vocabulari`, `autonomia`; levels `NA`, `AS`, `AN`, `AE` (Catalan school scale);
 anything else is dropped; note ≤ 1000 chars.
+Since #181 each child also has `comprensio_tipus` `{literal, inferencia}`, `nivell_precisio` `{id: autonom|amb_suport|massa_dificil, text}`
+(≥ 97 % / 90-96 % / < 90 %), `creixement_setmanal` (WCPM per week, least squares over attempts, null under 4 points
+or one day), `escriptura` (`{pagines, paraules, frases, longitud_frase, varietat, connectors, frases_animades,
+paraules_no_enteses}` or null) and `fluidesa_banda` (`{id: en_linia|a_prop|per_sota, text, referent, curs}` once the
+class has a course). The reply adds `curs` and `barem` `{curs, ppm, font}`; `classe_resum` adds `comprensio_literal`,
+`comprensio_inferencial`, `fluidesa_bandes` `{id: n}` and `escriptura` `{escriptors, paraules, frases, longitud_frase}`.
+Metric definitions: `backend/app/domain/metriques.py`.
+Rows also carry `grup` (the child's group or null), `tasques_pendents` and `tasques_endarrerides` (homework not done,
+and not done after its due date; the latter adds the alert "Tasca endarrerida"); the reply adds `grups` (names).
+`/api/mestre/alumne` adds `tasques`: `[{id, titol, conte, data, grup, pagines, alumne, estat, pagines_llegides, endarrerida}]`.
+#### `GET /api/mestre/grups?classe=` → `{ "grups": ["Dracs", …], "alumnes": { "Aya": "Dracs" } }`
+#### `POST /api/mestre/grups` (JSON `{ "classe", "grups": [name, …], "alumnes": { nickname: group } }`) → same shape
+Replaces the class's groups (≤ 8 names of ≤ 30 chars) and members (unknown groups dropped). Memory only.
+#### `GET /api/mestre/tasques?classe=` → `{ "tasques": [tasca, …] }` (newest first)
+```jsonc
+{ "id": "3f9a…", "conte": "drac-petit", "titol": "El drac petit", "grup": "Dracs" /* null = whole class */,
+  "data": "2026-12-18" /* due date or null */, "nota": "…", "creada": 1765500000, "pagines": 4,
+  "classroom": null /* or the Classroom history item once published */, "vencuda": false,
+  "alumnes": [{ "alumne": "Aya", "estat": "fet|en_curs|pendent", "pagines_llegides": 4, "endarrerida": false }],
+  "fets": 1, "total": 3 }   // done = every page of the tale read
+```
+#### `POST /api/mestre/tasques` (JSON `{ "classe", "conte", "grup?", "data?": "YYYY-MM-DD", "nota?" }`) → `{ "tasca" }`
+Also appends the tale to the class's assigned tales. 404 unknown tale; 422 unknown group or bad date.
+#### `DELETE /api/mestre/tasques/{id}?classe=` → `{ "esborrada": id }` (404 if gone)
+#### `GET /api/mestre/curs?classe=` → `{ "curs": "2n"|null, "cursos": ["1r",…,"6è"], "barems": {"1r": 40, …} }`
+#### `POST /api/mestre/curs` (JSON `{ "classe", "curs" }`, `""` clears) → `{ "curs" }`; 422 for anything but 1r-6è.
 #### `GET /api/mestre/assignats?classe=DEMO` → `{ "contes": ["drac-petit", …] }`
 #### `POST /api/mestre/assignats` (JSON `{ "classe", "contes": [id, …] }`) → `{ "contes": [...] }`
 Replaces the class's assigned tales (unknown ids dropped, ≤ 50).
 Readers record with `PROGRES.registra_lectura(classe, alumne, conte, frase, res, durada_s)` (`domain/progres.py`).
+
+### Classroom (`classroom`, #181, guide: `docs/classroom.md`)
+Teacher's Google sign-in is server-side (cookie `sc_classroom`, tokens in memory); `CLASSROOM_PROVIDER=mock|google`.
+#### `GET /api/classroom/estat?classe=` → `{ "proveidor", "configurat", "connectat", "nom", "vincle": {curs_id, nom}|null, "historial": [{tipus: tasca|informe, titol, estat: PUBLISHED|DRAFT, url, t}] }`
+#### `GET /api/classroom/connecta?classe=` → 303 to Google's consent page (mock: straight to the callback)
+#### `GET /api/classroom/callback?code&state` → 303 to `/static/mestre/index.html?classe=…&classroom=1` (400 bad state)
+#### `POST /api/classroom/desconnecta` → `{ "connectat": false }`
+#### `GET /api/classroom/cursos` → `{ "cursos": [{id, nom, seccio}] }` (401 not signed in)
+#### `POST /api/classroom/vincula` (JSON `{ "classe", "curs_id" }`) → `{ "vincle" }` (404 not one of the teacher's courses)
+#### `POST /api/classroom/tasca` (JSON `{ "classe", "conte", "titol?" }` or `{ "classe", "tasca": <mestre homework id> }`) → `{ "tasca" }`: a published assignment linking to the tale with the class code (409 class not linked). With `tasca`, the homework's tale, group (title prefix «Grup X ·») and note go to Classroom with its **due date** (`dueDate`, end of day), and the homework records the Classroom item (404 unknown homework).
+#### `POST /api/classroom/informe` (JSON `{ "classe" }`) → `{ "informe" }`: the follow-up report as a **draft** assignment (teachers only)
 
 ### Família (`familia`)
 Read-only view for a parent: the child's nickname + class code show the same report as `/api/mestre/alumne`, plus the

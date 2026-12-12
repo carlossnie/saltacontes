@@ -8,7 +8,7 @@ demanaNom();
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const params = new URLSearchParams(location.search);
 
-let totsContes = [];
+let totsContes = [], conversa = 0;
 let conte = null, portadaActual = null, preguntes = [], k = -1, darrer = ""; // k = -1: retelling; k >= 0: answering preguntes[k]
 
 function mostraPortada() {
@@ -50,9 +50,14 @@ async function diu(text, escena) {
 }
 
 async function obre(id) {
+  const actual = ++conversa;
+  ocupat = false;
+  conte = null;
   $("parla").disabled = true;
+  $("text").value = "";
   aturaVeu();
   const r = await api(`/api/parlar/${encodeURIComponent(id)}`);
+  if (actual !== conversa) return;
   preguntes = []; k = -1;
   $("sentit").textContent = ""; $("missatge").textContent = ""; $("torna").hidden = true;
   $("parla").disabled = false;
@@ -66,18 +71,20 @@ async function obre(id) {
 
 let ocupat = false;
 async function envia(extra) {
-  if (ocupat) return;
+  if (ocupat || !conte) return;
+  const actual = conversa;
   ocupat = true;
-  try { await enviaAra(extra); } finally { ocupat = false; }
+  try { await enviaAra(extra, actual); } finally { if (actual === conversa) ocupat = false; }
 }
 
-async function enviaAra(extra) {
+async function enviaAra(extra, actual) {
   const f = new FormData();
   f.append("conte", conte);
   if (k >= 0) f.append("pregunta", preguntes[k].n);
   for (const [c, v] of Object.entries(extra)) f.append(c, v);
   $("missatge").textContent = "Escoltant…";
   const r = await api(k < 0 ? "/api/parlar/explica" : "/api/parlar/respon", { form: f, timeout: 23000 });
+  if (actual !== conversa) return;
   if (!r.ok) { $("missatge").textContent = r.error; return; }
   $("missatge").textContent = "";
   $("sentit").textContent = r.data.sentit ? `He entès: «${r.data.sentit}»` : "";

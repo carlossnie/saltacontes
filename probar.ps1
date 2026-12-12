@@ -14,7 +14,13 @@ else { git worktree prune; git worktree add -q -f --detach $dir $ref }
 $py = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
 if (-not (Test-Path $py)) { $py = "python" }
 Set-Location $dir
+$commit = git log -1 --format="%h %cd" --date=format:"%d/%m %H:%M"
 & $py -m pip install -q --disable-pip-version-check -r requirements.txt
-Write-Host "Saltacontes $ref -> http://127.0.0.1:$Port  (Ctrl+C para parar)"
+# another server (an older probar, serve.py) may still hold the port: the browser would show the old version
+while (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) {
+  Write-Host "El port $Port ja està ocupat (potser un altre servidor obert): provo el $($Port + 1)"
+  $Port++
+}
+Write-Host "Saltacontes $ref ($commit) -> http://127.0.0.1:$Port  (Ctrl+C para parar)"
 $env:PORT = "$Port"
 & $py scripts\serve.py
