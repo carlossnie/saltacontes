@@ -99,6 +99,14 @@ for travel, a small shake on landings) and the light and sky follow the sentence
 cloud over the sun and drizzle, `content` → warm light and birds, …). Both are mood only: nothing the text did not
 say is added. Reduced motion keeps a fixed wide shot. A style pack may set `llum` (0–1, how strong the mood tint is; default 1) and `ambient: false` (no sky life or mood
 light; `ombres` uses its own light) and `nuvol(scale)` (its drawing of a drifting cloud).
+Staging (`frontend/comu/motor/escenografia.js`): every entry, walk, jump and flight lands on free ground measured
+on each drawing's width, and characters still overlapping at the end of a sentence step apart (on purpose
+relations like `davant`, a hug or a ride stay together). Sky words in `extres` (`sol`, `estrelles`, `lluna`,
+`núvols`…) show in the sky; scenery words (`arbre`, `llit`, `finestra`, `casa`…) stand back behind the cast with no
+footprint; stickers no longer named leave (two stay). A style pack may set `criatures` (`{paraula: {dibuix, s,
+alcada, amplada}}`): an extra with that word is drawn on a rig and acts like a character instead of its sticker
+(`vectorial`: rei, reina, príncep, dona, home, àvia, guineu, gall, granota, tortuga). Once a sentence has played for
+4.5 s, its holds run shorter (`Escena.presa`); moves keep their speed. Check: `scripts/check_motor_escenes.py`.
 
 ## Tale (`backend/app/data/contes/<id>.json`)
 ```jsonc

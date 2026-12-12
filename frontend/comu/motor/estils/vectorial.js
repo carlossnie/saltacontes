@@ -378,6 +378,144 @@ const bruixa = () => persona({
     sol(rr(-24, -214, 52, 9, 4), "sol", 2) + sol(pua(8, -238, 12, 6), "sol", 1.5),
 });
 
+// ── creatures the tales name often but the catalogue has no id for (22 % of «Món vectorial» pages showed them as
+// emoji next to drawn characters): drawn on the same rigs, used in this style instead of the sticker. Keys are the
+// words of the script's `extres` (lower case). ──
+const corona = (y, c = "sol") => sol(`M -24 ${y} L -22 ${y - 24} L -11 ${y - 12} L 0 ${y - 30} L 11 ${y - 12} L 24 ${y - 26} L 28 ${y} Q 2 ${y + 6} -24 ${y} Z`, c, 3) +
+  bol(2, y - 5, 4.5, 4.5, "coral") + bol(-14, y - 6, 3, 3, "cian") + bol(18, y - 6, 3, 3, "cian");
+const ERMINI = (y) => pla(rr(-50, y, 100, 12, 6), K.blanc[1]) + [-36, -14, 8, 30].map((x) => pla(ell(x, y + 6, 2.2, 3), TINTA, 0.8)).join("");
+const rei = () => persona({
+  pell: "pell2", sabata: "marroFosc", llarg: true, maniga: "coral",
+  cos: sol(VESTIT_LLARG, "coral", 7) + dins(VESTIT_LLARG, ERMINI(-30) + pla(rr(-6, -134, 12, 110, 4), K.blanc[1], 0.9)) +
+    bol(0, -112, 5, 5, "sol") + bol(0, -92, 5, 5, "sol"),
+  darrere: sol("M -38 -190 C -46 -170 -44 -156 -36 -150 L -30 -168 Z", "gris", 3),
+  davant: sol("M -36 -186 C -34 -214 38 -216 40 -186 C 24 -198 -20 -198 -36 -186 Z", "gris", 3) +
+    sol("M -22 -170 C -24 -140 -6 -124 8 -122 C 24 -124 38 -140 36 -170 C 26 -158 -12 -158 -22 -170 Z", "gris", 4) +
+    sol("M -6 -166 C 2 -172 14 -172 22 -166 C 14 -162 2 -162 -6 -166 Z", "grisFosc", 1),
+  barret: corona(-208),
+});
+const reina = () => persona({
+  pell: "pell1", sabata: "violeta", llarg: true, maniga: "violeta",
+  cos: sol(VESTIT_LLARG, "violeta", 7) + dins(VESTIT_LLARG, ERMINI(-30)) + sol("M -20 -136 L 20 -136 L 12 -112 L -12 -112 Z", "sol", 2) +
+    motiu(VESTIT_LLARG, 5, 61, (x, y, s) => bol(x, y + 40, 4 * s, 4 * s, "sol", 1)),
+  darrere: sol("M -40 -190 C -58 -160 -58 -136 -48 -124 C -24 -128 28 -128 52 -124 C 62 -136 60 -160 44 -190 Z", "marroFosc", 4),
+  davant: sol("M -37 -186 C -36 -226 40 -228 41 -186 C 28 -202 10 -206 -2 -198 C -14 -206 -28 -200 -37 -186 Z", "marroFosc", 4),
+  barret: corona(-210),
+});
+const princep = () => persona({
+  pell: "pell2", sabata: "marroFosc", cames: "blau", maniga: "blau", cuixa: -60,
+  cos: sol("M -22 -134 C -30 -112 -34 -86 -36 -62 L 36 -62 C 34 -86 30 -112 22 -134 C 10 -140 -10 -140 -22 -134 Z", "blau", 6) +
+    sol("M -26 -132 L -18 -136 L 34 -74 L 26 -68 Z", "sol", 2) + pla(rr(-34, -76, 68, 8, 4), K.blau[2], 0.7),
+  davant: sol("M -37 -184 C -42 -222 40 -226 42 -184 C 30 -198 12 -202 0 -196 C -14 -202 -28 -198 -37 -184 Z", "ros", 4),
+  barret: sol("M -24 -206 L -20 -222 L -8 -212 L 2 -226 L 12 -212 L 24 -222 L 26 -206 Q 2 -200 -24 -206 Z", "sol", 3) + bol(2, -210, 3.5, 3.5, "coral"),
+});
+const dona = () => persona({
+  pell: "pell3", sabata: "marroFosc", llarg: true, maniga: "menta",
+  cos: sol(VESTIT_LLARG, "menta", 7) + dins(VESTIT_LLARG, sol("M -26 -100 L 26 -100 L 32 -24 L -32 -24 Z", "blanc", 3)) +
+    pla(rr(-30, -104, 60, 8, 4), K.menta[2], 0.8),
+  darrere: bol(-30, -214, 16, 15, "negre"),
+  davant: sol("M -37 -184 C -36 -226 40 -228 41 -184 C 28 -200 10 -204 -2 -196 C -14 -204 -28 -198 -37 -184 Z", "negre", 4),
+});
+const home = () => persona({
+  pell: "pell2", sabata: "marroFosc", cames: "blau", maniga: "mandarina", cuixa: -60,
+  cos: sol("M -22 -134 C -28 -112 -30 -92 -30 -76 L 30 -76 C 30 -92 28 -112 22 -134 C 10 -140 -10 -140 -22 -134 Z", "mandarina", 6) +
+    sol("M -31 -80 L 31 -80 L 33 -56 L 4 -56 L 0 -66 L -4 -56 L -33 -56 Z", "blau", 4) + bol(0, -116, 3, 3, "blanc") + bol(0, -100, 3, 3, "blanc"),
+  davant: sol("M -38 -180 C -44 -218 -4 -226 16 -220 C 40 -220 46 -200 40 -180 C 30 -194 12 -198 0 -194 C -14 -198 -28 -194 -38 -180 Z", "cabell", 4) +
+    sol("M -4 -166 C 4 -173 18 -173 26 -166 C 18 -161 4 -161 -4 -166 Z", "cabell", 1),
+});
+const avia = () => persona({
+  pell: "pell1", sabata: "violetaFosc", llarg: true, maniga: "lavanda",
+  cos: sol(VESTIT_LLARG, "lavanda", 7) + sol("M -30 -132 C -40 -112 -42 -96 -36 -88 L 36 -88 C 42 -96 40 -112 30 -132 C 12 -122 -12 -122 -30 -132 Z", "rosa", 4) +
+    motiu(VESTIT_LLARG, 6, 77, (x, y, s) => pla(ell(x, y + 40, 3.2 * s, 3.2 * s), "#fff", 0.8)),
+  darrere: bol(-28, -214, 16, 15, "blanc"),
+  davant: sol("M -37 -184 C -36 -226 40 -228 41 -184 C 28 -200 10 -204 -2 -196 C -14 -204 -28 -198 -37 -184 Z", "blanc", 4),
+  barret: `<circle cx="-1" cy="-182" r="11" fill="none" stroke="${K.violetaFosc[2]}" stroke-width="2.6"/>` +
+    `<circle cx="21" cy="-182" r="10" fill="none" stroke="${K.violetaFosc[2]}" stroke-width="2.6"/>` + fil([[10, -183], [12, -184]], 2.4, K.violetaFosc[2]),
+});
+
+const guineu = () => `
+  <g data-part="cua" data-pivot="-46 -66">
+    ${sol(forma([[-46, -74], [-70, -96], [-104, -110], [-128, -104], [-118, -84], [-92, -70], [-62, -58]]), "mandarina", 5)}
+    ${dins(forma([[-46, -74], [-70, -96], [-104, -110], [-128, -104], [-118, -84], [-92, -70], [-62, -58]]), pla(ell(-122, -98, 20, 16), K.blanc[1]))}
+  </g>
+  <g transform="translate(-8 0)">${pota("pota-e2", "-30 -66", [[-30, -66], [-42, -42]], [[-42, -42], [-32, -18], [-36, -4]], "marroFosc", 18, 9)}${pota("pota-d2", "30 -62", [[30, -62], [31, -34]], [[31, -34], [32, -4]], "marroFosc", 11, 9, 15)}</g>
+  <g data-part="pota-e" data-pivot="-28 -48"><g data-part="pota-e-baix" data-pivot="-30 -46">${sol(tub([[-30, -46], [-36, -24], [-26, -4]], 12, 9), "marroFosc", 3)}${peu(-24, "negre", 17, 8)}</g>
+    ${sol(forma([[-54, -76], [-24, -78], [-14, -56], [-26, -38], [-48, -44]]), "mandarina", 5)}</g>
+  <g>
+    ${sol(forma([[46, -78], [30, -94], [0, -88], [-30, -90], [-56, -80], [-60, -62], [-44, -50], [-10, -48], [26, -50], [44, -62]]), "mandarina", 7)}
+    ${sol(forma([[48, -70], [40, -52], [22, -48], [10, -56], [30, -66]]), "blanc", 2)}
+  </g>
+  ${pota("pota-d", "28 -50", [[38, -64], [39, -34]], [[39, -34], [42, -4]], "marroFosc", 13, 10)}
+  <g data-part="cap" data-pivot="38 -84">
+    ${sol(forma([[40, -112], [36, -156, 0], [62, -124]]), "mandarina", 3)}${pla(forma([[40, -140], [37, -156, 0], [46, -136]]), K.negre[1])}
+    ${sol(forma([[62, -126], [82, -160, 0], [86, -116]]), "mandarina", 3)}${pla(forma([[74, -142], [82, -160, 0], [84, -138]]), K.negre[1])}
+    ${sol(forma([[34, -98], [42, -120], [64, -128], [84, -122], [100, -108], [122, -98], [128, -90], [116, -82], [88, -78], [62, -76], [44, -82]]), "mandarina", 6)}
+    ${sol(forma([[84, -96], [108, -94], [128, -90], [116, -82], [88, -80], [70, -84]]), "blanc", 2)}
+    ${cara({e1: [66, -108], e2: [86, -108], r: 7, nas: [128, -92], nasR: [5, 4], boca: [112, -84]})}
+  </g>`;
+
+const gall = () => `
+  <g data-part="cua" data-pivot="-30 -72">
+    ${sol(tub([[-30, -76], [-52, -108], [-50, -138], [-34, -150]], 16, 6), "verdFosc", 2)}
+    ${sol(tub([[-32, -72], [-62, -96], [-72, -126], [-62, -144]], 14, 5), "violetaFosc", 2)}
+    ${sol(tub([[-34, -66], [-70, -80], [-88, -104], [-86, -124]], 12, 4), "verdFosc", 2)}
+  </g>
+  <g data-part="pota-e" data-pivot="-8 -36">${pla(tub([[-8, -46], [-10, -20], [-8, -3]], 6, 4), K.sol[2])}${[[6, -1], [2, -8], [-18, -1]].map((t) => fil([[-8, -2], t], 3, K.sol[2])).join("")}</g>
+  <g data-part="pota-d" data-pivot="10 -36">${pla(tub([[10, -46], [10, -20], [12, -3]], 6, 4), K.sol[1])}${[[26, -1], [22, -8], [4, -1]].map((t) => fil([[12, -2], t], 3, K.sol[1])).join("")}</g>
+  <g>
+    ${sol(forma([[34, -96], [16, -106], [-14, -98], [-38, -78], [-34, -56], [-10, -42], [18, -44], [36, -62]]), "mandarina", 7)}
+    ${sol(forma([[36, -84], [28, -58], [10, -46], [4, -62], [20, -82]]), "coral", 3)}
+  </g>
+  <g data-part="ala" data-pivot="-4 -80">
+    ${sol(forma([[2, -86], [-20, -96], [-44, -94, 0], [-38, -84], [-48, -74, 0], [-34, -70], [-40, -60, 0], [-20, -62], [0, -66]]), "teula", 4)}
+  </g>
+  <g data-part="cap" data-pivot="22 -98">
+    ${sol(forma([[14, -126], [18, -142, 0], [26, -132], [32, -146, 0], [38, -132], [46, -142, 0], [48, -124], [30, -118]]), "coral", 2)}
+    ${sol(forma([[12, -104], [18, -122], [36, -128], [50, -120], [54, -104], [44, -92], [26, -90], [14, -94]]), "mandarina", 5)}
+    ${sol(forma([[46, -98], [54, -96], [56, -80], [48, -74], [42, -86]]), "coral", 2)}
+    ${ull(38, -112, 7, 8)}
+    <g class="boca boca-neutre">${sol(forma([[50, -114], [72, -106, 0], [50, -100]]), "sol", 2)}</g>
+    <g class="boca boca-content">${sol(forma([[50, -114], [72, -106, 0], [50, -100]]), "sol", 2)}</g>
+    <g class="boca boca-trist">${sol(forma([[50, -114], [70, -102, 0], [50, -100]]), "sol", 2)}${fil([[32, -124], [44, -120]], 2.6)}</g>
+    <g class="boca boca-sorpres">${sol(forma([[50, -116], [70, -116, 0], [54, -110]]), "sol", 2)}${sol(forma([[52, -104], [68, -98, 0], [50, -100]]), "mandarina", 1)}${fil([[32, -122], [38, -126], [44, -123]], 2.4)}</g>
+  </g>`;
+
+const GRANOTA_COS = forma([[40, -66], [22, -80], [-12, -78], [-40, -60], [-48, -34], [-34, -14], [4, -10], [36, -22], [48, -42]]);
+const granota = () => `
+  <g data-part="pota-e" data-pivot="-30 -30">
+    ${sol(forma([[-50, -50], [-22, -58], [-8, -36], [-14, -14], [-40, -10], [-56, -26]]), "verd", 5)}
+    ${sol(forma([[-36, -12], [10, -12], [26, -6], [30, 0], [-38, 0]]), "verdFosc", 3)}
+  </g>
+  <g>
+    ${sol(GRANOTA_COS, "verd", 7)}
+    ${dins(GRANOTA_COS, sol(forma([[46, -40], [34, -18], [4, -12], [-10, -26], [18, -38]]), "verdClar", 2) +
+      [[-20, -62, 6], [-32, -44, 4.5], [-4, -70, 4]].map(([x, y, r]) => pla(ell(x, y, r, r * 0.8), K.verd[2], 0.7)).join(""))}
+  </g>
+  <g data-part="pota-d" data-pivot="30 -30">${sol(tub([[30, -34], [34, -16], [36, -4]], 11, 8), "verd", 3)}${peu(40, "verdFosc", 22, 7)}</g>
+  <g data-part="cap" data-pivot="30 -60">
+    ${sol(forma([[18, -66], [26, -84], [52, -90], [80, -84], [90, -66], [80, -52], [52, -48], [28, -52]]), "verd", 6)}
+    ${bol(42, -90, 13, 12, "verd", 3)}${bol(70, -92, 12, 11, "verd", 3)}
+    ${ull(43, -92, 7.5, 8)}${ull(70, -94, 6.5, 7.5)}
+    ${bocas(56, -64, 30, [43, -92], [70, -94], 6)}
+    ${pla(ell(86, -74, 1.8, 1.4), TINTA, 0.6)}
+  </g>`;
+
+const CLOSCA = forma([[-60, -30], [-54, -66], [-26, -92], [14, -94], [46, -74], [58, -32]]);
+const tortuga = () => `
+  <g data-part="cua" data-pivot="-56 -26">${sol(forma([[-56, -30], [-78, -24, 0], [-56, -18]]), "verd", 2)}</g>
+  <g transform="translate(-6 0)">${pota("pota-e2", "-34 -30", [[-34, -30], [-38, -16]], [[-38, -16], [-38, -2]], "verdFosc", 18, 15, 20)}${pota("pota-d2", "30 -30", [[30, -30], [32, -16]], [[32, -16], [34, -2]], "verdFosc", 18, 15, 20)}</g>
+  <g data-part="pota-e" data-pivot="-26 -30"><g data-part="pota-e-baix" data-pivot="-28 -18">${sol(tub([[-28, -18], [-30, -2]], 18, 16), "verd", 3)}${peu(-28, "verd", 22, 7)}</g>${sol(tub([[-26, -32], [-28, -18]], 20, 18), "verd", 3)}</g>
+  <g>
+    ${sol(CLOSCA, "marro", 8)}
+    ${dins(CLOSCA, [[-30, -60, 18, 14], [6, -70, 20, 15], [38, -54, 14, 12], [-8, -40, 16, 10]].map(([x, y, rx, ry]) => sol(forma([[x - rx, y], [x - rx * 0.5, y - ry], [x + rx * 0.5, y - ry], [x + rx, y], [x + rx * 0.5, y + ry], [x - rx * 0.5, y + ry]]), "marroFosc", 2)).join(""))}
+    ${sol(forma([[-64, -30], [62, -30], [58, -20], [-60, -20]]), "beix", 2)}
+  </g>
+  ${pota("pota-d", "34 -30", [[36, -32], [38, -18]], [[38, -18], [40, -2]], "verd", 20, 16, 22)}
+  <g data-part="cap" data-pivot="54 -40">
+    ${sol(tub([[50, -34], [66, -46], [76, -58]], 18, 16), "verd", 3)}
+    ${sol(forma([[64, -58], [74, -74], [96, -76], [110, -64], [108, -48], [92, -42], [72, -46]]), "verd", 5)}
+    ${cara({e1: [86, -64], e2: [100, -64], r: 6.5, nas: [109, -58], nasC: "verdFosc", nasR: [2.5, 2], boca: [100, -50]})}
+  </g>`;
 
 // ── places: Kurzgesagt-like layered landscapes. Sky with bloom and god rays → far mountains → haze → far hills with
 // tiny trees on the ridge → haze → mid hills → ground (gradient, path, detail) → hero object with contact shadow.
@@ -697,7 +835,7 @@ const fonsLloc = (lloc) => {
     : lloc === "castell" || lloc === "casa" ? capa(0.7, arbre(80, 494, 0.85, "turq") + pi(160, 494, 0.8) + arbre(1150, 494, 0.9, "turq") + pi(1060, 496, 0.7))
     : "";
   return capa(0.08, cel(lloc)) + nuvolsLluny() + paisatge(lloc) + prop + terra(ground) + (lloc === "riu" ? riuAigua() : "") +
-    `<g class="heroi">${OBJECTES[lloc]?.() ?? ""}</g>` + (ground === "prat" ? gespaDetall(lloc.length) : ground === "gris" ? pla(rr(-320, 524, 1840, 10, 5), "#fff", 0.35) + pedra(90, 560, 1, "gris") : pedra(120, 556, 1.2) + pedra(1090, 548));
+    `<g class="heroi">${OBJECTES[lloc]?.() ?? ""}</g>` + (ground === "prat" ? gespaDetall((lloc ?? "").length) : ground === "gris" ? pla(rr(-320, 524, 1840, 10, 5), "#fff", 0.35) + pedra(90, 560, 1, "gris") : pedra(120, 556, 1.2) + pedra(1090, 548));
 };
 /** Dark foreground framing (big leaves and bushes at the corners): the depth cue of the style, never over the action. */
 const fulla = (x, y, s, a, c = "#0E4656", v = "#1D6C78") => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})">${pla("M 0 0 C -34 -40 -24 -120 0 -160 C 24 -120 34 -40 0 0 Z", c)}${pla("M 0 0 C 6 -40 5 -110 0 -154 C 2 -110 -2 -40 0 0 Z", v, 0.9)}</g>`;
@@ -959,6 +1097,14 @@ export default {
   personatges: { drac: () => ACTIU.drac ?? drac(), nena: () => ACTIU.nena ?? nena(), nen, princesa, cavaller, bruixa, gat, gos, llop, conill, ocell, peix },
   personatge(id) {
     return this.personatges[id]?.() ?? "";
+  },
+  /** Creatures drawn on a rig instead of their emoji sticker: drawing, size (s, height) and measured width. */
+  criatures: {
+    rei: {dibuix: rei, s: 0.9, alcada: 250, amplada: 120}, reina: {dibuix: reina, s: 0.9, alcada: 250, amplada: 120},
+    "príncep": {dibuix: princep, s: 0.88, alcada: 240, amplada: 100}, dona: {dibuix: dona, s: 0.9, alcada: 235, amplada: 118},
+    home: {dibuix: home, s: 0.92, alcada: 235, amplada: 100}, "àvia": {dibuix: avia, s: 0.86, alcada: 235, amplada: 118},
+    guineu: {dibuix: guineu, s: 0.78, alcada: 150, amplada: 250}, gall: {dibuix: gall, s: 0.9, alcada: 150, amplada: 150},
+    granota: {dibuix: granota, s: 0.75, alcada: 100, amplada: 140}, tortuga: {dibuix: tortuga, s: 0.8, alcada: 100, amplada: 175},
   },
   pausa: 0.25, // a held beat after each action, so it reads on its own
   /** Payoff of the sentence: a soft ring of light and a few warm motes rising around each named character. */
