@@ -67,10 +67,10 @@ def salut():
 
 
 def _ruta_estat(valor: str) -> Path:
-    """PERSIST_PATH: relative to the repo root, and never inside the served frontend/ folder."""
+    """PERSIST_PATH: relative to the repo root, and never inside a publicly served directory."""
     p = (ROOT_DIR / valor).resolve()
-    if p.is_relative_to(FRONTEND_DIR.resolve()):
-        log.warning("PERSIST_PATH is inside frontend/ (served): using estat-demo.json at the repo root instead")
+    if any(p.is_relative_to(root.resolve()) for root in (FRONTEND_DIR, MOVIL_DIR)):
+        log.warning("PERSIST_PATH is inside a served directory: using estat-demo.json at the repo root instead")
         p = ROOT_DIR / "estat-demo.json"
     return p
 
