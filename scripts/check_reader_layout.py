@@ -124,7 +124,9 @@ def main() -> int:
                 # animated scene (Al meu aire plays the page's scene at once), short and long text: the whole scene,
                 # feet and ground included, stays inside the page at the start, middle and end of the playback
                 page.goto(url + "/static/llegir/biblioteca.html")
-                page.wait_for_selector("#graella a.tapa")
+                page.wait_for_selector("#sense-assignats:not([hidden]), .quadre.actiu a.tapa")
+                page.locator("#obre-tots").click()
+                page.wait_for_selector(".quadre.actiu a.tapa")
                 for tale, tag in (("drac-petit", "short"), ("bruixa-de-la-muntanya", "long")):
                     page.goto(url + f"/static/llegir/index.html?conte={tale}&lliure=1")
                     page.wait_for_selector(".llibre-cos[data-estat=obert]", timeout=10000)
