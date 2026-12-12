@@ -198,12 +198,38 @@ def check_interactions(browser, url: str, mobile: bool, classe: str, alumne: str
         check_no_overflow(page, mobile, f"{device} interactions initial")
 
         counter = page.locator("#comptador")
+        # Default collection «Per a tu» (data-coleccio="mestra") shows the 2 teacher-assigned tales.
+        mestra_chip = page.locator('[data-coleccio="mestra"]')
+        expect(mestra_chip).to_have_attribute("aria-checked", "true")
+        expect(counter).to_have_text("1 de 2")
+
+        # 1. Mastery frames on «Per a tu»: started_id (m1 + ribbon + stamp) and finished_id (m2 + sparkles + stamp).
+        q0 = page.locator('#pista .quadre[data-i="0"]')
+        expect(q0).to_have_attribute("data-mestria", "1")
+        expect(q0.locator(".marc.m1")).to_be_visible()
+        expect(q0.locator(".cinta")).to_be_visible()
+        expect(q0.locator(".segell")).to_be_visible()
+
+        q1 = page.locator('#pista .quadre[data-i="1"]')
+        expect(q1).to_have_attribute("data-mestria", "2")
+        expect(q1.locator(".marc.m2")).to_be_visible()
+        expect(q1.locator(".particules")).to_be_visible()
+        expect(q1.locator(".segell")).to_be_visible()
+
+        # Assigned tales keep their teacher-assigned mode regardless of toggle.
+        href_veu = page.locator('#pista .quadre[data-i="0"] a.tapa').get_attribute("href")
+        assert f"conte={seeded['started_id']}" in href_veu and "lliure=1" not in href_veu, href_veu
+        href_lliure = page.locator('#pista .quadre[data-i="1"] a.tapa').get_attribute("href")
+        assert f"conte={seeded['finished_id']}" in href_lliure and "lliure=1" in href_lliure, href_lliure
+
+        # Switch to «Nous» (unstarted tales) for full multi-item carousel navigation.
+        press(page.locator('[data-coleccio="nous"]'), mobile)
         initial_count_text = counter.inner_text()
         assert initial_count_text.startswith("1 de "), initial_count_text
         total = int(initial_count_text.split(" de ")[1])
-        assert total >= 4, f"expected at least 4 tales, got {total}"
+        assert total >= 4, f"expected at least 4 unstarted tales, got {total}"
 
-        # 1. Carousel navigation: edge buttons, keyboard (desktop), side painting click.
+        # 2. Carousel navigation: edge buttons, keyboard (desktop), side painting click / mobile swipe.
         expect(page.locator("#anterior")).to_be_disabled()
         expect(page.locator("#seguent")).to_be_enabled()
 
@@ -245,42 +271,13 @@ def check_interactions(browser, url: str, mobile: bool, classe: str, alumne: str
                 expect(counter).to_have_text(f"{cur - 1} de {total}")
             expect(counter).to_have_text(f"1 de {total}")
 
-        # 2. Mastery frames: verify m1 (started + ribbon), m2 (finished + sparkles), m5 (rainbow + sparkles), m0.
-        # First two items are assigned: started_id (m1) and finished_id (m2).
-        q0 = page.locator('#pista .quadre[data-i="0"]')
-        expect(q0).to_have_attribute("data-mestria", "1")
-        expect(q0.locator(".marc.m1")).to_be_visible()
-        expect(q0.locator(".cinta")).to_be_visible()
-        expect(q0.locator(".segell")).to_be_visible()
-
-        q1 = page.locator('#pista .quadre[data-i="1"]')
-        expect(q1).to_have_attribute("data-mestria", "2")
-        expect(q1.locator(".marc.m2")).to_be_visible()
-        expect(q1.locator(".particules")).to_be_visible()
-        expect(q1.locator(".segell")).to_be_visible()
-
-        # Check «De la mestra» collection chip filters to the 2 assigned tales.
-        mestra_chip = page.locator('[data-coleccio="mestra"]')
-        expect(mestra_chip).to_be_visible()
-        press(mestra_chip, mobile)
-        expect(mestra_chip).to_have_attribute("aria-checked", "true")
-        expect(counter).to_have_text("1 de 2")
-        # Assigned tales keep their teacher-assigned mode regardless of toggle.
-        href_veu = page.locator('#pista .quadre[data-i="0"] a.tapa').get_attribute("href")
-        assert f"conte={seeded['started_id']}" in href_veu and "lliure=1" not in href_veu, href_veu
-        href_lliure = page.locator('#pista .quadre[data-i="1"] a.tapa').get_attribute("href")
-        assert f"conte={seeded['finished_id']}" in href_lliure and "lliure=1" in href_lliure, href_lliure
-
-        # Back to «Per a tu».
-        press(page.locator('[data-coleccio="tots"]'), mobile)
-        expect(counter).to_have_text(f"1 de {total}")
+        # Verify unstarted mastery frame (m0) on the first «Nous» tale.
+        q_unstarted = page.locator('#pista .quadre[data-i="0"]')
+        expect(q_unstarted).to_have_attribute("data-mestria", "0")
+        expect(q_unstarted.locator(".marc.m0")).to_be_visible()
 
         # 3. Reading-mode toggle updates non-assigned tale links.
-        # Navigate to a non-assigned painting (index 2).
-        press(page.locator("#seguent"), mobile)
-        press(page.locator("#seguent"), mobile)
-        expect(counter).to_have_text(f"3 de {total}")
-        tapa_non_assigned = page.locator('#pista .quadre[data-i="2"] a.tapa')
+        tapa_non_assigned = page.locator('#pista .quadre[data-i="0"] a.tapa')
         assert "lliure=1" not in (tapa_non_assigned.get_attribute("href") or "")
 
         btn_lliure = page.locator('.modes button[data-mode="lliure"]')
@@ -295,22 +292,28 @@ def check_interactions(browser, url: str, mobile: bool, classe: str, alumne: str
         assert "lliure=1" not in (tapa_non_assigned.get_attribute("href") or "")
 
         # 4. Favourite heart + «Preferits» chip.
-        cor = page.locator('#pista .quadre[data-i="2"] .cor')
+        cor = page.locator('#pista .quadre[data-i="0"] .cor')
         press(cor, mobile)
         expect(cor).to_have_attribute("aria-pressed", "true")
         press(page.locator('[data-coleccio="preferits"]'), mobile)
         expect(counter).to_have_text("1 de 1")
-        press(page.locator('[data-coleccio="tots"]'), mobile)
-        expect(counter).to_have_text(f"1 de {total}")
+        press(page.locator('[data-coleccio="practicats"]'), mobile)
+        pract_text = counter.inner_text()
+        assert pract_text.startswith("1 de "), pract_text
 
-        # 5. Search input: unfold, find rainbow_id (verify m5 frame), then empty state + reset.
+        # 5. Search input: unfold, find rainbow_id in «Practicats» (verify m5 frame), then empty state + reset.
+        rainbow_title = page.evaluate(
+            f"fetch('/api/llegir/contes/{seeded['rainbow_id']}').then(r => r.json()).then(d => d.titol)"
+        )
         press(page.locator("#obre-cerca"), mobile)
         expect(page.locator("#cerca")).to_have_class("cerca oberta")
         expect(page.locator("#obre-cerca")).to_have_attribute("aria-expanded", "true")
         q_input = page.locator("#q")
-        q_input.fill(seeded["started_title"])
-        expect(counter).not_to_have_text(f"1 de {total}")
-        expect(page.locator('#pista .quadre.actiu a.tapa')).to_have_attribute("data-id", seeded["started_id"])
+        q_input.fill(rainbow_title)
+        rainbow_card = page.locator(f'#pista .quadre a.tapa[data-id="{seeded["rainbow_id"]}"]').locator("..")
+        expect(rainbow_card).to_have_attribute("data-mestria", "5")
+        expect(rainbow_card.locator(".marc.m5")).to_be_visible()
+        expect(rainbow_card.locator(".particules")).to_be_visible()
         check_no_overflow(page, mobile, f"{device} search active")
 
         # Nonsense query shows empty state and «Treu els filtres» resets.
@@ -318,25 +321,10 @@ def check_interactions(browser, url: str, mobile: bool, classe: str, alumne: str
         expect(page.locator("#buit")).to_be_visible()
         press(page.locator("#buit .treu-filtres"), mobile)
         expect(page.locator("#buit")).to_be_hidden()
-        expect(counter).to_have_text(f"1 de {total}")
+        expect(counter).to_have_text(pract_text)
 
-        # Verify unstarted mastery frame (m0) on a non-assigned tale (index 2).
-        q2 = page.locator('#pista .quadre[data-i="2"]')
-        if q2.get_attribute("data-mestria") == "0":
-            expect(q2.locator(".marc.m0")).to_be_visible()
-
-        # Verify rainbow mastery frame (m5) by searching by title.
-        rainbow_title = page.evaluate(
-            f"fetch('/api/llegir/contes/{seeded['rainbow_id']}').then(r => r.json()).then(d => d.titol)"
-        )
-        press(page.locator("#obre-cerca"), mobile)
-        q_input.fill(rainbow_title)
-        rainbow_card = page.locator(f'#pista .quadre a.tapa[data-id="{seeded["rainbow_id"]}"]').locator("..")
-        expect(rainbow_card).to_have_attribute("data-mestria", "5")
-        expect(rainbow_card.locator(".marc.m5")).to_be_visible()
-        expect(rainbow_card.locator(".particules")).to_be_visible()
-        # Clear search via Escape.
-        q_input.press("Escape")
+        # Back to «Nous» for filter dialog checks.
+        press(page.locator('[data-coleccio="nous"]'), mobile)
         expect(counter).to_have_text(f"1 de {total}")
 
         # 6. «Filtres» dialog: level, topic (genre), duration, clear, apply.

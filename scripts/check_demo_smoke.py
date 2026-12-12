@@ -387,6 +387,42 @@ def run_http_checks(
     return results
 
 
+def _check_benvinguda_ui(page) -> list[str]:
+    """Verify Welcome landing: language select, class code form, Entrar CTA, Saltacontes branding."""
+    issues: list[str] = []
+    if "Saltacontes" not in (page.title() or ""):
+        issues.append(f"unexpected title: {page.title()!r}")
+    for sel in ("#llengua", "#classe", "#codi button[type='submit']", "a[href='/static/entrar/index.html']"):
+        if not page.locator(sel).first.is_visible():
+            issues.append(f"{sel} not visible")
+    return issues
+
+
+def _check_entrar_ui(page) -> list[str]:
+    """Verify Sign-in form and footer links."""
+    issues: list[str] = []
+    for sel in (
+        "#alumne",
+        "#classe",
+        "#boto-entra",
+        "footer a[href='/static/llegir/biblioteca.html']",
+        "footer a[href='/static/mestre/index.html']",
+        "footer a[href='/static/familia/index.html']",
+    ):
+        if not page.locator(sel).first.is_visible():
+            issues.append(f"{sel} not visible")
+    return issues
+
+
+def _check_inici_ui(page) -> list[str]:
+    """Verify Home two animated doors and Paper header."""
+    issues: list[str] = []
+    for sel in (".capcalera", "#porta-llegir", "#porta-escriure"):
+        if not page.locator(sel).first.is_visible():
+            issues.append(f"{sel} not visible")
+    return issues
+
+
 def _check_configuracio_ui(page) -> list[str]:
     """Verify #288 Settings grouped sections, wardrobe + coin shop, and visible voice test."""
     issues: list[str] = []
@@ -418,27 +454,169 @@ def _check_configuracio_ui(page) -> list[str]:
 
 
 def _check_biblioteca_ui(page) -> list[str]:
-    """Verify #289 Library one-screen carousel, filter sheet, and hopping mascot floor."""
+    """Verify #289/#347 Library «Per a tu» chip, carousel, filter sheet, all-tales drawer, and mascot floor."""
     issues: list[str] = []
-    page.wait_for_selector("#pista > li", timeout=5000)
+    per_a_tu = page.locator("#coleccions button[data-coleccio='mestra']")
+    per_a_tu.wait_for(state="visible", timeout=5000)
+    per_a_tu_text = (per_a_tu.text_content() or "").strip()
+    if "Per a tu" not in per_a_tu_text:
+        issues.append(f"expected 'Per a tu' chip label, got {per_a_tu_text!r}")
+    if per_a_tu.get_attribute("aria-checked") != "true":
+        issues.append("'Per a tu' chip is not selected by default")
+
+    for sel in (
+        "#sala",
+        "#coleccions",
+        "#obre-filtres",
+        "#terra",
+        "[role='radiogroup'][aria-label='Com vols llegir?']",
+    ):
+        if not page.locator(sel).is_visible():
+            issues.append(f"{sel} not visible")
+
+    # When no tales are assigned to the smoke class, «Per a tu» shows #sense-assignats; switch to «Nous» to verify the carousel.
+    if page.locator("#pista > li").count() == 0:
+        if not page.locator("#sense-assignats").is_visible():
+            issues.append("neither carousel tales nor #sense-assignats visible under 'Per a tu'")
+        page.locator("#coleccions button[data-coleccio='nous']").click()
+        page.wait_for_selector("#pista > li", timeout=5000)
+
     tales_count = page.locator("#pista > li").count()
     if tales_count < 1:
         issues.append("carousel #pista has no tales")
     for sel in ("#sala", "#coleccions", "#obre-filtres", "#terra"):
         if not page.locator(sel).is_visible():
             issues.append(f"{sel} not visible")
-    counter_before = (page.locator("#comptador").text_content() or "").strip()
-    if not counter_before:
-        issues.append("#comptador is empty")
+    if page.locator("#graella .quadre").count() < 1:
+        issues.append("the whole library under the carousel (#graella) is empty")
     if tales_count > 1 and page.locator("#seguent").is_visible():
         page.locator("#seguent").click()
         page.wait_for_timeout(150)
+
     page.locator("#obre-filtres").click()
     if not page.locator("#filtres[open]").is_visible():
         issues.append("filter dialog #filtres did not open")
     else:
         page.locator("#tanca-filtres").click()
+
+    # «Mira tots els contes» scrolls down to the whole library under the carousel (a section, not a dialog)
+    page.locator("#obre-tots").click()
+    page.wait_for_timeout(900)
+    if not page.locator("#t-tots").is_visible() or page.evaluate("document.querySelector('#t-tots').getBoundingClientRect().top > innerHeight"):
+        issues.append("«Mira tots els contes» did not scroll down to #tots")
+    elif page.locator("#graella > li").count() < 1:
+        issues.append("all-tales grid #graella is empty")
     return issues
+
+
+def _check_llegir_ui(page) -> list[str]:
+    """Verify #274 voice-only Llegir: book opens, scene + mic + Escolta visible, tap-to-translate, options popover."""
+    issues: list[str] = []
+    page.wait_for_selector(".llibre-cos[data-estat='obert']", timeout=8000)
+    page.wait_for_selector("#frase span[data-text]", timeout=5000)
+    for sel in ("#escenari", "#llegeix", "#escolta"):
+        if not page.locator(sel).is_visible():
+            issues.append(f"{sel} not visible")
+    if page.locator("#pagina-dreta input[type='text'], #pagina-dreta #escrit").count() > 0:
+        issues.append("unexpected typed answer input in voice-only Llegir")
+
+    page.locator("#frase span[data-text]").first.click()
+    trad = page.locator(".bombolla-paper.pista .pista-trad:not(.carregant)")
+    trad.wait_for(state="visible", timeout=5000)
+    if not (trad.text_content() or "").strip():
+        issues.append("tap-to-translate hint is empty")
+
+    page.locator("#obre-opcions").click()
+    if not page.locator("#panell-opcions").is_visible():
+        issues.append("#panell-opcions did not open")
+    else:
+        for sel in ("#lliure", "#pronunciacio"):
+            if not page.locator(sel).is_visible():
+                issues.append(f"{sel} not visible in options popover")
+        page.locator("#obre-opcions").click()
+    return issues
+
+
+def _check_escriure_ui(page) -> list[str]:
+    """Verify Escriure notebook, scene animation, and 'He acabat' tools popover."""
+    issues: list[str] = []
+    for sel in ("#text", "#mou", "#escenari", "#obre-eines"):
+        if not page.locator(sel).is_visible():
+            issues.append(f"{sel} not visible")
+    page.locator("#text").fill("El drac vola per sobre del castell.")
+    page.locator("#mou").click()
+    page.wait_for_selector("#escenari svg", timeout=5000)
+    page.locator("#obre-eines").click()
+    if not page.locator("#panell-eines").is_visible():
+        issues.append("#panell-eines did not open")
+    else:
+        for sel in ("#video", "#so"):
+            if not page.locator(sel).is_visible():
+                issues.append(f"{sel} not visible in 'He acabat' popover")
+        page.locator("#obre-eines").click()
+    return issues
+
+
+def _check_jocs_ui(page) -> list[str]:
+    """Verify Jocs 4 vocabulary games and review section."""
+    issues: list[str] = []
+    for game in ("troba", "pont", "memory", "completa"):
+        if not page.locator(f".joc-carta[data-joc='{game}']").is_visible():
+            issues.append(f"game card {game!r} not visible")
+    if not page.locator("#repas").is_visible():
+        issues.append("#repas not visible")
+    return issues
+
+
+def _check_parlar_ui(page) -> list[str]:
+    """Verify Parlar tale selector, character stage, voice/fallback controls."""
+    issues: list[str] = []
+    page.wait_for_function("() => document.querySelectorAll('#conte option').length > 0", timeout=5000)
+    for sel in ("#conte", "#escenari", "#parla", "#escolta", "#sense-micro"):
+        if not page.locator(sel).is_visible():
+            issues.append(f"{sel} not visible")
+    return issues
+
+
+def _check_mestre_ui(page) -> list[str]:
+    """Verify Mestres dashboard tabs, class code, CSV export and print actions."""
+    issues: list[str] = []
+    if not (page.locator("#codi").text_content() or "").strip():
+        issues.append("#codi is empty")
+    for sel in ("#tab-resum", "#tab-tasques", "#tab-alumnes", "#tab-contes", "#tab-classroom", "#csv", "#imprimeix"):
+        if not page.locator(sel).is_visible():
+            issues.append(f"{sel} not visible")
+    return issues
+
+
+def _check_familia_ui(page) -> list[str]:
+    """Verify Famílies read-only lookup for the smoke pupil."""
+    issues: list[str] = []
+    for sel in ("#alumne", "#classe", "#form button[type='submit']"):
+        if not page.locator(sel).is_visible():
+            issues.append(f"{sel} not visible")
+    page.locator("#alumne").fill("SmokeAya")
+    page.locator("#classe").fill("DEMO")
+    page.locator("#form button[type='submit']").click()
+    page.locator("#titol").wait_for(state="visible", timeout=5000)
+    if "SmokeAya" not in (page.locator("#titol").text_content() or ""):
+        issues.append(f"unexpected family report title: {page.locator('#titol').text_content()!r}")
+    return issues
+
+
+_BROWSER_UI_CHECKS: dict[str, Callable] = {
+    "benvinguda": _check_benvinguda_ui,
+    "entrar": _check_entrar_ui,
+    "inici": _check_inici_ui,
+    "configuracio": _check_configuracio_ui,
+    "llegir/biblioteca": _check_biblioteca_ui,
+    "llegir": _check_llegir_ui,
+    "escriure": _check_escriure_ui,
+    "jocs": _check_jocs_ui,
+    "parlar": _check_parlar_ui,
+    "mestre": _check_mestre_ui,
+    "familia": _check_familia_ui,
+}
 
 
 def run_browser_checks(
@@ -514,10 +692,8 @@ def run_browser_checks(
                         issues: list[str] = []
                         if status != 200:
                             issues.append(f"HTTP {status}")
-                        if label == "configuracio" and status == 200:
-                            issues.extend(_check_configuracio_ui(page))
-                        elif label == "llegir/biblioteca" and status == 200:
-                            issues.extend(_check_biblioteca_ui(page))
+                        elif label in _BROWSER_UI_CHECKS:
+                            issues.extend(_BROWSER_UI_CHECKS[label](page))
                         if page_errors:
                             issues.append(f"pageerror: {'; '.join(page_errors[:3])}")
                         if console_errors:

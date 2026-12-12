@@ -17,10 +17,10 @@ const K = {
   sorra: ["#FCE7B8", "#EBCB8B", "#C29C55"], aigua: ["#B3E2FC", "#74B8E4", "#4689B8"], covaFosc: ["#695850", "#42342F", "#241B18"],
 };
 const ell = (cx, cy, rx, ry) => `M ${cx - rx} ${cy} a ${rx} ${ry} 0 1 0 ${2 * rx} 0 a ${rx} ${ry} 0 1 0 ${-2 * rx} 0 Z`;
-/** A lump of clay: gradient fill, darker rim, and a soft wet highlight up-left. */
+/** A lump of clay: gradient fill, darker rim, and a soft wet highlight up-left (gradient, no blur filter). */
 const fang = (d, c, {brill = true, bx = 0, by = 0, br = 0} = {}) =>
   `<path d="${d}" fill="url(#pl-${c})" stroke="${K[c][2]}" stroke-width="2.5" stroke-linejoin="round"/>` +
-  (brill && br ? `<ellipse cx="${bx}" cy="${by}" rx="${br}" ry="${br * 0.55}" fill="#fff" opacity=".42" filter="url(#pl-suau)" transform="rotate(-25 ${bx} ${by})"/>` : "");
+  (brill && br ? `<ellipse cx="${bx}" cy="${by}" rx="${(br * 1.25).toFixed(1)}" ry="${(br * 0.72).toFixed(1)}" fill="url(#pl-brill)" transform="rotate(-25 ${bx} ${by})"/>` : "");
 const bola = (cx, cy, rx, ry, c) => fang(ell(cx, cy, rx, ry), c, {bx: cx - rx * 0.35, by: cy - ry * 0.45, br: Math.min(rx, ry) * 0.35});
 const ull = (cx, cy, rx = 9, ry = 10, pr = 5) =>
   `<g data-ull="${cx} ${cy}">${bola(cx, cy, rx, ry, "blanc")}<circle cx="${cx + 2}" cy="${cy + 1}" r="${pr}" fill="#1d1d1d"/><circle cx="${cx + 2 + pr * 0.32}" cy="${cy - pr * 0.32}" r="${(pr * 0.32).toFixed(1)}" fill="#fff"/></g>`;
@@ -368,14 +368,15 @@ export default {
   passos: 15, // stop-motion on twos (at 30 fps): clay is moved by hand between photos
   molles: {cos: {f: 2.3, z: 0.24}, cua: {f: 2, z: 0.32}, ala: {f: 2.8, z: 0.36}, cap: {f: 2.4, z: 0.38}}, // jelly
   css: `.estil-plastilina { position: relative; background: linear-gradient(#CFEAFB, #EAF6FF 70%); }
-    .estil-plastilina::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; mix-blend-mode: multiply; opacity: .35;
+    .estil-plastilina .actor { filter: url(#pl-ombra); }
+    .estil-plastilina::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .28;
       background-image: url("data:image/svg+xml;utf8,${encodeURIComponent(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="f"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .45 0 0 0 0 .4 0 0 0 .35 0"/></filter><rect width="200" height="200" filter="url(#f)"/></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><filter id="f"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="3"/><feColorMatrix values="0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .25 0 0 0 .32 0"/></filter><rect width="160" height="160" filter="url(#f)"/></svg>',
       )}"); }`,
   defs:
     Object.entries(K).map(([n, [l, b, d]]) => `<radialGradient id="pl-${n}" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="${l}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${d}"/></radialGradient>`).join("") +
-    `<filter id="pl-suau" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
-     <filter id="pl-ombra" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#2b3a4a" flood-opacity=".22"/></filter>`,
+    `<radialGradient id="pl-brill"><stop offset="0" stop-color="#fff" stop-opacity=".46"/><stop offset=".55" stop-color="#fff" stop-opacity=".26"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+     <filter id="pl-ombra" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="4.5" flood-color="#2b3a4a" flood-opacity=".22"/></filter>`,
   fons: (lloc) => `
     ${lloc === "cel" ? arcSantMarti() : ""}
     ${bola(1040, 110, 52, 52, "groc")}
@@ -391,11 +392,12 @@ export default {
   personatge(id) {
     return this.personatges[id]?.() ?? "";
   },
-  prepara: (e) => e.capa("actors").setAttribute("filter", "url(#pl-ombra)"),
   // each "photo" the puppet sits a fraction of a pixel elsewhere: the hand-moved look of stop-motion
   tick(e) {
     const q = Math.floor(e.t * 15);
+    if (q === e._plQ) return;
+    e._plQ = q;
     const j = (n) => ((Math.sin(q * 12.9898 + n * 78.233) * 43758.5453) % 1) * 0.9;
-    e.capa("actors").setAttribute("transform", `translate(${j(1).toFixed(2)} ${j(2).toFixed(2)})`);
+    (e._plActors ??= e.capa("actors")).setAttribute("transform", `translate(${j(1).toFixed(2)} ${j(2).toFixed(2)})`);
   },
 };

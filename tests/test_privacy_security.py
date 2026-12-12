@@ -176,6 +176,8 @@ def test_audio_endpoints_write_no_files_to_disk(monkeypatch, tmp_path):
     before_backend = set((REPO_ROOT / "backend").rglob("*.wav")) | set((REPO_ROOT / "backend").rglob("*.webm"))
 
     classe = _uid("AUD")
+    from app.features.llegir.limiter import PreviewLimiter
+    monkeypatch.setattr(PreviewLimiter, "take", lambda self, lector="": 0.0)
     assert client.post("/api/transcriu", files={"audio": ("clip.wav", wav, "audio/wav")}).status_code == 200
     assert client.post(
         "/api/llegir/intent",
@@ -184,7 +186,7 @@ def test_audio_endpoints_write_no_files_to_disk(monkeypatch, tmp_path):
     ).status_code == 200
     assert client.post(
         "/api/llegir/segueix",
-        data={"conte": "drac-petit", "frase": "0"},
+        data={"conte": "drac-petit", "frase": "0", "alumne": "Nora", "classe": classe},
         files={"audio": ("clip.wav", wav, "audio/wav")},
     ).status_code == 200
     assert client.post(

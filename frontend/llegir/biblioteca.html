@@ -20,22 +20,9 @@
       <button type="button" id="reintenta" class="boto-paper">Torna-ho a provar</button>
     </p>
 
-    <!-- which tales: quick chips always in view, the rest of the filters in a sheet that fits without scrolling -->
+    <!-- which tales in the carousel: quick chips; filters and search live with the whole library below -->
     <div class="barra" id="barra">
       <div class="coleccions" id="coleccions" role="radiogroup" aria-label="Quins contes vols veure?"></div>
-      <div class="eines">
-        <button type="button" id="obre-filtres" class="boto-icona embut" aria-haspopup="dialog" aria-controls="filtres">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5 H20.5 L14 12.5 V19 L10 21 V12.5 Z"/></svg>
-          <span class="actius" id="n-filtres" hidden></span>
-          <span class="visualment-amagat" id="etiqueta-filtres">Més filtres</span>
-        </button>
-        <div class="cerca" id="cerca">
-          <button type="button" id="obre-cerca" class="boto-icona lupa" aria-label="Cerca un conte" aria-expanded="false" aria-controls="q">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 L20.5 20.5"/></svg>
-          </button>
-          <input id="q" type="search" placeholder="Títol o autor" aria-label="Cerca per títol o autor" autocomplete="off" enterkeyhint="search" spellcheck="false" tabindex="-1">
-        </div>
-      </div>
     </div>
 
     <!-- the gallery: a carousel of framed paintings; the boy below hops along as it moves -->
@@ -48,8 +35,8 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 L16 12 L9 19"/></svg>
       </button>
       <div id="buit" class="buit" hidden>
-        <p>No trobo cap conte així. Provem amb uns altres?</p>
-        <button type="button" class="boto-paper treu-filtres">Treu els filtres</button>
+        <p>Aquí encara no hi ha cap conte.</p>
+        <button type="button" class="boto-paper principal" data-obre-tots>📚 Mira tots els contes</button>
       </div>
       <div id="sense-assignats" class="buit sense-assignats" hidden>
         <p>Encara no tens contes assignats.</p>
@@ -57,32 +44,46 @@
         <button type="button" class="boto-paper principal" data-obre-tots>📚 Mira tots els contes</button>
       </div>
     </section>
-    <p id="comptador" class="comptador" aria-live="polite"></p>
 
     <!-- the floor where the boy stands, always in view -->
     <div id="terra" class="terra" aria-hidden="true"></div>
 
-    <!-- the line at the bottom: opens the whole library on shelves -->
-    <button type="button" id="obre-tots" class="obre-tots" aria-haspopup="dialog" aria-controls="tots">
+    <!-- the line at the bottom: scrolls down to the whole library -->
+    <button type="button" id="obre-tots" class="obre-tots" aria-controls="tots">
       <span class="ratlla" aria-hidden="true"></span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9 L12 15 L18 9"/></svg>
       <span class="visualment-amagat">Mira tots els contes</span>
     </button>
   </main>
 
-  <dialog id="tots" class="full tots" aria-labelledby="t-tots">
+  <!-- the whole library, under the carousel: filters and search here, shelves that grow as you scroll -->
+  <section id="tots" class="tots" aria-labelledby="t-tots">
     <div class="tots-cap">
-      <h2 id="t-tots">Tots els contes</h2>
-      <span id="n-tots" class="n-tots"></span>
-      <button type="button" class="boto-icona tanca" id="tanca-tots" aria-label="Tanca la biblioteca">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9 L12 15 L18 9"/></svg>
-      </button>
+      <h2 id="t-tots" tabindex="-1">Tots els contes</h2>
+      <span id="n-tots" class="n-tots" aria-live="polite"></span>
+        <div class="eines">
+          <button type="button" id="obre-filtres" class="boto-icona embut" aria-haspopup="dialog" aria-controls="filtres">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5 H20.5 L14 12.5 V19 L10 21 V12.5 Z"/></svg>
+            <span class="actius" id="n-filtres" hidden></span>
+            <span class="visualment-amagat" id="etiqueta-filtres">Més filtres</span>
+          </button>
+          <div class="cerca" id="cerca">
+            <button type="button" id="obre-cerca" class="boto-icona lupa" aria-label="Cerca un conte" aria-expanded="false" aria-controls="q">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 L20.5 20.5"/></svg>
+            </button>
+            <input id="q" type="search" dir="auto" placeholder="Títol o autor" aria-label="Cerca per títol o autor" autocomplete="off" enterkeyhint="search" spellcheck="false" tabindex="-1">
+          </div>
+      </div>
     </div>
     <div class="tots-cos" id="tots-cos">
       <ul class="graella" id="graella" aria-label="Tots els contes"></ul>
-      <p class="tots-mes" id="tots-mes" aria-live="polite"></p>
+      <div id="tots-buit" class="tots-buit" hidden>
+        <p>No trobo cap conte així. Provem amb uns altres?</p>
+        <button type="button" class="boto-paper treu-filtres">Treu els filtres</button>
+      </div>
+      <p class="tots-mes" id="tots-mes"></p>
     </div>
-  </dialog>
+  </section>
 
   <dialog id="filtres" class="full filtres" aria-labelledby="t-filtres">
     <form method="dialog" class="filtres-cos">

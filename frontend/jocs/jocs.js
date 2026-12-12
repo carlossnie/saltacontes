@@ -97,6 +97,7 @@ async function troba() {
   const escolta = el("button", "🔊", "secundari");
   escolta.type = "button";
   escolta.setAttribute("aria-label", "Escolta la paraula");
+  escolta.title = "Escolta la paraula";
   const pista = el("button", "💡 En la meva llengua", "secundari");
   pista.type = "button";
   const text = el("span");
@@ -307,7 +308,9 @@ async function completa() {
   const frase = el("p", null, "frase-joc");
   const pistes = el("div", null, "pistes");
   const stage = el("div", null, "escenari joc-escena");
-  c.replaceChildren(el("p", "Escriu la paraula que falta i prem Enter. Si et costa, toca una pista.", "nota"), frase, pistes, stage);
+  stage.setAttribute("role", "img");
+  stage.setAttribute("aria-label", "Escena animada de la frase");
+  c.replaceChildren(el("p", "Escriu la paraula que falta i prem Intro. Si et costa, toca una pista.", "nota"), frase, pistes, stage);
   let n = 0;
   const posa = () => {
     const f = frases[n];

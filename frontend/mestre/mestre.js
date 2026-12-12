@@ -404,6 +404,11 @@ $("esborra-grup").onclick = async () => {
 };
 
 // ---------- CSV, print ----------
+// One quoted cell; text starting with = + - @ tab or CR gets a leading ' so a spreadsheet never runs it as a formula
+const celaCsv = (v) => {
+  const t = typeof v === "string" && /^[=+\-@\t\r]/.test(v) ? `'${v}` : String(v);
+  return `"${t.replaceAll('"', '""')}"`;
+};
 $("csv").onclick = () => {
   const cap = ["Alumne", "Grup", "Tasques pendents", "A la llista", "Alertes", "Frases llegides", "Pàgines llegides", "Intents", "Coincidència %",
     "Paraules/minut", "Comprensió %", "Temps (s)", "Paraules consultades", "On s'encalla"];
@@ -411,7 +416,7 @@ $("csv").onclick = () => {
     a.frases_llegides, a.pagines_llegides, a.intents, a.precisio == null ? "" : Math.round(a.precisio * 100),
     a.ppm_global ?? "", a.comprensio == null ? "" : Math.round(a.comprensio * 100), a.temps_s,
     a.paraules_consultades.join(" "), a.encallades.join(" ")]);
-  const csv = [cap, ...files].map((f) => f.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(";")).join("\r\n");
+  const csv = [cap, ...files].map((f) => f.map(celaCsv).join(";")).join("\r\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
   a.download = `saltacontes-${actual.codi}-${new Date().toISOString().slice(0, 10)}.csv`;

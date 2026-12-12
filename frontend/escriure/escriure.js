@@ -108,12 +108,19 @@ colocaNen(llibre.geometria());
 
 // ── the mirror under the sheet: the same text, transparent, with the words not understood underlined ───────────────
 
+// {inici, fi}: the word the review note is about, lit in the mirror; `var` because the book paints the mirror while it mounts
+var revisant = null;
 function pintaMirall() {
   const mirall = $("mirall");
   const t = text.value;
   const marcades = new Set((pagines[actual]?.noEntes || []).map(normal));
   const nodes = [];
-  if (marcades.size) {
+  if (revisant && revisant.fi <= t.length) { // the boy is showing a note: light that word only
+    const s = document.createElement("span");
+    s.className = "revisant";
+    s.textContent = t.slice(revisant.inici, revisant.fi) || " ";
+    nodes.push(t.slice(0, revisant.inici), s, t.slice(revisant.fi));
+  } else if (marcades.size) {
     // walk the text word by word: words in no_entes become spans, the rest stays plain text
     const re = /[\p{L}\p{M}'’·-]+/gu;
     let ultim = 0, m;
@@ -135,6 +142,11 @@ function pintaMirall() {
   }
   nodes.push("\u200b"); // a trailing line break still takes its line, as in the textarea
   mirall.replaceChildren(...nodes);
+  const lit = mirall.querySelector(".revisant");
+  if (lit) { // bring it into view on a long page
+    const y = lit.offsetTop - mirall.clientHeight / 2;
+    if (lit.offsetTop < text.scrollTop || lit.offsetTop > text.scrollTop + mirall.clientHeight - 24) text.scrollTop = Math.max(0, y);
+  }
   mirall.scrollTop = text.scrollTop;
 }
 text.addEventListener("scroll", () => { $("mirall").scrollTop = text.scrollTop; tancaSuggeriment(); });
@@ -289,7 +301,10 @@ async function processa() {
     // nickname + class code + page id: the teacher's report counts words and sentences per page (never the text)
     const { alumne, classe } = perfil();
     pg.id ||= Math.random().toString(36).slice(2, 12);
-    const r = await api("/api/escriure/escenes", { json: { text: fr.join("\n"), alumne, classe, pagina: pg.id } });
+    // the earlier pages travel along (never stored): the scenes keep the same characters and place across pages
+    // the server answers within ~10 s (ALIA, else the rules): past 20 s the network is gone, never an endless «Dibuixant…»
+    const context = pagines.slice(0, actual).map((p) => p.text.trim()).filter(Boolean).join("\n").slice(-4000);
+    const r = await api("/api/escriure/escenes", { timeout: 20000, json: { text: fr.join("\n"), alumne, classe, pagina: pg.id, context } });
     if (gen !== generacio) return; // the child turned the page meanwhile
     if (!r.ok) {
       $("missatge").textContent = r.error;
@@ -347,6 +362,7 @@ function fesMoure() {
   }
   if (!FINAL.test(net)) text.value = `${net}.`;
   pagines[actual].text = text.value;
+  revisaText(); // the boy reads it too and says kindly what to fix
   pintaMirall();
   clearTimeout(rellotge);
   mou.classList.remove("bota");
@@ -364,6 +380,201 @@ function fesMoure() {
   processa();
 }
 mou.addEventListener("click", fesMoure);
+
+// ── the boy reads it too: kind spelling and grammar notes after «Fes-ho moure» (/api/escriure/revisa) ─────────────
+// One note at a time, like a teacher sitting beside the child: the words around it before and after, why, and
+// «Canvia-ho» / «Deixa-ho així». The word is lit on the sheet; the bubble never needs scrolling.
+let revisio = null, revisat = "", peticioRevisio = 0;
+function tancaRevisio(enfoca = false) {
+  if (!revisio) return;
+  revisio.remove();
+  revisio = null;
+  if (revisant) { revisant = null; pintaMirall(); }
+  if (enfoca) text.focus();
+}
+/** Where a correction is in the text: its exact place when the rules gave it, else its first appearance. */
+function llocDe(c, valor = text.value) {
+  if (Number.isInteger(c.inici) && valor.slice(c.inici, c.inici + c.original.length) === c.original) return c.inici;
+  const i = valor.indexOf(c.original);
+  return i >= 0 ? i : valor.toLocaleLowerCase("ca").indexOf(c.original.toLocaleLowerCase("ca"));
+}
+function aplicaCorreccio(c, valor = text.value) {
+  const i = llocDe(c, valor);
+  if (i < 0) return valor;
+  return valor.slice(0, i) + c.correcte + valor.slice(i + c.original.length);
+}
+function desaCorreccio(nou) {
+  text.value = nou;
+  pagines[actual].text = nou;
+  revisat = nou;
+  pintaMirall();
+  processa();
+}
+/** A few words on each side of [i, i+n), cut at word edges, with «…» where the sentence goes on. */
+function entorn(valor, i, n) {
+  let abans = valor.slice(Math.max(0, i - 28), i), despres = valor.slice(i + n, i + n + 28);
+  if (i > 28) abans = "…" + abans.replace(/^\S*\s/, "");
+  if (i + n + 28 < valor.length) despres = despres.replace(/\s\S*$/, "") + "…";
+  return [abans.replace(/\s+/g, " "), despres.replace(/\s+/g, " ")];
+}
+function frase(etiqueta, classe, [abans, despres], paraula, marca) {
+  const p = document.createElement("p");
+  p.className = `revisio-frase ${classe}`;
+  const e = document.createElement("span");
+  e.className = "revisio-etiqueta";
+  e.textContent = etiqueta;
+  const t = document.createElement("span");
+  t.className = "revisio-text";
+  const m = document.createElement(marca);
+  m.textContent = paraula.trim() ? paraula : "·";
+  t.append(abans, m, despres);
+  p.append(e, t);
+  return p;
+}
+function boto(textBoto, classe, fes) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = classe;
+  b.textContent = textBoto;
+  b.addEventListener("click", fes);
+  return b;
+}
+function mostraRevisio({ correccions, missatge }) {
+  tancaRevisio();
+  if (!correccions.length) { // nothing to fix: a short happy word, no panel
+    reaccionaNen("content");
+    if (llibre.unaPagina()) $("missatge").textContent = missatge; else nen.parla(missatge);
+    return;
+  }
+  // own copies: the places move as earlier notes are applied
+  const notes = correccions.map((c) => ({ ...c })).sort((x, y) => (x.inici ?? 1e9) - (y.inici ?? 1e9));
+  let pas = 0, canviades = 0;
+  const b = document.createElement("div");
+  b.className = "bombolla-paper revisio entra";
+  b.setAttribute("role", "dialog");
+  b.setAttribute("aria-label", "El Saltacontes ha llegit el teu conte");
+  const tanca = document.createElement("button");
+  tanca.type = "button";
+  tanca.className = "boto-icona revisio-tanca";
+  tanca.setAttribute("aria-label", "Tanca");
+  tanca.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  tanca.addEventListener("click", () => tancaRevisio(true));
+  const cap = document.createElement("p");
+  cap.className = "revisio-titol";
+  cap.textContent = missatge.replace(/:\s*$/, ".");
+  const passos = document.createElement("ol"); // paper dots: where we are, never a score
+  passos.className = "revisio-passos";
+  passos.setAttribute("aria-hidden", "true");
+  for (let k = 0; k < notes.length; k++) passos.append(document.createElement("li"));
+  const cos = document.createElement("div");
+  cos.className = "revisio-pas";
+  cos.setAttribute("aria-live", "polite");
+  const botons = document.createElement("div");
+  botons.className = "revisio-botons";
+  b.append(tanca, cap, passos, cos, botons);
+  if (notes.length < 2) passos.hidden = true;
+
+  const mou = (c, delta) => { for (const d of notes) if (d !== c && Number.isInteger(d.inici) && d.inici > c.inici) d.inici += delta; };
+  function seguent(fet) {
+    passos.children[pas]?.classList.add(fet ? "fet" : "deixat");
+    pas++;
+    if (pas >= notes.length) return final();
+    b.classList.remove("canvi");
+    void b.offsetWidth; // restart the slide-in
+    b.classList.add("canvi");
+    pinta();
+  }
+  function pinta() {
+    const c = notes[pas];
+    const i = llocDe(c);
+    if (i < 0) return seguent(false); // the child already changed it
+    c.inici = i;
+    [...passos.children].forEach((li, k) => li.classList.toggle("ara", k === pas));
+    revisant = { inici: i, fi: i + c.original.length };
+    pintaMirall();
+    const valor = text.value;
+    const vora = entorn(valor, i, c.original.length);
+    const num = document.createElement("p");
+    num.className = "revisio-num";
+    num.textContent = notes.length > 1 ? `${pas + 1} de ${notes.length}` : "";
+    const perque = document.createElement("p");
+    perque.className = "revisio-perque";
+    perque.textContent = c.per_que;
+    cos.replaceChildren(
+      frase("Has escrit", "abans", vora, c.original, "s"),
+      frase("Millor així", "ara", vora, c.correcte, "strong"),
+      perque,
+    );
+    const fes = boto("Canvia-ho", "boto-paper principal revisio-fes", () => {
+      const delta = c.correcte.length - c.original.length;
+      desaCorreccio(aplicaCorreccio(c));
+      mou(c, delta);
+      canviades++;
+      reaccionaNen("content");
+      seguent(true);
+    });
+    fes.setAttribute("aria-label", `Canvia «${c.original.trim() || "l'espai"}» per «${c.correcte.trim() || "un espai"}»`);
+    const deixa = boto("Deixa-ho així", "boto-paper revisio-deixa", () => seguent(false));
+    const resta = notes.length - pas;
+    const extra = resta > 1 ? [boto(pas ? `Canvia les ${resta} que queden` : "Canvia-les totes", "revisio-totes", () => {
+      let v = text.value;
+      for (const d of [...notes.slice(pas)].sort((x, y) => llocDe(y, v) - llocDe(x, v))) v = aplicaCorreccio(d, v); // from the end
+      canviades += resta;
+      desaCorreccio(v);
+      for (let k = pas; k < notes.length; k++) passos.children[k].classList.add("fet");
+      pas = notes.length - 1;
+      seguent(true);
+    })] : [];
+    botons.replaceChildren(fes, deixa, ...extra);
+    anuncia(`${pas ? "" : missatge + " "}Has escrit ${c.original.trim()}. Millor així: ${c.correcte.trim()}. ${c.per_que}`);
+    fes.focus({ preventScroll: true });
+  }
+  function final() {
+    revisant = null;
+    pintaMirall();
+    const bo = canviades === notes.length;
+    const dit = bo ? "Perfecte! Ara està molt bé." : canviades ? "Molt bé! Ja ho has repassat." : "D'acord! Ho deixem com tu vols.";
+    b.classList.add("acaba");
+    cap.textContent = dit;
+    passos.hidden = true;
+    cos.replaceChildren();
+    botons.replaceChildren();
+    anuncia(dit);
+    reaccionaNen("content");
+    if (bo && ambCelebracions()) nen.celebra();
+    setTimeout(() => { if (revisio === b) tancaRevisio(true); }, 1600);
+  }
+  b.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); tancaRevisio(true); } });
+  // over the boy, beside the book; on a phone (one page) a slip over the bottom of the screen
+  if (llibre.unaPagina()) {
+    b.classList.add("fixa");
+    document.body.append(b);
+  } else {
+    taula.append(b);
+    const t = taula.getBoundingClientRect();
+    const x = nen.x ?? t.width - 120;
+    const w = b.offsetWidth;
+    const left = Math.max(8, Math.min(t.width - w - 8, x - w + 60));
+    b.style.left = `${left}px`;
+    b.style.bottom = `${(nen.y || 0) + (nen.mida || 150) * 1.02}px`;
+    b.style.setProperty("--cua", `${Math.max(20, Math.min(w - 20, x - left))}px`);
+  }
+  revisio = b;
+  nen.bombolla?.remove(); // drop any older bubble of his
+  reaccionaNen("anima");
+  pinta();
+}
+async function revisaText() {
+  const valor = text.value.trim();
+  if (!valor || valor === revisat.trim()) return;
+  revisat = text.value;
+  const n = ++peticioRevisio, pagina = actual;
+  const r = await api("/api/escriure/revisa", { json: { text: valor } });
+  if (n !== peticioRevisio || pagina !== actual || !r.ok) return; // a newer press, another page, or no answer
+  await new Promise((fet) => setTimeout(fet, 500)); // the scene starts first, then he talks
+  if (n === peticioRevisio) mostraRevisio(r.data);
+}
+
 mou.addEventListener("animationend", () => mou.classList.remove("bota"));
 
 // paper stars thrown by the wand (follow-through of the press)
@@ -412,6 +623,7 @@ function mostra() {
 
 let girant = false;
 async function passaPagina(dir) {
+  tancaRevisio();
   if (girant || gravant) return;
   const pg = pagines[actual];
   if (dir > 0 && actual === pagines.length - 1) {
@@ -454,6 +666,7 @@ async function passaPagina(dir) {
 // ── typing ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 text.addEventListener("input", () => {
   pagines[actual].text = text.value;
+  tancaRevisio(); // the child fixes it by hand: the notes would point at the wrong places
   pintaMirall();
   tancaSuggeriment();
   clearTimeout(rellotge);

@@ -2,7 +2,11 @@
    text, the words' states, the hint bubble, the round mic, the practice slip and the end of the tale.
    docs/disseny-app.md §4 Reader. */
 
-body.lector { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+body.lector { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; --repassa: hsl(34 78% 32%); }
+[data-tema="fosc"] body.lector { --repassa: hsl(32 82% 26%); }
+[data-contrast="alt"] body.lector { --repassa: hsl(30 85% 24%); }
+.lector .boto-paper.principal { background: var(--tomaquet-fosc); }
+.llibre-lector .portada-llibre .autor-portada { opacity: 1; }
 .lector .capcalera { flex: none; }
 .taula { position: relative; flex: 1; min-height: 0; display: flex; justify-content: center; overflow-x: clip;
   padding: var(--e2) max(var(--e4), env(safe-area-inset-right)) max(var(--e3), env(safe-area-inset-bottom)) max(var(--e4), env(safe-area-inset-left)); }
@@ -148,7 +152,9 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .opcions-lectura { display
   column-gap: var(--e2); row-gap: 0; padding: .5rem .6rem .55rem .95rem; max-width: min(19rem, 92%); font-weight: 400; }
 .pista-cat { font-weight: 700; color: var(--tinta); font-size: 1.05rem; }
 .pista-trad { grid-column: 1; font-size: 1.15rem; color: var(--malva-fosc); font-weight: 700; overflow-wrap: anywhere; }
+.pista-trad[dir="rtl"], .practica-pista[dir="rtl"] { unicode-bidi: isolate; text-align: start; }
 .pista-trad.carregant { color: var(--tinta-suau); }
+[data-tema="fosc"] .pista-trad.carregant { color: hsl(28 22% 26%); }
 .pista-veu { grid-column: 2; grid-row: 1 / span 2; width: 2.9rem; height: 2.9rem; padding: .45rem; border: 0; border-radius: 50%;
   background: var(--salvia-pastel); color: var(--tinta); cursor: pointer; }
 .pista-veu svg { width: 100%; height: 100%; fill: currentColor; }
@@ -217,6 +223,10 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .opcions-lectura { display
 @media (max-width: 37.5rem) {
   .llibre-lector { width: 100%; }
   .taula { padding-left: max(var(--e3), env(safe-area-inset-left)); padding-right: max(var(--e3), env(safe-area-inset-right)); }
+}
+@media (max-width: 30rem) {
+  .lector .capcalera { gap: var(--e1); }
+  .lector .capcalera .accions { gap: var(--e1); }
 }
 @media (max-width: 37.5rem) and (max-height: 42rem) { .llibre-lector[data-pagines="1"] { --part-esquerra: .3; } }
 @media (max-height: 30rem) and (orientation: landscape) {

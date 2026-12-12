@@ -414,6 +414,19 @@ function karaoke(fig, rate = 1) {
 // ── page structure: sections, tabs, reset buttons, saved stamp ──
 const main = $("#configuracio");
 const llistaPestanyes = $("#pestanyes");
+// laptop: the index fits the window from where it starts to the bottom edge, whatever the page scroll, so the last
+// tabs are always visible (or reachable by scrolling the index itself), never only at the end of the page
+const ajustaIndex = () => {
+  const ul = llistaPestanyes;
+  if (matchMedia("(max-width: 60rem)").matches) { ul.style.maxHeight = ""; return; }
+  const dalt = Math.max(0, ul.getBoundingClientRect().top);
+  ul.style.maxHeight = `${Math.max(160, innerHeight - dalt - 12)}px`;
+};
+let indexPendent = false;
+const demanaIndex = () => { if (!indexPendent) { indexPendent = true; requestAnimationFrame(() => { indexPendent = false; ajustaIndex(); }); } };
+addEventListener("scroll", demanaIndex, { passive: true });
+addEventListener("resize", demanaIndex);
+requestAnimationFrame(ajustaIndex);
 const pestanyes = new Map();
 const segells = new Map();
 const etiquetesFamilia = new Map();
@@ -559,8 +572,15 @@ const escenari = $("#escenari");
 let personatge = null;
 const midaPersonatge = () => Math.round(Math.min(230, Math.max(130, escenari.clientHeight * 0.74)));
 const terra = () => escenari.clientHeight * 0.12;
+let zoomCap = false;
 function situa() {
   if (!personatge) return;
+  if (zoomCap) { // closer on the head: bigger, feet below the floor, the head in the middle of the stage
+    const mida = Math.round(escenari.clientHeight * 1.6);
+    personatge.mesura(mida);
+    personatge.posa({ x: escenari.clientWidth / 2, y: escenari.clientHeight * 0.46 - mida * 0.6 });
+    return;
+  }
   personatge.mesura(midaPersonatge());
   personatge.posa({ x: escenari.clientWidth / 2, y: terra() });
 }
@@ -568,28 +588,47 @@ function situa() {
 personatge = crearPersonatge(escenari, { mida: midaPersonatge(), x: escenari.clientWidth / 2, y: terra(), mirant: "front", pausaFora: true });
 new ResizeObserver(situa).observe(escenari);
 
-const GIRS = ["esquerra", "front", "dreta"];
-let gir = 1;
-for (const b of document.querySelectorAll("[data-gir]")) {
+// a turntable: the arrows step a quarter of the way, a finger (or the mouse) dragging on the stage turns him live
+const PASSOS_GIR = [-1, -0.5, 0, 0.5, 1];
+let angle = 0;
+const botonsGir = [...document.querySelectorAll("[data-gir]")];
+const giraA = (v, { suau = true } = {}) => {
+  angle = Math.max(-1, Math.min(1, v));
+  personatge.giraA(angle);
+  escenari.style.setProperty("--gir", angle.toFixed(3));
+  for (const b of botonsGir) b.disabled = b.dataset.gir === "esquerra" ? angle <= -0.99 : angle >= 0.99;
+  if (!suau) escenari.classList.add("arrossegant"); else escenari.classList.remove("arrossegant");
+};
+for (const b of botonsGir) {
   b.append(icona(b.dataset.gir === "esquerra" ? "M15 5 8 12l7 7" : "M9 5l7 7-7 7"));
   b.addEventListener("click", () => {
-    gir = Math.max(0, Math.min(2, gir + (b.dataset.gir === "esquerra" ? -1 : 1)));
-    personatge.gira(GIRS[gir], { queda: true });
+    const seguent = b.dataset.gir === "esquerra" ? PASSOS_GIR.findLast((p) => p < angle - 0.05) : PASSOS_GIR.find((p) => p > angle + 0.05);
+    if (seguent != null) giraA(seguent);
   });
 }
+giraA(0);
 const POSES = { saluda: () => personatge.saluda(), salta: () => personatge.celebra("salt-obert"), balla: () => personatge.celebra("ballet") };
 for (const b of document.querySelectorAll("[data-pose]")) b.addEventListener("click", () => POSES[b.dataset.pose]());
-// swipe on the stage turns him too
-let inici = null;
-escenari.addEventListener("pointerdown", (e) => { inici = e.clientX; });
-escenari.addEventListener("pointerup", (e) => {
-  if (inici == null) return;
-  const dx = e.clientX - inici;
-  inici = null;
-  if (Math.abs(dx) < 30) { personatge.reacciona("content"); return; }
-  gir = Math.max(0, Math.min(2, gir + (dx > 0 ? 1 : -1)));
-  personatge.gira(GIRS[gir], { queda: true });
+// drag on the stage turns him; a tap makes him smile
+let arrossega = null;
+escenari.addEventListener("pointerdown", (e) => {
+  arrossega = { x: e.clientX, angle, mogut: false };
+  escenari.setPointerCapture?.(e.pointerId);
 });
+escenari.addEventListener("pointermove", (e) => {
+  if (!arrossega) return;
+  const dx = e.clientX - arrossega.x;
+  if (Math.abs(dx) > 6) arrossega.mogut = true;
+  if (arrossega.mogut) giraA(arrossega.angle + dx / (escenari.clientWidth * 0.45), { suau: false });
+});
+const deixa = () => {
+  if (!arrossega) return;
+  if (!arrossega.mogut) personatge.reacciona("content");
+  else giraA(PASSOS_GIR.reduce((a, p) => (Math.abs(p - angle) < Math.abs(a - angle) ? p : a))); // settle on the nearest step
+  arrossega = null;
+};
+escenari.addEventListener("pointerup", deixa);
+escenari.addEventListener("pointercancel", deixa);
 
 let partActual = armari.PARTS[0].clau;
 let prova = null; // an item tried on, not bought or not worn yet
@@ -662,9 +701,29 @@ elParts.addEventListener("keydown", (e) => { // arrow keys move between the part
 function pintaPeces() {
   const estat = armari.saldo();
   const part = armari.PARTS.find((x) => x.clau === partActual);
+  // choosing something for the head: the camera comes closer to it, so the detail is easy to see
+  const zoom = CAP.has(partActual) && partActual !== "pell";
+  escenari.classList.toggle("zoom-cap", zoom);
+  if (zoom !== zoomCap) {
+    zoomCap = zoom;
+    situa();
+    const el = escenari.querySelector(".personatge"); // a quick cut, like a camera changing shot
+    el?.classList.remove("canvi-pla"); void el?.offsetWidth; el?.classList.add("canvi-pla");
+  }
   elPeces.setAttribute("aria-label", part.nom);
   elPeces.replaceChildren();
-  for (const p of armari.PECES.filter((x) => x.part === partActual)) {
+  const capcalera = (text) => nou("p", { class: "titol-peces", role: "presentation", text });
+  const totes = armari.PECES.filter((x) => x.part === partActual);
+  const meves = totes.filter((p) => armari.teLa(p.id, estat));
+  const botiga = totes.filter((p) => !armari.teLa(p.id, estat) && armari.obert(p.id, estat));
+  const tancades = totes.filter((p) => !armari.teLa(p.id, estat) && !armari.obert(p.id, estat));
+  const ordre = [];
+  for (const [llista, titol] of [[meves, "Les teves"], [botiga, "A la botiga"], [tancades, "Per descobrir llegint"]]) {
+    if (!llista.length) continue;
+    ordre.push(titol, ...llista);
+  }
+  for (const p of ordre) {
+    if (typeof p === "string") { elPeces.append(capcalera(p)); continue; }
     const meva = armari.teLa(p.id, estat), posada = armari.posat(p.id), preu = armari.preuDe(p.id, estat);
     const tancada = !meva && !armari.obert(p.id, estat);
     const etiqueta = meva ? (posada ? "La portes" : p.preu ? "Ja és teva" : "Gratis") : tancada ? "Llegeix-lo" : monedes(preu);
@@ -673,7 +732,8 @@ function pintaPeces() {
       miniatura(p), nou("span", { class: "nom-peca", text: p.nom }),
       p.titol ? nou("span", { class: "conte-peca", text: `«${p.titol}»` }) : null,
       nou("span", { class: "preu" }, tancada ? icona(ICONES.privacitat) : !meva ? nou("span", { class: "moneda", "aria-hidden": "true" }) : null,
-        nou("span", { text: meva || tancada ? etiqueta : String(preu) })));
+        nou("span", { text: meva || tancada ? etiqueta : String(preu) })),
+      posada ? nou("span", { class: "segell-posat", "aria-hidden": "true", text: "✓" }) : null);
     b.addEventListener("click", () => tria(p));
     elPeces.append(b);
   }
@@ -860,6 +920,9 @@ function marcaActual(id) {
       if (nav.scrollWidth > nav.clientWidth) {
         const r = li.getBoundingClientRect(), rn = nav.getBoundingClientRect();
         if (r.left < rn.left || r.right > rn.right) nav.scrollBy({ left: r.left - rn.left - 16, behavior: movimentSuau() });
+      } else if (nav.scrollHeight > nav.clientHeight) { // laptop: the index scrolls on its own when the window is short
+        const r = li.getBoundingClientRect(), rn = nav.getBoundingClientRect();
+        if (r.top < rn.top || r.bottom > rn.bottom) nav.scrollBy({ top: r.top - rn.top - rn.height / 3, behavior: movimentSuau() });
       }
     } else a.removeAttribute("aria-current");
   }

@@ -8,6 +8,7 @@ validated; without the model, rules match tale words and the pinned answers. API
 from __future__ import annotations
 
 import logging
+import re
 from collections import Counter
 from typing import Optional
 
@@ -17,12 +18,12 @@ from ...core.api import read_audio
 from ...core.audio_conv import transcriu_async
 from ...core.context import Context
 from ...core.interactive import interactiu
-from ...core.llm import ask_json
+from ...core.consens import ask_json_consens
 from ...core.models import ModelBusy, ModelError
 from ...core.security import heavy
 from ...domain import contes
 from ...domain.cataleg import formes, ids
-from ...domain.text import parells, tokens
+from ...domain.text import parells, per_al_model, tokens
 
 log = logging.getLogger(__name__)
 
@@ -32,6 +33,11 @@ NO_SENTIT = "Ui, ara no t'he pogut sentir bé. M'ho tornes a dir, o m'ho escrius
 OCUPAT = "Ara mateix hi ha molts nens parlant amb mi. Torna-ho a provar d'aquí a una estona, o escriu-m'ho!"
 BUIT = "No t'he sentit cap paraula. M'ho tornes a dir una mica més fort?"
 MAX_RESPOSTA = 300  # characters of a model reply read aloud to a child
+MAX_TEXT = 1000  # characters kept from a child's typed or spoken turn
+MAX_TEXT_RAW = 10000  # hard cap before rejecting as oversized payload (matches SafeInputRoute)
+MAX_CONTE_ID = 64
+_CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+_MIME_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9!#$&^_.+-]{0,30}/[a-zA-Z0-9][a-zA-Z0-9!#$&^_.+-]{0,30}$")
 # Short function words that never count as "remembering" the tale (normalised, no accents).
 BUIDES = {"el", "la", "els", "les", "un", "una", "uns", "unes", "i", "o", "de", "del", "dels", "a", "al", "als",
           "en", "per", "que", "qui", "es", "se", "va", "van", "hi", "ha", "havia", "amb", "mes", "molt", "no", "si",
@@ -39,7 +45,13 @@ BUIDES = {"el", "la", "els", "les", "un", "una", "uns", "unes", "i", "o", "de", 
           "despres", "des", "tot", "tota", "estava", "era", "tenia", "posar", "creus", "sobre", "jo", "em", "me"}
 
 
+def _neteja_control(text: str) -> str:
+    return _CTRL_RE.sub("", text)
+
+
 def _conte(conte_id: str) -> dict:
+    if not isinstance(conte_id, str) or not conte_id.strip() or len(conte_id) > MAX_CONTE_ID or _CTRL_RE.search(conte_id):
+        raise HTTPException(422, "Conte no vàlid.")
     c = contes.conte(conte_id)
     if not c:
         raise HTTPException(404, "No trobo aquest conte.")
@@ -89,7 +101,7 @@ def _text_model(d: Optional[dict], clau: str) -> Optional[str]:
     v = d.get(clau) if d else None
     if not isinstance(v, str):
         return None
-    v = v.strip()
+    v = _neteja_control(v).strip()
     if not 0 < len(v) <= MAX_RESPOSTA:
         return None
     try:
@@ -97,6 +109,12 @@ def _text_model(d: Optional[dict], clau: str) -> Optional[str]:
     except UnicodeEncodeError:
         return None
     return v
+
+
+def _tria(d: Optional[dict], n: int) -> list[int]:
+    """The model's valid question numbers, in its order, without repeats."""
+    tria = d.get("preguntes") if d and isinstance(d.get("preguntes"), list) else []
+    return list(dict.fromkeys(i for i in tria if isinstance(i, int) and not isinstance(i, bool) and 0 <= i < n))
 
 
 def explica(llm, c: dict, sentit: str) -> dict:
@@ -107,12 +125,15 @@ def explica(llm, c: dict, sentit: str) -> dict:
     recordats = sorted(dit & _claus(" ".join(f["text"] for f in c["frases"])))
     coses = [w for w in recordats if w in ids("personatges") | ids("llocs")]
     peticio = (f"Ets {nom}.\nConte:\n" + "\n".join(f["text"] for f in c["frases"])
-               + f"\n\nEl que ha explicat l'infant:\n{sentit}\n\nPreguntes:\n"
+               + f"\n\nEl que ha explicat l'infant:\n{per_al_model(sentit)}\n\nPreguntes:\n"
                + "\n".join(f"{i}. {q['pregunta']} (resposta: {q['opcions'][q['correcta']]})" for i, q in enumerate(qs)))
-    d = None if llm is None else ask_json(llm, "parlar_explica", peticio, required=("resposta", "preguntes"), max_tokens=300)
+    # Parallel samples vote on the questions to ask; only kind, valid replies vote (core.consens).
+    d = None if llm is None else ask_json_consens(
+        llm, "parlar_explica", peticio, required=("resposta", "preguntes"), max_tokens=300,
+        valid=lambda x: _text_model(x, "resposta") is not None,
+        clau=lambda x: tuple(sorted(_tria(x, len(qs)))))
     resposta = _text_model(d, "resposta")
-    tria = d.get("preguntes") if d and isinstance(d.get("preguntes"), list) else []
-    tria = list(dict.fromkeys(i for i in tria if isinstance(i, int) and not isinstance(i, bool) and 0 <= i < len(qs)))
+    tria = _tria(d, len(qs))
     via = "model" if resposta else "regles"
     if not 2 <= len(tria) <= MAX_PREGUNTES:
         # Rules: first the questions whose answer the child did not say, literal before inference, in tale order.
@@ -144,8 +165,14 @@ def respon(llm, c: dict, n: int, sentit: str) -> dict:
     q = c["preguntes"][n]
     bona = q["opcions"][q["correcta"]]
     peticio = (f"Ets {personatge(c)['nom']}.\nConte:\n" + "\n".join(f["text"] for f in c["frases"])
-               + f"\n\nPregunta: {q['pregunta']}\nResposta del conte: {bona}\nResposta de l'infant: {sentit}")
-    d = None if llm is None else ask_json(llm, "parlar_respon", peticio, required=("encert", "resposta"), max_tokens=200)
+               + f"\n\nPregunta: {q['pregunta']}\nResposta del conte: {bona}\nResposta de l'infant: {per_al_model(sentit)}")
+    # Parallel samples vote on `encert`: one sample misjudging a child's odd wording is outvoted. A tie goes to what
+    # the rules found in the child's words (core.consens).
+    per_regles = _encert_regles(q, sentit)
+    d = None if llm is None else ask_json_consens(
+        llm, "parlar_respon", peticio, required=("encert", "resposta"), max_tokens=200,
+        valid=lambda x: isinstance(x["encert"], bool) and _text_model(x, "resposta") is not None,
+        clau=lambda x: x["encert"], desempat=lambda k: float(k == per_regles))
     resposta = _text_model(d, "resposta")
     if resposta and isinstance(d["encert"], bool):
         encert, via = d["encert"], "model"
@@ -166,8 +193,8 @@ def router(ctx: Context) -> APIRouter:
             return await interactiu(8, fn, ctx.models.llm, *args)
         except ModelError as e:
             log.info("parlar: model unavailable (%s), rules", type(e).__name__)
-        except Exception:  # noqa: BLE001 - a demo must never leave the child without an answer
-            log.exception("parlar: unexpected model failure, rules")
+        except Exception as e:  # noqa: BLE001 - a demo must never leave the child without an answer
+            log.warning("parlar: unexpected model failure (%s), rules", type(e).__name__)
         return fn(None, *args)
 
     async def _sentit(audio: Optional[UploadFile], text: str):
@@ -175,8 +202,10 @@ def router(ctx: Context) -> APIRouter:
         or the typed text (no-microphone mode)."""
         if audio is not None:
             data = await read_audio(audio)
+            raw_mime = (audio.content_type or "").split(";", 1)[0].strip()
+            mime = raw_mime if _MIME_RE.match(raw_mime) else "audio/webm"
             try:
-                sentit = await transcriu_async(ctx.models.asr, data, audio.content_type or "audio/webm")
+                sentit = await transcriu_async(ctx.models.asr, data, mime)
             except ModelBusy:
                 return "", OCUPAT
             except ModelError:
@@ -184,9 +213,13 @@ def router(ctx: Context) -> APIRouter:
             except Exception:  # noqa: BLE001 - e.g. an undecodable recording
                 log.warning("parlar: transcription failed")
                 return "", NO_SENTIT
-            return (sentit or "").strip()[:1000], None
+            return _neteja_control(sentit or "").strip()[:MAX_TEXT], None
+        if _CTRL_RE.search(text):
+            raise HTTPException(422, "Entrada no vàlida.")
+        if len(text) > MAX_TEXT_RAW:
+            raise HTTPException(422, "El text és massa llarg.")
         if text.strip():
-            return text.strip()[:1000], None
+            return text.strip()[:MAX_TEXT], None
         raise HTTPException(400, "Explica-m'ho amb la teva veu.")
 
     def _repeteix(c: dict, missatge: str) -> dict:

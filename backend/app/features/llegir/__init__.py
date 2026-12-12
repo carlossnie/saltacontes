@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -18,7 +18,7 @@ from ...core.context import Context
 from ...core.models import MATXA_VOICES, ModelBusy, ModelError
 from ...core.perf import fase
 from ...core.security import heavy
-from ...domain import contes
+from ...domain import contes, vocabulari
 from ...domain.alineacio import alinea, avalua_paraula, segueix
 from ...domain.progres import PROGRES
 from ...domain.text import normalitza, tokens
@@ -41,6 +41,18 @@ class Perfil(BaseModel):
     classe: str = "DEMO"
 
 
+def _parse_fetes(raw: str) -> set[int]:
+    """Parse optional comma-separated already-confirmed word indices (targeted retry of missed words)."""
+    out: set[int] = set()
+    if not raw:
+        return out
+    for part in raw.split(",")[:128]:
+        part = part.strip()
+        if part.isdigit():
+            out.add(int(part))
+    return out
+
+
 def _frase(conte_id: str, i: int) -> tuple[dict, dict]:
     c = contes.conte(conte_id)
     if not c:
@@ -50,16 +62,31 @@ def _frase(conte_id: str, i: int) -> tuple[dict, dict]:
     return c, c["frases"][i]
 
 
+def _fixada(c: dict, text: str, llengua: str) -> Optional[str]:
+    """A reviewed translation: the tale's glossary, else the game vocabulary (both pinned in the repo)."""
+    clau = " ".join(tokens(text))
+    if g := c["glossari"].get(clau, {}).get(llengua):
+        return g
+    n = normalitza(clau)
+    for p in vocabulari.paraules():
+        if normalitza(p["paraula"]) == n:
+            return vocabulari.traduccio(p, llengua)
+    return None
+
+
 def pista(mt, c: dict, text: str, llengua: str) -> dict:
-    """Translation of a word or phrase: SalamandraTA, else the tale's pinned glossary, else nothing."""
+    """Translation of a word or phrase: the pinned glossary first (reviewed, and the only source for languages the
+    translator cannot write, such as Urdu or Amharic), else SalamandraTA (script-checked by the model layer), else
+    nothing."""
+    if g := _fixada(c, text, llengua):
+        return {"traduccio": g, "via": "glossari"}
     try:
         traduccio = mt.translate(text, "ca", llengua)
     except ModelError:
         traduccio = None
     if isinstance(traduccio, str) and traduccio.strip():
-        return {"traduccio": traduccio, "via": "model"}
-    g = c["glossari"].get(" ".join(tokens(text)), {}).get(llengua)
-    return {"traduccio": g, "via": "glossari" if g else "cap"}
+        return {"traduccio": traduccio.strip(), "via": "model"}
+    return {"traduccio": None, "via": "cap"}
 
 
 def ocupat(espera: float, status: int = 429) -> JSONResponse:
@@ -115,7 +142,7 @@ def router(ctx: Context) -> APIRouter:
     @r.post("/api/llegir/intent")
     async def intent(conte: str = Form(...), frase: int = Form(...), audio: Optional[UploadFile] = File(None),
                      text: str = Form(""), durada_ms: int = Form(0), alumne: str = Form("anonim"),
-                     classe: str = Form("DEMO"), suport: str = Form("estandard")):
+                     classe: str = Form("DEMO"), suport: str = Form("estandard"), fetes: str = Form("")):
         _, f = _frase(conte, frase)
         try:
             durada_s = durada_ms / 1000 or None
@@ -132,17 +159,22 @@ def router(ctx: Context) -> APIRouter:
         else:
             raise HTTPException(400, "Llegeix la frase en veu alta.")
         with fase("alineacio"):
-            res = alinea(f["text"], sentit, suport=suport)
+            res = alinea(f["text"], sentit, suport=suport, fetes=_parse_fetes(fetes))
         ppm = PROGRES.alumne(classe, alumne).registra_lectura(conte, frase, res, durada_s)
         return {**res, "sentit": sentit, "ppm": ppm, "escena": f["escena"] if res["llegida"] or res["assistida"] else None}
 
     @r.post("/api/llegir/segueix")
     async def segueix_veu(conte: str = Form(...), frase: int = Form(...), audio: Optional[UploadFile] = File(None),
-                          text: str = Form("")):
+                          text: str = Form(""), fetes: str = Form(""),
+                          alumne: str = Form(""), classe: str = Form(""),
+                          request: Request = None):
         """Live word-by-word follow: the audio recorded so far (or typed text) -> where the child is. Stores nothing."""
         _, f = _frase(conte, frase)
         if audio is not None:
-            if espera := limitador.take():  # drop the preview before spending any gateway quota
+            # fair share per reader: nickname + class, else (children without a nickname) the device's address
+            nom = alumne.strip().lower()
+            lector = f"{classe}\x00{nom}" if nom and nom != "anonim" else (request.client.host if request and request.client else "")
+            if espera := limitador.take(lector):  # drop the preview before spending any gateway quota
                 return ocupat(espera)
             data = await read_audio(audio)
             try:
@@ -156,7 +188,7 @@ def router(ctx: Context) -> APIRouter:
         else:
             raise HTTPException(400, "Llegeix la frase en veu alta.")
         with fase("alineacio"):
-            res = segueix(f["text"], sentit)
+            res = segueix(f["text"], sentit, fetes=_parse_fetes(fetes))
         return {**res, "sentit": sentit}
 
     @r.post("/api/llegir/practica")

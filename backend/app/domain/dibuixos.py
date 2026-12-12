@@ -15,7 +15,7 @@ from functools import lru_cache
 from typing import Optional
 
 from ..core.config import DATA_DIR
-from .text import normalitza, parells
+from .text import normalitza, parells, tokens
 
 MAX_EXTRES = 4
 # A noun is a word after one of these (or two words after, over an adjective: «un gran barret»).
@@ -54,9 +54,27 @@ NO_EXTRA = {
     "aigua", "sorra", "pati", "salo", "pedra", "pedres", "branca", "branques",
 }
 NEGACIO_POSS = {"no", "mai", "cap", "sense"}
+# Hurting words: in a sentence with one of them no weapon is drawn (12 Dec audit: «el llop mata la nena amb un
+# ganivet» put a knife in the girl's scene). A knight's sword in a sentence without them is still drawn.
+VIOLENCIA = {
+    "mata", "maten", "matava", "mataven", "matar", "mato", "mati", "matat", "matada", "mort", "morta", "assassina",
+    "assassinar", "assassinava", "apunyala", "apunyalar", "apunyalava", "dispara", "disparar", "disparava", "fereix",
+    "ferir", "feria", "ferit", "ferida", "degolla", "degollar", "sang", "sagnava", "sagna",
+}
+ARMES = set("🗡⚔🔪🔫💣🪓🏹🩸🧨🪚")
 # Where a worn or held thing sits on its character.
 CAP = set("👒🎩🧢👑⛑🎓👓🕶🥽🎀🪖💍🦻")
 COS = set("🧥👗👔👕🦺🥻👘🧣🎽🩳👖🧤🎒👜👛💼📿")
+
+
+def violentes(frase: str) -> set[str]:
+    """In a sentence that hurts someone: the hurting words and the weapons (normalised), never drawn or suggested."""
+    toks = tokens(frase)
+    if not VIOLENCIA & set(toks):
+        return set()
+    idx = emojis()
+    return (VIOLENCIA & set(toks)) | {t for t in toks if any(idx.get(c, "").replace("\ufe0f", "")[:1] in ARMES
+                                                             for c in _singulars(t))}
 
 
 @lru_cache(maxsize=1)
@@ -127,6 +145,7 @@ def extres(frase: str, desconegudes: list[str], personatges: list[str], formes_p
     out: list[dict] = []
     vistes: set[str] = set()
     portador, fi_anterior = None, -1  # «tenia un paraigua i una pilota»: the second is hers too
+    violenta = bool(VIOLENCIA & set(toks))
     i = 0
     while i < len(toks) and len(out) < MAX_EXTRES:
         w = toks[i]
@@ -137,6 +156,9 @@ def extres(frase: str, desconegudes: list[str], personatges: list[str], formes_p
             i += 1
             continue
         emoji, n = emoji_de(toks, i)
+        if violenta and emoji and emoji.replace("\ufe0f", "")[:1] in ARMES:
+            i += n
+            continue
         if nomes_emoji and not emoji:
             i += n
             continue

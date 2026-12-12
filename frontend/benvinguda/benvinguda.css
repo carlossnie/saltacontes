@@ -15,13 +15,21 @@ a { color: inherit; }
 /* The wall: same tilt as a cinema poster wall, square covers. Night tint keeps its alpha (~.6) instead of black. */
 .mur { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
 .mur-graella {
-  position: absolute; left: 50%; top: 50%; width: 175vmax;
-  display: grid; grid-template-columns: repeat(15, 1fr); gap: clamp(.6rem, 1.1vw, 1.1rem);
+  position: absolute; left: 50%; top: 50%; width: 175vmax; --gap: clamp(.6rem, 1.1vw, 1.1rem);
+  display: grid; gap: var(--gap); --columnes: 15;
   transform: translate(-50%, -50%) perspective(1600px) rotateX(18deg) rotateY(-16deg) rotateZ(13deg) scale(1.05);
   transform-origin: 50% 50%;
 }
-.mur-graella img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; border-radius: .45rem;
+/* one row: a strip with the covers twice; it slides by exactly one copy and starts over (no seam) */
+.mur-fila { overflow: visible; }
+.mur-tira { display: flex; gap: var(--gap); width: max-content; will-change: transform;
+  animation: mur-llisca var(--durada, 160s) linear var(--inici, 0s) infinite; }
+.mur-fila.enrere .mur-tira { animation-direction: reverse; }
+@keyframes mur-llisca { from { transform: translateX(0); } to { transform: translateX(calc(-50% - var(--gap) / 2)); } }
+.mur-graella img { width: calc((175vmax - (var(--columnes) - 1) * var(--gap)) / var(--columnes)); flex: none; aspect-ratio: 1; object-fit: cover; display: block; border-radius: .45rem;
   background: var(--nit-2); box-shadow: 0 .6rem 1.4rem hsl(232 60% 6% / .55); }
+[data-moviment="redueix"] .mur-tira { animation: none; }
+@media (prefers-reduced-motion: reduce) { .mur-tira { animation: none; } }
 /* Night veil: opaque at the foot of the page, thinning as it rises (eased stops, no visible band),
    a soft pool behind the headline and a light darkening at the very top for the header. */
 .mur::after { content: ""; position: absolute; inset: 0;
@@ -58,6 +66,12 @@ a { color: inherit; }
 .accions { display: flex; align-items: center; gap: .8rem; }
 .llengua { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding: 0 .6rem 0 .7rem;
   border: 1.5px solid hsl(42 76% 95.9% / .55); border-radius: .5rem; background: hsl(232 42% 14% / .6); }
+.tema-boto { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; color: inherit; cursor: pointer;
+  border: 1.5px solid hsl(42 76% 95.9% / .55); border-radius: .5rem; background: hsl(232 42% 14% / .6); }
+.tema-boto svg { width: 1.35rem; height: 1.35rem; }
+.tema-boto:hover { background: hsl(232 42% 22% / .8); }
+.tema-boto.gira svg { animation: gira-tema .5s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes gira-tema { from { rotate: -100deg; scale: .4; opacity: 0; } to { rotate: 0deg; scale: 1; opacity: 1; } }
 .llengua svg { width: 1.1rem; height: 1.1rem; flex: none; }
 .llengua select { font: inherit; font-size: 1rem; color: inherit; background: transparent; border: 0; min-height: 44px; padding: .2rem 0; cursor: pointer; }
 .llengua select option { color: var(--tinta); background: var(--paper); }
@@ -150,7 +164,8 @@ h1 { font: var(--t6)/1.02 var(--titol); margin: 0; color: var(--paper); text-wra
 
 /* ---------- small screens ---------- */
 @media (max-width: 720px) {
-  .mur-graella { grid-template-columns: repeat(9, 1fr); width: 240vmax; }
+  .mur-graella { --columnes: 9; width: 240vmax; }
+  .mur-graella img { width: calc((240vmax - (var(--columnes) - 1) * var(--gap)) / var(--columnes)); }
   .capcalera { padding: 1rem 0; }
   .logo { font-size: var(--t2); }
   .llengua { padding: 0 .45rem; }
