@@ -57,7 +57,10 @@ data to a shared instance.
 
 ## First-deploy checklist
 1. `docker compose build` succeeds.
-2. Open the URL in a private window: the access form appears, the page loads after entering the code, `/api/estat`
-   shows the AINA models, the microphone prompt works (needs HTTPS).
-3. Hammer a model endpoint (`for i in $(seq 20); do curl -s -o /dev/null -w '%{http_code}\n' -X POST …; done`): the
-   13th call gets 429.
+2. Open the URL in a private window: the `/acces` form appears; after entering `ACCESS_CODE`, `/` redirects to
+   **Benvinguda** (`/static/benvinguda/index.html`), `/api/estat` shows the AINA models, and the microphone prompt
+   works (needs HTTPS).
+3. Run the pre-demo smoke check against the deployed URL:
+   `python scripts/check_demo_smoke.py --url https://<url> --access-code "$ACCESS_CODE" --http-only`.
+4. Hammer a heavy model endpoint (`for i in $(seq 20); do curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<url>/api/tts -H "X-Access-Code: $ACCESS_CODE" -H 'Content-Type: application/json' -d '{"text":"Hola"}'; done`):
+   the 13th call gets `429`.
