@@ -1,7 +1,7 @@
 # HTTP contract (backend ↔ web)
 
 Source: `backend/app/core/api.py` (`/api/estat`, `/api/transcriu`, `/api/tts`), `backend/app/main.py` (`/api/salut`,
-`/`, `/static`), `backend/app/core/security.py` (`/acces`, headers, caps, rate limits) and each feature's router in
+`/api/movil/versio`, `/`, `/static`, `/movil`), `backend/app/core/security.py` (`/acces`, headers, caps, rate limits) and each feature's router in
 `backend/app/features/<name>/__init__.py`. A feature's endpoints exist only if it is listed in `FEATURES`. If you
 change a shape, update this file in the same PR ("Contract change" in the PR body).
 
@@ -27,6 +27,11 @@ rate limit (`Retry-After` seconds; stricter heavy tier on `POST /api/transcriu`,
 ## Core (every idea)
 ### `GET /api/salut` → `{ "ok": true }`
 Health check; open even behind the access code.
+
+### `GET /api/movil/versio` → `{ "versio": "<12 hex>", "fitxers": ["/movil/", "/movil/app.js", …] }`
+The phone app's version: a hash of every file in `movil/` (`.md` and dotfiles left out) and the files its service
+worker keeps (all but `sw.js`). The phone asks on every opening; a new hash registers `sw.js?v=<hash>`, which
+downloads that list into its own cache and reloads the page. Only present when `movil/` exists.
 
 ### `GET /api/estat`
 ```jsonc

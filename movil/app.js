@@ -43,7 +43,27 @@ async function mostra() {
 addEventListener("hashchange", mostra);
 mostra();
 
-// installable and fast to open again: the service worker keeps the app's own files (never the child's data)
+// installable and instant to open again: the service worker keeps every file of this version on the phone (never the
+// child's data). On every opening, and when the app comes back to the front, ask the laptop for its version: a new
+// one installs a new worker (sw.js?v=<hash>), which takes over, and the page reloads once onto the new code.
 if ("serviceWorker" in navigator && !/[?&]sensesw\b/.test(location.search)) {
-  addEventListener("load", () => navigator.serviceWorker.register("/movil/sw.js", { scope: "/movil/" }).catch(() => {}));
+  const sw = navigator.serviceWorker;
+  let teniaVersio = !!sw.controller;
+  sw.addEventListener("controllerchange", () => { if (teniaVersio) location.reload(); teniaVersio = true; });
+  const comprova = async () => {
+    try {
+      const r = await fetch("/api/movil/versio", { cache: "no-store" });
+      if (!r.ok) return;
+      const { versio } = await r.json();
+      if (versio && versio !== versioActual()) await sw.register(`/movil/sw.js?v=${versio}`, { scope: "/movil/", updateViaCache: "none" });
+    } catch { /* offline: keep the version we have */ }
+  };
+  addEventListener("load", comprova);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") comprova(); });
+}
+
+/** The version this page runs (the hash in the active service worker's URL), or "" before the first install. */
+function versioActual() {
+  const u = navigator.serviceWorker?.controller?.scriptURL;
+  return u ? new URL(u).searchParams.get("v") || "" : "";
 }

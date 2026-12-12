@@ -76,6 +76,9 @@ export function munta(el) {
       h("summary", { style: "font-weight:700;min-height:2.6rem;display:flex;align-items:center;cursor:pointer" }, "Per a la mestra o la família"),
       h("label.camp", { style: "margin-top:.6rem" }, "Codi de classe", classe),
       h("p", { style: "margin-top:.6rem" }, "Saltacontes guarda el nom i el progrés només en aquest mòbil. L'àudio no es guarda mai."),
-      h("button.boto.ample", { type: "button", onclick: esborra, style: "margin-top:.6rem" }, icona("tanca"), "Esborra-ho tot")),
+      h("button.boto.ample", { type: "button", onclick: esborra, style: "margin-top:.6rem" }, icona("tanca"), "Esborra-ho tot"),
+      // which version this phone runs: if it differs from the laptop's, closing and opening the app updates it
+      h("p.versio", { style: "margin-top:.8rem;color:var(--text-suau);font-size:.9rem" },
+        `Versió de l'app: ${new URL(navigator.serviceWorker?.controller?.scriptURL || "x:/?v=").searchParams.get("v") || "sense instal·lar"}`)),
   ));
 }

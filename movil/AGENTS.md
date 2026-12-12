@@ -9,7 +9,7 @@ HTTP contract (`docs/API.md`) and the cover URLs the API returns (`/static/comu/
 | Path | What |
 | --- | --- |
 | `index.html`, `app.js`, `app.css` | Shell, hash router (`#/`, `#/hola`, `#/biblioteca`, `#/llegir/<id>[/lliure]`, `#/escriure`, `#/jocs[/troba\|/parelles]`, `#/parlar[/<id>]`, `#/ajustos`); each screen module exports `munta(el, params)` → cleanup |
-| `sw.js`, `manifest.webmanifest`, `icones/` | Offline shell: app code network-first (never mixes old and new modules), fonts/icons/covers stale-while-revalidate, `/api` never cached. Bump `VERSIO` when the precache list changes |
+| `sw.js`, `manifest.webmanifest`, `icones/` | Versioned shell: `app.js` asks `/api/movil/versio` on every opening and registers `sw.js?v=<hash>`; each version caches every file of the app (cache-first, no round trips through the tunnel), a new hash reloads the page onto it. Covers stale-while-revalidate, `/api` never cached. Nothing to bump by hand; the version shows in Ajustos |
 | `nucli/ajustos.js` | Settings in `localStorage` key `saltacontes.movil` (own key, not the web's), `aplica()` → `html[data-*]`, `magatzem(nom)` for small stores (written pages, bookmarks) |
 | `nucli/api.js` | `api()`, `apiCau()`, TTS `digues()` (WebAudio first: iPhones refuse a late `<audio>.play()`), `grava()` (MediaRecorder + level), `transcriu()`, `serveis()` from `/api/estat`, `avisaMicro()`, `motiuOida()` |
 | `nucli/avis.js` | `avisa(text)`: the visible notice at the top. Every failure is shown, never only spoken (with the voice down, speech is silence) |
