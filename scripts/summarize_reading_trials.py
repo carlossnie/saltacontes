@@ -9,6 +9,11 @@ Markdown report with:
   numbers still missing, so tales short of three trials are flagged;
 - recognised (``encerts``), assisted (``avancos_assistits``) and missed (``falta``)
   totals, kept separate (assisted never adds to recognised);
+- page coverage per tale: for each accepted take, whether it read the full tale
+  (pages covered == tale pages) or only part of it, plus the page-readings summed
+  across takes against the possible total (tale pages x ``--trials``). Counts carry
+  no page identities, so this is never reported as unique pages (three one-page
+  takes may all be page 1);
 - every row that was rejected and why.
 
 Only valid trials count. A row is ignored when blank, and rejected (never counted)
@@ -79,6 +84,24 @@ class Summary:
     def totals(self) -> dict[str, int]:
         keys = ("pages", "recognised", "assisted", "missed")
         return {k: sum(v[k] for v in self.valid.values()) for k in keys}
+
+    def page_coverage(self) -> list[dict]:
+        """Per tale: full vs partial accepted takes and page-readings vs possible.
+
+        ``read`` sums page counts across accepted takes (page-readings, not unique
+        pages); ``possible`` is ``pagines * trials_per_tale``.
+        """
+        out = []
+        for tale in self.inventory:
+            takes = sorted((n, v["pages"]) for (tid, n), v in self.valid.items() if tid == tale["id"])
+            full = [n for n, p in takes if p == tale["pagines"]]
+            partial = [n for n, p in takes if p < tale["pagines"]]
+            out.append({
+                "id": tale["id"], "pagines": tale["pagines"], "takes": takes,
+                "full": len(full), "partial": len(partial),
+                "read": sum(p for _, p in takes), "possible": tale["pagines"] * self.trials_per_tale,
+            })
+        return out
 
     @property
     def complete(self) -> bool:
@@ -194,6 +217,7 @@ def summarise(
 def render_report(summary: Summary, sources: list[str]) -> str:
     cov = summary.coverage()
     totals = summary.totals()
+    pages = summary.page_coverage()
     complete = sum(1 for c in cov if not c["missing"])
     n = summary.trials_per_tale
     lines = [
@@ -204,7 +228,11 @@ def render_report(summary: Summary, sources: list[str]) -> str:
         f"- Coverage: **{complete}/{len(cov)} tales complete** · "
         f"**{len(summary.valid)}/{len(cov) * n} valid trials** · {len(cov) - complete} tales short of {n} trials.",
         f"- Recognised (`encerts`): **{totals['recognised']}** · Assisted advances (`avancos_assistits`): "
-        f"**{totals['assisted']}** · Missed (`falta`): **{totals['missed']}** · Pages covered: {totals['pages']}.",
+        f"**{totals['assisted']}** · Missed (`falta`): **{totals['missed']}**.",
+        f"- Page coverage: {sum(c['full'] for c in pages)} full-tale takes · "
+        f"{sum(c['partial'] for c in pages)} partial takes · "
+        f"page-readings {totals['pages']}/{sum(c['possible'] for c in pages)} possible "
+        "(summed across takes, not unique pages).",
         f"- Rejected rows: {len(summary.rejected)} (capture fails: {summary.capture_fails}, "
         f"ASR fails: {summary.asr_fails}) · Blank rows ignored: {summary.blank_rows}.",
         "",
@@ -217,6 +245,21 @@ def render_report(summary: Summary, sources: list[str]) -> str:
         missing = ", ".join(map(str, c["missing"])) or "—"
         status = "complete" if not c["missing"] else f"SHORT ({c['valid']}/{n})"
         lines.append(f"| `{c['id']}` | {c['nivell']} | {c['valid']}/{n} | {missing} | {status} |")
+    lines += [
+        "",
+        "## Page coverage by tale",
+        "",
+        "Accepted takes only. *Full* = the take covered every page of the tale; *partial* = fewer pages. "
+        "*Page-readings* sum the page counts across takes against tale pages x trials; counts do not say "
+        "which pages were read, so this is not a count of unique pages.",
+        "",
+        "| Tale ID | Pages | Full takes | Partial takes | Pages per take | Page-readings |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for c in pages:
+        per_take = ", ".join(f"T{n}: {p}/{c['pagines']}" for n, p in c["takes"]) or "—"
+        lines.append(f"| `{c['id']}` | {c['pagines']} | {c['full']} | {c['partial']} | {per_take} | "
+                     f"{c['read']}/{c['possible']} |")
     lines += ["", "## Rejected rows", ""]
     if summary.rejected:
         lines += ["| Worksheet | Line | Tale ID | Reason |", "| --- | --- | --- | --- |"]
