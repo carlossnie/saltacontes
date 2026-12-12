@@ -77,6 +77,7 @@ export function capSVG(avatar = "taronja") {
 const CABELL = "M -15 1 C -17 -6 -16 -12 -12 -15 L -19 -19 L -9 -18.5 L -11 -26 L -3 -19.5 L -1 -28 L 3.5 -19.5 L 9 -25 L 9 -17 L 15 -18 L 13.5 -9 C 10 -12 3 -13 -3 -11 C -8 -9.5 -12 -5 -15 1 Z";
 
 const tots = new Set();
+let numFiltres = 0;
 let rellotge = null, darrer = 0;
 let manual = false;
 function bucle(ara) {
@@ -117,6 +118,9 @@ class Personatge {
     this.feines = []; // per-frame callbacks of running actions
     this.cua = Promise.resolve();
     this.gir = new Molla(mirant === "dreta" ? 1 : mirant === "esquerra" ? -1 : 0, 3.2, 0.62);
+    // Which side the drawing faces. It changes only past a clear turn: a spring settling on "front" overshoots
+    // around 0, and flipping on every sign change mirrored the face back and forth while standing still.
+    this.costat = mirant === "esquerra" ? -1 : 1;
     this.m = {};
     for (const k of ["incl", "cap", "sy", "alt", "rot"]) this.m[k] = new Molla(REPOS[k], 4, 0.45);
     this.m.sy.freq = 3.4; this.m.sy.zeta = 0.32; // squash rebounds (overshoot)
@@ -147,25 +151,50 @@ class Personatge {
     this.aplicaAvatar(this.avatar || ajust("avatar"));
     this.ombra = el("ellipse", { cx: 0, cy: 1, rx: 17, ry: 3.2, fill: "var(--ombra-personatge, hsl(28 45% 30% / .28))" }, svg);
     this.grupPols = el("g", { fill: "var(--pols, hsl(36 40% 72% / .8))" }, svg);
-    const cos = this.cos = el("g", {}, svg);
+    // Drawn on paper: the ink line wobbles a little (static, like a hand-inked drawing) and the fills carry the
+    // paper's grain. Built once per character; the turbulence never changes, so nothing «boils».
+    const id = `pj-paper-${++numFiltres}`;
+    const filtre = el("filter", { id, x: "-8%", y: "-6%", width: "116%", height: "112%", "color-interpolation-filters": "sRGB" }, el("defs", {}, svg));
+    el("feTurbulence", { type: "fractalNoise", baseFrequency: "0.3", numOctaves: "2", seed: "4", result: "ona" }, filtre);
+    el("feDisplacementMap", { in: "SourceGraphic", in2: "ona", scale: "0.7", xChannelSelector: "R", yChannelSelector: "G", result: "traç" }, filtre);
+    el("feTurbulence", { type: "fractalNoise", baseFrequency: "1.3 0.7", numOctaves: "2", seed: "11", result: "fibra" }, filtre);
+    el("feColorMatrix", { in: "fibra", type: "matrix", values: "0 0 0 0 0.17  0 0 0 0 0.11  0 0 0 0 0.05  0.55 0 0 0 -0.3", result: "gra" }, filtre);
+    el("feComposite", { in: "gra", in2: "traç", operator: "in", result: "graDins" }, filtre);
+    const fusio = el("feMerge", {}, filtre);
+    el("feMergeNode", { in: "traç" }, fusio);
+    el("feMergeNode", { in: "graDins" }, fusio);
+    const cos = this.cos = el("g", { filter: `url(#${id})` }, svg);
     const linia = "var(--linia, #2B2118)";
     const membre = (pare, color, gruix) => {
       const g = el("g", {}, pare);
       return {
         g,
         vora: el("path", { fill: "none", stroke: linia, "stroke-width": gruix + 3, "stroke-linecap": "round", "stroke-linejoin": "round" }, g),
+        contorns: el("g", {}, g), // outlines of the sleeve, hand and shoe: under every fill, so the limb reads as one piece
         ple: el("path", { fill: "none", stroke: color, "stroke-width": gruix, "stroke-linecap": "round", "stroke-linejoin": "round" }, g),
       };
     };
+    // a limb's extra piece: its outline goes under the limb's fill, its fill over it
+    const peça = (d, tag, attrsVora, attrsPle) => {
+      const vora = el(tag, attrsVora, d.contorns);
+      const ple = el(tag, attrsPle, d.g);
+      return { vora, ple, set(k, v) { vora.setAttribute(k, v); ple.setAttribute(k, v); } };
+    };
     const pell = "var(--pell, hsl(46 92% 74%))";
     this.d = {};
+    const braçPeces = (d, maniga) => {
+      d.maniga = peça(d, "path", { fill: "none", stroke: linia, "stroke-width": 11.6, "stroke-linecap": "round" },
+        { fill: "none", stroke: maniga, "stroke-width": 8.8, "stroke-linecap": "round" });
+      d.ma = peça(d, "circle", { r: 5.5, fill: linia }, { r: 4, fill: pell });
+    };
+    const sabata = (d) => peça(d, "path", { fill: linia, stroke: linia, "stroke-width": 3.2, "stroke-linejoin": "round" },
+      { fill: "var(--sabata, var(--tomaquet))" });
     this.d.bL = membre(cos, pell, 5.4);
-    this.d.bL.maniga = el("path", { fill: "none", stroke: "var(--samarreta-fosc)", "stroke-width": 8.8, "stroke-linecap": "round" }, this.d.bL.g);
-    this.d.bL.ma = el("circle", { r: 4, fill: pell, stroke: linia, "stroke-width": 1.6 }, this.d.bL.g);
+    braçPeces(this.d.bL, "var(--samarreta-fosc)");
     this.d.cL = membre(cos, pell, 6);
-    this.d.cL.sabata = el("path", { fill: "var(--sabata, var(--tomaquet))", stroke: linia, "stroke-width": 1.6, "stroke-linejoin": "round" }, this.d.cL.g);
+    this.d.cL.sabata = sabata(this.d.cL);
     this.d.cN = membre(cos, pell, 6);
-    this.d.cN.sabata = el("path", { fill: "var(--sabata, var(--tomaquet))", stroke: linia, "stroke-width": 1.6, "stroke-linejoin": "round" }, this.d.cN.g);
+    this.d.cN.sabata = sabata(this.d.cN);
     // torso: shorts + T-shirt, drawn around the hips (0,0) and rotated by the lean
     const tors = this.tors = el("g", {}, cos);
     el("path", { d: "M -8.5 -6 L 9 -6 L 10.4 5.5 Q 5 7.2 1 4.4 Q -4 7.2 -9.6 5.5 Z", fill: "var(--pantalo, #2A2420)", stroke: linia, "stroke-width": 1.6, "stroke-linejoin": "round" }, tors);
@@ -195,8 +224,7 @@ class Personatge {
     this.pel = el("path", { d: CABELL, fill: "var(--cabell, #1E1712)", stroke: linia, "stroke-width": 1.5, "stroke-linejoin": "round" }, cap);
     // near arm last (over the body) and the object it holds
     this.d.bN = membre(cos, pell, 5.4);
-    this.d.bN.maniga = el("path", { fill: "none", stroke: "var(--samarreta)", "stroke-width": 8.8, "stroke-linecap": "round" }, this.d.bN.g);
-    this.d.bN.ma = el("circle", { r: 4, fill: pell, stroke: linia, "stroke-width": 1.6 }, this.d.bN.g);
+    braçPeces(this.d.bN, "var(--samarreta)");
     this.maObjecte = el("g", {}, cos);
     arrel.append(svg);
     this.pare.append(arrel);
@@ -277,7 +305,8 @@ class Personatge {
 
   _pinta() {
     const g = clamp(this.gir.x, -1, 1);
-    const s = g < 0 ? -1 : 1;
+    if (g > 0.12) this.costat = 1; else if (g < -0.12) this.costat = -1;
+    const s = this.costat;
     const perfil = Math.abs(g); // 0 front … 1 profile
     const m = this.m;
     const respira = 1 + Math.sin(this.t * 2 * Math.PI * 0.3) * 0.012;
@@ -308,8 +337,8 @@ class Personatge {
     const cama = (d, k, dx) => {
       const r = membre(d, [H[0] + dx, H[1] + 2], [m[k][0].x, -Math.abs(m[k][1].x)], [15.5, 16]);
       const ang = r.a2 / RAD * 0.55 + (m[k][0].x < -20 ? -12 : 0);
-      d.sabata.setAttribute("d", "M -3.2 -2.2 Q -3.6 2.6 0 2.8 L 7 2.8 Q 9.6 2.6 9 0.2 Q 8.2 -2 4 -2.6 Q 0 -3.4 -3.2 -2.2 Z");
-      d.sabata.setAttribute("transform", `translate(${f1(r.e[0])} ${f1(r.e[1] - 1)}) rotate(${f1(-ang)})`);
+      d.sabata.set("d", "M -3.2 -2.2 Q -3.6 2.6 0 2.8 L 7 2.8 Q 9.6 2.6 9 0.2 Q 8.2 -2 4 -2.6 Q 0 -3.4 -3.2 -2.2 Z");
+      d.sabata.set("transform", `translate(${f1(r.e[0])} ${f1(r.e[1] - 1)}) rotate(${f1(-ang)})`);
     };
     cama(this.d.cL, "cL", -ampleMal);
     cama(this.d.cN, "cN", ampleMal);
@@ -317,9 +346,9 @@ class Personatge {
     const braç = (d, k, esp) => {
       const r = membre(d, esp, [m[k][0].x, m[k][1].x], [12.5, 12], m.incl.x);
       const a1 = (m[k][0].x + m.incl.x) * RAD;
-      d.maniga.setAttribute("d", `M ${f1(esp[0])} ${f1(esp[1])} L ${f1(esp[0] + Math.sin(a1) * 4.6)} ${f1(esp[1] + Math.cos(a1) * 4.6)}`);
-      d.ma.setAttribute("cx", f1(r.e[0]));
-      d.ma.setAttribute("cy", f1(r.e[1]));
+      d.maniga.set("d", `M ${f1(esp[0])} ${f1(esp[1])} L ${f1(esp[0] + Math.sin(a1) * 4.6)} ${f1(esp[1] + Math.cos(a1) * 4.6)}`);
+      d.ma.set("cx", f1(r.e[0]));
+      d.ma.set("cy", f1(r.e[1]));
       return r;
     };
     braç(this.d.bL, "bL", espL);
@@ -458,7 +487,7 @@ class Personatge {
     const r = this.svg.getBoundingClientRect();
     const cx = r.left + r.width / 2, cy = r.top + r.height * 0.3;
     const dx = x - cx, dy = y - cy, n = Math.hypot(dx, dy) || 1;
-    const s = this.gir.x < 0 ? -1 : 1;
+    const s = this.costat;
     this.objectiuMirada = true;
     this.mirada.x.obj = clamp((dx / n) * s, -1, 1);
     this.mirada.y.obj = clamp(dy / n, -1, 1);
