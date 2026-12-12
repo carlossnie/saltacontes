@@ -39,6 +39,8 @@
 
 /* buttons: paper strips (comu/paper.css .boto-paper); the mic is the tomato call to action and turns sage while it listens */
 .botons .boto-paper { flex: 0 1 auto; }
+/* darker tomato: white text reaches 4.5:1 */
+.full-parlar .boto-paper.principal { background: hsl(9.5 72% 44%); }
 #parla[aria-pressed="true"] { background: var(--salvia-fosc); color: hsl(42 100% 97%); }
 .full-parlar button:disabled { opacity: .5; cursor: default; transform: none; }
 .full-parlar button, .full-parlar a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
