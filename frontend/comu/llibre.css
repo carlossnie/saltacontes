@@ -97,7 +97,7 @@
 .llibre-cos:is([data-estat="tancat"], [data-estat="obrint"]) > .llibre-centre { visibility: hidden; }
 /* contents keep clear of the corners: the page's bottom row leaves room for them */
 .full-dreta .peu-pagina { padding-inline-end: calc(var(--cant) * .78); }
-.llibre[data-pagines="1"] .full-dreta .peu-pagina { padding-inline: calc(var(--cant) * .78); }
+.llibre[data-pagines="1"] .full-dreta .peu-pagina { padding-inline: calc(var(--cant) * .42) calc(var(--cant) * .78); }
 
 /* the closed cover: a board with the tale's picture and its title in Bagel */
 .portada-llibre { position: absolute; z-index: 8; left: var(--pw); top: calc(-1 * var(--vora)); width: calc(var(--pw) + var(--vora));

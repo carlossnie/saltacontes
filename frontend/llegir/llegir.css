@@ -263,3 +263,8 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .opcions-lectura { display
 /* very large screens (4K): grow the whole reader, header included, so the book keeps its reading size */
 @media (min-width: 120rem) and (min-height: 70rem) { :root { font-size: calc(125% * var(--escala-ui, 1)); } }
 @media (min-width: 200rem) and (min-height: 112rem) { :root { font-size: calc(175% * var(--escala-ui, 1)); } }
+
+/* #458 one page: the kind message gets the whole row above the mic, the mic sits between the two turn corners */
+.llibre[data-pagines="1"] .peu-pagina { grid-template-columns: minmax(0, 1fr); grid-template-areas: "msg" "mic"; justify-items: center; }
+.llibre[data-pagines="1"] .missatge { text-align: center; min-height: 0; }
+.llibre[data-pagines="1"] .missatge:empty { display: none; }
