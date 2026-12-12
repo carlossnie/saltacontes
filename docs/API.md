@@ -31,7 +31,8 @@ long, 503 `{"error"}` when the ASR is down (the page should offer to type).
 
 ### `POST /api/tts` (JSON `{ "text", "accent?", "veu?" }`) → `audio/wav`
 Text cut at 2,000 characters. `accent` only matters with a local multi-accent Matxa (`TTS_PROVIDER=local`); the event
-voice is central, `veu` `"0"`–`"7"` picks its speaker. 503 when the voice is down (show the text anyway).
+voice is central, `veu` `"0"`–`"7"` picks its speaker. 503 when the voice is down (show the text anyway). The WAV is
+levelled to one speech level (16-bit PCM; same format, rate and length; silence untouched, #283).
 
 ## Saltacontes features
 `escena` = a scene script (`contracts/escena.md`). `alumne` (nickname, default `"anonim"`) and `classe` (class code,

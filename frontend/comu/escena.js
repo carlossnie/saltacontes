@@ -9,7 +9,7 @@ import dibuixat from "/static/comu/motor/estils/dibuixat.js";
 import paper from "/static/comu/motor/estils/paper.js";
 import plastilina from "/static/comu/motor/estils/plastilina.js";
 import ombres from "/static/comu/motor/estils/ombres.js";
-import { SO_ACCIO, reprodueix, so } from "/static/comu/so.js";
+import { escenaSona, reprodueix, so, soAccio, sonsFets } from "/static/comu/so.js";
 import vectorial from "/static/comu/motor/estils/vectorial.js";
 const DIBUIX = dibuixat; // the style that draws every catalogue id: the look other styles borrow
 
@@ -191,6 +191,7 @@ async function posaExtres(e, escena, s, dibuixa) {
 
 async function juga(e, escena, { text = true, dibuixa = null, veu = null } = {}) {
   const s = await carrega();
+  const sons0 = sonsFets();
   // the Matxa voice reads the sentence while it plays (#132); the next sentence waits for it to finish
   const parla = veu ? Promise.resolve(veu).then((a) => reprodueix(a)).catch(() => {}) : null;
   e.svg.setAttribute("aria-label", escena.text || "");
@@ -248,6 +249,8 @@ async function juga(e, escena, { text = true, dibuixa = null, veu = null } = {})
   await Promise.all(looks);
   if (escena.ambient) e.temps(escena.ambient);
   await posaExtres(e, escena, s, dibuixa);
+  // #283: a page with nobody new and no action that sounds still gets a soft page cue (never an unrelated sound)
+  if (sonsFets() === sons0 && !escenaSona(escena, 0, (fa) => !!ICONES[fa])) so("pagina");
   // the light and the sky follow the strongest emotion the sentence names
   const emos = escena.personatges.map((p) => p.emocio).filter(Boolean);
   e.ambient(PES.find((m) => emos.includes(m)) ?? "neutre");
@@ -551,10 +554,10 @@ async function fes(e, ac) {
   const rel = ac.relacio;
   if (ac.no) { // «el drac no vola»: it does not; it shakes its head
     if (t) await a.miraA(t.x);
-    so("nega");
+    so(soAccio(ac));
     return a.nega();
   }
-  so(SO_ACCIO[ac.fa] ?? (ICONES[ac.fa] ? "espurna" : null));
+  so(soAccio(ac, !!ICONES[ac.fa]));
   if (ICONES[ac.fa]) {
     if (t) await camina(e, a, t, "al_costat", false);
     return a.activitat(ICONES[ac.fa]);

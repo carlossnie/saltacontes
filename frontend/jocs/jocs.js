@@ -5,6 +5,7 @@
 import { $, api, digues, estat, perfil } from "/static/comu/api.js";
 import { botoLliura, demanaNom, enllacSaltacontes } from "/static/comu/classroom.js";
 import { pinta } from "/static/comu/escena.js";
+import { dibuix } from "/static/comu/dibuixos.js";
 import { so } from "/static/comu/so.js";
 import { muntaCapcalera } from "/static/comu/capcalera.js";
 import { enllacos } from "/static/comu/transicio.js";
@@ -128,7 +129,7 @@ function pont() {
   let fetes = 0;
   const botons = [];
   for (let i = 0; i < paraules.length; i++) {
-    const a = el("button", `${esq[i].emoji} ${esq[i].paraula}`);
+    const a = el("button", esq[i].paraula);
     a.type = "button";
     a.lang = "ca";
     a.dataset.w = esq[i].paraula;
@@ -188,7 +189,10 @@ function memory() {
     b.setAttribute("aria-label", "Carta tapada");
     const destapa = () => {
       b.classList.remove("tapada");
-      b.replaceChildren(carta.cara === "dibuix" ? el("span", carta.w.emoji, "gran") : el("span", carta.w.paraula));
+      // the picture side shows a drawing of the word (comu/dibuixos.js); a word with none shows its emoji
+      const d = carta.cara === "dibuix" && dibuix(carta.w.paraula);
+      if (d) d.setAttribute("aria-hidden", "true");
+      b.replaceChildren(d || el("span", carta.cara === "dibuix" ? carta.w.emoji : carta.w.paraula, carta.cara === "dibuix" ? "gran" : ""));
       b.setAttribute("aria-label", carta.cara === "dibuix" ? `Dibuix: ${carta.w.paraula}` : carta.w.paraula);
     };
     const tapa = () => {
@@ -210,7 +214,7 @@ function memory() {
         marcador.paraules.add(x.carta.w.paraula);
         x.b.classList.add("fet");
         y.b.classList.add("fet");
-        avis(`${atzar(BE)} ${x.carta.w.emoji} ${x.carta.w.paraula}`, "be");
+        avis(`${atzar(BE)} ${x.carta.w.paraula}`, "be");
         so("espurna");
         if (++parelles === paraules.length) acaba("memory", "Memory parlant");
       } else {
@@ -298,8 +302,8 @@ async function completa() {
 }
 
 // ---------- menu ----------
-const JOCS = { troba: ["🔎 Troba-la a l'escena", troba], pont: ["🌉 Pont de llengües", pont],
-  memory: ["🃏 Memory parlant", memory], completa: ["✏️ Completa la frase", completa] };
+const JOCS = { troba: ["Troba-la a l'escena", troba], pont: ["Pont de llengües", pont],
+  memory: ["Memory parlant", memory], completa: ["Completa la frase", completa] };
 
 function obre(joc) {
   jocActual = joc;
