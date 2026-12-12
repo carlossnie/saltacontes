@@ -6,7 +6,7 @@
 .llibre { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
   min-width: 0; min-height: 0; --vora: clamp(.4rem, 1.1vmin, .72rem); --tapa-color: var(--salvia-fosc); }
 .llibre-vol { position: relative; }
-.llibre-cos { position: relative; --avancat: 0; --pw: 300px; --ph: 400px;
+.llibre-cos { position: relative; --avancat: 0; --pw: 300px; --ph: 400px; touch-action: pan-y pinch-zoom;
   --te: calc(2px + var(--avancat) * 7px); --td: calc(2px + (1 - var(--avancat)) * 7px); }
 
 /* boards: cloth over card, larger than the pages; hand-cut irregular corners */
@@ -57,7 +57,7 @@
 .llibre-cos { --cant: clamp(3.4rem, calc(var(--pw) * .15), 4.6rem); }
 @media (hover: none), (pointer: coarse) { .llibre-cos { --cant: clamp(4.2rem, calc(var(--pw) * .2), 5.4rem); } }
 .llibre-nav { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
-.passa.cantonada { position: absolute; top: calc(var(--ph) - var(--cant)); width: var(--cant); height: var(--cant); padding: 0; border: 0;
+.passa.cantonada { position: absolute; top: calc(var(--ph) - var(--cant)); width: var(--cant); height: var(--cant); min-width: 3rem; min-height: 3rem; padding: 0; border: 0;
   background: transparent; cursor: pointer; pointer-events: auto; color: var(--tinta); -webkit-tap-highlight-color: transparent;
   touch-action: manipulation; }
 .passa.cantonada.cantonada-esquerra { left: 0; border-radius: 0 0 0 1.3rem; }
@@ -94,9 +94,9 @@
 .llibre-centre { position: absolute; z-index: 8; top: .45rem; right: .45rem; display: flex; align-items: center; gap: var(--e2); }
 .llibre[data-rtl="1"] .llibre-centre { right: auto; left: .45rem; }
 .llibre-cos:is([data-estat="tancat"], [data-estat="obrint"]) > .llibre-centre { visibility: hidden; }
-/* contents keep clear of the corners: the page's bottom row leaves room for them */
-.full-dreta .peu-pagina { padding-inline-end: calc(var(--cant) * .78); }
-.llibre[data-pagines="1"] .full-dreta .peu-pagina { padding-inline: calc(var(--cant) * .42) calc(var(--cant) * .78); }
+/* contents keep clear of the corners: the page's bottom row leaves room for them (physical sides: corners are always physical left/right) */
+.full-dreta .peu-pagina { padding-right: calc(var(--cant) * .78); }
+.llibre[data-pagines="1"] .full-dreta .peu-pagina { padding-left: calc(var(--cant) * .78); padding-right: calc(var(--cant) * .78); }
 
 /* the closed cover: a board with the tale's picture and its title in Bagel */
 .portada-llibre { position: absolute; z-index: 8; left: var(--pw); top: calc(-1 * var(--vora)); width: calc(var(--pw) + var(--vora));
