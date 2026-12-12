@@ -44,6 +44,15 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   as its text says.
 - **Jocs**: pinned multiple-choice questions; review list of looked-up and missed words with «Escolta».
 - **Mestres**: per class code, per child: sentences read, words/minute, comprehension, looked up, stuck at.
+- **Google Classroom** (`frontend/comu/classroom.js`): plain «Share to Classroom» links, no OAuth, no Google script.
+  Teacher (Mestres, «Classroom» tab): share the class library (material), announce the class code (login link), publish a class-level summary
+  (totals + most-stuck words, no child named), and a reading plan: assigned tales grouped by level, one a week, one
+  assignment each, plus a per-level library link (`biblioteca.html?nivell=`). Pupil: «Lliura a Classroom» at the end
+  of a tale (Llegir), of all questions (Jocs), of the talk (Parlar) and in Escriure, where the story travels in the
+  link (`escriure/index.html?pagina=…`, one per page, replayed on open; never stored on the server). Shared links carry
+  `?classe=` (stored by `comu/api.js`); a child arriving without a nickname is asked for one. Limits: links use the
+  page's origin (must be reachable by pupils), due dates and groups are picked in Classroom's dialog, no grade or
+  roster sync (needs OAuth + the Classroom API).
 - **Famílies**: read-only report of one child (nickname + class code), same numbers plus tales read.
 - The 2D engine (`frontend/comu/escena.js` + `comu/motor/`): springs and rigs, all 17 actions and 7 relations, the
   stage kept between sentences, four styles (`?estil=dibuixat|paper|plastilina|ombres`). The default

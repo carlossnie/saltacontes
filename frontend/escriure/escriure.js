@@ -4,6 +4,7 @@
 // and plays only the new ones, matched by `escena.text`. The story lives in this page's memory only.
 import { $, api, estat, veu } from "/static/comu/api.js";
 import { pinta } from "/static/comu/escena.js";
+import { botoLliura, enllacSaltacontes } from "/static/comu/classroom.js";
 import { gravaConte, potGravar } from "/static/comu/gravacio.js";
 import { posaSo, soActiu } from "/static/comu/so.js";
 
@@ -12,7 +13,9 @@ const MAX_FRASES = 12; // per page, as the backend
 const FINAL = /[.!?…]["»”')]*$/;
 
 /** @type {{text: string, jugades: string[], escenes: object[]}[]} jugades = finished sentences already animated */
-const pagines = [{ text: "", jugades: [], escenes: [] }];
+// A story handed in to Classroom comes back as `?pagina=…` (one per page): it is written again here and plays.
+const rebudes = new URLSearchParams(location.search).getAll("pagina").map((t) => t.slice(0, 2000)).filter((t) => t.trim()).slice(0, 30);
+const pagines = (rebudes.length ? rebudes : [""]).map((text) => ({ text, jugades: [], escenes: [] }));
 let actual = 0;
 let generacio = 0; // bumps on every page change, so a late answer for another page is dropped
 let ocupat = false;
@@ -81,6 +84,7 @@ async function processa() {
   } finally {
     $("pensant").textContent = "";
     ocupat = false;
+    lliura();
     if (pendent) {
       pendent = false;
       processa();
@@ -101,6 +105,8 @@ function mostra() {
   $("video").disabled = gravant || !pagines.some((p) => p.escenes.length);
   nouEscenari();
   for (const e of pg.escenes) pinta($("escenari"), e, { text: false, dibuixa }); // the page's scene plays again
+  processa(); // a page received in the link is drawn the first time it is shown
+  lliura();
 }
 
 $("text").addEventListener("input", () => {
@@ -143,6 +149,19 @@ $("enrere").addEventListener("click", () => {
   mostra();
 });
 
+// «Lliura a Classroom» once the story has a finished sentence: the story itself travels in the link (built at click
+// time, so it is always the latest text). Nothing is stored on our server.
+function lliura() {
+  const c = $("classroom");
+  const te = pagines.some((pg) => pg.jugades.length);
+  c.hidden = !te;
+  if (te && !c.firstChild) {
+    c.append(botoLliura(() => ({
+      url: enllacSaltacontes("/static/escriure/index.html", { pagina: pagines.map((pg) => pg.text.trim()).filter(Boolean) }),
+      titol: "La meva història", text: "He escrit una història a Saltacontes. Obre l'enllaç i mira com es mou!",
+    })));
+  }
+}
 // sound and voice on/off (kept in this browser)
 const botoSo = () => {
   $("so").setAttribute("aria-pressed", String(soActiu()));

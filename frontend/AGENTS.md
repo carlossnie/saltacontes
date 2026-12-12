@@ -7,6 +7,7 @@ vendor any library into the folder that uses it (the demo must work without CDNs
 | Path | What |
 | --- | --- |
 | `index.html` + `inici.js` | Home: nickname, class code, home language, accent and drawing style (localStorage; style previewed live), menu |
+| `comu/classroom.js` | Google Classroom share links (no OAuth): `enllacClassroom`, `botoClassroom(opts or () => opts, label)`, `botoLliura`, `enllacSaltacontes(path, params)`, `demanaNom()` (nickname prompt for `?classe=` arrivals); `api.js` stores a `?classe=` from any shared link |
 | `comu/api.js` | `$`, `api(path, {json|form})` → `{ok, status, data, error}`, `perfil()`, `estat(el)`, `veu(text, accent?)` (Matxa `<audio>` or null), `digues(text, accent?)`, `mantenPerGravar(button, onAudio(blob, ms), onError, onProgres, { alterna: true })` (Space/tap toggles, hold to release, Escape cancels, 120 s limit) |
 | `comu/so.js` | Sound (#132): `so(nom)` synthesised effects, `SO_ACCIO` (action → sound), `reprodueix(audio)` (Matxa through one volume), `posaSo/soActiu` (on/off in localStorage), `flux()` (for recording) |
 | `comu/gravacio.js` | `gravaConte(pagines, {escenari, veu, dibuixa, progres})`: replays a tale and records it as a video in the browser |
@@ -20,7 +21,7 @@ vendor any library into the folder that uses it (the demo must work without CDNs
 | `galeria/` | Review pages (not a feature): `index.html` plays the demo tale and every action in any style; `cataleg.html` shows every character and place still |
 | `llegir/` `escriure/` `jocs/` `mestre/` `parlar/` `familia/` | One page per feature: `index.html` + `<feature>.js` |
 | `llegir/biblioteca.*` | Library (home's 📖 Llegir): tales with level and pages read, assigned first; opens `llegir/index.html?conte=<id>` |
-| `mestre/mestre.css` | Teacher report layout: stacked cards under 800 px, print CSS (no navigation) for paper/PDF |
+| `mestre/` | Espai del mestre (brand of `entrar/`): classes in `localStorage.mestre_classes`, tabs Resum / Alumnes (roster, alerts, sortable table, CSV) / Contes assignats, and a child's file (evolution chart, tales, words, next step, NA/AS/AN/AE assessment). Cards stack under 900 px; print CSS prints the open panel |
 
 ## Rules
 - **No inline scripts** (CSP in `backend/app/core/security.py`): JS in `.js` files; inline `style` is fine. A page that
