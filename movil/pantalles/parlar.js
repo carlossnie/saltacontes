@@ -1,6 +1,7 @@
 // Parlar: the child tells the tale back to its main character by voice (or typing), then answers 2-3 of its questions.
 // Audio goes to /api/parlar/* and is transcribed and dropped by the backend; nothing is kept on the phone.
-import { api, apiCau, calla, digues, grava, potGravar } from "../nucli/api.js";
+import { api, apiCau, avisaMicro, calla, digues, grava, motiuOida, potGravar } from "../nucli/api.js";
+import { avisa } from "../nucli/avis.js";
 import { qui } from "../nucli/ajustos.js";
 import { pinta } from "../motor/escena.js";
 import { so } from "../motor/so.js";
@@ -64,7 +65,7 @@ export function munta(el, [id] = []) {
     const res = await api(ruta, { form: { conte: id, ...(pas >= 0 ? { pregunta: String(preguntes[pas].n) } : {}), ...form } });
     ocupat = false; micro.classList.remove("pensa");
     if (!viu) return;
-    if (!res.ok) { etiqueta.textContent = "Torna-ho a provar"; return; }
+    if (!res.ok) { etiqueta.textContent = "Torna-ho a provar"; avisa(form.audio ? await motiuOida(res) : "Ara no et puc respondre. Torna-ho a provar."); return; }
     const r = res.data;
     if (r.sentit && form.audio) diu(r.sentit, "jo");
     diu(r.resposta); juga(r.escena); digues(r.resposta);
@@ -94,7 +95,7 @@ export function munta(el, [id] = []) {
     }
     calla(); vibra(20);
     try { gravant = await grava({ maxMs: 60000, onNivell: (v) => micro.style.setProperty("--nivell", v.toFixed(2)) }); }
-    catch { posaMode(true); return; }
+    catch (e) { avisaMicro(e); posaMode(true); return; }
     micro.classList.add("grava"); micro.replaceChildren(h("span.ona"), icona("atura")); etiqueta.textContent = "Toca quan acabis";
   });
 

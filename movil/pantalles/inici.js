@@ -1,5 +1,6 @@
 // Home: the boy greets the child by name, and four big doors (Llegir first and biggest).
 import { ajust } from "../nucli/ajustos.js";
+import { serveis } from "../nucli/api.js";
 import { posaNen } from "../nucli/nen.js";
 import { guia, h, rodo, vesA, vibra } from "../nucli/ui.js";
 
@@ -28,5 +29,16 @@ export function munta(el) {
           h("span.icona", { "aria-hidden": "true" }, p.icona), h("span.nom", p.nom))))));
   requestAnimationFrame(() => { nen = posaNen(nenBox); nen.saluda(); });
   guia(text);
+  // for the adult who set it up: say plainly what the laptop's server is missing (nothing fails in silence)
+  serveis().then((s) => {
+    const falta = !s ? ["El mòbil no arriba al portàtil: mira que el servidor i el túnel estiguin oberts."] : [
+      !(s.veu && s.oida && s.model) && "No té els models AINA: sense veu, sense escoltar la lectura i sense respostes. Posa la clau a .env i reinicia el servidor.",
+      !s.ffmpeg && "Li falta ffmpeg: pot fallar escoltar les gravacions del mòbil.",
+      !s.ocr && "Li falta Tesseract: la foto no podrà llegir el text.",
+    ].filter(Boolean);
+    if (falta.length && el.isConnected) {
+      el.querySelector(".cos")?.append(h("div.avis-adult", { role: "note" }, h("strong", "Per a l'adult: al portàtil"), ...falta.map((t) => h("p", t))));
+    }
+  });
   return () => nen?.destrueix();
 }

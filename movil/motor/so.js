@@ -142,6 +142,29 @@ export function reprodueix(a, max = 14) {
   });
 }
 
+/**
+ * Play a voice WAV (bytes) through WebAudio: the voice gain, the mute and the limiter. On an iPhone a late
+ * `<audio>.play()` (after the voice was fetched) is refused, but a context unlocked by the first tap keeps playing.
+ * Returns `{ fi, atura() }`, or null when WebAudio is not running yet (the caller falls back to an `<audio>`).
+ */
+export async function sonaVeu(dades, max = 30) {
+  const c = audio();
+  if (!c || c.state !== "running" || !dades) return null;
+  let buf;
+  try { buf = await c.decodeAudioData(dades.slice(0)); } catch { return null; }
+  const s = c.createBufferSource();
+  s.buffer = buf;
+  s.connect(veuG);
+  parlant++; duck();
+  let fet = false;
+  const fi = new Promise((ok) => {
+    const t = setTimeout(ok, max * 1000);
+    s.onended = () => { clearTimeout(t); ok(); };
+  }).then(() => { if (!fet) { fet = true; parlant--; duck(); } });
+  s.start();
+  return { fi, atura: () => { try { s.stop(); } catch { /* already */ } } };
+}
+
 // ── the synthesiser: a few voices make every sound ──
 function to(c, { tipus = "sine", f0, f1 = f0, t = 0, dur = 0.2, vol = 0.25, corba = "exp" }) {
   const o = c.createOscillator();
