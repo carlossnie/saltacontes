@@ -21,13 +21,13 @@ Us fem arribar la fitxa de tancament de l'Equip 15 (MondongoTV).
 - **Repte:** Repte 1 — Eines d'IA per a la creació de continguts en català
 - **Descripció (≤ 200 paraules):**
 
-  **Saltacontes · Contes que es mouen amb la teva veu.** Molts infants —especialment a les aules d'acollida— tenen dificultats de comprensió lectora en català, i el professorat no té temps d'escoltar llegir cada alumne sovint.
+  **Saltacontes · Contes que es mouen amb la teva veu.** Molts infants —sobretot a les aules d'acollida— tenen dificultats lectores en català i el professorat té poc temps per escoltar-los.
 
-  **Què fa.** A *Llegir*, l'infant llegeix en veu alta un conte (com «El drac petit») amb seguiment en directe; quan es reconeix la frase, l'escena 2D s'anima com a recompensa, sense creus vermelles, amb àudio en català i pistes en la seva llengua materna. A *Escriure*, inventa una història —«El drac vola per sobre del castell»— i veu animat exactament el que ha escrit. *Parlar* permet reexplicar el conte al protagonista per veu, *Jocs* repassa comprensió i vocabulari, i *Mestres* i *Famílies* mostren l'informe en directe (precisió, paraules/min, pistes i encallaments).
+  **Què fa.** A *Llegir*, una biblioteca per nivells (226 contes actius) ofereix lectura guiada en directe (senyal immediat de veu i paraules confirmades): l'escena 2D s'anima sense creus vermelles, amb «Escolta el conte», «Lectura lliure», «Pràctica de pronunciació» opcional i pistes en llengua materna. A *Escriure*, l'infant inventa històries animades fidelment amb catàleg 2D, adhesius emoji i dibuixos SVG. *Parlar* permet reexplicar per veu, *Jocs* repassa comprensió i vocabulari, i *Mestres* i *Famílies* ofereixen informes en directe (PDF) sense IA.
 
-  **Per a qui.** Infants de 3 a 12 anys (aules d'acollida i primària), mestres i famílies, amb privacitat per a menors (sobrenom i codi de classe, sense desar àudio).
+  **Per a qui i privacitat.** Infants de 3 a 12 anys, mestres i famílies; sobrenom i codi de classe en memòria, sense comptes ni àudio desat.
 
-  **Models d'Aina.** Whisper, ALIA, SalamandraTA i Matxa escolten, interpreten, tradueixen i parlen en català. El codi valida i ancora cada escena al text amb alternativa per regles si falla l'API.
+  **Models d'Aina.** Whisper, ALIA, SalamandraTA i Matxa (API d'Aina) escolten, interpreten, tradueixen i parlen en català; el codi valida i ancora cada escena amb alternativa per regles.
 
 - **Vídeo de la demo:** TODO-humà (URL de YouTube o Vimeo, no llistat)
 - **Presentació:** TODO-humà (URL de Google Drive o Dropbox, accessible amb enllaç)
