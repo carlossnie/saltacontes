@@ -21,10 +21,11 @@ from ...core.llm import ask, ask_json
 from ...core.security import heavy
 from ...domain.cataleg import resum
 from ...domain.atributs import entesos
-from ...domain.dibuixos import neteja_svg, no_dibuixable
+from ...domain.dibuixos import neteja_svg, no_dibuixable, violentes
 from ...domain.rica import amb_extres, buida, enriqueix, sense_extres_orfes  # noqa: F401 (re-exported for tests)
 from ...domain.escena import ancora, continua, regles, valida
 from ...domain.metriques import mesures_escrit
+from ...domain.ortografia import corregeix, lexic
 from ...domain.progres import PROGRES
 from ...domain.text import frases, normalitza, tokens
 
@@ -68,9 +69,10 @@ def inadequat(text: str) -> bool:
 def escenes(llm, text: str) -> dict:
     """Scenes of a story. ALIA's scene per sentence when, grounded in the sentence (`ancora`: nothing the text does
     not name), it covers at least what the rules found; the rules' scene otherwise."""
-    text = "\n".join(frases(text)[:MAX_FRASES])
+    originals = frases(text)[:MAX_FRASES]
+    fr = [corregeix(f)[0] for f in originals]  # «el dra bola» is drawn as «el drac vola» (domain.ortografia)
+    text = "\n".join(fr)
     per_regles, no_entes = regles(text)
-    fr = frases(text)
     model = propostes(llm, fr)
     entesos_ = entesos(no_entes)  # size, colour, numbers, weather: code reads them (domain.atributs)
     out, del_model, anterior, dibuixades = [], 0, None, set(entesos_)
@@ -84,11 +86,14 @@ def escenes(llm, text: str) -> dict:
         e, es_model = ancora(valida(proposta, f), r, f, anterior)
         dibuixades |= set((e or {}).pop("mapejades", []))
         e = enriqueix(e, f, anterior)
+        if e:
+            e["text"] = originals[i][:300]  # the page finds each scene by the sentence as the child wrote it
         dibuixades |= {normalitza(w) for x in (e or {}).get("extres", []) for w in x["paraula"].split()}
         out.append(e)
         del_model += es_model
         anterior = continua(anterior, e)
-    no_entes = [w for w in no_entes if normalitza(w) not in dibuixades and not no_dibuixable(w)]
+    callades = set().union(*(violentes(f) for f in fr)) if fr else set()  # never invite drawing a hurt or a weapon
+    no_entes = [w for w in no_entes if normalitza(w) not in dibuixades | callades and not no_dibuixable(w)]
     return {"escenes": [e for e in out if e], "via": "model" if del_model else "regles", "no_entes": no_entes}
 
 
@@ -128,6 +133,8 @@ def propostes(llm, fr: list[str]) -> list[Optional[dict]]:
 def router(ctx: Context) -> APIRouter:
     r = APIRouter()
     heavy("/api/escriure/")
+    # the spelling lexicon reads every pinned tale (~0.5 s): load it now, not during the first child's sentence
+    threading.Thread(target=lexic, daemon=True).start()
 
     @r.post("/api/escriure/escenes")
     def fes_escenes(h: Historia):

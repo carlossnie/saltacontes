@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -153,11 +153,15 @@ def router(ctx: Context) -> APIRouter:
 
     @r.post("/api/llegir/segueix")
     async def segueix_veu(conte: str = Form(...), frase: int = Form(...), audio: Optional[UploadFile] = File(None),
-                          text: str = Form("")):
+                          text: str = Form(""), alumne: str = Form(""), classe: str = Form(""),
+                          request: Request = None):
         """Live word-by-word follow: the audio recorded so far (or typed text) -> where the child is. Stores nothing."""
         _, f = _frase(conte, frase)
         if audio is not None:
-            if espera := limitador.take():  # drop the preview before spending any gateway quota
+            # fair share per reader: nickname + class, else (children without a nickname) the device's address
+            nom = alumne.strip().lower()
+            lector = f"{classe}\x00{nom}" if nom and nom != "anonim" else (request.client.host if request and request.client else "")
+            if espera := limitador.take(lector):  # drop the preview before spending any gateway quota
                 return ocupat(espera)
             data = await read_audio(audio)
             try:
