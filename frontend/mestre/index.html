@@ -26,9 +26,13 @@
         <button type="button" class="menu-accio" id="nova-classe">+ Nova classe</button>
       </div>
     </div>
-    <button type="button" class="codi-boto" id="copia-codi" title="Copia el codi de la classe: els infants l'escriuen per entrar">
-      <span class="codi-etiqueta">Codi de la classe</span> <b id="codi" class="codi"></b> <span class="codi-copia">Copia</span>
-    </button>
+    <div class="codi-bloc">
+      <span class="codi-etiqueta">Codi de la classe</span> <b id="codi" class="codi"></b>
+      <button type="button" class="icona icona-copia" id="copia-codi" aria-label="Copia el codi de la classe" title="Copia el codi de la classe">
+        <svg class="ico-copia" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 15V6a2 2 0 0 1 2-2h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg class="ico-fet" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" hidden><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
     <span class="barra-fi">
       <span id="estat" class="estat"></span>
       <button type="button" class="icona" id="obre-ajustos" aria-label="Configuració" title="Configuració">
@@ -60,7 +64,7 @@
         </label>
         <button type="button" class="boto-icona" id="sentit" aria-label="Ordre descendent" title="Canvia l'ordre">↓</button>
         <span class="eines-fi">
-          <button type="button" class="boto-contorn" id="mostra-afegeix">+ Afegeix alumnes</button>
+          <button type="button" class="boto-contorn" id="mostra-afegeix" aria-expanded="false" aria-controls="form-afegeix">+ Afegeix alumnes</button>
           <button type="button" class="boto-contorn" id="csv" title="Baixa la taula per al full de càlcul">Baixa CSV</button>
           <button type="button" class="boto-contorn" id="imprimeix">Imprimeix</button>
         </span>
@@ -69,7 +73,6 @@
       <form id="form-afegeix" class="afegeix no-imprimir" hidden>
         <input id="nous" placeholder="Sobrenoms separats per comes: Aya, Biel" aria-label="Sobrenoms dels alumnes, separats per comes" autocomplete="off">
         <button class="boto-contorn">Afegeix</button>
-        <p class="nota">Fes servir sobrenoms, mai noms i cognoms. Cada infant entra amb el seu sobrenom i el codi de la classe.</p>
       </form>
 
       <div id="buit" class="buit" hidden>
@@ -92,7 +95,7 @@
         <h2 id="t-tasques">Tasques</h2>
         <button type="button" class="boto-nova no-imprimir" id="nova-tasca">+ Nova tasca</button>
       </div>
-      <p id="tasques-buit" class="buit">Encara no has creat cap tasca. Una tasca és un conte que els infants han de llegir abans d'una data. Prem «+ Nova tasca» per crear-ne una.</p>
+      <p id="tasques-buit" class="buit">Encara no has creat cap tasca.</p>
       <div id="llista-tasques" class="llista-tasques"></div>
       <details id="tasques-passades" class="passades no-imprimir" hidden>
         <summary>Tasques amb la data passada <span id="n-passades"></span></summary>

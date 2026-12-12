@@ -4,6 +4,7 @@
 import { $, api, estat, perfil } from "/static/comu/api.js";
 import { botoClassroom, enllacSaltacontes } from "/static/comu/classroom.js";
 import { botoTema } from "/static/comu/boto-tema.js";
+import { anuncia } from "/static/comu/anuncia.js";
 import { llegeix, desa, escolta, restableix } from "/static/comu/ajustos.js";
 
 const pct = (v) => (v == null ? "—" : `${Math.round(v * 100)} %`);
@@ -26,7 +27,20 @@ function el(tag, text, cls) {
   if (cls) e.className = cls;
   return e;
 }
-const avis = (t) => { $("avis").textContent = t || ""; };
+// Transient status line (live region): shown, then fades out after a few seconds (reduced motion: just disappears).
+let avisTemps = 0;
+const avis = (t) => {
+  const e = $("avis");
+  clearTimeout(avisTemps);
+  e.classList.remove("es-va");
+  e.textContent = t || "";
+  if (!t) return;
+  avisTemps = setTimeout(() => {
+    const quiet = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.moviment === "redueix";
+    e.classList.add("es-va");
+    avisTemps = setTimeout(() => { e.textContent = ""; e.classList.remove("es-va"); }, quiet ? 0 : 600);
+  }, 5000);
+};
 const obert = (d) => d.open;
 function obreDialeg(id) { const d = $(id); if (!d.open) d.showModal(); return d; }
 
@@ -102,6 +116,7 @@ async function triaClasse(codi) {
   $("nom-classe").textContent = actual.nom;
   $("selector-nom").textContent = actual.nom;
   $("codi").textContent = actual.codi;
+  pintaCopiaCodi();
   document.title = `${actual.nom} · Espai del mestre`;
   pintaClasses();
   tancaFitxa();
@@ -139,7 +154,20 @@ $("form-nova").onsubmit = (e) => {
 async function copia(text, ok) {
   try { await navigator.clipboard.writeText(text); avis(ok); } catch { avis(text); }
 }
-$("copia-codi").onclick = () => copia(actual.codi, `Codi ${actual.codi} copiat. Digues-lo als infants: entren amb el seu sobrenom i aquest codi.`);
+// the copy icon turns into a tick and stays so while the shown code is the same; a different code brings the icon back
+let codiCopiat = null;
+function pintaCopiaCodi() {
+  const fet = codiCopiat !== null && codiCopiat === actual.codi;
+  $("copia-codi").querySelector(".ico-copia").toggleAttribute("hidden", fet);
+  $("copia-codi").querySelector(".ico-fet").toggleAttribute("hidden", !fet);
+  $("copia-codi").classList.toggle("fet", fet);
+}
+$("copia-codi").onclick = async () => {
+  try { await navigator.clipboard.writeText(actual.codi); } catch { return avis(actual.codi); }
+  codiCopiat = actual.codi;
+  pintaCopiaCodi();
+  anuncia(`Codi ${actual.codi} copiat`);
+};
 $("copia-enllac").onclick = () => copia(`${location.origin}/static/entrar/index.html?classe=${encodeURIComponent(actual.codi)}`,
   "Enllaç copiat: l'alumnat només haurà d'escriure el seu sobrenom.");
 
@@ -259,7 +287,7 @@ function pintaResum() {
   const s = $("resum");
   s.replaceChildren();
   if (!r || !informe.alumnes.length) return;
-  if (!r.actius) { s.append("Encara cap infant ha llegit. Quan ho facin, aquí veuràs com els va."); return; }
+  if (!r.actius) return;
   s.append(el("b", String(r.actius)), ` de ${r.alumnes} han llegit · de mitjana encerten `, el("b", pct(r.precisio)), " de les paraules");
 }
 
@@ -374,7 +402,15 @@ function pintaTaula() {
       x.onclick = f;
       acc.append(x);
     };
-    if (a.a_la_llista) accio("Treu", `Treu ${a.alumne} de la llista de la classe`, () => treuAlumne(a.alumne));
+    if (a.a_la_llista) {
+      const x = el("button", null, "boto-icona paperera");
+      x.type = "button";
+      x.setAttribute("aria-label", `Treu ${a.alumne} de la llista`);
+      x.title = `Treu ${a.alumne} de la llista`;
+      x.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>';
+      x.onclick = () => treuAlumne(a.alumne);
+      acc.append(x);
+    }
     else if (a.intents) accio("Afegeix", `Afegeix ${a.alumne} a la llista`, () => posaLlista([...llistaActual(), a.alumne]));
   }
 }
@@ -393,6 +429,7 @@ async function treuAlumne(nom) {
 $("mostra-afegeix").onclick = () => {
   const f = $("form-afegeix");
   f.hidden = !f.hidden;
+  $("mostra-afegeix").setAttribute("aria-expanded", String(!f.hidden));
   if (!f.hidden) $("nous").focus();
 };
 $("form-afegeix").onsubmit = async (e) => {
