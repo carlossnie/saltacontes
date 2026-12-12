@@ -127,7 +127,16 @@ def test_escriure_garbage_llm(client, broken, reply):
     assert r.status_code == 200 and r.json() == {"paraula": "gargot", "svg": None}
 
 
+@pytest.fixture
+def missing_urdu(monkeypatch):
+    """Simulate a glossary gap even when all supported languages ship offline."""
+    lookup = jocs.vocabulari.traduccio
+    monkeypatch.setattr(jocs.vocabulari, "traduccio",
+                        lambda word, lang: None if lang == "ur" else lookup(word, lang))
+
+
 @pytest.mark.parametrize("kind", FAILURES)
+@pytest.mark.usefixtures("missing_urdu")
 def test_jocs_translation_survives(client, broken, kind):
     mt = broken(FAILURES[kind], pieces=("mt",))
     jocs.TRADUIDES[("drac", "ur")] = "اژدہا"
@@ -153,6 +162,7 @@ def test_jocs_translation_survives(client, broken, kind):
 
 
 @pytest.mark.parametrize("reply", [None, "", "  "])
+@pytest.mark.usefixtures("missing_urdu")
 def test_blank_translation_uses_glossary_or_null(client, broken, reply):
     broken(reply=reply, pieces=("mt",))
     r = client.post("/api/llegir/pista", json=HINT)
@@ -301,6 +311,7 @@ def test_oversized_text_is_bounded_or_rejected(client, monkeypatch, outage_app):
 
 
 @pytest.mark.parametrize("fault", ["rate-limit", "invalid-retry-after", "timeout", "wrong-content-type", "invalid-text"])
+@pytest.mark.usefixtures("missing_urdu")
 def test_real_model_adapters_fall_back_on_gateway_faults(outage_app, monkeypatch, caplog, fault):
     client, models = outage_app
     url = "https://gateway.test/v1"
