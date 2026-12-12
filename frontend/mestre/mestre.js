@@ -401,6 +401,7 @@ function pintaGrups() {
     const b = el("button", "×", "treu-xip");
     b.type = "button";
     b.title = `Esborra el grup ${g}`;
+    b.setAttribute("aria-label", `Esborra el grup ${g}`);
     b.onclick = () => {
       if (!confirm(`Esborrar el grup «${g}»? Els infants queden sense grup; les tasques del grup es mantenen.`)) return;
       const m = membres();
@@ -1035,6 +1036,7 @@ function targetaTasca(t) {
     const b = el("button", null, `alumne-estat e-${x.endarrerida ? "endarrerida" : x.estat}`);
     b.type = "button";
     b.title = `${x.alumne}: ${x.endarrerida ? "endarrerida" : ESTATS[x.estat][0].toLowerCase()} · ${x.pagines_llegides}/${t.pagines} pàgines`;
+    b.setAttribute("aria-label", b.title);
     b.append(el("span", x.alumne), el("small", x.estat === "fet" ? "✓" : `${x.pagines_llegides}/${t.pagines}`));
     b.onclick = () => obreFitxa(x.alumne);
     qui.append(b);
