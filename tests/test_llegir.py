@@ -129,7 +129,7 @@ def test_profile_stores_accent_and_tts_accepts_every_accent():
     r = client.post("/api/llegir/perfil", json={"llengua": "ar", "alumne": "t-accent", "classe": "ACC"})
     assert r.status_code == 200 and r.json() == {"llengua": "ar", "accent": "valencia"}
     assert client.post("/api/llegir/perfil", json={"accent": "inventat", "alumne": "t-accent"}).status_code == 400
-    assert 'id="accent"' in client.get("/").text
+    assert 'id="accent"' in client.get("/static/index.html").text  # the profile form (old home; settings page next)
     assert "accent" in client.get("/static/comu/api.js").text
 
 
