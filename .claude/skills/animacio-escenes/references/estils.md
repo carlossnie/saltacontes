@@ -34,6 +34,7 @@ A pack may draw these; the engine drives them when present and ignores them othe
 | `pota-e2`, `pota-d2` | Far legs of a quadruped or dragon, own `data-pivot` at the hip/shoulder | Swing in the opposite phase to `pota-e` / `pota-d`: a trot on diagonal pairs instead of a rocking-horse walk; tucked in flight |
 | `<leg>-baix` (`pota-e-baix`, `pota-d-baix`, `pota-e2-baix`, `pota-d2-baix`) | A child group of its leg, `data-pivot` at the knee | Bends the knee while that leg swings forward (more when running), folded in flight. Paint the shin before the thigh inside the leg so the knee shows no seam |
 | `.nina` | Inside a `data-ull` group, around the pupil and glint | Slides with the gaze (`mira`), so eyes look where the character looks |
+| `.heroi` | One group around the place's hero object inside `fons(lloc)` | Scaled about its base to the shared building size (castle ×1.35, house ×1.35, school ×1.2), so buildings dwarf people in every style; relations (`cim`, `amplada`) follow the scaled size. Keep drawing at the usual coordinates |
 
 ## Rules
 
