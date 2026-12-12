@@ -27,11 +27,12 @@ def prompt(task: str) -> str:
 def ask(llm: LLM, task: str, user: str, *, max_tokens: int = 256, temperature: float = 0.1) -> Optional[str]:
     """The model's answer, or None when it cannot answer (mock, network, timeout, empty reply)."""
     try:
-        return llm.chat([{"role": "system", "content": prompt(task)}, {"role": "user", "content": user}],
+        text = llm.chat([{"role": "system", "content": prompt(task)}, {"role": "user", "content": user}],
                         task=task, temperature=temperature, max_tokens=max_tokens)
     except ModelError as e:
-        log.info("LLM unavailable for %s: %s", task, e)
+        log.info("LLM unavailable for %s (%s)", task, type(e).__name__)
         return None
+    return text if isinstance(text, str) and text.strip() else None
 
 
 def _objecte(text: str) -> Any:
@@ -45,6 +46,8 @@ def _objecte(text: str) -> Any:
     s, dec = text[i:], json.JSONDecoder()
     try:
         return dec.raw_decode(s)[0]
+    except RecursionError:
+        return None
     except ValueError:
         pass
     obert: list[str] = []
@@ -62,7 +65,7 @@ def _objecte(text: str) -> Any:
         return None
     try:
         return dec.raw_decode(s.rstrip().rstrip(",") + "".join(reversed(obert)))[0]
-    except ValueError:
+    except (ValueError, RecursionError):
         return None
 
 

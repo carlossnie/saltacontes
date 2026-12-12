@@ -53,10 +53,13 @@ def _frase(conte_id: str, i: int) -> tuple[dict, dict]:
 def pista(mt, c: dict, text: str, llengua: str) -> dict:
     """Translation of a word or phrase: SalamandraTA, else the tale's pinned glossary, else nothing."""
     try:
-        return {"traduccio": mt.translate(text, "ca", llengua), "via": "model"}
+        traduccio = mt.translate(text, "ca", llengua)
     except ModelError:
-        g = c["glossari"].get(" ".join(tokens(text)), {}).get(llengua)
-        return {"traduccio": g, "via": "glossari" if g else "cap"}
+        traduccio = None
+    if isinstance(traduccio, str) and traduccio.strip():
+        return {"traduccio": traduccio, "via": "model"}
+    g = c["glossari"].get(" ".join(tokens(text)), {}).get(llengua)
+    return {"traduccio": g, "via": "glossari" if g else "cap"}
 
 
 def ocupat(espera: float, status: int = 429) -> JSONResponse:
@@ -109,6 +112,10 @@ def router(ctx: Context) -> APIRouter:
                      text: str = Form(""), durada_ms: int = Form(0), alumne: str = Form("anonim"),
                      classe: str = Form("DEMO"), suport: str = Form("estandard")):
         _, f = _frase(conte, frase)
+        try:
+            durada_s = durada_ms / 1000 or None
+        except OverflowError:
+            raise HTTPException(400, "La durada de la lectura és massa llarga.") from None
         if audio is not None:
             data = await read_audio(audio)
             try:
@@ -121,7 +128,7 @@ def router(ctx: Context) -> APIRouter:
             raise HTTPException(400, "Llegeix la frase en veu alta.")
         with fase("alineacio"):
             res = alinea(f["text"], sentit, suport=suport)
-        ppm = PROGRES.alumne(classe, alumne).registra_lectura(conte, frase, res, durada_ms / 1000 or None)
+        ppm = PROGRES.alumne(classe, alumne).registra_lectura(conte, frase, res, durada_s)
         return {**res, "sentit": sentit, "ppm": ppm, "escena": f["escena"] if res["llegida"] or res["assistida"] else None}
 
     @r.post("/api/llegir/segueix")

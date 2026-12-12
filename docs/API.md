@@ -43,9 +43,10 @@ transcription, 4 s for a live preview and 8 s for Parlar feedback before rule fa
 long, 503 `{"error"}` when the ASR is down (the page should offer to type).
 
 ### `POST /api/tts` (JSON `{ "text", "accent?", "veu?" }`) → `audio/wav`
-Text cut at 2,000 characters. `accent` only matters with a local multi-accent Matxa (`TTS_PROVIDER=local`); the event
-voice is central, `veu` `"0"`–`"7"` picks its speaker. 503 `{"detail"}` when the voice is down (show the text anyway). The WAV is
-levelled to one speech level (16-bit PCM; same format, rate and length; silence untouched, #283).
+Text cut at 2,000 characters. Blank text returns 400. `accent` only matters with a local multi-accent Matxa
+(`TTS_PROVIDER=local`). The event voice is central and `veu` `"0"`–`"7"` picks its speaker. 503 `{"detail"}` when the
+voice is down (show the text anyway). The WAV is levelled to one speech level (16-bit PCM; same format, rate and
+length; silence untouched, #283).
 
 ## Saltacontes features
 `escena` = a scene script (`contracts/escena.md`). `alumne` (nickname, default `"anonim"`) and `classe` (class code,
@@ -74,8 +75,8 @@ Questions and glossary are not sent.
   "sentit": "what Whisper heard", "ppm": 110.0,    // words correct per minute, null without durada_ms
   "escena": { … } }            // null unless llegida or assistida
 ```
-`text` is the no-microphone mode (and tests). 400 neither audio nor text (or empty audio), 404 unknown tale/sentence,
-413 audio > 10 MB, 503 `{"error"}` ASR down (offer the typed mode).
+`text` is the no-microphone mode (and tests). 400 neither audio nor text, empty audio or a duration beyond the
+server's numeric range. 404 unknown tale/sentence, 413 audio > 10 MB, 503 `{"error"}` ASR down (offer the typed mode).
 
 Support defaults to estandard. Flexible (flexible, at least 2/3) and accompanied (acompanyat, at least 1/2)
 allow assisted advancement with two matches including one direct match of at least three letters.
@@ -137,7 +138,10 @@ for the process. `null` (mock or outage): keep the sign. 400 empty or inappropri
 #### `GET /api/jocs/preguntes/{conte}` → `{ "preguntes": [{ "tipus": "literal|inferencia", "pregunta", "opcions" }] }` (404 unknown tale)
 #### `POST /api/jocs/resposta` (JSON `{ "conte", "pregunta", "opcio", "alumne?", "classe?" }`) → `{ "correcta", "solucio" }` (404 unknown tale/question)
 #### `GET /api/jocs/vocabulari?llengua=es&alumne=anonim&classe=DEMO` → `{ "llengua", "nom_llengua", "paraules": [{ "paraula", "tipus": "personatge|lloc|emocio|cosa", "emoji", "traduccio"|null, "repassar" }] }`
-Game vocabulary (#203, `data/vocabulari.json`): unknown `llengua` falls back to `"es"`; pinned translations (es, en, fr, ar, uk, ro, ru, zh, pt), else SalamandraTA (cached; none on mock). `repassar`: the child looked it up or got stuck on it.
+Game vocabulary (#203, `data/vocabulari.json`): unknown `llengua` falls back to `"es"`; pinned translations (es, en,
+fr, ar, uk, ro, ru, zh, pt), else SalamandraTA (successful translations are cached; none on mock). If SalamandraTA
+fails, the request returns pinned and cached translations and `null` for the remaining words.
+`repassar` marks words the child looked up or got stuck on.
 #### `POST /api/jocs/partida` (JSON `{ "joc": "troba|pont|memory|completa", "encerts?", "intents?", "paraules?", "alumne?", "classe?" }`) → `{ "ok": true }`; 422 unknown game. `encerts` capped 0–50, `intents` 0–100, `paraules` filtered to known game vocabulary (≤ 20). The teacher's child entry gets `jocs` `{joc: {partides, encerts, intents}}` and `paraules_practicades`.
 The Jocs page (#203) no longer shows the per-tale questions below; their endpoints stay.
 #### `GET /api/jocs/repas?alumne=anonim&classe=DEMO` → `{ "consultades": ["amics"], "encallades": ["trist"] }` (top 10 missed words)
