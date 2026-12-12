@@ -87,6 +87,7 @@ export class Escena {
     // the world (place, sky life, actors, effects) sits inside a camera; rain and the mood light are screen space
     this.svg.innerHTML = `<defs>${estil.defs ?? ""}</defs><g class="camera"><g class="fons"></g><g class="cel"></g>` +
       `<g class="actors"></g><g class="davant"></g><g class="fx"></g></g><g class="pluja"></g>` +
+      `<rect class="hora" x="-10" y="-10" width="${W + 20}" height="${H + 20}" fill="#1B2346" opacity="0" pointer-events="none"/>` +
       `<rect class="llum" x="-10" y="-10" width="${W + 20}" height="${H + 20}" fill="#000" opacity="0" pointer-events="none"/>`;
     el.appendChild(this.svg);
     this.capa = (nom) => this.svg.querySelector(`.${nom}`);
@@ -102,6 +103,7 @@ export class Escena {
     this.mood = "neutre";
     this.gotes = [];
     this.ocells = [];
+    this.fulles = [];
     if (this.ambientOn) this.cel();
     this.estil.prepara?.(this);
   }
@@ -152,7 +154,7 @@ export class Escena {
     });
     // the mood cloud: a grey one that slides over the sun when the scene turns sad or scary
     this.nuvolGris = document.createElementNS(NS, "g");
-    this.nuvolGris.innerHTML = `<g transform="scale(1.15)"><path d="M -90 20 C -110 20 -112 -10 -88 -14 C -86 -44 -46 -50 -32 -30 C -22 -62 30 -62 38 -30 C 60 -44 96 -30 88 -6 C 112 -2 110 20 88 20 Z" fill="#9AA6B2" stroke="${this.estil.tinta ?? TINTA}" stroke-width="${this.estil.id === "dibuixat" ? 4 : 0}"/></g>`;
+    this.nuvolGris.innerHTML = `<g transform="scale(1.15)"><path d="M -90 20 C -110 20 -112 -10 -88 -14 C -86 -44 -46 -50 -32 -30 C -22 -62 30 -62 38 -30 C 60 -44 96 -30 88 -6 C 112 -2 110 20 88 20 Z" fill="#9AA6B2" stroke="${this.estil.tinta ?? TINTA}" stroke-width="${this.estil.id === "dibuixat" || this.estil.id === "drac_pintat" ? 3.5 : 0}"/></g>`;
     this.nuvolGris.setAttribute("opacity", "0");
     cel.appendChild(this.nuvolGris);
     this.gris = {x: -200, o: 0};
@@ -164,7 +166,8 @@ export class Escena {
     this.mood = nom;
     const LLUM = {neutre: ["#000", 0], content: ["#FFC94D", 0.1], trist: ["#34507A", 0.17], espantat: ["#2A1D44", 0.24],
       enfadat: ["#C2402F", 0.1], cansat: ["#6B4C8A", 0.2], sorpres: ["#FFF3C4", 0.06]};
-    const [color, o] = LLUM[nom] ?? LLUM.neutre;
+    const [color, o0llum] = LLUM[nom] ?? LLUM.neutre;
+    const o = o0llum * (this.estil.llum ?? 1); // a style on white paper asks for a lighter tint (estil.llum)
     const llum = this.capa("llum");
     const o0 = +llum.getAttribute("opacity");
     if (o > 0) llum.setAttribute("fill", color);
@@ -175,8 +178,61 @@ export class Escena {
       this.gris.x = lerp(g0.x, fosc ? 160 : -220, e);
       this.gris.o = lerp(g0.o, fosc ? 1 : 0, e);
     });
-    this.pluja(nom === "trist");
+    this.pluja(nom === "trist" || this.plou);
     if (nom === "content") this.volen();
+  }
+
+  /** Time of day and weather the sentence names (#132): `{hora: nit|vespre|dia|null, temps: pluja|neu|vent|sol|null}`.
+   * They stay until a later sentence changes them (a new page starts a new stage). */
+  temps({hora = null, temps = null} = {}) {
+    if (hora) {
+      const [color, o] = {nit: ["#1B2346", 0.42], vespre: ["#E07A3F", 0.2], dia: ["#000", 0]}[hora];
+      const r = this.capa("hora");
+      const o0 = +r.getAttribute("opacity");
+      if (o) r.setAttribute("fill", color);
+      this.anima(1.4, (e) => r.setAttribute("opacity", lerp(o0, o, e).toFixed(3)));
+      this.estrelles(hora === "nit");
+    }
+    if (temps) {
+      this.plou = temps === "pluja";
+      this.pluja(this.plou);
+      this.neva(temps === "neu");
+      this.vent = temps === "vent" ? 4 : 1;
+      if (temps === "vent") this.fullesAmbient(true);
+      if (temps === "sol") this.volen();
+    }
+  }
+
+  /** Stars and a moon in the sky layer (screen space, above the night tint so they shine). */
+  estrelles(on) {
+    this.svg.querySelector(".estrelles")?.remove();
+    if (!on) return;
+    const g = document.createElementNS(NS, "g");
+    g.setAttribute("class", "estrelles");
+    g.setAttribute("pointer-events", "none");
+    let s = `<path transform="translate(${W - 150} 95)" d="M 10 -44 A 44 44 0 1 0 10 44 A 34 34 0 1 1 10 -44 Z" fill="#FFF6D5" stroke="#E8D9A0" stroke-width="2"/>`;
+    for (let i = 0; i < 22; i++) {
+      const x = hash(i + 31) * W, y = 20 + hash(i + 47) * 260, r = 1.6 + 2.4 * hash(i + 53);
+      s += `<path d="M ${x} ${y - r * 2} L ${x + r * 0.6} ${y} L ${x} ${y + r * 2} L ${x - r * 0.6} ${y} Z M ${x - r * 2} ${y} L ${x} ${y - r * 0.6} L ${x + r * 2} ${y} L ${x} ${y + r * 0.6} Z" fill="#FFF3B0" opacity="${(0.55 + 0.45 * hash(i + 61)).toFixed(2)}"/>`;
+    }
+    g.innerHTML = s;
+    this.capa("hora").after(g);
+  }
+
+  neva(on) {
+    this.flocs?.forEach((f) => f.el.remove());
+    this.flocs = [];
+    if (!on || this.reduit) return;
+    const capa = this.capa("pluja");
+    for (let i = 0; i < 34; i++) {
+      const el = document.createElementNS(NS, "circle");
+      el.setAttribute("r", (3 + 4 * hash(i + 71)).toFixed(1));
+      el.setAttribute("fill", "#FFFFFF");
+      el.setAttribute("stroke", "#8FA6BF");
+      el.setAttribute("stroke-width", "2");
+      capa.appendChild(el);
+      this.flocs.push({el, x: hash(i + 73) * W, y: hash(i + 79) * H - H, v: 45 + 40 * hash(i + 83), ph: i * 0.7});
+    }
   }
 
   pluja(on) {
@@ -190,7 +246,7 @@ export class Escena {
     for (let i = 0; i < 16; i++) {
       const el = document.createElementNS(NS, "path");
       el.setAttribute("d", "M 0 0 L -4 18");
-      el.setAttribute("stroke", "#7FB7D9");
+      el.setAttribute("stroke", this.estil.plujaColor ?? "#7FB7D9");
       el.setAttribute("stroke-width", "3");
       el.setAttribute("stroke-linecap", "round");
       el.setAttribute("opacity", ".7");
@@ -218,6 +274,25 @@ export class Escena {
   lloc(id, extra = "") {
     this.capa("fons").innerHTML = this.estil.fons(id) + extra;
     this.capa("davant").innerHTML = this.estil.davant?.(id) ?? "";
+    this.fullesAmbient(id === "bosc");
+  }
+
+  /** Subtle drifting leaves in forest scenes (ambient life only, paused under reduced motion). */
+  fullesAmbient(on) {
+    this.fulles.forEach((f) => f.el.remove());
+    this.fulles = [];
+    if (!on || !this.ambientOn || this.reduit) return;
+    const cel = this.capa("cel");
+    const cols = ["#88BD70", "#C6DEB0", "#D97838"];
+    for (let i = 0; i < 6; i++) {
+      const el = document.createElementNS(NS, "ellipse");
+      el.setAttribute("rx", "9");
+      el.setAttribute("ry", "4.5");
+      el.setAttribute("fill", cols[i % cols.length]);
+      el.setAttribute("opacity", ".72");
+      cel.appendChild(el);
+      this.fulles.push({el, x: hash(i + 11) * W, y: hash(i + 19) * 440, vx: 22 + 16 * hash(i + 23), vy: 18 + 14 * hash(i + 29), ph: i * 1.3});
+    }
   }
 
   afegeix(id, opts) {
@@ -283,7 +358,15 @@ export class Escena {
     for (const m of Object.values(this.cam)) m.pas(dt);
     this.sac *= Math.exp(-dt * 7);
     if (this.ambientOn && !this.reduit) {
-      for (const n of this.nuvols) n.x = n.x > W + 140 ? -140 : n.x + n.v * dt;
+      for (const n of this.nuvols) n.x = n.x > W + 140 ? -140 : n.x + n.v * (this.vent ?? 1) * dt;
+      for (const f of this.flocs ?? []) {
+        f.y += f.v * dt;
+        f.x += Math.sin(this.t * 1.3 + f.ph) * 22 * dt;
+        if (f.y > H + 10) {
+          f.y = -12;
+          f.x = Math.random() * W;
+        }
+      }
       for (const g of this.gotes) {
         g.y += g.v * dt;
         g.x -= g.v * 0.2 * dt;
@@ -294,6 +377,10 @@ export class Escena {
       }
       for (const o of this.ocells) o.x += o.v * dt;
       this.ocells = this.ocells.filter((o) => (o.x < W + 80 ? true : (o.el.remove(), false)));
+      for (const f of this.fulles) {
+        f.x = f.x > W + 30 ? -30 : f.x + (f.vx * (this.vent ?? 1) + Math.sin(this.t * 2 + f.ph) * 14) * dt;
+        f.y = f.y > TERRA + 20 ? -20 : f.y + f.vy * dt;
+      }
     }
   }
 
@@ -316,9 +403,14 @@ export class Escena {
     this.nuvolGris.setAttribute("transform", `translate(${(this.gris.x + px).toFixed(1)} ${(105 + py).toFixed(1)})`);
     this.nuvolGris.setAttribute("opacity", this.gris.o.toFixed(3));
     for (const g of this.gotes) g.el.setAttribute("transform", `translate(${g.x.toFixed(1)} ${g.y.toFixed(1)})`);
+    for (const f of this.flocs ?? []) f.el.setAttribute("transform", `translate(${f.x.toFixed(1)} ${f.y.toFixed(1)})`);
     for (const o of this.ocells) {
       const ala = 0.55 + 0.45 * Math.sin(this.t * 2 * Math.PI * 2.6 + o.f);
       o.el.setAttribute("transform", `translate(${(o.x + px).toFixed(1)} ${(o.y + py + 6 * Math.sin(this.t * 2 + o.f)).toFixed(1)}) scale(1 ${ala.toFixed(3)})`);
+    }
+    for (const f of this.fulles) {
+      const fx = (f.x + px * 0.6).toFixed(1), fy = (f.y + py * 0.6).toFixed(1);
+      f.el.setAttribute("transform", `translate(${fx} ${fy}) rotate(${((this.t * 45 + f.ph * 50) % 360).toFixed(0)})`);
     }
   }
 
@@ -381,6 +473,40 @@ export class Escena {
       if (k >= 1) p.remove();
     }, ease.in);
   }
+
+  /** Secondary-action dust puffs on takeoff, landing, skid, or fall (Disney Principle 8). */
+  pols(x, y, n = 4) {
+    if (this.reduit) return;
+    const fx = this.capa("fx");
+    for (let i = 0; i < n; i++) {
+      const c = document.createElementNS(NS, "circle");
+      c.setAttribute("fill", "#FFFDF6");
+      c.setAttribute("stroke", this.estil.tinta ?? TINTA);
+      c.setAttribute("stroke-width", this.estil.id === "drac_pintat" || this.estil.id === "dibuixat" ? "2" : "0");
+      fx.appendChild(c);
+      const dx = (i - (n - 1) / 2) * 32 + (hash(i + x) - 0.5) * 16;
+      this.anima(0.48 + 0.14 * hash(i + 5), (e, k) => {
+        c.setAttribute("cx", (x + dx * e).toFixed(1));
+        c.setAttribute("cy", (y - 16 * e).toFixed(1));
+        c.setAttribute("r", (6 + 11 * e).toFixed(1));
+        c.setAttribute("opacity", ((1 - k) * 0.72).toFixed(3));
+        if (k >= 1) c.remove();
+      }, ease.out);
+    }
+  }
+
+  /** Gentle visible sigh / nostril puff (trist, cansat). */
+  sospir(x, y, dir = 1) {
+    if (this.reduit) return;
+    const g = document.createElementNS(NS, "g");
+    g.innerHTML = `<circle cx="0" cy="0" r="8" fill="#FFFDF6" stroke="${this.estil.tinta ?? TINTA}" stroke-width="1.8"/><circle cx="${12 * dir}" cy="-5" r="11" fill="#FFFDF6" stroke="${this.estil.tinta ?? TINTA}" stroke-width="1.6"/>`;
+    this.capa("fx").appendChild(g);
+    this.anima(1.1, (e, k) => {
+      g.setAttribute("transform", `translate(${(x + 48 * dir * e).toFixed(1)} ${(y - 24 * e).toFixed(1)}) scale(${(0.55 + 0.65 * e).toFixed(2)})`);
+      g.setAttribute("opacity", ((1 - k) * 0.75).toFixed(3));
+      if (k >= 1) g.remove();
+    }, ease.out);
+  }
 }
 
 // ── an actor: a rig of parts with springs ─────────────────────────────────────────────────────────
@@ -439,6 +565,21 @@ export class Actor {
     this.vx = 0;
     this.vy = 0;
     this.centre = est.centre ?? 85; // body centre height, pivot of the lean
+    this.adorns = []; // things it wears or holds (escena.extres): {paraula, el, on, k}
+  }
+
+  /** Wear or hold something (an SVG element drawn at 100 units, centred on 0 0): pops onto the head, body or hand. */
+  porta(paraula, el, on = "ma") {
+    if (this.adorns.some((a) => a.paraula === paraula)) return null;
+    const g = document.createElementNS(NS, "g");
+    g.classList.add("adorn");
+    g.appendChild(el);
+    this.g.appendChild(g);
+    const a = {paraula, el: g, on, k: 0};
+    this.adorns.push(a);
+    this.e.anima(0.45, (e, k) => (a.k = k < 1 ? 1.12 * Math.sin((Math.PI / 2) * Math.min(1, k * 1.25)) : 1), ease.lineal);
+    this.sy.v += 2;
+    return a;
   }
 
   /** Top of the head, in stage units (marks, bubbles and «per sobre» targets start here). */
@@ -448,6 +589,15 @@ export class Actor {
 
   pas(dt) {
     const t = this.e.t;
+    // riding: standing on another actor, carried wherever it goes («la nena puja al drac i el drac vola»)
+    if (this.sobre) {
+      const b = this.sobre;
+      if (!b.g.isConnected || b.amagat) this.sobre = null;
+      else {
+        this.x = b.x + (this.sobreDx ?? 0);
+        this.y = b.y + b.alt - b.alcada * b.s * 0.72;
+      }
+    }
     // velocity (smoothed) drives the secondary motion
     const ax = (this.x - this.px) / dt;
     const ay = (this.y + this.alt - this.py) / dt;
@@ -463,6 +613,7 @@ export class Actor {
     const set = (nom, v) => P[nom] && (P[nom].rot.t = P[nom].base + v);
     set("cua", clamp(-fwd * 0.05 + this.vy * 0.03, -35, 35) + 7 * soroll(t * 0.45, this.seed));
     set("ala", this.vola ? 38 * Math.sin(t * 2 * Math.PI * 3.2) - 10 : 5 * soroll(t * 0.35, this.seed + 2));
+    set("ala-d", this.vola ? 34 * Math.sin(t * 2 * Math.PI * 3.2 - 0.7) - 8 : 4 * soroll(t * 0.35, this.seed + 3));
     set("cap", this.mira.x * 6 + clamp(this.vy * 0.015, -14, 14) + (this.camina ? 3 * Math.sin(this.fase * 2) : 0));
     set("pota-e", this.camina ? pas * sw : this.vola ? -25 : 0);
     set("pota-d", this.camina ? -pas * sw : this.vola ? -15 : 0);
@@ -501,6 +652,13 @@ export class Actor {
       `translate(0 ${-c}) rotate(${(this.rot.x * this.dir).toFixed(2)}) translate(0 ${c}) scale(${(this.dir * this.s * this.sx.x).toFixed(4)} ${(this.s * this.sy.x * resp).toFixed(4)})`,
     );
     for (const p of Object.values(this.parts)) p.el.setAttribute("transform", `rotate(${p.rot.x.toFixed(2)} ${p.px} ${p.py})`);
+    if (this.adorns.length) {
+      const h = this.alcada * this.s * this.sy.x;
+      for (const a of this.adorns) {
+        const [x, y, mida] = {cap: [0.17 * h * this.dir, -0.98 * h, 0.34 * h], cos: [0, -0.42 * h, 0.3 * h], ma: [0.38 * h * this.dir, -0.38 * h, 0.28 * h]}[a.on] ?? [0, -0.5 * h, 0.3 * h];
+        a.el.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${((mida / 100) * a.k).toFixed(4)})`);
+      }
+    }
     const ull = Math.min(this.parpella, this.parpellaMax).toFixed(3);
     for (const u of this.ulls) u.el.setAttribute("transform", `translate(${u.c[0]} ${u.c[1]}) scale(1 ${ull}) translate(${-u.c[0]} ${-u.c[1]})`);
   }
@@ -543,17 +701,19 @@ export class Actor {
       this.inclina = -8; // skid: lean back, then settle
       this.sy.v -= 4;
       this.sx.v += 3;
+      this.e.pols(this.x, this.y, 4);
       await this.e.espera(0.18);
       this.inclina = 0;
     } else this.sy.v -= 1.2; // a small settle as it stops
   }
 
   async salta(h = 130, dx = 0) {
-    this.sy.t = 0.78; // anticipation: crouch
-    this.sx.t = 1.18;
+    this.sy.t = 0.76; // Disney anticipation: volume-preserving crouch
+    this.sx.t = 1 / Math.sqrt(0.76);
     await this.e.espera(0.16);
     this.sy.t = this.sx.t = 1;
-    this.sy.v += 5; // stretch on take-off
+    this.sy.v += 5.4; // stretch on take-off
+    this.e.pols(this.x, this.y, 3);
     const x0 = this.x;
     if (dx) this.dir = Math.sign(dx);
     await this.e.anima(0.35 + h / 500, (e, k) => {
@@ -563,15 +723,18 @@ export class Actor {
     this.alt = 0;
     this.sy.v -= 7; // squash on landing, the spring wobbles it back
     this.sx.v += 5;
+    this.e.pols(this.x, this.y, 4);
     if (h >= 120) this.e.sacseja(3 + h / 80);
   }
 
   /** Fly along an arc from here to `fins`, through `control` (the relation planner chooses it). */
   async volaPer(control, fins, dur = 2.4) {
-    this.sy.t = 0.82;
-    this.sx.t = 1.12;
-    await this.e.espera(0.14);
+    this.sy.t = 0.8;
+    this.sx.t = 1 / Math.sqrt(0.8);
+    await this.e.espera(0.16);
     this.sy.t = this.sx.t = 1;
+    this.sy.v += 4.5;
+    if (this.y >= TERRA - 10) this.e.pols(this.x, this.y, 4);
     this.vola = true;
     const p0 = [this.x, this.y];
     this.dir = Math.sign(fins[0] - this.x) || this.dir;
@@ -584,8 +747,127 @@ export class Actor {
     if (this.y >= TERRA - 1) {
       this.sy.v -= 6;
       this.sx.v += 4;
+      this.e.pols(this.x, this.y, 4);
       this.e.sacseja(3);
     }
+  }
+
+  /** Hop along an arc to a point (onto something, or down to the ground), no wings: crouch, arc, squash. */
+  async saltaA(x, y, amunt = 90) {
+    this.sy.t = 0.76;
+    this.sx.t = 1 / Math.sqrt(0.76);
+    await this.e.espera(0.16);
+    this.sy.t = this.sx.t = 1;
+    this.sy.v += 5;
+    const p0 = [this.x, this.y];
+    this.dir = Math.sign(x - this.x) || this.dir;
+    const cim = Math.min(p0[1], y) - amunt;
+    const control = [(p0[0] + x) / 2, 2 * cim - (p0[1] + y) / 2];
+    await this.e.anima(0.45 + Math.abs(x - p0[0]) / 900, (e) => {
+      const p = bez(p0, control, [x, y], e);
+      this.x = p.x;
+      this.y = p.y;
+    });
+    this.sy.v -= 6;
+    this.sx.v += 4;
+    this.e.pols?.(this.x, this.y, 3);
+  }
+
+  async seu() {
+    this.assegut = true;
+    this.sy.t = 0.82;
+    this.sx.t = 1.1;
+    this.sy.v -= 3;
+    await this.e.espera(0.9);
+  }
+  aixeca() {
+    if (!this.assegut) return;
+    this.assegut = false;
+    this.sy.t = this.sx.t = 1;
+    this.sy.v += 3;
+  }
+
+  async saluda() {
+    const [hx, hy] = this.cap;
+    this.e.marca(hx + 34 * this.dir, hy + 10, "👋", {mida: 46, dx: 10 * this.dir, dy: -30, dur: 1.3});
+    const braç = this.parts["braç-d"] ? "braç-d" : this.parts["ala"] ? "ala" : null;
+    await this.e.anima(1.3, (e, k) => {
+      const w = Math.sin(k * Math.PI * 2 * 3);
+      if (braç) this.base(braç, -140 + 25 * w);
+      else this.inclina = 8 * w;
+    }, ease.lineal);
+    if (braç) this.base(braç, 0);
+    this.inclina = 0;
+  }
+
+  async pensa() {
+    const [hx, hy] = this.cap;
+    this.base("cap", -12);
+    this.e.marca(hx + 26 * this.dir, hy, "💭", {mida: 54, dx: 20 * this.dir, dy: -50, dur: 1.6});
+    await this.e.espera(0.8);
+    this.e.marca(hx + 30 * this.dir, hy - 20, "?", {mida: 44, dy: -40, dur: 1});
+    await this.e.espera(0.8);
+    this.base("cap", 0);
+  }
+
+  /** «El drac no vola»: it shakes its head instead of doing it (a calm no, never a scolding). */
+  async nega() {
+    const [hx, hy] = this.cap;
+    this.e.marca(hx + 30 * this.dir, hy, "✋", {mida: 40, dx: 10 * this.dir, dy: -40, dur: 1.2});
+    await this.e.anima(1.1, (e, k) => {
+      const w = Math.sin(k * Math.PI * 2 * 3) * (1 - k);
+      this.base("cap", 16 * w);
+      this.inclina = 4 * w;
+    }, ease.lineal);
+    this.base("cap", 0);
+    this.inclina = 0;
+  }
+
+  /** Colour from the sentence («un gat blau»): a luminance tint, so ink lines stay dark and paper takes the colour. */
+  tenyeix(color, el = this.arrel) {
+    if (!/^#[0-9A-Fa-f]{6}$/.test(color ?? "")) return;
+    const id = `tint-${color.slice(1).toLowerCase()}`;
+    if (!this.e.svg.getElementById(id)) {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255);
+      const fila = (c) => `${(c * 0.3 * 1.15).toFixed(3)} ${(c * 0.59 * 1.15).toFixed(3)} ${(c * 0.11 * 1.15).toFixed(3)} 0 0`;
+      const f = document.createElementNS(NS, "filter");
+      f.setAttribute("id", id);
+      f.setAttribute("color-interpolation-filters", "sRGB");
+      f.innerHTML = `<feColorMatrix type="matrix" values="${fila(r)} ${fila(g)} ${fila(b)} 0 0 0 1 0"/>`;
+      this.e.svg.querySelector("defs").appendChild(f);
+    }
+    el.setAttribute("filter", `url(#${id})`);
+  }
+
+  /** Size from the sentence («un drac gegant», «un gat petit»): grows or shrinks with a springy pop. */
+  async mida(quina) {
+    const f = {gran: 1.55, petit: 0.6}[quina];
+    if (!f) return;
+    this.s0 ??= this.s;
+    const s0 = this.s, s1 = this.s0 * f;
+    if (Math.abs(s1 - s0) < 0.01) return;
+    await this.e.anima(0.5, (e) => (this.s = lerp(s0, s1, e)));
+    this.sy.v += f > 1 ? 4 : -3;
+  }
+
+  async esperaQuiet() {
+    await this.e.anima(1.6, (e, k) => (this.sy.t = 1 + 0.025 * Math.sin(k * Math.PI * 2 * 3)), ease.lineal);
+    this.sy.t = 1;
+  }
+
+  /** Doing something with an icon (reading 📖, painting 🎨, cooking 🍳…): busy wiggle and icons rising. */
+  async activitat(icona) {
+    const marques = [0, 0.6, 1.2].map((d) => this.e.espera(d).then(() => {
+      const [hx, hy] = this.cap;
+      this.e.marca(hx + 36 * this.dir, hy + 30, icona, {mida: 42, dx: 24 * this.dir, dy: -60, dur: 1.2});
+    }));
+    await this.e.anima(1.8, (e, k) => {
+      this.inclina = 5 * Math.sin(k * Math.PI * 2 * 2.5);
+      this.base("cap", 8 + 6 * Math.sin(k * Math.PI * 2 * 1.2));
+    }, ease.lineal);
+    await Promise.all(marques);
+    this.inclina = 0;
+    this.base("cap", 0);
   }
 
   async nedaFins(x) {
@@ -746,6 +1028,7 @@ export class Actor {
     this.alt = 0;
     this.sy.v -= 8;
     this.sx.v += 6;
+    this.e.pols(this.x, this.y, 5);
     this.e.sacseja(7);
     for (let i = 0; i < 3; i++) this.e.marca(hx + (i - 1) * 30, hy + 30, "✦", {color: "#F3B33D", mida: 28, dx: (i - 1) * 20, dy: -40, dur: 1});
     await this.e.espera(0.6);
@@ -761,6 +1044,8 @@ export class Actor {
     this.emo = nom;
     this.g.dataset.emocio = nom;
     this.base("cap", 0);
+    this.base("ala", 0);
+    this.base("cua", 0);
     this.sy.t = this.sx.t = 1;
     this.tremola = 0;
     this.parpellaMax = this.dormint ? this.parpellaMax : 1;
@@ -772,9 +1057,12 @@ export class Actor {
       this.e.espurnes(hx, hy + 20, 4);
     }
     if (nom === "trist") {
-      this.base("cap", 12);
-      this.sy.t = 0.94;
+      this.base("cap", 14);
+      this.base("ala", -24);
+      this.base("cua", -18);
+      this.sy.t = 0.93;
       this.e.gota(hx, hy + 0.3 * this.alcada * this.s);
+      this.e.sospir(hx + 24 * this.dir, hy + 0.36 * this.alcada * this.s, this.dir);
     }
     if (nom === "sorpres") {
       this.sy.v += 4;
@@ -790,7 +1078,9 @@ export class Actor {
     }
     if (nom === "cansat") {
       this.parpellaMax = 0.45;
+      this.base("cap", 8);
       this.sy.t = 0.95;
+      this.e.sospir(hx + 24 * this.dir, hy + 0.36 * this.alcada * this.s, this.dir);
     }
   }
 }

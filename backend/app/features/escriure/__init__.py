@@ -6,15 +6,20 @@ ALIA turns each sentence into a scene over our catalogue (`escriure_escenes` pro
 
 from __future__ import annotations
 
+from typing import Optional
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from ...core.context import Context
-from ...core.llm import ask_json
+from ...core.llm import ask, ask_json
 from ...core.security import heavy
 from ...domain.cataleg import resum
+from ...domain.atributs import entesos
+from ...domain.dibuixos import neteja_svg, no_dibuixable
+from ...domain.rica import amb_extres, buida, enriqueix, sense_extres_orfes  # noqa: F401 (re-exported for tests)
 from ...domain.escena import ancora, continua, regles, valida
-from ...domain.text import frases, tokens
+from ...domain.text import frases, normalitza, tokens
 
 MAX_FRASES = 12
 # Words a children's story never animates (extend with the teachers). Normalised, no accents.
@@ -23,6 +28,14 @@ INADEQUADES = {"merda", "puta", "collons", "cabro", "fotut", "imbecil", "idiota"
 
 class Historia(BaseModel):
     text: str
+
+
+class Paraula(BaseModel):
+    paraula: str
+
+
+# Stickers the model drew this session (word -> SVG fragment or None): a word is drawn once.
+DIBUIXOS: dict[str, Optional[str]] = {}
 
 
 def inadequat(text: str) -> bool:
@@ -38,12 +51,17 @@ def escenes(llm, text: str) -> dict:
     peticio = f"Catàleg:\n{resum()}\n\nFrases:\n" + "\n".join(f"{i + 1}. {f}" for i, f in enumerate(fr))
     data = ask_json(llm, "escriure_escenes", peticio, required=("escenes",), max_tokens=1200)
     model = data["escenes"] if data and isinstance(data["escenes"], list) else []
-    out, del_model, anterior = [], 0, None
+    entesos_ = entesos(no_entes)  # size, colour, numbers, weather: code reads them (domain.atributs)
+    out, del_model, anterior, dibuixades = [], 0, None, set(entesos_)
     for i, (f, r) in enumerate(zip(fr, per_regles)):
         e, es_model = ancora(valida(model[i], f) if i < len(model) else None, r, f, anterior)
+        dibuixades |= set((e or {}).pop("mapejades", []))
+        e = enriqueix(e, f, anterior)
+        dibuixades |= {normalitza(w) for x in (e or {}).get("extres", []) for w in x["paraula"].split()}
         out.append(e)
         del_model += es_model
         anterior = continua(anterior, e)
+    no_entes = [w for w in no_entes if normalitza(w) not in dibuixades and not no_dibuixable(w)]
     return {"escenes": [e for e in out if e], "via": "model" if del_model else "regles", "no_entes": no_entes}
 
 
@@ -58,5 +76,16 @@ def router(ctx: Context) -> APIRouter:
         if inadequat(h.text):
             raise HTTPException(422, "Aquesta història té paraules que no fem servir. Prova d'explicar-ho d'una altra manera.")
         return escenes(ctx.models.llm, h.text[:2000])
+
+    @r.post("/api/escriure/dibuix")
+    def dibuix(p: Paraula):
+        """A sticker for a word with no emoji, drawn by the model and reduced to plain shapes (None: keep the sign)."""
+        paraula = " ".join(p.paraula.split())[:40]
+        if not paraula or inadequat(paraula):
+            raise HTTPException(400, "Paraula buida.")
+        clau = normalitza(paraula)
+        if clau not in DIBUIXOS:
+            DIBUIXOS[clau] = neteja_svg(ask(ctx.models.llm, "escriure_dibuix", paraula, max_tokens=1500, temperature=0.4))
+        return {"paraula": paraula, "svg": DIBUIXOS[clau]}
 
     return r

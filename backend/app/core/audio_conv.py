@@ -8,45 +8,75 @@ from __future__ import annotations
 
 import io
 import logging
+import re
 import shutil
 import subprocess
-import tempfile
 import wave
+import weakref
 from array import array
-from pathlib import Path
 
+from .interactive import interactiu
 from .models import ModelError
 from .perf import fase
 
 log = logging.getLogger(__name__)
+_prefer_ogg: weakref.WeakSet = weakref.WeakSet()
 
 
 def webm_a_ogg(data: bytes, timeout: float = 30) -> bytes:
     if not shutil.which("ffmpeg"):
         raise ModelError("ffmpeg no disponible")
-    with tempfile.TemporaryDirectory() as d:
-        src, dst = Path(d, "in.webm"), Path(d, "out.ogg")
-        src.write_bytes(data)
-        try:
-            with fase("audio_conv"):
-                p = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-vn", "-c:a", "copy", str(dst)],
-                                   capture_output=True, timeout=timeout)
-        except subprocess.TimeoutExpired as e:
-            raise ModelError("ffmpeg: temps esgotat") from e
-        if p.returncode != 0 or not dst.exists():
-            raise ModelError("ffmpeg: no he pogut convertir l'àudio")
-        return dst.read_bytes()
+    try:
+        with fase("audio_conv"):
+            p = subprocess.run(
+                ["ffmpeg", "-v", "error", "-f", "webm", "-i", "pipe:0", "-vn", "-c:a", "copy", "-f", "ogg", "pipe:1"],
+                input=data, capture_output=True, timeout=timeout,
+            )
+    except subprocess.TimeoutExpired as e:
+        raise ModelError("ffmpeg: temps esgotat") from e
+    except OSError as e:
+        raise ModelError("ffmpeg no disponible") from e
+    if p.returncode != 0 or not p.stdout.startswith(b"OggS"):
+        raise ModelError("ffmpeg: no he pogut convertir l'àudio")
+    return p.stdout
+
+
+def _remux_preferred(asr) -> bool:
+    try:
+        return asr in _prefer_ogg
+    except TypeError:
+        return False
+
+
+def _mark_prefer_ogg(asr) -> None:
+    try:
+        _prefer_ogg.add(asr)
+    except TypeError:
+        pass
 
 
 def transcriu(asr, data: bytes, content_type: str) -> str:
-    """`asr.transcribe`, retrying once as OGG when a webm upload is refused."""
+    """`asr.transcribe`, retrying once as OGG when a webm upload is refused.
+
+    Once an ASR client refuses webm with HTTP 400/415/422 and accepts the remuxed OGG,
+    subsequent webm uploads to that same client remux directly to avoid a wasted round-trip.
+    """
+    is_webm = "webm" in (content_type or "").lower()
+    if is_webm and _remux_preferred(asr):
+        return asr.transcribe(webm_a_ogg(data), "audio/ogg")
     try:
         return asr.transcribe(data, content_type)
     except ModelError as e:
-        if "webm" not in (content_type or "").lower():
+        if not is_webm or not re.search(r"\bHTTP (400|415|422)\b", str(e)):
             raise
-        log.info("ASR ha refusat webm (%s); provo amb ogg", e)
-        return asr.transcribe(webm_a_ogg(data), "audio/ogg")
+        log.info("ASR ha refusat webm; provo amb ogg")
+        out = asr.transcribe(webm_a_ogg(data), "audio/ogg")
+        _mark_prefer_ogg(asr)
+        return out
+
+
+async def transcriu_async(asr, data: bytes, content_type: str, *, preview: bool = False) -> str:
+    return await interactiu(4 if preview else 12, transcriu, asr, data, content_type)
 
 
 def a_8k(wav_bytes: bytes, rate: int = 8000) -> bytes:

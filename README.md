@@ -38,4 +38,5 @@ _Vegeu `docs/entrega/ia-transparencia.md` i copieu-hi aquí la versió final._
 ## Llicències dels models
 Els models d'Aina es criden per l'API de l'esdeveniment (no en redistribuïm els pesos). Llicències: Whisper
 Apache 2.0; SalamandraTA i Matxa GPL-3.0 (Matxa, només ús no comercial segons les FAQ d'Aina); ALIA, Prelude i
-CatDecide per confirmar. Els contes i els personatges són inventats per l'equip.
+CatDecide per confirmar. Els contes i els personatges són inventats per l'equip. Els noms catalans dels emojis (per dibuixar qualsevol cosa a Escriure) són d'Unicode CLDR
+(llicència Unicode).

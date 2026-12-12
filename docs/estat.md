@@ -20,6 +20,25 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   «Pàgina nova» starts a new page and scene, «Enrere»/«Següent» replay earlier pages. The page sends the page's
   finished sentences (ALIA when configured, else rules, validated against the catalogue) and plays only the new ones,
   matched by `escena.text`. Unknown words listed, rude words refused. The story lives in the page's memory only.
+- **Escriure draws anything (#90):** a noun the catalogue lacks becomes a sticker: its emoji from Unicode CLDR's Catalan
+  names (~5,000 words, pinned), worn on the head/body or held when the sentence says so («La nena que portava
+  barret» → 👒 on her head; «Portava una corona.» → on the previous scene's character), else on the ground with a hop
+  («Hi havia un unicorn» → 🦄). No emoji: a small sign with the word, swapped for an SVG sticker drawn by the LLM
+  (`/api/escriure/dibuix`, shapes only, cached); on mock the sign stays. Not checked yet: the real ALIA drawing quality.
+- **Escriure animates most sentences (#116):** 45 actions with ~2,800 verb forms (`scripts/verbs_ca.py`); stickers act
+  and are targets («El gat va pujar a l'avió. L'avió vola.»: the cat climbs on and flies with it), riding («La nena
+  puja al drac i el drac vola»), giving and taking things, eating them. Not yet: adjectives (colour, size), numbers
+  («tres gats»), negation («no vola»); a verb outside the table still shows «Encara no sé animar: …».
+- **Escriure tells the tale (#132):** the Matxa voice reads each sentence as it plays, with synthesised sounds
+  (WebAudio: whoosh, boing, munch…; «🔊 Veu i sons» turns both off, kept in the browser). Size, colour, «tres gats»,
+  «no vola», night, dusk, rain, snow and wind are drawn (`domain/atributs.py`). ALIA can map a verb the catalogue lacks
+  («galopava» → run) and make stickers act. «🎬 He acabat: fes-ne un vídeo» replays every page and records it in the
+  browser (canvas + MediaRecorder, narration and sounds, the sentence as a subtitle): `.mp4` in Chrome/Edge, `.webm`
+  elsewhere; nothing is uploaded. Not checked yet: the real Matxa voice timing with long sentences.
+- **Llegir animates like Escriure (#153):** all 227 tales (9 curated + 218 corpus) get stickers, sticker actions,
+  size/colour/number, negation, night and weather on their pages (`domain/rica.py`, shared with Escriure). Literary
+  sentences still give some odd stickers (a 💔 for «desolat» was fixed by hand); «El drac petit» now shows a small dragon,
+  as its text says.
 - **Jocs**: pinned multiple-choice questions; review list of looked-up and missed words with «Escolta».
 - **Mestres**: per class code, per child: sentences read, words/minute, comprehension, looked up, stuck at.
 - **Google Classroom** (`frontend/comu/classroom.js`): plain «Share to Classroom» links, no OAuth, no Google script.
@@ -36,6 +55,8 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   stage kept between sentences, four styles (`?estil=dibuixat|paper|plastilina|ombres`). The default
   `dibuixat` style draws every catalogue character and place; the other styles draw `drac`, `nena`, `castell`, `bosc`,
   `muntanya` and borrow the `dibuixat` drawing for the rest. Review: `/static/galeria/` (motion), `galeria/cataleg.html` (stills).
+  Default style: «Drac pintat» (Carlos, skills `estil-drac-pintat` + `animacio-principis-disney`): white page, one
+  watercolour splash, dip-pen line, dust puffs, sighs, drifting leaves in the forest; mood tint kept light (`llum`).
   Camera with parallax sky (clouds drift at half the pan), framing per beat and landing shake; mood light, grey
   cloud, drizzle or birds from the sentence's strongest emotion (#79). Not measured yet on a slow device: the
   `dibuixat` background has a displacement filter, so camera moves repaint it while they last.
@@ -62,7 +83,10 @@ _Fill in: the exact clicks and sentences of the demo, in order, and the plan B f
 ## Known limits
 - Live-follow latency: each `segueix` call is one Whisper call (~0.9 s measured live on 11 Dec for a short sentence,
   `aina_check.py --live`) and chunks arrive every 1.5 s, so the highlight trails the voice by ~1.5-2.5 s; it was not
-  timed in a browser with a child's microphone. The audio sent grows with the sentence (sentences are short), as
+  timed in a browser with a child's microphone. `python scripts/check_reader_timing.py` (375 px, fake mic, mock
+  providers, real `segueix` alignment on scripted transcripts) measures the page itself, SYNTHETIC and separate from
+  that Whisper estimate: with 0 / 400 ms simulated delay the ready target is word 0, the first green shows ~1.6 / ~2.0 s
+  after capture start, then advances ~1.5 s and ~3.1 s apart (1.5 s chunks; previews that change nothing are listed apart). The audio sent grows with the sentence (sentences are short), as
   webm chunks are not decodable alone. On ASR failure the page silently keeps the per-sentence reading.
 - ALIA adds things the text does not say (seen live: a place nobody named, an action from no sentence).
   `domain.escena.ancora` drops them and falls back to the rules' scene, so ALIA only improves who-does-what; words

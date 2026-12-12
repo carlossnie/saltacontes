@@ -12,16 +12,30 @@ export function perfil() {
     classe: localStorage.classe || "DEMO",
     llengua: localStorage.llengua || "es",
     accent: localStorage.accent || "central",
-    estil: localStorage.estil || "dibuixat", // how the tales are drawn (comu/escena.js reads it too)
+    estil: localStorage.estil || "drac_pintat", // how the tales are drawn (comu/escena.js reads it too)
   };
 }
 
-export async function api(path, { json, form } = {}) {
+export async function api(path, { json, form, signal, timeout } = {}) {
   const opts = json ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(json) }
     : form ? { method: "POST", body: form } : {};
-  const r = await fetch(path, opts);
-  const data = await r.json().catch(() => ({}));
-  return { ok: r.ok, status: r.status, data, error: data.detail || data.error || "Alguna cosa ha fallat." };
+  const control = new AbortController();
+  const cancel = () => control.abort();
+  if (signal?.aborted) cancel();
+  signal?.addEventListener("abort", cancel, { once: true });
+  const timer = timeout && setTimeout(cancel, timeout);
+  try {
+    const r = await fetch(path, { ...opts, signal: control.signal });
+    const data = await r.json().catch(() => ({}));
+    if (control.signal.aborted) throw new Error("Temps esgotat");
+    return { ok: r.ok, status: r.status, data, error: data.detail || data.error || "Alguna cosa ha fallat." };
+  } catch (error) {
+    if (!timeout) throw error;
+    return { ok: false, status: 0, error: "No hem rebut la resposta. Torna-ho a provar o escriu el text." };
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", cancel);
+  }
 }
 
 export async function estat(el) {
@@ -54,51 +68,4 @@ export async function digues(text, accent = perfil().accent) {
   return new Promise((ok) => { a.onended = ok; a.onerror = ok; });
 }
 
-// Hold the button to record; on release calls onAudio(blob, durationMs).
-// Works with mouse, pen and touch: the pointer is captured (a finger sliding off the button keeps recording), a
-// long press opens no context menu, and releasing before the microphone is ready cancels the recording.
-export function mantenPerGravar(boto, onAudio, onError, onProgres) {
-  let rec = null, trossos = [], t0 = 0, premut = false;
-  async function comenca(e) {
-    if (e.button > 0 || premut) return;
-    e.preventDefault();
-    premut = true;
-    try { boto.setPointerCapture(e.pointerId); } catch { /* old browsers: pointerleave still stops */ }
-    boto.setAttribute("aria-pressed", "true");
-    let stream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
-      premut = false;
-      boto.setAttribute("aria-pressed", "false");
-      onError && onError("Cal permís per fer servir el micròfon.");
-      return;
-    }
-    if (!premut) { stream.getTracks().forEach((t) => t.stop()); return; } // released while asking for the mic
-    trossos = []; t0 = performance.now();
-    rec = new MediaRecorder(stream);
-    rec.ondataavailable = (ev) => {
-      trossos.push(ev.data);
-      // live follow: the audio so far (chunks of one recording are not decodable alone)
-      if (onProgres && rec.state === "recording") onProgres(new Blob(trossos, { type: rec.mimeType || "audio/webm" }), performance.now() - t0);
-    };
-    rec.onstop = () => {
-      stream.getTracks().forEach((t) => t.stop());
-      onAudio(new Blob(trossos, { type: rec.mimeType || "audio/webm" }), performance.now() - t0);
-    };
-    rec.start(onProgres ? 1500 : undefined);
-  }
-  function para() {
-    if (!premut) return;
-    premut = false;
-    if (rec && rec.state === "recording") rec.stop();
-    boto.setAttribute("aria-pressed", "false");
-  }
-  boto.classList.add("mantenir");
-  boto.addEventListener("pointerdown", comenca);
-  boto.addEventListener("pointerup", para);
-  boto.addEventListener("pointercancel", para);
-  boto.addEventListener("lostpointercapture", para);
-  boto.addEventListener("pointerleave", (e) => { if (!boto.hasPointerCapture?.(e.pointerId)) para(); });
-  boto.addEventListener("contextmenu", (e) => e.preventDefault());
-}
+export { mantenPerGravar } from "./micro.js";

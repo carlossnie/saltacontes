@@ -2,9 +2,11 @@
 // rules) and plays on the page's stage; more sentences add to the same scene, a new page starts a new one.
 // The page sends the page's finished sentences to /api/escriure/escenes (so the place and the characters carry over)
 // and plays only the new ones, matched by `escena.text`. The story lives in this page's memory only.
-import { $, api, estat } from "/static/comu/api.js";
+import { $, api, estat, veu } from "/static/comu/api.js";
 import { pinta } from "/static/comu/escena.js";
 import { botoLliura, enllacSaltacontes } from "/static/comu/classroom.js";
+import { gravaConte, potGravar } from "/static/comu/gravacio.js";
+import { posaSo, soActiu } from "/static/comu/so.js";
 
 const PAUSA_MS = 800; // after the child stops typing, a sentence that ends with . ! ? counts as finished
 const MAX_FRASES = 12; // per page, as the backend
@@ -19,6 +21,13 @@ let generacio = 0; // bumps on every page change, so a late answer for another p
 let ocupat = false;
 let pendent = false;
 let rellotge = null;
+let gravant = false;
+// stickers the model draws for words with no emoji (asked once per word; null keeps the sign)
+const dibuixos = new Map();
+const dibuixa = (paraula) => {
+  if (!dibuixos.has(paraula)) dibuixos.set(paraula, api("/api/escriure/dibuix", { json: { paraula } }).then((r) => (r.ok ? r.data.svg : null)));
+  return dibuixos.get(paraula);
+};
 
 /** Finished sentences, split as the backend does (after . ! ? + space, or at a line break). */
 function acabades(text) {
@@ -59,7 +68,7 @@ async function processa() {
       $("missatge").textContent = r.error;
       return;
     }
-    $("missatge").textContent = r.data.no_entes?.length ? `Encara no sé dibuixar: ${r.data.no_entes.join(", ")}.` : "";
+    $("missatge").textContent = r.data.no_entes?.length ? `Encara no sé animar: ${r.data.no_entes.join(", ")}.` : "";
     const disponibles = [...r.data.escenes];
     for (const f of noves) {
       const i = disponibles.findIndex((e) => mateixa(e, f));
@@ -67,7 +76,10 @@ async function processa() {
       pg.jugades.push(f);
       if (!escena) continue; // the sentence names nothing to draw: nothing moves, nothing is wrong
       pg.escenes.push(escena);
-      pinta($("escenari"), escena, { text: false }); // queues on the page's stage: characters stay, new ones enter (the sentence is already beside it)
+      // queues on the page's stage: characters stay, new ones enter (the sentence is already beside it);
+      // the Matxa voice reads it as it plays (asked now, so it is ready when its turn comes)
+      pinta($("escenari"), escena, { text: false, dibuixa, veu: soActiu() ? veu(escena.text) : null });
+      $("video").disabled = gravant;
     }
   } finally {
     $("pensant").textContent = "";
@@ -90,8 +102,9 @@ function mostra() {
   $("nova").textContent = actual === pagines.length - 1 ? "Pàgina nova ▶" : "Següent ▶";
   $("missatge").textContent = "";
   $("pensant").textContent = "";
+  $("video").disabled = gravant || !pagines.some((p) => p.escenes.length);
   nouEscenari();
-  for (const e of pg.escenes) pinta($("escenari"), e, { text: false }); // the page's scene plays again
+  for (const e of pg.escenes) pinta($("escenari"), e, { text: false, dibuixa }); // the page's scene plays again
   processa(); // a page received in the link is drawn the first time it is shown
   lliura();
 }
@@ -149,6 +162,56 @@ function lliura() {
     })));
   }
 }
+// sound and voice on/off (kept in this browser)
+const botoSo = () => {
+  $("so").setAttribute("aria-pressed", String(soActiu()));
+  $("so").textContent = soActiu() ? "🔊 Veu i sons" : "🔇 Sense so";
+};
+$("so").addEventListener("click", () => {
+  posaSo(!soActiu());
+  botoSo();
+});
+botoSo();
+
+// the finished tale as a video: every page plays again on the stage and is recorded (comu/gravacio.js)
+$("video").addEventListener("click", async () => {
+  const llibre = pagines.map((p) => p.escenes).filter((es) => es.length);
+  if (!llibre.length || gravant) return;
+  if (!potGravar()) {
+    $("gravant").textContent = "Aquest navegador no pot fer vídeos. Prova-ho amb Chrome o Edge.";
+    return;
+  }
+  gravant = true;
+  document.body.classList.add("gravant");
+  $("video").disabled = true;
+  $("baixa").hidden = true;
+  $("text").disabled = true;
+  generacio++; // a sentence still being drawn for the page will not play over the recording
+  $("gravant").textContent = "🎬 Gravant el teu conte… mira'l mentre es fa!";
+  try {
+    const r = await gravaConte(llibre, {
+      escenari: $("escenari"), dibuixa,
+      veu: soActiu() ? (text) => veu(text) : null,
+      progres: (t) => ($("gravant").textContent = `🎬 Gravant… ${t}`),
+    });
+    if (r) {
+      const url = URL.createObjectURL(r.blob);
+      $("baixa").href = url;
+      $("baixa").download = `el-meu-conte.${r.ext}`;
+      $("baixa").hidden = false;
+      $("gravant").textContent = "Ja està! El teu conte és un vídeo. 🎉";
+    }
+  } catch (err) {
+    console.error(err);
+    $("gravant").textContent = "No he pogut fer el vídeo. Torna-ho a provar.";
+  } finally {
+    gravant = false;
+    document.body.classList.remove("gravant");
+    $("text").disabled = false;
+    $("video").disabled = false;
+    mostra(); // back to the page the child was writing
+  }
+});
 
 mostra();
 estat($("estat"));

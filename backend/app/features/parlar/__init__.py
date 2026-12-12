@@ -13,8 +13,9 @@ from typing import Optional
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from ...core.api import asr_unavailable, read_audio
-from ...core.audio_conv import transcriu as transcriu_robust
+from ...core.audio_conv import transcriu_async
 from ...core.context import Context
+from ...core.interactive import interactiu
 from ...core.llm import ask_json
 from ...core.models import ModelError
 from ...core.security import heavy
@@ -92,7 +93,7 @@ def explica(llm, c: dict, sentit: str) -> dict:
     peticio = (f"Ets {nom}.\nConte:\n" + "\n".join(f["text"] for f in c["frases"])
                + f"\n\nEl que ha explicat l'infant:\n{sentit}\n\nPreguntes:\n"
                + "\n".join(f"{i}. {q['pregunta']} (resposta: {q['opcions'][q['correcta']]})" for i, q in enumerate(qs)))
-    d = ask_json(llm, "parlar_explica", peticio, required=("resposta", "preguntes"), max_tokens=300)
+    d = None if llm is None else ask_json(llm, "parlar_explica", peticio, required=("resposta", "preguntes"), max_tokens=300)
     resposta = _text_model(d, "resposta")
     tria = d.get("preguntes") if d and isinstance(d.get("preguntes"), list) else []
     tria = list(dict.fromkeys(i for i in tria if isinstance(i, int) and not isinstance(i, bool) and 0 <= i < len(qs)))
@@ -128,7 +129,7 @@ def respon(llm, c: dict, n: int, sentit: str) -> dict:
     bona = q["opcions"][q["correcta"]]
     peticio = (f"Ets {personatge(c)['nom']}.\nConte:\n" + "\n".join(f["text"] for f in c["frases"])
                + f"\n\nPregunta: {q['pregunta']}\nResposta del conte: {bona}\nResposta de l'infant: {sentit}")
-    d = ask_json(llm, "parlar_respon", peticio, required=("encert", "resposta"), max_tokens=200)
+    d = None if llm is None else ask_json(llm, "parlar_respon", peticio, required=("encert", "resposta"), max_tokens=200)
     resposta = _text_model(d, "resposta")
     if resposta and isinstance(d["encert"], bool):
         encert, via = d["encert"], "model"
@@ -143,12 +144,18 @@ def router(ctx: Context) -> APIRouter:
     r = APIRouter()
     heavy("/api/parlar/")
 
+    async def _feedback(fn, *args):
+        try:
+            return await interactiu(8, fn, ctx.models.llm, *args)
+        except ModelError:
+            return fn(None, *args)
+
     async def _sentit(audio: Optional[UploadFile], text: str):
         """What the child said: Whisper on the audio (never stored), or the typed text (no-microphone mode)."""
         if audio is not None:
             data = await read_audio(audio)
             try:
-                return transcriu_robust(ctx.models.asr, data, audio.content_type or "audio/webm")
+                return await transcriu_async(ctx.models.asr, data, audio.content_type or "audio/webm")
             except ModelError:
                 return None
         if text.strip():
@@ -169,7 +176,7 @@ def router(ctx: Context) -> APIRouter:
         sentit = await _sentit(audio, text)
         if sentit is None:
             return asr_unavailable()
-        res = explica(ctx.models.llm, c, sentit)
+        res = await _feedback(explica, c, sentit)
         return {**res, "sentit": sentit, "escena": escena(c, personatge(c)["id"], res["emocio"])}
 
     @r.post("/api/parlar/respon")
@@ -181,7 +188,7 @@ def router(ctx: Context) -> APIRouter:
         sentit = await _sentit(audio, text)
         if sentit is None:
             return asr_unavailable()
-        res = respon(ctx.models.llm, c, pregunta, sentit)
+        res = await _feedback(respon, c, pregunta, sentit)
         return {**res, "sentit": sentit, "escena": escena(c, personatge(c)["id"], res["emocio"])}
 
     return r

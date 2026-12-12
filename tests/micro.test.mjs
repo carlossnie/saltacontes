@@ -1,0 +1,194 @@
+// node --test tests/micro.test.mjs (no browser, microphone or network).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mantenPerGravar, mesura } from "../frontend/comu/micro.js";
+
+globalThis.window = new EventTarget();
+let samples = [0.01];
+globalThis.OfflineAudioContext = class {
+  async decodeAudioData() {
+    return { numberOfChannels: 1, length: samples.length, getChannelData: () => samples };
+  }
+};
+let recorder;
+globalThis.MediaRecorder = class {
+  constructor() { recorder = this; }
+  start() { this.state = "recording"; }
+  chunk(value) { this.ondataavailable({ data: new Blob([value]) }); }
+  stop() { this.state = "inactive"; this.chunk("end"); this.done = this.onstop(); }
+};
+
+function stream() {
+  const track = { stop() { this.stopped = true; } };
+  return { track, getTracks: () => [track], getAudioTracks: () => [track] };
+}
+function setup(getUserMedia, preview, options) {
+  Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia }, configurable: true });
+  const button = new EventTarget(), results = [], errors = [];
+  button.classList = { add() {} };
+  button.setAttribute = (_, value) => { button.pressed = value; };
+  mantenPerGravar(button, async blob => results.push(await blob.text()), msg => errors.push(msg), preview, options);
+  const fire = type => button.dispatchEvent(Object.assign(new Event(type), { pointerId: 1, button: 0 }));
+  return { button, results, errors, down: () => fire("pointerdown"), up: () => fire("pointerup") };
+}
+
+test("late microphone permission cannot hijack a new recording", async () => {
+  const first = Promise.withResolvers(), old = stream(), current = stream();
+  let calls = 0;
+  const ui = setup(() => ++calls === 1 ? first.promise : current);
+  ui.down();
+  assert.equal(ui.button.pressed, "false");
+  ui.up();
+  ui.down();
+  await Promise.resolve();
+  first.resolve(old);
+  await Promise.resolve();
+  assert.equal(old.track.stopped, true);
+  assert.equal(ui.button.pressed, "true");
+  ui.up();
+  await recorder.done;
+  assert.equal(current.track.stopped, true);
+  assert.deepEqual(ui.results, ["end"]);
+});
+
+test("one preview in flight, release cancels it and retains every chunk", async () => {
+  const signals = [];
+  const ui = setup(stream, (_, signal) => {
+    signals.push(signal);
+    return new Promise(resolve => signal.addEventListener("abort", resolve));
+  });
+  ui.down();
+  await Promise.resolve();
+  recorder.chunk("first");
+  recorder.chunk("second");
+  ui.up();
+  await recorder.done;
+  assert.equal(signals.length, 1);
+  assert.ok(signals[0].aborted);
+  assert.deepEqual(ui.results, ["firstsecondend"]);
+});
+
+test("silence is not submitted, a quiet word surrounded by pauses is", async () => {
+  samples = [0, 0, 0];
+  const ui = setup(stream);
+  ui.down();
+  await Promise.resolve();
+  ui.up();
+  await recorder.done;
+  assert.equal(ui.errors.length, 1);
+  assert.deepEqual(ui.results, []);
+  samples = new Float32Array(32000);
+  samples[15000] = 0.001;
+  ui.down();
+  await Promise.resolve();
+  ui.up();
+  await recorder.done;
+  assert.deepEqual(ui.results, ["end"]);
+  delete globalThis.OfflineAudioContext;
+  assert.equal(await mesura(new Blob()), null);
+});
+
+test("tap or Space toggles once, ignores repeat and Escape cancels", async () => {
+  globalThis.document = new EventTarget();
+  window.closest = () => null;
+  const ui = setup(stream, null, { alterna: true });
+  const key = (code, repeat = false) => window.dispatchEvent(Object.assign(new Event("keydown"), { code, key: code, repeat }));
+  ui.down();
+  ui.up();
+  await Promise.resolve();
+  assert.equal(ui.button.pressed, "true");
+  ui.down();
+  ui.up();
+  await recorder.done;
+  assert.deepEqual(ui.results, ["end"]);
+  key("Space");
+  await Promise.resolve();
+  key("Space", true);
+  assert.equal(ui.button.pressed, "true");
+  key("Space");
+  await recorder.done;
+  assert.deepEqual(ui.results, ["end", "end"]);
+  key("Space");
+  await Promise.resolve();
+  key("Escape");
+  assert.equal(ui.button.pressed, "false");
+  assert.equal(ui.results.length, 2);
+});
+
+test("a slow preview immediately catches up with the latest cumulative audio", async t => {
+  let now = 100;
+  t.mock.method(performance, "now", () => now);
+  const first = Promise.withResolvers(), blobs = [];
+  const ui = setup(stream, blob => {
+    blobs.push(blob);
+    if (blobs.length === 1) return first.promise;
+  });
+  ui.down();
+  await Promise.resolve();
+  recorder.chunk("one");
+  now += 1500;
+  recorder.chunk("two");
+  now += 1500;
+  recorder.chunk("three");
+  assert.equal(blobs.length, 1);
+  first.resolve();
+  await Promise.resolve();
+  assert.equal(blobs.length, 2);
+  assert.equal(await blobs[1].text(), "onetwothree");
+  ui.up();
+  await recorder.done;
+  assert.deepEqual(ui.results, ["onetwothreeend"]);
+});
+
+test("VAD emits provisional speech activity and skips silent pauses between previews", async t => {
+  let now = 1000, level = 0.05;
+  t.mock.method(performance, "now", () => now);
+  let vadTick = null;
+  t.mock.method(globalThis, "setInterval", (fn) => { vadTick = fn; return 1; });
+  t.mock.method(globalThis, "clearInterval", () => { vadTick = null; });
+  globalThis.AudioContext = class {
+    createMediaStreamSource() { return { connect() {} }; }
+    createAnalyser() {
+      return {
+        fftSize: 8,
+        getFloatTimeDomainData(buf) { buf.fill(level); },
+      };
+    }
+    close() { return Promise.resolve(); }
+  };
+  try {
+    const blobs = [], veuEvents = [];
+    const ui = setup(stream, blob => { blobs.push(blob); }, { onVeu: v => veuEvents.push(v) });
+    ui.down();
+    await Promise.resolve();
+    // Immediate voice activity -> provisional onVeu(true) before any preview lands.
+    vadTick();
+    assert.deepEqual(veuEvents, [true]);
+    recorder.chunk("first");
+    await Promise.resolve();
+    assert.equal(blobs.length, 1);
+
+    // Pure silence across the next 1.5 s cadence window: no redundant preview sent, provisional indicator turns off.
+    level = 0;
+    now += 1600;
+    vadTick();
+    assert.equal(veuEvents.at(-1), false);
+    recorder.chunk("silence");
+    await Promise.resolve();
+    assert.equal(blobs.length, 1);
+
+    // Child resumes speaking -> provisional onVeu(true) and preview fires immediately.
+    level = 0.05;
+    vadTick();
+    await Promise.resolve();
+    assert.equal(veuEvents.at(-1), true);
+    assert.equal(blobs.length, 2);
+    assert.equal(await blobs[1].text(), "firstsilence");
+
+    ui.up();
+    await recorder.done;
+    assert.equal(veuEvents.at(-1), false);
+  } finally {
+    delete globalThis.AudioContext;
+  }
+});

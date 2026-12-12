@@ -25,7 +25,8 @@ Health check; open even behind the access code.
 Any `"mock"` means that piece answers without a model (the page says «Models de proves»).
 
 ### `POST /api/transcriu` (multipart `audio`, ≤ 10 MB) → `{ "text", "temps_asr_ms" }`
-Browser `audio/webm` is sent as is and retried once remuxed to OGG if Whisper refuses it. 400 empty audio, 413 too
+Browser `audio/webm` is retried once as OGG for HTTP 400/415/422 only. Speech endpoints allow 12 s for final
+transcription, 4 s for a live preview and 8 s for Parlar feedback before rule fallback. ASR timeout returns 503. 400 empty audio, 413 too
 long, 503 `{"error"}` when the ASR is down (the page should offer to type).
 
 ### `POST /api/tts` (JSON `{ "text", "accent?", "veu?" }`) → `audio/wav`
@@ -44,15 +45,21 @@ The child's library: tales the teacher assigned to the class first (in the teach
 #### `GET /api/llegir/contes/{id}` → `{ "id", "titol", "autor", "nivell", "portada", "frases": [{ "text", "escena" }], "pagines": [{ "text", "frases": [index, …], "escena" }] }` (404 unknown). A page groups 1-3 consecutive sentences with one scene (`escena` may be `null` on a corpus page without catalogue words; the reader displays `portada` as fallback). `frases` stays for per-sentence reading (`intent`/`pista` still index sentences).
 Questions and glossary are not sent.
 
-#### `POST /api/llegir/intent` (multipart: `conte`, `frase` (index), `audio` **or** `text`, `durada_ms?`, `alumne?`, `classe?`)
+#### `POST /api/llegir/intent` (multipart: `conte`, `frase` (index), `audio` **or** `text`, `suport?`, `durada_ms?`, `alumne?`, `classe?`)
 ```jsonc
 { "paraules": [{ "text": "drac", "estat": "ok|aprox|falta" }], "encerts": 10, "total": 11,
   "llegida": true,             // ≥ 70 % of the words read: the scene plays
+  "assistida": false,           // extra advancement only, leaves llegida and word counts unchanged
   "sentit": "what Whisper heard", "ppm": 110.0,    // words correct per minute, null without durada_ms
-  "escena": { … } }            // null when not llegida
+  "escena": { … } }            // null unless llegida or assistida
 ```
 `text` is the no-microphone mode (and tests). 400 neither audio nor text, 404 unknown tale/sentence, 503 `{"error"}`
 ASR down (offer the typed mode).
+
+Support defaults to estandard. Flexible (flexible, at least 2/3) and accompanied (acompanyat, at least 1/2)
+allow assisted advancement with two matches including one direct match of at least three letters.
+Preview and final use the same ordered alignment including sound-like spellings and split/joined tokens.
+Only final requests record progress. These are text matches, not a pronunciation score.
 
 #### `POST /api/llegir/segueix` (multipart: `conte`, `frase`, `audio` **or** `text`)
 Live follow-along: the page sends the audio recorded **so far** every ~1.5 s while the button is held. Stores nothing
@@ -75,9 +82,16 @@ Stores the child's home language (`es`, `ar`, `uk`, `ur`, `zh`, `ro`, `en`, `fr`
 (`central`, `balear`, `nord-occidental`, `valencia`; else 400). Memory only.
 
 ### Escriure (`escriure`)
-#### `POST /api/escriure/escenes` (JSON `{ "text" }`) → `{ "escenes": [ … ], "via": "model|regles", "no_entes": ["unicorn"] }`
-One scene per sentence that names something drawable (≤ 12 sentences, 2,000 chars). `no_entes` = content words the
-catalogue does not know. 400 empty, 422 inappropriate words (`{"detail"}` to show as is).
+#### `POST /api/escriure/escenes` (JSON `{ "text" }`) → `{ "escenes": [ … ], "via": "model|regles", "no_entes": ["pintava"] }`
+One scene per sentence that names something drawable (≤ 12 sentences, 2,000 chars). Things beyond the catalogue come
+as `escena.extres` (emoji sticker or a sign, worn or on their own: `contracts/escena.md`). `no_entes` = content words
+the scene still does not show (mostly unknown verbs; drawn words, wearing verbs and adjectives are not listed).
+400 empty, 422 inappropriate words (`{"detail"}` to show as is). Scenes may carry the #132 fields (`mida`, `color`, `quants`, `no`,
+`ambient`; `contracts/escena.md`); words read as size, colour, number or weather are not in `no_entes`.
+#### `POST /api/escriure/dibuix` (JSON `{ "paraula" }`) → `{ "paraula", "svg": "<path …/>…" | null }`
+A sticker for a word with no emoji, drawn by the LLM (`escriure_dibuix` prompt) in a 0–100 box and reduced by code to
+plain shapes (`g path circle ellipse rect polygon polyline line`, no text, links, scripts or `url()`). Cached per word
+for the process. `null` (mock or outage): keep the sign. 400 empty or inappropriate word.
 
 ### Jocs (`jocs`)
 #### `GET /api/jocs/preguntes/{conte}` → `{ "preguntes": [{ "tipus": "literal|inferencia", "pregunta", "opcions" }] }`
@@ -108,6 +122,7 @@ kind (a miss gives the tale's answer, never "wrong"). 400 neither audio nor text
   "alumnes": [{ "alumne": "Aya", "frases_llegides": 6, "intents": 9, "ppm": 42.5,   // ppm = median per attempt
     "ppm_global": 40.1,          // words correct per minute over all attempts (null without durations)
     "precisio": 0.86,            // correct words / expected words, all attempts (null if none)
+    "paraules_aproximades": 4, "avancos_assistits": 1, // subset of matches, assisted advances outside completion counts
     "paraules_encertades": 38, "temps_s": 57.0, "pagines_llegides": 3,  // pages with every sentence read
     "comprensio": 0.75, "paraules_consultades": ["amics"], "encallades": ["trist"] }],
   "classe_resum": { "alumnes": 1, "pagines_llegides": 3, "temps_s": 57.0, "paraules_consultades": 1,

@@ -12,7 +12,7 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from ...core.api import asr_unavailable, read_audio
-from ...core.audio_conv import transcriu as transcriu_robust
+from ...core.audio_conv import transcriu_async
 from ...core.context import Context
 from ...core.models import MATXA_VOICES, ModelError
 from ...core.security import heavy
@@ -87,21 +87,21 @@ def router(ctx: Context) -> APIRouter:
     @r.post("/api/llegir/intent")
     async def intent(conte: str = Form(...), frase: int = Form(...), audio: Optional[UploadFile] = File(None),
                      text: str = Form(""), durada_ms: int = Form(0), alumne: str = Form("anonim"),
-                     classe: str = Form("DEMO")):
+                     classe: str = Form("DEMO"), suport: str = Form("estandard")):
         _, f = _frase(conte, frase)
         if audio is not None:
             data = await read_audio(audio)
             try:
-                sentit = transcriu_robust(ctx.models.asr, data, audio.content_type or "audio/webm")
+                sentit = await transcriu_async(ctx.models.asr, data, audio.content_type or "audio/webm")
             except ModelError:
                 return asr_unavailable()
         elif text.strip():
             sentit = text.strip()[:500]  # typed reading: tests and the no-microphone mode
         else:
             raise HTTPException(400, "Llegeix la frase en veu alta.")
-        res = alinea(f["text"], sentit)
+        res = alinea(f["text"], sentit, suport=suport)
         ppm = PROGRES.alumne(classe, alumne).registra_lectura(conte, frase, res, durada_ms / 1000 or None)
-        return {**res, "sentit": sentit, "ppm": ppm, "escena": f["escena"] if res["llegida"] else None}
+        return {**res, "sentit": sentit, "ppm": ppm, "escena": f["escena"] if res["llegida"] or res["assistida"] else None}
 
     @r.post("/api/llegir/segueix")
     async def segueix_veu(conte: str = Form(...), frase: int = Form(...), audio: Optional[UploadFile] = File(None),
@@ -111,7 +111,7 @@ def router(ctx: Context) -> APIRouter:
         if audio is not None:
             data = await read_audio(audio)
             try:
-                sentit = transcriu_robust(ctx.models.asr, data, audio.content_type or "audio/webm")
+                sentit = await transcriu_async(ctx.models.asr, data, audio.content_type or "audio/webm", preview=True)
             except ModelError:
                 return asr_unavailable()
         elif text.strip():

@@ -7,12 +7,17 @@ vendor any library into the folder that uses it (the demo must work without CDNs
 | Path | What |
 | --- | --- |
 | `index.html` + `inici.js` | Home: nickname, class code, home language, accent and drawing style (localStorage; style previewed live), menu |
-| `comu/api.js` | `$`, `api(path, {json|form})` → `{ok, status, data, error}`, `perfil()`, `estat(el)`, `veu(text, accent?)` (Matxa `<audio>` or null), `digues(text, accent?)`, `mantenPerGravar(button, onAudio(blob, ms))` |
 | `comu/classroom.js` | Google Classroom share links (no OAuth): `enllacClassroom`, `botoClassroom(opts or () => opts, label)`, `botoLliura`, `enllacSaltacontes(path, params)`, `demanaNom()` (nickname prompt for `?classe=` arrivals); `api.js` stores a `?classe=` from any shared link |
+| `comu/api.js` | `$`, `api(path, {json|form})` → `{ok, status, data, error}`, `perfil()`, `estat(el)`, `veu(text, accent?)` (Matxa `<audio>` or null), `digues(text, accent?)`, `mantenPerGravar(button, onAudio(blob, ms), onError, onProgres, { alterna: true })` (Space/tap toggles, hold to release, Escape cancels, 120 s limit) |
+| `comu/so.js` | Sound (#132): `so(nom)` synthesised effects, `SO_ACCIO` (action → sound), `reprodueix(audio)` (Matxa through one volume), `posaSo/soActiu` (on/off in localStorage), `flux()` (for recording) |
+| `comu/gravacio.js` | `gravaConte(pagines, {escenari, veu, dibuixa, progres})`: replays a tale and records it as a video in the browser |
 | `comu/escena.js` | 2D engine entry: `await pinta(stage, escena)` (`contracts/escena.md`). Keeps the stage between sentences, plans relations, picks the style (`?estil=`) |
-| `comu/motor/motor.js`, `comu/motor/estils/*.js` | The engine (springs, rigs, one method per action) and the four style packs (`dibuixat` default, `paper`, `plastilina`, `ombres`). Skills: `animacio-escenes` + `estil-*` |
+| `comu/motor/motor.js`, `comu/motor/estils/*.js` | The engine (springs, rigs, one method per action) and the style packs (`drac_pintat` default, `dibuixat`, `paper`, `plastilina`, `ombres`). Skills: `animacio-escenes` + `animacio-principis-disney` + `estil-*` |
 | `comu/sprites.json` | Emoji of every catalogue id: last-resort puppet/prop (`dibuixat` draws every id and other styles borrow it); must cover `backend/app/data/cataleg.json` (tested) |
 | `comu/comu.css` | Storybook palette, buttons, reading text, stage and emotion faces |
+| `comu/marca.css`, `comu/fonts/` | Redesign brand: vendored Andika (text) + Bagel Fat One (titles), golden-angle palette tokens and φ type scale (how it is built: comment at the top) |
+| `benvinguda/` | Landing: tilted wall of tale covers (`mur.json`: covers with a real illustrated source) under the indigo night, class code → login |
+| `entrar/` | Login: night side with fanned covers, paper side with nickname + class code (Google for teachers/families, not wired yet), MGTV footer |
 | `galeria/` | Review pages (not a feature): `index.html` plays the demo tale and every action in any style; `cataleg.html` shows every character and place still |
 | `llegir/` `escriure/` `jocs/` `mestre/` `parlar/` `familia/` | One page per feature: `index.html` + `<feature>.js` |
 | `llegir/biblioteca.*` | Library (home's 📖 Llegir): tales with level and pages read, assigned first; opens `llegir/index.html?conte=<id>` |

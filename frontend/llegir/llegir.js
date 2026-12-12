@@ -4,6 +4,7 @@
 import { $, api, digues, estat, mantenPerGravar, perfil, veu } from "/static/comu/api.js";
 import { pinta } from "/static/comu/escena.js";
 import { botoLliura, demanaNom, enllacSaltacontes } from "/static/comu/classroom.js";
+import { aplicaParcial, creaSeguiment, esParaula, vistaSeguiment } from "/static/llegir/seguiment.js";
 
 demanaNom();
 const p = perfil();
@@ -13,18 +14,46 @@ let lliure = params.get("lliure") === "1";
 let conte = null, pg = 0, i = 0;
 const pagina = () => conte.pagines[pg];
 
+function paraulesFrase(j) {
+  return conte.frases[j].text.split(" ").map((text) => ({ text, estat: "", frase: j }));
+}
+
 function mostraFrase(paraules) {
-  $("frase").replaceChildren();
+  const cont = $("frase");
   $("progres").textContent = `Pàgina ${pg + 1} de ${conte.pagines.length}`;
-  const ws = paraules || (lliure ? pagina().frases : [i]).flatMap((j) => conte.frases[j].text.split(" ").map((text) => ({ text, estat: "", frase: j })));
-  for (const w of ws) {
-    const s = document.createElement("span");
-    s.textContent = w.text + " ";
-    s.className = w.estat;
-    if (w.actual) s.className += " actual";
-    s.onclick = () => { if (w.estat === "escolta") digues(w.text.replace(/[.,;:!?«»]/g, "")); demanaPista(w.text, w.frase ?? i); };
-    $("frase").appendChild(s);
+  const ws = paraules || (lliure ? pagina().frases : [i]).flatMap((j) => {
+    const parts = conte.frases[j].text.split(" ");
+    const primera = lliure ? -1 : Math.max(0, parts.findIndex(esParaula));
+    return parts.map((text, k) => ({ text, estat: "", actual: k === primera, frase: j }));
+  });
+  const spans = cont.children;
+  const mateix = spans.length === ws.length && ws.every((w, k) =>
+    spans[k].dataset.text === w.text && spans[k].dataset.frase === String(w.frase ?? i)
+  );
+  if (mateix) {
+    for (let k = 0; k < ws.length; k++) {
+      const w = ws[k], s = spans[k], estatW = w.estat || "";
+      const cls = w.actual ? (estatW ? `${estatW} actual` : "actual") : estatW;
+      if (s.className !== cls) s.className = cls;
+      if (s.dataset.estat !== estatW) s.dataset.estat = estatW;
+    }
+    return;
   }
+  const nodes = ws.map((w) => {
+    const s = document.createElement("span"), estatW = w.estat || "";
+    s.textContent = w.text + " ";
+    s.className = w.actual ? (estatW ? `${estatW} actual` : "actual") : estatW;
+    s.dataset.text = w.text;
+    s.dataset.frase = String(w.frase ?? i);
+    s.dataset.estat = estatW;
+    s.onclick = () => {
+      if ($("text").disabled) return;
+      if (s.dataset.estat === "escolta") digues(s.dataset.text.replace(/[.,;:!?«»]/g, ""));
+      demanaPista(s.dataset.text, Number(s.dataset.frase));
+    };
+    return s;
+  });
+  cont.replaceChildren(...nodes);
 }
 
 function mostraPortada() {
@@ -49,12 +78,14 @@ async function mostraEscenaOPortada(escena) {
 }
 
 async function obre(id) {
+  $("llegeix").disabled = true;
   conte = (await api(`/api/llegir/contes/${id}`)).data;
   pg = 0;
   i = pagina().frases[0];
   $("escenari").replaceChildren(); // a new tale starts on a new stage; within a tale the scene carries on
   mostraPortada();
   posa();
+  $("llegeix").disabled = false;
 }
 
 // End of the tale: the child can hand it in to the Google Classroom assignment (attach the link + turn in). Only the
@@ -68,6 +99,7 @@ function lliura(ultima) {
 }
 
 function posa() {
+  reiniciaSeguiment();
   paraEscolta();
   lliura(false);
   $("seguent").disabled = true;
@@ -87,6 +119,7 @@ async function paginaLliure() {
 
 function posaLliure(on) {
   lliure = on;
+  $("suport-label").hidden = on;
   $("lliure").checked = on;
   $("llegeix").hidden = $("escrit").closest("details").hidden = on;
   if (conte) { i = pagina().frases[0]; posa(); }
@@ -95,7 +128,7 @@ function posaLliure(on) {
 async function resultat(r) {
   if (!r.ok) { $("missatge").textContent = r.error; return; }
   mostraFrase(r.data.paraules);
-  if (r.data.llegida) {
+  if (r.data.llegida || r.data.assistida) {
     const fs = pagina().frases, k = fs.indexOf(i);
     if (k < fs.length - 1) { // more sentences on this page: read the next one before the scene moves
       i = fs[k + 1];
@@ -119,6 +152,7 @@ function forma(extra) {
   f.append("frase", i);
   f.append("alumne", p.alumne);
   f.append("classe", p.classe);
+  f.append("suport", $("suport").value);
   for (const [k, v] of Object.entries(extra)) f.append(k, v);
   return f;
 }
@@ -133,15 +167,28 @@ async function demanaPista(paraula, frase) {
   $("missatge").replaceChildren(b);
 }
 
-// Live follow while the button is held: highlight the word being read, amber «Escolta» underline on misread ones.
-let seq = 0;
-async function segueix(blob) {
-  const n = ++seq, audio = new File([blob], "veu.webm", { type: blob.type });
-  const r = await api("/api/llegir/segueix", { form: forma({ audio }) });
-  if (!r.ok || n < seq) return; // a newer chunk or the final attempt wins
-  const d = r.data;
-  mostraFrase(d.paraules.map((w, k) => ({ text: w.text, estat: w.estat === "pendent" ? "" : w.estat, actual: k === d.actual && !d.acabada })));
-  if (d.paraules.some((w) => w.estat === "escolta")) $("missatge").textContent = "Toca la paraula subratllada i escolta-la.";
+// Live follow while recording: per-recording state preserves confirmed greens and cursor; uncertain words stay neutral.
+let seguiment = null, sessio = 0, seq = 0;
+function nomAudio(blob) {
+  return (blob.type || "").includes("ogg") ? "veu.ogg" : "veu.webm";
+}
+function posaVeuActiva(activa) {
+  $("frase").classList.toggle("veu-activa", Boolean(activa && seguiment && !seguiment.acabada));
+}
+function reiniciaSeguiment() {
+  seguiment = null;
+  sessio++;
+  seq++;
+  posaVeuActiva(false);
+}
+async function segueix(blob, signal) {
+  if (!seguiment || seguiment.acabada) return;
+  const sess = sessio, n = ++seq, audio = new File([blob], nomAudio(blob), { type: blob.type });
+  const r = await api("/api/llegir/segueix", { signal, timeout: 5000, form: forma({ audio }) });
+  if (signal.aborted || !r.ok || sess !== sessio || n < seq || !seguiment) return; // a newer chunk, reset or final wins
+  seguiment = aplicaParcial(seguiment, r.data);
+  if (seguiment.acabada) posaVeuActiva(false);
+  mostraFrase(vistaSeguiment(seguiment));
 }
 
 // Listen mode «Escolta el conte»: Matxa reads the whole page, sentence by sentence, and each word lights up as it is
@@ -209,19 +256,34 @@ async function escoltaPagina() {
 
 $("escolta").onclick = escoltaPagina;
 $("lliure").onchange = () => posaLliure($("lliure").checked);
-$("llegeix").addEventListener("pointerdown", () => { if (audio || $("escolta").getAttribute("aria-pressed") === "true") { paraEscolta(); mostraFrase(); } });
-$("seguent").onclick = () => { pg++; i = pagina().frases[0]; posa(); };
+
+$("seguent").onclick = () => { if ($("text").disabled) return; pg++; i = pagina().frases[0]; posa(); };
 $("escrit").onsubmit = async (e) => {
   e.preventDefault();
+  reiniciaSeguiment();
   paraEscolta();
   resultat(await api("/api/llegir/intent", { form: forma({ text: $("text").value }) }));
 };
 mantenPerGravar($("llegeix"), async (blob, ms) => {
   $("missatge").textContent = "Escoltant…";
-  seq++; // drop live answers still in flight
-  const audio = new File([blob], "veu.webm", { type: blob.type });
-  resultat(await api("/api/llegir/intent", { form: forma({ audio, durada_ms: Math.round(ms) }) }));
-}, (msg) => ($("missatge").textContent = msg), segueix);
+  reiniciaSeguiment(); // drop live answers still in flight; final intent is always authoritative
+  const audio = new File([blob], nomAudio(blob), { type: blob.type });
+  await resultat(await api("/api/llegir/intent", { timeout: 15000, form: forma({ audio, durada_ms: Math.round(ms) }) }));
+}, (msg) => { reiniciaSeguiment(); mostraFrase(); $("missatge").textContent = msg; }, segueix, {
+  alterna: true,
+  onVeu: posaVeuActiva,
+  ocupat(on) {
+    if (on) paraEscolta();
+    for (const id of ["conte", "lliure", "suport", "escolta", "text"]) $(id).disabled = on;
+    $("escrit").querySelector("button").disabled = on;
+  },
+  inici() {
+    reiniciaSeguiment();
+    seguiment = creaSeguiment(paraulesFrase(i));
+    $("missatge").textContent = "Espai o un toc per acabar. Esc per cancel·lar.";
+    mostraFrase(vistaSeguiment(seguiment));
+  },
+});
 
 const { data } = await api("/api/llegir/contes");
 for (const c of data.contes) $("conte").add(new Option(`${c.titol} (${c.nivell_etiqueta || "nivell " + c.nivell})`, c.id));

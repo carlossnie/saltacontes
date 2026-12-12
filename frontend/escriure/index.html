@@ -10,14 +10,19 @@
       font-size: 1.6rem; line-height: 1.5; background: #fffdf6; border-style: dashed; }
     .escriptura:focus { outline: 3px solid color-mix(in srgb, var(--girasol) 60%, transparent); border-style: solid; }
     .pagines { justify-content: space-between; align-items: center; }
-    .pagines #numero { font-weight: 700; }
+    .pagines #numero { font-weight: 700; order: -1; flex-basis: 100%; text-align: center; margin-bottom: -.2rem; }
     #pensant { min-height: 1.4em; }
+    header .so { margin-left: auto; padding: .35rem .8rem; font-size: .95rem; }
+    header .so[aria-pressed="false"] { opacity: .6; }
+    .video { gap: .6rem; margin-top: .4rem; }
+    body.gravant .pagina-text > :not(.video):not(#gravant) { opacity: .45; pointer-events: none; }
     @media (max-width: 480px) { .escriptura { font-size: 1.3rem; min-height: 8rem; } .pagines > button { flex: 1 1 auto; } }
   </style>
 </head>
 <body>
   <main>
-    <header><a href="/"><h1>Saltacontes</h1></a><strong>Escriure</strong><span id="estat" class="estat"></span></header>
+    <header><a href="/"><h1>Saltacontes</h1></a><strong>Escriure</strong><span id="estat" class="estat"></span>
+      <button type="button" id="so" class="secundari so" aria-pressed="true" title="Veu i sons">🔊 Veu i sons</button></header>
     <div class="pagina">
       <div id="escenari" class="escenari"></div>
       <div class="pagina-text">
@@ -32,6 +37,11 @@
         </div>
         <p id="missatge" class="nota" aria-live="polite"></p>
         <p id="classroom" class="fila" hidden></p>
+        <div class="fila video">
+          <button type="button" id="video" disabled>🎬 He acabat: fes-ne un vídeo</button>
+          <a id="baixa" class="boto secundari" hidden download>⬇️ Baixa el vídeo</a>
+        </div>
+        <p id="gravant" class="nota" aria-live="polite"></p>
       </div>
     </div>
   </main>

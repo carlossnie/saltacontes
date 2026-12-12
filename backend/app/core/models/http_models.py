@@ -10,16 +10,43 @@
 
 from __future__ import annotations
 
+import atexit
 import json
 import time
 
 import httpx
+
+from ..interactive import deadline
 
 from .base import ASR, LLM, MATXA_VOICES, MT, TTS, ASRSegment, ModelError
 
 RETRY_STATUS = {502, 503, 504}
 LANG_NAMES = {"ca": "Catalan", "es": "Spanish", "en": "English", "fr": "French", "ar": "Arabic", "ro": "Romanian", "uk": "Ukrainian", "zh": "Chinese", "ur": "Urdu", "pt": "Portuguese", "de": "German", "it": "Italian",
               "oc": "Aranese", "ru": "Russian", "bg": "Bulgarian", "pl": "Polish", "hi": "Hindi", "am": "Amharic"}
+
+# Persistent HTTP client for TCP/TLS keep-alive connection reuse across gateway calls.
+# Tests that monkeypatch `httpx.post` still bypass the pool automatically.
+_ORIGINAL_HTTPX_POST = httpx.post
+_client: httpx.Client | None = None
+
+
+def _http_client() -> httpx.Client:
+    global _client
+    if _client is None or _client.is_closed:
+        _client = httpx.Client(
+            limits=httpx.Limits(max_keepalive_connections=10, max_connections=20, keepalive_expiry=30.0),
+        )
+    return _client
+
+
+def close_http_client() -> None:
+    global _client
+    if _client is not None and not _client.is_closed:
+        _client.close()
+    _client = None
+
+
+atexit.register(close_http_client)
 
 
 # Host-level circuit breaker: when a gateway cannot even be reached (DNS, refused, proxy, connect timeout), every
@@ -38,6 +65,12 @@ def reset_circuit() -> None:
 
 
 def _post(url: str, *, token: str | None, timeout: float, retries: int = 2, **kw) -> httpx.Response:
+    end = deadline.get()
+    if end is not None:
+        timeout = min(timeout, end - time.monotonic())
+        if timeout <= 0:
+            raise ModelError("Temps d'espera esgotat")
+        retries = 0
     host = _host(url)
     if _down_until.get(host, 0.0) > time.monotonic():
         raise ModelError(f"{url}: el servidor no respon (es torna a provar d'aquí a uns segons)")
@@ -46,9 +79,10 @@ def _post(url: str, *, token: str | None, timeout: float, retries: int = 2, **kw
         headers["Authorization"] = f"Bearer {token}"
     last = ""
     unreachable = False
+    post = _http_client().post if httpx.post is _ORIGINAL_HTTPX_POST else httpx.post
     for attempt in range(retries + 1):
         try:
-            r = httpx.post(url, timeout=timeout, headers=headers, **kw)
+            r = post(url, timeout=timeout, headers=headers, **kw)
         except (httpx.ConnectError, httpx.ConnectTimeout, httpx.ProxyError) as e:
             last, unreachable = str(e), True
         except httpx.HTTPError as e:
@@ -62,7 +96,7 @@ def _post(url: str, *, token: str | None, timeout: float, retries: int = 2, **kw
                 break
         if attempt < retries:
             time.sleep(2 * (attempt + 1))
-    if unreachable:
+    if unreachable and end is None:
         _down_until[host] = time.monotonic() + DOWN_SECONDS
     raise ModelError(f"{url}: {last}")
 

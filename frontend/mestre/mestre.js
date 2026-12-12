@@ -9,9 +9,9 @@ const minuts = (s) => (s == null ? "—" : s < 60 ? `${Math.round(s)} s` : `${Ma
 const llista = (v) => (v && v.length ? v.join(", ") : "—");
 
 const COLS = [["alumne", "Alumne", String], ["pagines_llegides", "Pàgines llegides", num],
-  ["precisio", "Precisió", pct], ["ppm_global", "Paraules/minut", num], ["temps_s", "Temps llegint", minuts],
+  ["precisio", "Coincidència amb el text", pct], ["ppm_global", "Paraules/minut", num], ["temps_s", "Temps llegint", minuts],
   ["comprensio", "Comprensió", pct], ["paraules_consultades", "Ha consultat", llista],
-  ["encallades", "S'encalla a", llista]];
+  ["encallades", "Sense coincidència", llista]];
 
 function el(tag, text, cls) {
   const e = document.createElement(tag);
@@ -26,7 +26,7 @@ function resum(r) {
   if (!r) return;
   for (const [v, nom] of [[r.alumnes, "alumnes"], [r.pagines_llegides, "pàgines llegides"],
     [minuts(r.temps_s), "temps llegint"], [r.paraules_consultades, "paraules consultades"],
-    [num(r.ppm_global), "paraules/minut"], [pct(r.precisio), "precisió"]]) {
+    [num(r.ppm_global), "paraules/minut"], [pct(r.precisio), "coincidència amb el text"]]) {
     const d = el("div");
     d.append(el("b", v), el("span", nom));
     s.append(d);
@@ -39,7 +39,10 @@ function detall(a) {
   const ul = el("ul");
   for (const [k, nom, f] of COLS.slice(1)) ul.append(el("li", `${nom}: ${f(a[k])}`));
   ul.append(el("li", `Frases llegides: ${a.frases_llegides} (${a.intents} intents)`));
-  d.append(ul);
+  const aprox = a.paraules_aproximades;
+  ul.append(el("li", `Coincidències directes: ${a.paraules_encertades - aprox} · Aproximades: ${aprox}`));
+  ul.append(el("li", `Avanços amb ajuda: ${a.avancos_assistits} (no compten com a frases llegides)`));
+  d.append(ul, el("p", "Les coincidències inclouen aproximacions. El reconeixement pot fallar i no avalua la pronunciació.", "nota"));
   d.hidden = false;
 }
 

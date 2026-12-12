@@ -10,6 +10,13 @@
   <main>
     <header><a href="/"><h1>Saltacontes</h1></a><strong>Llegir</strong><span id="estat" class="estat"></span></header>
     <div class="fila"><a class="boto secundari" href="/static/llegir/biblioteca.html">📚 Biblioteca</a><label class="nota"><input type="checkbox" id="lliure"> 📖 Lectura lliure</label><select id="conte" aria-label="Conte" style="max-width:100%"></select></div>
+    <label id="suport-label" class="nota">Ajuda per avançar
+      <select id="suport">
+        <option value="estandard">Estàndard</option>
+        <option value="flexible">Flexible</option>
+        <option value="acompanyat">Acompanyat</option>
+      </select>
+    </label>
     <div class="pagina">
       <div id="escenari" class="escenari"></div>
       <div class="pagina-text">
@@ -17,7 +24,7 @@
         <p id="frase" class="frase" aria-live="polite"></p>
     <div class="fila">
       <button type="button" id="escolta" class="secundari" aria-pressed="false" title="La veu llegeix la pàgina i les paraules s'il·luminen">🔊 Escolta el conte</button>
-      <button type="button" id="llegeix" aria-pressed="false" title="Mantén premut mentre llegeixes">🎙 Mantén premut i llegeix</button>
+      <button type="button" id="llegeix" aria-pressed="false" aria-keyshortcuts="Space" title="Espai o un toc per començar i acabar">🎙 Llegeix · Espai o un toc</button>
       <button type="button" id="seguent" class="secundari" disabled>Següent ▶</button>
     </div>
     <p id="missatge" class="nota" aria-live="polite"></p>
