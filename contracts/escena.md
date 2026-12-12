@@ -29,6 +29,9 @@ Shared by `backend/app/domain/` (produces and validates), `features/llegir` and 
   nouns, detached body parts and CLDR homographs (`NO_EXTRA`), and negated possession (`no`/`mai`/`cap`/`sense`).
   `emoji` comes from Unicode CLDR's Catalan names
   (`backend/app/data/emoji_ca.json`, built by `scripts/emoji_ca.py`, with a blocklist of emoji a child never sees).
+  `domain.rica` further filters stickers through `_sticker_fidel` (`NO_STICKER` abstract/homograph/function words,
+  capitalised proper-name homographs `Ona`/`Estel`/`Ram`, `llac` without `ç`, and non-concrete emoji blocks) and
+  replaces near-miss CLDR icons via `EMOJI_CORREGIT`.
   `qui` is set when the sentence says it is worn or held («portava», «duia», «tenia», «amb»…), from the character
   named before it or the previous scene's; that character is then on stage. `on`: `cap` (hats, crowns, glasses),
   `cos` (clothes, bags), `ma` (anything held), `terra` (a thing or creature on its own, which enters and hops).
@@ -99,7 +102,7 @@ light; `ombres` uses its own light) and `nuvol(scale)` (its drawing of a driftin
 
 ## Tale (`backend/app/data/contes/<id>.json`)
 ```jsonc
-{ "id": "drac-petit", "titol": "El drac petit", "nivell": 1,   // optional: autor, nivell_etiqueta, portada (default /static/comu/portades/<id>.webp)
+{ "id": "drac-petit", "titol": "El drac petit", "nivell": 1,   // optional: autor, nivell_etiqueta, font, llicencia, portada (default /static/comu/portades/<id>.webp)
   "frases": [{ "text": "...", "escena": { /* optional; missing = rule parser, carrying place and protagonist */ } }],
   "pagines": [{ "frases": [0, 1], "escena": { /* optional, only for 2-3 sentence pages; missing = rule parser on the page text */ } }],
   "preguntes": [{ "tipus": "literal|inferencia", "pregunta": "...", "opcions": ["...", "..."], "correcta": 0 }],
