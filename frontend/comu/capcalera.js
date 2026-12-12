@@ -21,6 +21,21 @@ export const LLENGUES = [
 ];
 
 const CONFIG = "/static/configuracio/index.html";
+const CTRL_RE = /[\x00-\x1f\x7f]/;
+
+/** Allow only same-origin http(s) navigation URLs; reject javascript:, data:, and external hosts. */
+export function urlSegura(url) {
+  if (typeof url !== "string" || !url.trim() || CTRL_RE.test(url)) return null;
+  try {
+    const origin = typeof location !== "undefined" ? location?.origin : null;
+    if (!origin) return null;
+    const u = new URL(url, origin);
+    if (u.origin !== origin || !["http:", "https:"].includes(u.protocol)) return null;
+    return u.pathname + u.search + u.hash;
+  } catch {
+    return null;
+  }
+}
 const nou = (tag, props = {}, ...fills) => {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
@@ -142,7 +157,7 @@ function menuPerfil() {
     li.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fes(); } });
     return li;
   };
-  const surt = (on) => { try { localStorage.removeItem("sessio"); } catch { /* */ } location.href = on; };
+  const surt = (on) => { try { localStorage.removeItem("sessio"); } catch { /* */ } location.href = urlSegura(on) || "/"; };
   const llista = nou("ul", { role: "menu", class: "llista dreta", "aria-label": "Menú del perfil" },
     nou("li", { class: "qui", role: "presentation" }, nomEl, nou("span", { text: `Classe ${ajust("classe")}` })),
     item("Configuració", () => { location.href = CONFIG; }), // one door: profile, look, help all live there (#289)
@@ -167,10 +182,12 @@ function menuPerfil() {
  * Returns { capcalera, tornar } (the back link, so pages can hook the iris on it).
  */
 export function muntaCapcalera(capcalera = document.querySelector(".capcalera"), { tornar = null, etiquetaTornar = "Torna", centre = null } = {}) {
+  if (!capcalera) return { capcalera: null, tornar: null };
   capcalera.replaceChildren();
   let enrere = null;
-  if (tornar) {
-    enrere = nou("a", { href: tornar, class: "boto-icona enrere", "aria-label": etiquetaTornar, "data-iris": "" }, svgIcona(ICONES.enrere));
+  const tornarSegur = tornar ? urlSegura(tornar) : null;
+  if (tornarSegur) {
+    enrere = nou("a", { href: tornarSegur, class: "boto-icona enrere", "aria-label": etiquetaTornar, "data-iris": "" }, svgIcona(ICONES.enrere));
     capcalera.append(enrere);
   }
   const logo = nou("a", { href: "/", class: "logo", "aria-label": "Saltacontes, a l'inici", "data-iris": "" });
