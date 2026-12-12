@@ -90,9 +90,10 @@ export function estatGuia(g, t, paraules, actual) {
   return { idx: actual, fraccio, propera };
 }
 
-// Several words confirmed by one response: reveal them in reading order instead of all at once. Returns frames
-// [{ms, vista}] where the last frame is exactly `despres`; the authoritative state is already updated by the caller.
-// 40-80 ms per word, total capped at 200 ms (faster per word for bigger batches).
+// Evaluated and NOT used by the page (#202): reveal several words confirmed by one response in reading order.
+// Returns frames [{ms, vista}] ending exactly on `despres`; 40-80 ms per word, total capped at 200 ms. The offline
+// benchmark (`BENCH_STAGGER=1 node scripts/bench_live_reading.mjs`) showed it delays reaching each word by ~70-80 ms
+// on average without a measurable continuity gain over the within-word guide, so the page renders batches at once.
 export const PAS_MAX_MS = 80;
 export const TOTAL_MAX_MS = 200;
 export function fotogramesRevelat(abans, despres) {

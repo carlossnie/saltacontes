@@ -5,7 +5,7 @@ import { $, api, digues, estat, mantenPerGravar, perfil, veu } from "/static/com
 import { pinta } from "/static/comu/escena.js";
 import { botoLliura, demanaNom, enllacSaltacontes } from "/static/comu/classroom.js";
 import { aplicaParcial, creaSeguiment, esParaula, vistaFinalPronunciacio, vistaSeguiment } from "/static/llegir/seguiment.js";
-import { creaGuia, estatGuia, fotogramesRevelat, notaResposta, notaVeu, veuTotal } from "/static/llegir/guia.js";
+import { creaGuia, estatGuia, notaResposta, notaVeu, veuTotal } from "/static/llegir/guia.js";
 
 demanaNom();
 const p = perfil();
@@ -264,12 +264,7 @@ function nomAudio(blob) {
 // mic hears speech, at the reader's measured pace, capped below the word's end; plus at most a faint dotted hint on
 // the next word. It never changes `seguiment` (colours, cursor, credit, reports): only ASR responses do that.
 const movimentReduit = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
-let guia = null, rafGuia = 0, revelat = 0;
-const timersRevelat = [];
-function aturaRevelat() {
-  revelat++;
-  while (timersRevelat.length) clearTimeout(timersRevelat.pop());
-}
+let guia = null, rafGuia = 0;
 function netejaGuia() {
   for (const s of $("frase").children) {
     if (s.style.getPropertyValue("--guia")) s.style.removeProperty("--guia");
@@ -280,7 +275,6 @@ function aturaGuia() {
   guia = null;
   cancelAnimationFrame(rafGuia);
   rafGuia = 0;
-  aturaRevelat();
   netejaGuia();
 }
 function pintaGuia() {
@@ -307,16 +301,6 @@ function posaVeuActiva(activa) {
   if (guia) notaVeu(guia, on, performance.now());
   if (!rafGuia) rafGuia = requestAnimationFrame(pintaGuia);
 }
-// Several words confirmed at once are revealed in reading order (<= 200 ms total); a newer render cancels the rest.
-function revela(abans, despres) {
-  aturaRevelat();
-  const tok = revelat;
-  const frames = movimentReduit?.matches ? [{ ms: 0, vista: despres }] : fotogramesRevelat(abans, despres);
-  mostraFrase(frames[0].vista);
-  for (const f of frames.slice(1)) {
-    timersRevelat.push(setTimeout(() => { if (tok === revelat) mostraFrase(f.vista); }, f.ms));
-  }
-}
 function reiniciaSeguiment() {
   aturaGuia();
   seguiment = null;
@@ -330,11 +314,12 @@ async function segueix(blob, signal) {
   const veuEnviada = guia ? veuTotal(guia, performance.now()) : 0;
   const r = await api("/api/llegir/segueix", { signal, timeout: 5000, form: forma({ audio }) });
   if (signal.aborted || !r.ok || sess !== sessio || n < seq || !seguiment) return; // a newer chunk, reset or final wins
-  const abans = vistaSeguiment(seguiment), actualAbans = seguiment.actual;
+  const actualAbans = seguiment.actual;
   seguiment = aplicaParcial(seguiment, r.data);
   notaResposta(guia, { abans: actualAbans, actual: seguiment.actual, paraules: seguiment.paraules.map((w) => w.text), veuEnviada });
   if (seguiment.acabada) posaVeuActiva(false);
-  revela(abans, vistaSeguiment(seguiment));
+  // Confirmed words render at once (CSS colour fades soften batches); a staggered reveal was measured slower (#202).
+  mostraFrase(vistaSeguiment(seguiment));
   if (!rafGuia) rafGuia = requestAnimationFrame(pintaGuia);
 }
 
