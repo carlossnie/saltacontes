@@ -313,6 +313,9 @@ async function segueix(blob, signal) {
   const sess = sessio, n = ++seq, audio = new File([blob], nomAudio(blob), { type: blob.type });
   const veuEnviada = guia ? veuTotal(guia, performance.now()) : 0;
   const r = await api("/api/llegir/segueix", { signal, timeout: 5000, form: forma({ audio }) });
+  // 429 / Retry-After = the gateway or our preview budget is saturated: tell the recorder to back off (comu/micro.js).
+  // A refused preview is not a reading mistake: nothing is applied and no word changes state.
+  if (!signal.aborted && !r.ok && (r.status === 429 || r.retryAfter != null)) return { ocupat: true, retryAfterMs: r.retryAfter != null ? r.retryAfter * 1000 : null };
   if (signal.aborted || !r.ok || sess !== sessio || n < seq || !seguiment) return; // a newer chunk, reset or final wins
   const actualAbans = seguiment.actual;
   seguiment = aplicaParcial(seguiment, r.data);

@@ -138,8 +138,14 @@ _Fill in: the exact clicks and sentences of the demo, in order, and the plan B f
     reading: 2.13 → 1.72 words at 1000 ms) and costs 37.5 → 60 req/min for **one** continuous reader, i.e. the whole
     team budget (60 req/min, 20 concurrent, shared with `intent`, TTS, MT and every agent). Even at 1500 ms three
     continuous readers would ask ~113 req/min, so production stays at 1500 ms; `mantenPerGravar(..., {cadenciaMs})`
-    (clamped ≥ 750 ms) exists for offline benchmarks and controlled trials only and no page passes it. Shared
-    limiting, 429 / Retry-After backoff and adaptive spacing are follow-up work.
+    (clamped ≥ 750 ms) exists for offline benchmarks and controlled trials only and no page passes it.
+  - *Load handling (#218):* gateway 429/5xx surface from `/api/llegir/segueix` as `429`/`503` + `Retry-After`
+    (`ModelBusy` in `core/models`); `comu/micro.js` backs off previews (Retry-After, else 3 s → 20 s doubling, reset on
+    success; never below 1500 ms; one in flight; the final `intent` is never delayed or throttled) and a refused
+    preview changes no word state. An optional in-process token bucket (`features/llegir/limiter.py`, 90/min, burst 8)
+    drops previews first; it only knows its own process, so it is **not** a team-wide guarantee. Bench
+    (`node scripts/bench_live_reading.mjs`, 429 burst 2–12 s, Retry-After 4 s): slow reader 8 → 4 requests, normal
+    reader 3 → 2, zero lost greens / false positives / cursor jumps in both. Production spacing stays 1500 ms.
   - *Pending team trials (#16):* end-to-end live-follow latency with real microphones and children's or accented voices
     has not been measured yet.
   The audio sent grows with the sentence (sentences are short), as webm/ogg chunks are not decodable alone. On ASR
