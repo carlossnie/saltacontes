@@ -116,7 +116,7 @@ def escenes(llm, text: str, context: str = "") -> dict:
     context = " ".join(context.split())[-1500:]  # the most recent part is what matters
     inici = estat_de(context) if context else None
     per_regles, no_entes = regles(text, inici)
-    model = propostes(llm, fr, context=context, inici=inici)
+    model = propostes(llm, fr, context=context, inici=inici, per_regles=per_regles)
     entesos_ = entesos(no_entes)  # size, colour, numbers, weather: code reads them (domain.atributs)
     out, del_model, anterior, dibuixades = [], 0, inici, set(entesos_)
     for i, (f, r) in enumerate(zip(fr, per_regles)):
@@ -145,7 +145,8 @@ def te_paraules(frase: str) -> bool:
     return any(len(t) >= 2 and t.isalpha() for t in tokens(frase))
 
 
-def propostes(llm, fr: list[str], context: str = "", inici: Optional[dict] = None) -> list[Optional[dict]]:
+def propostes(llm, fr: list[str], context: str = "", inici: Optional[dict] = None,
+              per_regles: Optional[list] = None) -> list[Optional[dict]]:
     """ALIA's scene proposal for each sentence (None where it had none), asking only for the ones not answered yet,
     with the sentences just before (and any earlier-page context) as context, within `LLM_S`."""
     ctx_key = normalitza(context[-200:]) if context else ""
@@ -162,8 +163,13 @@ def propostes(llm, fr: list[str], context: str = "", inici: Optional[dict] = Non
             peticio += f"Història fins ara (no la dibuixis: només per saber qui és qui i on som):\n{context}\n\n"
         if abans:
             peticio += "Abans:\n" + "\n".join(abans) + "\n\n"
-        if inici:
-            peticio += f"On som ara: {_resum_estat(inici)}\n\n"
+        # where the story is when the first new sentence starts (not where the page started): sentence 5 continues
+        # from sentences 1-4, which the model no longer sees as numbered sentences
+        estat = inici
+        for r in (per_regles or [])[:falten[0]]:
+            estat = continua(estat, r)
+        if estat:
+            peticio += f"On som ara: {_resum_estat(estat)}\n\n"
         fr_falten = [fr[i] for i in falten]
         peticio += "Frases:\n" + "\n".join(f"{n + 1}. {per_al_model(f)}" for n, f in enumerate(fr_falten))
         token = deadline.set(time.monotonic() + LLM_S)
@@ -184,18 +190,30 @@ def propostes(llm, fr: list[str], context: str = "", inici: Optional[dict] = Non
         return [taula.get(k) for k in claus]
 
 
+REVISA_MAX = 2000
+
+
+def _retalla(text: str) -> str:
+    """At most REVISA_MAX characters, cut at the end of a sentence (never mid-sentence: the rules would ask for a full
+    stop where the child has not finished writing)."""
+    if len(text) <= REVISA_MAX:
+        return text
+    tall = text[:REVISA_MAX]
+    fi = max(tall.rfind(c) for c in ".!?…\n")
+    return tall[:fi + 1] if fi > 0 else tall
+
+
 def revisa(llm, text: str) -> dict:
     """Kind corrections of what the child wrote: ALIA's (`escriure_revisa`, checked by `valida_model`) joined with the
-    rules' (which add the exact place), the rules alone when the model does not answer."""
+    rules' (which add the exact place), the rules alone when the model does not answer or answers nonsense."""
+    text = _retalla(text)
     regles_ = revisa_regles(text)
     data = ask_json(llm, "escriure_revisa", text, required=("correccions",), max_tokens=700)
-    model = valida_model(text, data["correccions"]) if data else []
     if data is None:
         return {"correccions": regles_, "missatge": missatge(regles_), "via": "regles"}
-    # the rules know where each slip is: keep theirs and add the model's for the rest
-    ja = {c["original"].lower() for c in regles_}
-    junts = regles_ + [c for c in model if c["original"].lower() not in ja]
-    junts = junts[:6]
+    # the rules know where each slip is: keep theirs and add the model's for the rest (never over the same words)
+    model = valida_model(text, data["correccions"], [(c["inici"], c["inici"] + len(c["original"])) for c in regles_])
+    junts = sorted(regles_ + model, key=lambda c: c["inici"])[:6]
     return {"correccions": junts, "missatge": missatge(junts), "via": "model"}
 
 
@@ -220,11 +238,12 @@ def router(ctx: Context) -> APIRouter:
     @r.post("/api/escriure/revisa")
     def fes_revisio(rv: Revisio):
         """Spelling and grammar, said kindly by the boy (never stored)."""
-        if not rv.text.strip():
+        text = rv.text[:4000]  # whatever comes after is never reviewed (see `revisa`)
+        if not any(ch.isalpha() for ch in text):
             raise HTTPException(400, "Escriu una història.")
-        if inadequat(rv.text):
+        if inadequat(text):
             raise HTTPException(422, "Aquesta història té paraules que no fem servir. Prova d'explicar-ho d'una altra manera.")
-        return revisa(ctx.models.llm, rv.text[:2000])
+        return revisa(ctx.models.llm, text)
 
     @r.post("/api/escriure/dibuix")
     def dibuix(p: Paraula):

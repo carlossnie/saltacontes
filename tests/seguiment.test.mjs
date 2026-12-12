@@ -1,7 +1,7 @@
 // node --test tests/seguiment.test.mjs (offline unit tests for per-recording live reading state).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { aplicaParcial, creaSeguiment, decideixRepas, lecturaCompleta, vistaFinalPronunciacio, vistaSeguiment } from "../frontend/llegir/seguiment.js";
+import { aplicaParcial, confirmadesViu, creaSeguiment, decideixRepas, lecturaCompleta, vistaFinalPronunciacio, vistaSeguiment } from "../frontend/llegir/seguiment.js";
 
 const FRASE =
   "Una vegada era un príncep. Volia casar-se amb una princesa, però tenia de ser una princesa perfecta i veritable.".split(" ");
@@ -236,4 +236,21 @@ test("creaSeguiment with jaFetes starts cursor on first missed word and auto-com
   });
   assert.equal(s.acabada, true);
   assert.equal(lecturaCompleta(s), true);
+});
+
+test("#445 live-confirmed words survive a final transcript that lost them", () => {
+  const frase6 = "El drac petit vola pel cel.".split(" ");
+  // targeted retry: the child says the two missed words, the live follow turns them green
+  let s = creaSeguiment(frase6, { jaFetes: new Set([0, 1, 3, 4]) });
+  s = aplicaParcial(s, { paraules: frase6.map((text) => ({ text, estat: "ok" })), actual: 6, acabada: true });
+  const viu = confirmadesViu(s);
+  assert.deepEqual([...viu].sort(), [0, 1, 2, 3, 4, 5]);
+  // the final transcript of the short clip came back empty: every missed word is "falta" again...
+  const final = frase6.map((text, k) => ({ text, estat: [2, 5].includes(k) ? "falta" : "ok" }));
+  // ...but merged with what the child was seen saying, the sentence is complete (page unlocks)
+  const fusio = final.map((w, k) => (viu.has(k) && w.estat === "falta" ? { ...w, estat: "ok" } : w));
+  assert.equal(decideixRepas(fusio, new Set([0, 1, 3, 4])).mode, "completada");
+  // pronunciation mode never carries live words over
+  assert.equal(confirmadesViu(creaSeguiment(frase6, { pronunciacio: true })).size, 0);
+  assert.equal(confirmadesViu(null).size, 0);
 });

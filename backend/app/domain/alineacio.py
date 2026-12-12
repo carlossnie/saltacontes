@@ -477,6 +477,33 @@ def _fetes_valides(fetes: Optional[set[int] | list[int] | tuple[int, ...]], tota
     return {k for k in fetes if isinstance(k, int) and 0 <= k < total}
 
 
+def _recupera(exp: list[str], heard: list[str], estat: list[str], spans: list, *, nomes_cua: bool) -> tuple[list[str], list]:
+    """Missed words the child said again out of order (#445): each still-unused heard token can rescue one `falta`.
+
+    `nomes_cua`: a whole-sentence reading only rescues content words said after the last matched word (a child who
+    reaches the end and then says the skipped words); a targeted retry (only the missed words are expected) takes any
+    unused token, short words only when heard exactly."""
+    usats = {j for sp in spans if sp for j in range(sp[0], sp[1])}  # spans are half-open heard slices
+    inici = max((sp[1] for sp in spans if sp), default=0) if nomes_cua else 0
+    lliures = [j for j in range(inici, len(heard)) if j not in usats]
+    if not lliures or "falta" not in estat:
+        return estat, spans
+    estat, spans = list(estat), list(spans)
+    for k, e in enumerate(estat):
+        if e != "falta":
+            continue
+        curta = len(exp[k]) < 3 or exp[k] in _FUNCIONALS
+        if nomes_cua and curta:
+            continue
+        for j in lliures:
+            p = _parell(exp[k], heard[j])
+            if p == 2 or (p == 1 and not curta):
+                estat[k], spans[k] = ("ok" if p == 2 else "aprox"), (j, j + 1)
+                lliures.remove(j)
+                break
+    return estat, spans
+
+
 def alinea(
     esperat: str,
     sentit: str,
@@ -489,13 +516,14 @@ def alinea(
     exp = [n for _, n in pairs]
     total = len(exp)
     fetes_set = _fetes_valides(fetes, total)
-    if fetes_set and len(fetes_set) < total:
+    if fetes_set:
         missing = [k for k in range(total) if k not in fetes_set]
         m_words = [words[k] for k in missing]
         m_exp = [exp[k] for k in missing]
-        heard = _sentits(sentit, m_exp)
+        heard = _sentits(sentit, m_exp) if missing else []
         m_estat, m_spans = _alinea_detall(m_exp, heard, viu=False)
-        m_cls = _classifica(m_words, m_exp, heard, m_estat, m_spans, viu=False)
+        m_estat, m_spans = _recupera(m_exp, heard, m_estat, m_spans, nomes_cua=False)
+        m_cls = _classifica(m_words, m_exp, heard, m_estat, m_spans, viu=False) if missing else []
         estat = ["ok"] * total
         classificacio = [
             {"text": words[k], "categoria": "correcta", "estat_visual": "ok",
@@ -516,6 +544,7 @@ def alinea(
         }
     heard = _sentits(sentit, exp)
     estat, spans = _alinea_detall(exp, heard, viu=False)
+    estat, spans = _recupera(exp, heard, estat, spans, nomes_cua=True)
     encerts = sum(e != "falta" for e in estat)
     ratio = encerts / total if total else 0
     llegida = total > 0 and ratio >= tolerancia
@@ -596,14 +625,15 @@ def segueix(
     exp = [n for _, n in pairs]
     total = len(exp)
     fetes_set = _fetes_valides(fetes, total)
-    if fetes_set and len(fetes_set) < total:
+    if fetes_set:
         missing = [k for k in range(total) if k not in fetes_set]
         m_words = [words[k] for k in missing]
         m_exp = [exp[k] for k in missing]
-        heard = _sentits(sentit, m_exp)
+        heard = _sentits(sentit, m_exp) if missing else []
         m_marks, m_spans = _alinea_detall(m_exp, heard, viu=True)
+        m_marks, m_spans = _recupera(m_exp, heard, m_marks, m_spans, nomes_cua=False)
         m_acc = [e if e in ("ok", "aprox") else "pendent" for e in m_marks]
-        m_cls = _classifica(m_words, m_exp, heard, m_marks, m_spans, viu=True, acceptats=m_acc)
+        m_cls = _classifica(m_words, m_exp, heard, m_marks, m_spans, viu=True, acceptats=m_acc) if missing else []
         estat = ["ok"] * total
         classificacio = [
             {"text": words[k], "categoria": "correcta", "estat_visual": "ok",

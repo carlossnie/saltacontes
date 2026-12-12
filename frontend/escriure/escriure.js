@@ -334,7 +334,7 @@ async function processa() {
       anuncia(`Ja es mou: ${mogudes.join(" ")}`);
     } else {
       reaccionaNen("anima");
-      if (!nova) $("missatge").textContent = "Aquesta frase no té ningú per dibuixar. Qui hi surt? Un drac, una nena, un gat…";
+      if (!nova) $("missatge").textContent = "Qui surt a la frase? Un drac, un gat…";
     }
     if (nova) obreSuggeriment(nova);
   } finally {
@@ -494,9 +494,6 @@ function mostraRevisio({ correccions, missatge }) {
     pintaMirall();
     const valor = text.value;
     const vora = entorn(valor, i, c.original.length);
-    const num = document.createElement("p");
-    num.className = "revisio-num";
-    num.textContent = notes.length > 1 ? `${pas + 1} de ${notes.length}` : "";
     const perque = document.createElement("p");
     perque.className = "revisio-perque";
     perque.textContent = c.per_que;
@@ -628,7 +625,7 @@ async function passaPagina(dir) {
   const pg = pagines[actual];
   if (dir > 0 && actual === pagines.length - 1) {
     if (!pg.jugades.length) {
-      $("missatge").textContent = "Escriu almenys una frase en aquesta pàgina abans de passar-la.";
+      $("missatge").textContent = "✏️ Primer escriu una frase.";
       text.focus();
       return;
     }
@@ -770,7 +767,7 @@ $("video").addEventListener("click", async () => {
       $("baixa").href = url;
       $("baixa").download = `el-meu-conte.${r.ext}`;
       $("baixa").hidden = false;
-      $("gravant").textContent = "Ja està! El teu conte és un vídeo. El trobaràs a «He acabat».";
+      $("gravant").textContent = "Ja està! 🎬 El vídeo és a «He acabat».";
       nen.celebra?.();
     }
   } catch (err) {

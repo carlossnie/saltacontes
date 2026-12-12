@@ -6,7 +6,7 @@
 import { $, api, perfil, veu, mantenPerGravar } from "/static/comu/api.js";
 import { pinta } from "/static/comu/escena.js";
 import { botoLliura, demanaNom, enllacSaltacontes } from "/static/comu/classroom.js";
-import { aplicaParcial, creaSeguiment, decideixRepas, esParaula, lecturaCompleta, vistaFinalPronunciacio, vistaSeguiment } from "/static/llegir/seguiment.js";
+import { aplicaParcial, confirmadesViu, creaSeguiment, decideixRepas, esParaula, lecturaCompleta, vistaFinalPronunciacio, vistaSeguiment } from "/static/llegir/seguiment.js";
 import { muntaLlibre } from "/static/comu/llibre.js";
 import { muntaCapcalera, LLENGUES } from "/static/comu/capcalera.js";
 import { crearPersonatge } from "/static/comu/personatge.js";
@@ -78,7 +78,9 @@ function paraulesFrase(j) {
 
 // words already read right stay green during targeted retry of missed words (only the missing ones remain marked)
 function ambEnganxats(ws, j) {
-  const s = enganxats.get(j);
+  return ambFetes(ws, enganxats.get(j));
+}
+function ambFetes(ws, s) {
   if (!s || !s.size || pronunciacio) return ws;
   let b = 0;
   return ws.map((w) => {
@@ -88,9 +90,10 @@ function ambEnganxats(ws, j) {
   });
 }
 
-function fetesCsv(j) {
+function fetesCsv(j, viu = null) {
   const s = !pronunciacio ? enganxats.get(j) : null;
-  return s && s.size ? [...s].sort((a, b) => a - b).join(",") : "";
+  if (!s || !s.size) return ""; // first attempt: the whole sentence is aligned with its usual tolerance
+  return [...new Set([...s, ...(viu || [])])].sort((a, b) => a - b).join(",");
 }
 
 /** Paint the page's words: `paraules` is the view of sentence `j` (the one being read or heard); the other sentences
@@ -635,7 +638,7 @@ function completaFrase(vista, { ppm = null } = {}) {
   }, () => {}); // a scene that fails to animate must not surface as a recording error
 }
 
-async function resultat(r) {
+async function resultat(r, viu = null) {
   if (!r.ok) {
     $("missatge").textContent = r.status === 503
       ? "Ara mateix no et puc escoltar. Pots tocar l'altaveu per sentir la frase."
@@ -650,7 +653,7 @@ async function resultat(r) {
     : r.data.paraules;
   let repas = null;
   if (!pronunciacio) {
-    vista = ambEnganxats(vista, i);
+    vista = ambFetes(ambEnganxats(vista, i), viu);
     if (!r.data.llegida && !r.data.assistida) {
       repas = decideixRepas(vista, enganxats.get(i));
       if (repas.mode === "paraules") {
@@ -675,7 +678,7 @@ async function resultat(r) {
         ? `Gairebé! Digues només: ${noms.map((t) => `«${t}»`).join(", ")}.`
         : "Gairebé! Digues només les paraules marcades en ambre.";
     } else if (repas?.mode === "frase") {
-      $("missatge").textContent = "Tornem-hi amb tota la frase! Escolta-la si vols i llegeix-la sencera.";
+      $("missatge").textContent = "Tornem-hi amb tota la frase!";
     } else {
       $("missatge").textContent = "Gairebé! Escolta-la i torna-ho a provar.";
     }
@@ -683,13 +686,12 @@ async function resultat(r) {
   }
 }
 
-function forma(extra) {
+function forma(extra, fetes = fetesCsv(i)) {
   const f = new FormData();
   f.append("conte", conte.id);
   f.append("frase", i);
   f.append("alumne", p.alumne);
   f.append("classe", p.classe);
-  const fetes = fetesCsv(i);
   if (fetes) f.append("fetes", fetes);
   for (const [k, v] of Object.entries(extra)) f.append(k, v);
   return f;
@@ -922,16 +924,20 @@ let nivell = 0;
 microCtl = mantenPerGravar(micro, async (blob, ms) => {
   autoAtura.cancela(); // final attempt is on its way: no timer may fire a second one
   $("missatge").textContent = "Un moment, que t'escolto…";
-  reiniciaSeguiment(); // drop live answers still in flight; final intent is always authoritative
+  // #445: words the live follow confirmed in this recording stay said. Dropping them made a retry that turned every
+  // missed word green fall back to amber whenever the final transcript of a short clip lost them (empty, hallucination).
+  const viu = !pronunciacio ? confirmadesViu(seguiment) : null;
+  reiniciaSeguiment(); // drop live answers still in flight
   const audio = new File([blob], nomAudio(blob), { type: blob.type });
-  await resultat(await api("/api/llegir/intent", { timeout: 15000, form: forma({ audio, durada_ms: Math.round(ms) }) }));
+  const form = forma({ audio, durada_ms: Math.round(ms) }, fetesCsv(i, viu));
+  await resultat(await api("/api/llegir/intent", { timeout: 15000, form }), viu);
 }, (msg) => {
   reiniciaSeguiment();
   mostraFrase();
   estatMicro("llest");
   const permis = /permís|micròfon/.test(msg);
   $("missatge").textContent = permis
-    ? "No sento el micròfon. Comprova'l i torna-ho a provar, o toca l'altaveu per escoltar la frase."
+    ? "🎤 No et sento. Torna-ho a provar!"
     : msg;
 }, segueix, {
   alterna: true,

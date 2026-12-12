@@ -9,6 +9,9 @@ html:has(> body.biblioteca) { scroll-behavior: smooth; }
 body.biblioteca { min-height: 100dvh; }
 body.biblioteca .logo { direction: ltr; }
 body.biblioteca .boto-paper.principal { background: var(--tomaquet-fosc); color: hsl(42 100% 97%); }
+/* the header stays on top while scrolling down to every tale (the whole library's tools stick under it) */
+body.biblioteca > .capcalera { position: sticky; top: 0; z-index: 25; background: var(--fons); box-shadow: 0 .9rem 1rem -1.1rem hsl(var(--ombra-color) / .45); }
+[data-textures="si"] body.biblioteca > .capcalera { background: var(--textura), var(--fons); background-attachment: fixed; }
 /* the first screen: what is left of the window under the header (--h-cap, measured by biblioteca.js) */
 main { height: calc(100vh - var(--h-cap, 5.2rem)); height: calc(100svh - var(--h-cap, 5.2rem)); min-height: 26rem;
   width: min(100%, 86rem); margin: 0 auto; position: relative;
@@ -209,7 +212,9 @@ main { height: calc(100vh - var(--h-cap, 5.2rem)); height: calc(100svh - var(--h
 [data-personatge="amagat"] .terra { height: var(--e3); }
 
 /* ── «Per a tu» with nothing assigned: a note, and the boy's thought bubble over his head ── */
-.sense-assignats .suau { font-size: var(--t0); font-weight: 400; color: var(--tinta-suau); }
+/* empty notes for small readers: one big picture, one short line, one big button */
+.buit .gran, .tots-buit .gran { font-size: clamp(2.6rem, 9vw, 3.6rem); line-height: 1; }
+.buit .gran-boto { font-size: var(--t1); padding: .8rem 1.5rem; }
 .bombolla-espera { position: absolute; z-index: 3; left: 50%; display: grid; place-items: center; width: 2.6rem; height: 2.6rem;
   margin-left: .6rem; border-radius: 50% 46% 52% 48%; background: var(--full); color: var(--tinta); box-shadow: var(--ombra-1), inset 0 0 0 2px var(--tinta);
   font: 1.5rem/1 var(--titol); animation: pensa 2.6s ease-in-out infinite; }
@@ -233,8 +238,8 @@ main { height: calc(100vh - var(--h-cap, 5.2rem)); height: calc(100svh - var(--h
 
 /* the whole library: a sheet of paper under the first screen, its tools on a sticky strip */
 .tots { width: min(100%, 86rem); margin: var(--e4) auto 0; padding: 0 max(var(--e4), env(safe-area-inset-right)) max(var(--e6), env(safe-area-inset-bottom)) max(var(--e4), env(safe-area-inset-left));
-  min-height: 100svh; scroll-margin-top: 0; } /* a short result list never pulls the page back up */
-.tots-cap { position: sticky; top: 0; z-index: 12; display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2) var(--e3);
+  min-height: 100svh; scroll-margin-top: var(--h-cap, 0px); } /* a short result list never pulls the page back up */
+.tots-cap { position: sticky; top: var(--h-cap, 0px); z-index: 12; display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2) var(--e3);
   margin: 0 calc(-1 * var(--e3)); padding: var(--e3) var(--e3) var(--e2); background: var(--fons);
   box-shadow: 0 .9rem 1rem -1.1rem hsl(var(--ombra-color) / .55); }
 [data-textures="si"] .tots-cap { background: var(--textura), var(--fons); background-attachment: fixed; }

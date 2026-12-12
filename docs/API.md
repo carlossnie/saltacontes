@@ -67,7 +67,7 @@ The child's library: tales the teacher assigned to the class first (in the teach
 #### `GET /api/llegir/contes/{id}` → `{ "id", "titol", "autor", "nivell", "portada", "frases": [{ "text", "escena" }], "pagines": [{ "text", "frases": [index, …], "escena" }] }` (404 unknown). A page groups 1-3 consecutive sentences with one scene (`escena` may be `null` on a corpus page without catalogue words; the reader displays `portada` as fallback). `frases` stays for per-sentence reading (`intent`/`pista` still index sentences).
 Questions and glossary are not sent.
 
-#### `POST /api/llegir/intent` (multipart: `conte`, `frase` (index), `audio` **or** `text` (kept for tests/integrations; the reader only sends audio), `suport?` (ignored by the reader since #274), `fetes?` (optional comma-separated word indices already confirmed, for targeted retry of missed words), `durada_ms?`, `alumne?`, `classe?`)
+#### `POST /api/llegir/intent` (multipart: `conte`, `frase` (index), `audio` **or** `text` (kept for tests/integrations; the reader only sends audio), `suport?` (ignored by the reader since #274), `fetes?` (optional comma-separated word indices already confirmed, for targeted retry of missed words: earlier attempts plus the words the live follow confirmed in this recording; only the rest is aligned, in any order, and indices covering every word mean `llegida: true`), `durada_ms?`, `alumne?`, `classe?`)
 ```jsonc
 { "paraules": [{ "text": "drac", "estat": "ok|aprox|falta" }],
   "classificacio": [{ "text": "drac", "categoria": "correcta|aproximada|pronunciacio_possible|incompleta|omesa|substituida|repetida|autocorregida|incerta|pendent",
@@ -99,7 +99,7 @@ Live follow-along: the page sends the audio recorded **so far** every ~1.5 s whi
 ```
 `escolta` = skipped/misread (amber underline, offer «Escolta»). Same errors as `intent`, plus **load signals (#218,
 previews only)**: `429` + `Retry-After: <s>` when the gateway answered 429 or this server's own preview limiter
-(token bucket, `LLEGIR_PREVIEWS_PER_MIN`, default 40 of the team's 60/min gateway quota, `0` = off; shared fairly: with N readers active in the last 15 s each gets at most 1/N, keyed by `classe` + `alumne` (optional form fields), else the client address; local to one process, not a team-wide guarantee) dropped
+(token bucket, `LLEGIR_PREVIEWS_PER_MIN`, default 40 of the team's 60/min gateway quota with a real ASR and off with the mock ASR, `0` = off; shared fairly: with N readers active in the last 15 s each gets at most 1/N, keyed by `classe` + `alumne` (optional form fields; children without a nickname only meet the shared bucket); local to one process, not a team-wide guarantee) dropped
 the request; `503` + `Retry-After` when the gateway answered 5xx. Both bodies are `{ "error", "ocupat": true, "retry_after": s }`;
 a plain `503` without them still means «ASR down». The page backs off previews (header, else 3 s doubling to 20 s, reset
 on success), keeps one preview in flight and never counts a refused preview as a mistake. The final `intent` on release
