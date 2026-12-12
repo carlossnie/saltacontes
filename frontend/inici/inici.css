@@ -2,6 +2,7 @@
    (height = --w × φ); the character stands on the doors' floor line in .actor (inici.js). */
 
 body { display: grid; grid-template-rows: auto 1fr; }
+.capcalera .logo { min-height: 44px; align-items: center; direction: ltr; }
 
 .inici { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; min-width: 0; overflow-x: clip;
   padding: 0 max(var(--e3), env(safe-area-inset-right)) max(var(--e4), env(safe-area-inset-bottom)) max(var(--e3), env(safe-area-inset-left)); }
@@ -22,17 +23,20 @@ body { display: grid; grid-template-rows: auto 1fr; }
   --w: min(calc(38dvh / var(--phi)), calc(var(--amp) / 3.3));
   --h: calc(var(--w) * var(--phi));
   --gap: clamp(calc(var(--w) * .4), calc(var(--amp) - var(--w) * 2.6), var(--w));
-  position: relative; align-self: center; width: 100%; display: grid; justify-items: center;
+  position: relative; align-self: center; width: 100%; display: grid; justify-items: center; direction: ltr;
   padding-top: calc(var(--h) * .13); touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 .portes { display: flex; gap: var(--gap); align-items: flex-start; }
 .actor { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
 
-@media (max-width: 34rem) { .escena { --w: min(calc(38dvh / var(--phi)), calc(var(--amp) / 2.6)); } }
+@media (max-width: 34rem) {
+  .escena { --w: min(calc(38dvh / var(--phi)), calc(var(--amp) / 2.6)); }
+  .etiqueta { font-size: clamp(.95rem, min(1.35vw + .5rem, 3.2dvh), 3rem); }
+}
 @media (orientation: landscape) and (max-height: 34rem) {
   .escena { --w: min(calc(45dvh / var(--phi)), calc(var(--amp) / 3.4)); padding-top: calc(var(--h) * .1); }
   .salutacio { margin-top: 0; max-width: min(100%, 52ch); }
   .salutacio .crida { display: inline; font-size: clamp(1.4rem, 7dvh, 3rem); }
-  .salutacio .resta { display: inline; margin: 0 0 0 .3em; font-size: clamp(1rem, 4.4dvh, 1.6rem); }
+  .salutacio .resta { display: inline; margin: 0; margin-inline-start: .3em; font-size: clamp(1rem, 4.4dvh, 1.6rem); }
 }
 
 /* ── a door: link wrapping the paper door and its label ── */
@@ -42,14 +46,19 @@ body { display: grid; grid-template-rows: auto 1fr; }
 .porta[data-porta="llegir"] { --fulla-c: var(--salvia); --fulla-c2: var(--salvia-fosc); }
 .porta:focus-visible { box-shadow: none; outline: none; }
 .porta-cos { position: relative; display: block; width: var(--w); height: var(--h); }
+/* Drawn doors, like the cover of the book: one brown-black ink line around every piece, flat pastel fills,
+   and the paper's grain on top (filter in index.html). No lintel strip: the frame's own top is the arch. */
+.porta { --tinta-porta: hsl(28 28% 13%); --traç: max(2px, calc(var(--w) * .016)); }
+.svg-filtres, .filtres { position: absolute; width: 0; height: 0; overflow: hidden; }
+.marc { filter: url(#porta-dibuix); }
 
 /* frame: paper behind paper, hand-cut top corners, the bottom sits on the floor */
 .marc { position: absolute; inset: 0; z-index: 2; padding: calc(var(--w) * .085) calc(var(--w) * .095) 0;
   background: var(--full-2); border-radius: calc(var(--w) * .13) calc(var(--w) * .16) .35rem .45rem;
-  box-shadow: var(--ombra-2); perspective: calc(var(--w) * 2.4); perspective-origin: 50% 40%; }
+  box-shadow: inset 0 0 0 var(--traç) var(--tinta-porta), var(--ombra-2); perspective: calc(var(--w) * 2.4); perspective-origin: 50% 40%; }
 .marc::before { /* the inner sheet of the frame: a second cut layer, slightly smaller */
   content: ""; position: absolute; inset: calc(var(--w) * .035) calc(var(--w) * .04) 0; border-radius: inherit;
-  background: var(--full); box-shadow: 0 1px 0 hsl(var(--ombra-color) / .12); }
+  background: var(--full); box-shadow: 0 1px 0 hsl(var(--ombra-color) / .12), inset 0 0 0 calc(var(--traç) * .55) hsl(28 28% 13% / .55); }
 .porta:hover .marc, .porta:focus-visible .marc { transform: translateY(-2px); }
 .marc { transition: transform .25s var(--ease-salt); }
 .porta-cos { border-radius: calc(var(--w) * .16) calc(var(--w) * .19) .6rem .7rem; }
@@ -61,7 +70,8 @@ body { display: grid; grid-template-rows: auto 1fr; }
   border-radius: calc(var(--w) * .09) calc(var(--w) * .11) 0 0;
   background: radial-gradient(120% 80% at 50% 72%, hsl(44 96% 78%), hsl(38 82% 58%) 45%, hsl(28 58% 34%) 100%); }
 .buit::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
-  box-shadow: inset calc(var(--s) * calc(var(--w) * .05)) calc(var(--w) * .05) 0 hsl(28 50% 22% / .45),
+  box-shadow: inset 0 0 0 var(--traç) var(--tinta-porta),
+              inset calc(var(--s) * calc(var(--w) * .05)) calc(var(--w) * .05) 0 hsl(28 50% 22% / .45),
               inset 0 0 calc(var(--w) * .12) hsl(28 60% 18% / .45); }
 .buit::after { /* the light spilling over the frame's inner edge */
   content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit;
@@ -79,7 +89,7 @@ body { display: grid; grid-template-rows: auto 1fr; }
 
 /* hinges on the jamb: visible when the leaf swings out */
 .frontissa { position: absolute; z-index: 4; left: calc(var(--w) * .06); width: calc(var(--w) * .06); height: calc(var(--h) * .07);
-  border-radius: .25rem; background: hsl(32 20% 38%); box-shadow: inset 0 0 0 1.5px hsl(28 30% 20%), 0 1px 0 hsl(40 50% 80% / .6); }
+  border-radius: .25rem; background: hsl(32 20% 45%); box-shadow: inset 0 0 0 calc(var(--traç) * .8) var(--tinta-porta); }
 .frontissa.dalt { top: 24%; }
 .frontissa.baix { top: 72%; }
 [data-porta="escriure"] .frontissa { left: auto; right: calc(var(--w) * .06); }
@@ -87,16 +97,16 @@ body { display: grid; grid-template-rows: auto 1fr; }
 /* the leaf: turns on its hinge in perspective (anticipation inwards, swing out with overshoot, settle) */
 .fulla { position: absolute; z-index: 5; inset: calc(var(--w) * .085) calc(var(--w) * .095) 0; display: block;
   border-radius: calc(var(--w) * .09) calc(var(--w) * .11) .2rem .2rem; background: var(--fulla-c);
-  box-shadow: inset 0 0 0 calc(var(--w) * .018) var(--fulla-c2), inset 0 calc(var(--w) * -.03) 0 hsl(var(--ombra-color) / .18);
+  box-shadow: inset 0 0 0 var(--traç) var(--tinta-porta), inset 0 calc(var(--w) * -.03) 0 hsl(var(--ombra-color) / .18);
   transform-origin: 0 50%; backface-visibility: hidden; will-change: transform; }
 [data-porta="escriure"] .fulla { transform-origin: 100% 50%; }
 .fulla::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(calc(var(--s) * 90deg), hsl(28 40% 15% / .05), hsl(28 40% 15% / .35));
   opacity: 0; transition: opacity .45s; }
 .plafo { position: absolute; left: 16%; right: 16%; top: 9%; height: 34%; border-radius: calc(var(--w) * .2) calc(var(--w) * .2) .3rem .3rem;
-  background: color-mix(in srgb, var(--fulla-c) 86%, white); box-shadow: inset 0 2px 0 hsl(var(--ombra-color) / .22), 0 1px 0 hsl(0 0% 100% / .35); }
+  background: color-mix(in srgb, var(--fulla-c) 80%, white); box-shadow: inset 0 0 0 calc(var(--traç) * .8) var(--tinta-porta), inset 0 3px 0 hsl(var(--ombra-color) / .18); }
 .plafo + .plafo { top: 50%; height: 38%; border-radius: .3rem .35rem .3rem .4rem; }
 .pom { position: absolute; top: 52%; right: 9%; width: calc(var(--w) * .085); aspect-ratio: 1; border-radius: 50%;
-  background: var(--girasol); box-shadow: inset -1px -2px 0 hsl(36 70% 40%), 0 2px 0 hsl(var(--ombra-color) / .35); }
+  background: var(--girasol); box-shadow: inset 0 0 0 calc(var(--traç) * .8) var(--tinta-porta), inset -2px -3px 0 hsl(36 70% 45%); }
 [data-porta="escriure"] .pom { right: auto; left: 9%; }
 .fulla-oberta { display: none; }
 
@@ -118,16 +128,6 @@ body { display: grid; grid-template-rows: auto 1fr; }
   86% { transform: rotateY(calc(var(--s) * 2deg)); }
   100% { transform: rotateY(0deg); }
 }
-/* the lintel jiggles when a door shuts (follow-through) */
-.porta[data-estat="tancant"] .llinda { animation: llinda-sacseja .5s .26s both; }
-@keyframes llinda-sacseja { 30% { transform: translateY(-2px) rotate(calc(var(--r-llinda) + 1.2deg)); } 60% { transform: rotate(calc(var(--r-llinda) - .6deg)); } }
-
-/* lintel: a strip laid over the frame top */
-.llinda { --r-llinda: -.9deg; position: absolute; z-index: 3; left: -8%; right: -8%; top: calc(var(--h) * -.045);
-  height: calc(var(--h) * .085); border-radius: .7rem .95rem .55rem .8rem; background: var(--full);
-  box-shadow: var(--ombra-1), inset 0 calc(var(--h) * -.012) 0 var(--plec); transform: rotate(var(--r-llinda)); }
-[data-porta="escriure"] .llinda { --r-llinda: .7deg; }
-
 /* floor: contact shadow + the light beam that falls out of the open door */
 .ombra { position: absolute; z-index: 0; left: -14%; right: -14%; bottom: calc(var(--h) * -.05); height: calc(var(--h) * .1);
   background: var(--ombra-terra); }
@@ -193,7 +193,7 @@ body { display: grid; grid-template-rows: auto 1fr; }
 /* key hint: little paper keys, only for keyboards, gone after the first use */
 .pista-tecles { margin: var(--e3) 0 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .35rem .5rem;
   color: var(--text-suau); font-size: clamp(.92rem, .62vw, 2rem); }
-.pista-tecles .tecles { display: inline-flex; gap: .25rem; margin-left: .5rem; }
+.pista-tecles .tecles { display: inline-flex; gap: .25rem; margin-inline-start: .5rem; }
 .pista-tecles kbd { display: inline-grid; place-items: center; min-width: 2.1em; height: 2em; padding: 0 .5em;
   font: 700 1em/1 var(--lletra); color: var(--tinta); background: var(--full); border-radius: .45rem .55rem .4rem .5rem;
   box-shadow: 0 2px 0 var(--plec), 0 3px 6px -2px hsl(var(--ombra-color) / .3); }
@@ -230,4 +230,4 @@ body { display: grid; grid-template-rows: auto 1fr; }
 [data-moviment="redueix"] .etiqueta::before { transition: opacity .2s !important; }
 
 /* high contrast: ink outlines on the cut pieces */
-[data-contrast="alt"] .fulla, [data-contrast="alt"] .llinda { outline: 2px solid var(--tinta); }
+[data-contrast="alt"] .fulla { outline: 2px solid var(--tinta); }

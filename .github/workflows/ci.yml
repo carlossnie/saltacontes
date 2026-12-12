@@ -14,10 +14,40 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Full backend suite unless the PR (into dev) only touches frontend page folders, docs or video:
+      # then a quick smoke is enough. Anything going to main, and every push, always runs the full suite.
+      - name: Decide scope
+        id: scope
+        run: |
+          full=true
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ github.base_ref }}" != "main" ]; then
+            files=$(git diff --name-only "origin/${{ github.base_ref }}...${{ github.sha }}")
+            echo "$files"
+            # shared frontend (frontend/comu/), backend, tests, contracts, CI and scripts need the full suite
+            if ! echo "$files" | grep -qvE '^(frontend/[^/]+/|docs/|video/|README\.md)' \
+               && ! echo "$files" | grep -qE '^frontend/comu/'; then
+              full=false
+            fi
+          fi
+          echo "full=$full" >> "$GITHUB_OUTPUT"
+      - name: Smoke (frontend-only PR)
+        if: steps.scope.outputs.full == 'false'
+        run: |
+          node --test tests/*.test.mjs
+          for f in $(git diff --name-only "origin/${{ github.base_ref }}...${{ github.sha }}" | grep -E '^frontend/.*\.js$'); do
+            [ -f "$f" ] && node --check "$f"
+          done
+          true
       - uses: actions/setup-python@v5
+        if: steps.scope.outputs.full == 'true'
         with:
           python-version: "3.11"
           cache: pip
-      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
-      - run: pip install -r requirements.txt
-      - run: python -m pytest -q tests
+      - if: steps.scope.outputs.full == 'true'
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - if: steps.scope.outputs.full == 'true'
+        run: pip install -r requirements.txt
+      - if: steps.scope.outputs.full == 'true'
+        run: python -m pytest -q tests -n auto

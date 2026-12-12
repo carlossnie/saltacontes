@@ -13,7 +13,7 @@ import { crearPersonatge } from "/static/comu/personatge.js";
 import { arriba, enllacos, nota } from "/static/comu/transicio.js";
 import { ajust, movimentReduit } from "/static/comu/ajustos.js";
 import { anuncia } from "/static/comu/anuncia.js";
-import { so, reprodueix } from "/static/comu/so.js";
+import { so, reprodueix, encamina } from "/static/comu/so.js";
 import { creaGuia, estatGuia, notaResposta, notaVeu, veuTotal } from "/static/llegir/guia.js";
 
 demanaNom();
@@ -208,8 +208,10 @@ async function mostraEscenaOPortada(escena) {
     const fet = pinta($("escenari"), escena, { text: false });
     $("escenari").querySelector(":scope > svg")?.setAttribute("preserveAspectRatio", "xMidYMid meet");
     await fet;
-  } else if (!$("escenari").querySelector("svg")) {
-    mostraPortada();
+  } else {
+    // a page with no scene (some corpus pages) still gets the soft page cue, never silence (#283)
+    so("pagina");
+    if (!$("escenari").querySelector("svg")) mostraPortada();
   }
 }
 
@@ -442,7 +444,7 @@ async function escoltaParaulaPractica() {
   };
   a.addEventListener("ended", acaba, { once: true });
   a.addEventListener("error", acaba, { once: true });
-  const ok = await a.play().then(() => true, () => false);
+  const ok = await encamina(a).play().then(() => true, () => false); // voice gain, mute and limiter (#283)
   if (!ok) acaba();
 }
 
@@ -747,7 +749,7 @@ async function escoltaFrase(j, id) {
   let acc = 0;
   const fins = pes.map((x) => (acc += x) / total * durada); // when each word ends, in seconds
   let t0 = performance.now(), sona = false;
-  if (audio) sona = await audio.play().then(() => true, () => false);
+  if (audio) sona = await encamina(audio).play().then(() => true, () => false); // through the mixer (#283)
   if (id !== escolta) return;
   if (!sona) { audio = null; t0 = performance.now(); }
   let k = -1;

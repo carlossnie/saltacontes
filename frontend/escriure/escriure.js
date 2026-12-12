@@ -15,7 +15,7 @@ import { muntaLlibre } from "/static/comu/llibre.js";
 import { muntaCapcalera } from "/static/comu/capcalera.js";
 import { crearPersonatge } from "/static/comu/personatge.js";
 import { arriba, enllacos } from "/static/comu/transicio.js";
-import { movimentReduit } from "/static/comu/ajustos.js";
+import { ambCelebracions, movimentReduit } from "/static/comu/ajustos.js";
 import { anuncia } from "/static/comu/anuncia.js";
 
 demanaNom();
@@ -66,12 +66,15 @@ function colocaNen(geo) {
   if (!nen || !geo) return;
   const t = taula.getBoundingClientRect();
   if (geo.unaPagina) {
-    // one page: small, standing on the floor between the «He acabat» slip and the next arrow
+    // one page: small, standing on the floor between the «He acabat» slip and the next arrow (works in LTR and RTL)
     const ein = $("obre-eines").getBoundingClientRect(), fl = llibre?.fletxes.endavant.getBoundingClientRect();
-    const buit = fl && ein.width ? fl.left - ein.right : geo.nav.width * 0.3;
-    const mida = Math.round(Math.max(56, Math.min(84, geo.nav.height + 8, buit / 0.62)));
+    const rtl = fl && ein.width && fl.left < ein.left;
+    const buit = fl && ein.width ? (rtl ? ein.left - fl.right : fl.left - ein.right) : geo.nav.width * 0.3;
+    const mida = Math.round(Math.max(28, Math.min(84, geo.nav.height + 8, buit - 6)));
     nen.mesura(mida);
-    const x = fl && ein.width ? (ein.right + fl.left) / 2 - t.left : geo.nav.left - t.left + geo.nav.width * 0.76;
+    const x = fl && ein.width
+      ? ((rtl ? fl.right + ein.left : ein.right + fl.left) / 2) - t.left
+      : geo.nav.left - t.left + geo.nav.width * 0.76;
     nen.posa({ x, y: Math.max(0, t.bottom - geo.nav.bottom), mirant: "front" });
     return;
   }
@@ -352,7 +355,7 @@ mou.addEventListener("animationend", () => mou.classList.remove("bota"));
 
 // paper stars thrown by the wand (follow-through of the press)
 function espurnes() {
-  if (movimentReduit()) return;
+  if (movimentReduit() || !ambCelebracions() || document.documentElement.dataset.simple === "si") return;
   const zona = document.querySelector(".mou-zona");
   const colors = ["var(--girasol)", "var(--salvia)", "var(--malva)", "var(--tomaquet)"];
   for (let k = 0; k < 7; k++) {
@@ -478,7 +481,7 @@ obreEines.addEventListener("click", () => {
   obreEines.setAttribute("aria-expanded", String(obrir));
   if (obrir) panell.querySelector("button:not(:disabled), a:not([hidden])")?.focus();
 });
-panell.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); tancaEines(true); } });
+$("eines").addEventListener("keydown", (e) => { if (e.key === "Escape" && !panell.hidden) { e.stopPropagation(); tancaEines(true); } });
 document.addEventListener("pointerdown", (e) => { if (!panell.hidden && !$("eines").contains(e.target)) tancaEines(false); });
 $("eines").addEventListener("focusout", (e) => { if (!panell.hidden && e.relatedTarget && !$("eines").contains(e.relatedTarget)) tancaEines(false); });
 

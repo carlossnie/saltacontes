@@ -1,5 +1,6 @@
 // Login: a child enters with a nickname and the class code (no e-mail, no password: docs/idea.md, privacy).
-// Google is for teachers and families and is not wired yet: the button says so instead of failing.
+// «Entra com a docent» (#docent) shows the teacher sign-in: e-mail or user name + password, forgotten password and
+// Google. There are no teacher accounts on the server yet: it opens the teacher page and never stores the password.
 import { $, api, perfil } from "/static/comu/api.js";
 
 // "drac" in each home language offered by /api/llegir/contes (the sticker shows the free word help)
@@ -12,6 +13,7 @@ $("alumne").value = p.alumne === "anonim" ? "" : p.alumne;
 $("classe").value = (params.get("classe") || localStorage.classe || "").toUpperCase();
 $("traduccio").textContent = DRAC[p.llengua] || DRAC.es;
 $("traduccio").lang = p.llengua;
+$("traduccio").dir = p.llengua === "ar" || p.llengua === "ur" ? "rtl" : "ltr";
 
 // three tales for the fan: the first three of the landing wall
 fetch("/static/benvinguda/mur.json").then((r) => r.json()).then((ids) => {
@@ -36,6 +38,51 @@ $("entra").addEventListener("submit", async (e) => {
   location.href = "/";
 });
 
+// ── student / teacher panels, kept in the URL hash so Back works ──
+function mostraPanell() {
+  const docent = location.hash === "#docent";
+  const [vist, amagat] = docent ? ["panell-docent", "panell-alumne"] : ["panell-alumne", "panell-docent"];
+  if (!$(vist).hidden) return;
+  $(amagat).hidden = true;
+  $(vist).hidden = false;
+  $(vist).classList.remove("arriba");
+  void $(vist).offsetWidth; // restart the entrance
+  $(vist).classList.add("arriba");
+  $(vist).querySelector("input").focus();
+}
+addEventListener("hashchange", mostraPanell);
+$("a-alumne").addEventListener("click", (e) => {
+  e.preventDefault();
+  history.pushState(null, "", location.pathname + location.search);
+  mostraPanell();
+});
+if (location.hash === "#docent") { $("panell-alumne").hidden = true; $("panell-docent").hidden = false; }
+
+$("mostra").addEventListener("click", () => {
+  const visible = $("contrasenya").type === "password";
+  $("contrasenya").type = visible ? "text" : "password";
+  $("mostra").textContent = visible ? "Amaga" : "Mostra";
+  $("mostra").setAttribute("aria-pressed", String(visible));
+});
+
+$("oblit").addEventListener("click", (e) => {
+  e.preventDefault();
+  $("avis-docent").textContent = "Demana una contrasenya nova a la persona que gestiona Saltacontes al teu centre.";
+});
+
+$("entra-docent").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const correu = $("correu").value.trim();
+  if (!correu || !$("contrasenya").value) {
+    $("avis-docent").textContent = !correu ? "Escriu el teu correu o nom d'usuari." : "Escriu la contrasenya.";
+    $(!correu ? "correu" : "contrasenya").focus();
+    return;
+  }
+  $("contrasenya").value = ""; // never kept
+  localStorage.docent = "1";
+  location.href = "/static/mestre/index.html";
+});
+
 $("google").addEventListener("click", () => {
-  $("avis-google").textContent = "L'entrada amb Google per a mestres i famílies arriba aviat. Ara pots entrar amb el nom i el codi de la classe.";
+  $("avis-google").textContent = "L'entrada amb Google arriba aviat. Ara pots entrar amb el correu i la contrasenya.";
 });

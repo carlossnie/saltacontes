@@ -1,0 +1,68 @@
+/* Parlar on the Paper theme (comu/paper.css): one sheet of paper on the table, scene beside the talk on wide screens,
+   above it on phones. Sizes are in em so the font-size setting scales everything; colours come from the theme tokens. */
+.parlar .logo, .parlar .salta { display: inline-flex; align-items: center; min-height: 3rem; }
+.parlar .llista, .parlar .salta, .full-parlar { --focus: var(--tinta); }
+
+.full-parlar { width: min(60rem, calc(100% - 2 * var(--e3))); margin: var(--e2) auto var(--e5, 3rem); padding: var(--e4);
+  background: var(--full); color: var(--tinta); border-radius: var(--r-tall); box-shadow: var(--ombra-2); }
+.full-parlar h1 { font: var(--lectura)/1.1 var(--titol); color: var(--tomaquet-fosc); margin-bottom: var(--e3); overflow-wrap: anywhere; }
+.full-parlar h1:focus { outline: none; }
+
+/* inputs: a strip of paper with an ink edge, ≥ 48 px */
+.full-parlar input, .full-parlar select { min-height: 3rem; min-width: 0; padding: .4rem .8rem; font: 600 1em/1.2 var(--lletra);
+  color: var(--tinta); background: hsl(0 0% 100% / .7); border: 2px solid var(--tinta); border-radius: .8rem .6rem .9rem .7rem;
+  letter-spacing: inherit; word-spacing: inherit; }
+.full-parlar input::placeholder { color: var(--tinta-suau); opacity: 1; }
+.full-parlar select { text-overflow: ellipsis; }
+.tria, .fila { display: flex; flex-wrap: wrap; gap: var(--e2); align-items: center; margin: var(--e3) 0; }
+.tria > *, #escrit input { flex: 1 1 10em; max-width: 100%; }
+
+.pagina { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--e4); align-items: start; }
+@media (max-width: 45rem) { .pagina { grid-template-columns: minmax(0, 1fr); } }
+
+/* the 2D engine stage (comu/escena.js): the styles paint their own background */
+.escenari { position: relative; width: 100%; aspect-ratio: 2 / 1; overflow: hidden; contain: strict; background: hsl(0 0% 100%);
+  border-radius: 1.2rem 1.5rem 1.1rem 1.4rem; box-shadow: var(--ombra-1); }
+.escenari > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.escenari text { font-family: var(--lletra); }
+.escenari img { width: 100%; height: 100%; object-fit: contain; display: block; padding: .4rem; }
+.actor .boca, .actor .insignia { display: none; }
+.actor[data-emocio="neutre"] .boca-neutre, .actor[data-emocio="cansat"] .boca-neutre, .actor[data-emocio="content"] .boca-content,
+.actor[data-emocio="trist"] .boca-trist, .actor[data-emocio="enfadat"] .boca-trist,
+.actor[data-emocio="sorpres"] .boca-sorpres, .actor[data-emocio="espantat"] .boca-sorpres { display: inline; }
+.actor[data-emocio="content"] .insignia-content, .actor[data-emocio="trist"] .insignia-trist,
+.actor[data-emocio="enfadat"] .insignia-enfadat, .actor[data-emocio="espantat"] .insignia-espantat,
+.actor[data-emocio="sorpres"] .insignia-sorpres, .actor[data-emocio="cansat"] .insignia-cansat { display: inline; }
+.estil-ombres .generic, .estil-ombres .prop, .estil-ombres .insignia { filter: brightness(0); }
+
+/* what the character says: a torn-paper bubble whose tail points at the scene */
+.bombolla { position: relative; margin: 0 0 var(--e2); padding: .7rem 1rem .8rem; font: 700 var(--lectura)/1.4 var(--lletra);
+  background: var(--paper); color: var(--tinta); border-radius: 1.2rem 1.4rem 1.1rem 1.3rem; box-shadow: var(--ombra-1); overflow-wrap: anywhere; }
+.bombolla:empty { display: none; }
+.nota { color: var(--tinta-suau); margin: var(--e2) 0; overflow-wrap: anywhere; }
+#missatge:empty, #sentit:empty { display: none; }
+#missatge { color: var(--tinta); font-weight: 600; }
+
+/* buttons: paper strips (comu/paper.css .boto-paper); the mic is the tomato call to action and turns sage while it listens */
+.botons .boto-paper { flex: 0 1 auto; }
+.full-parlar .boto-paper, #classroom .boto { min-width: 44px; max-width: 100%; overflow-wrap: anywhere; }
+/* darker tomato: white text reaches 4.5:1 */
+.full-parlar .boto-paper.principal { background: hsl(9.5 72% 44%); }
+[data-contrast="alt"] .full-parlar .boto-paper.principal { background: var(--tomaquet-fosc); }
+#parla[aria-pressed="true"] { background: var(--salvia-fosc); color: hsl(42 100% 97%); }
+.full-parlar button:disabled { opacity: .5; cursor: default; transform: none; }
+.full-parlar button, .full-parlar a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+#classroom .boto { display: inline-flex; align-items: center; min-height: 3rem; padding: .55rem 1.3rem .65rem; border-radius: 1.1rem .9rem 1.2rem 1rem;
+  background: var(--salvia-pastel); color: var(--tinta); box-shadow: var(--ombra-1); font-weight: 700; text-decoration: none; }
+#sense-micro summary { min-height: 3rem; padding-block: .5rem; cursor: pointer; font-weight: 700; color: var(--tinta); }
+
+.peu { margin: var(--e3) 0 0; text-align: end; font-size: .8em; color: var(--tinta-suau); }
+.estat.proves::before { content: "● "; color: var(--girasol); }
+.estat.reals::before { content: "● "; color: var(--fulla); }
+
+@media (max-width: 30rem) {
+  .full-parlar { width: calc(100% - 2 * var(--e2)); padding: var(--e3); }
+  .bombolla { font-size: calc(var(--t1) * var(--escala-text, 1)); }
+  .botons .boto-paper { flex: 1 1 auto; }
+  #parla { flex-basis: 100%; min-height: 3.6rem; }
+}

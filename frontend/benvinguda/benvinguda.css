@@ -1,7 +1,10 @@
 /* Landing: the night before the tale. A tilted wall of story covers under an indigo night, torn open onto paper. */
 * { box-sizing: border-box; }
-html { background: var(--nit); }
-body { margin: 0; font: var(--t0)/1.5 var(--lletra); color: var(--paper); background: var(--nit); }
+html { background: var(--nit); font-size: calc(100% * var(--escala-ui, 1)); }
+body { margin: 0; font: calc(var(--t0) * var(--escala-text, 1))/1.5 var(--lletra); color: var(--paper); background: var(--nit);
+  letter-spacing: var(--espai-lletres, 0); word-spacing: var(--espai-paraules, 0); }
+[data-lletra="dislexia"] { --lletra: "OpenDyslexic", "Andika", system-ui, sans-serif; }
+[data-lletra="dislexia"] body { --espai-lletres: .06em; --espai-paraules: .16em; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--girasol); outline-offset: 3px; border-radius: .3rem; }
 .visualment-amagat { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -19,17 +22,25 @@ a { color: inherit; }
 }
 .mur-graella img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; border-radius: .45rem;
   background: var(--nit-2); box-shadow: 0 .6rem 1.4rem hsl(232 60% 6% / .55); }
+/* Night veil: opaque at the foot of the page, thinning as it rises (eased stops, no visible band),
+   a soft pool behind the headline and a light darkening at the very top for the header. */
 .mur::after { content: ""; position: absolute; inset: 0;
   background:
-    radial-gradient(ellipse 55% 50% at 50% 52%, hsl(232 42% 14% / .6), transparent 75%),
-    linear-gradient(to bottom, hsl(232 42% 14% / .9) 0, hsl(232 42% 14% / .5) 20%, hsl(232 42% 14% / .5) 62%, hsl(232 42% 14% / .95) 100%),
-    hsl(232 42% 14% / .3); }
+    radial-gradient(ellipse 50% 42% at 50% 50%, hsl(232 42% 14% / .35), transparent 80%),
+    linear-gradient(to bottom, hsl(232 42% 14% / .4) 0, transparent 14%),
+    linear-gradient(to top,
+      hsl(232 42% 14% / 1) 0,
+      hsl(232 42% 14% / .96) 14%,
+      hsl(232 42% 14% / .9) 30%,
+      hsl(232 42% 14% / .82) 48%,
+      hsl(232 42% 14% / .74) 68%,
+      hsl(232 42% 14% / .66) 100%); }
 
 /* header */
 .capcalera { display: flex; align-items: center; justify-content: space-between; gap: 1rem;
   width: min(100% - 2.5rem, 76rem); margin: 0 auto; padding: 1.4rem 0; }
-.logo { font: var(--t3)/1 var(--titol); color: var(--tomaquet); text-decoration: none; display: inline-flex;
-  letter-spacing: -.01em; text-shadow: 0 2px 0 var(--tomaquet-fosc); }
+.logo { font: var(--t3)/1 var(--titol); color: hsl(9.5 78% 58%); text-decoration: none; display: inline-flex; align-items: center;
+  min-height: 44px; direction: ltr; letter-spacing: -.01em; text-shadow: 0 2px 0 var(--tomaquet-fosc); }
 .logo span { display: inline-block; }
 /* letters at different heights, like a hand-lettered cover: the name jumps */
 .logo span:nth-child(1) { transform: translateY(.06em) rotate(-4deg); }
@@ -45,18 +56,18 @@ a { color: inherit; }
 .logo span:nth-child(11) { transform: translateY(-.03em) rotate(5deg); }
 
 .accions { display: flex; align-items: center; gap: .8rem; }
-.llengua { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .6rem .3rem .7rem;
+.llengua { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding: 0 .6rem 0 .7rem;
   border: 1.5px solid hsl(42 76% 95.9% / .55); border-radius: .5rem; background: hsl(232 42% 14% / .6); }
 .llengua svg { width: 1.1rem; height: 1.1rem; flex: none; }
-.llengua select { font: inherit; font-size: 1rem; color: inherit; background: transparent; border: 0; padding: .2rem 0; cursor: pointer; }
+.llengua select { font: inherit; font-size: 1rem; color: inherit; background: transparent; border: 0; min-height: 44px; padding: .2rem 0; cursor: pointer; }
 .llengua select option { color: var(--tinta); background: var(--paper); }
 
-.boto { font: var(--t1)/1 var(--titol); color: #fff; background: var(--tomaquet); border: 0; border-radius: .6rem;
-  padding: .85rem 1.5rem 1rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center;
+.boto { font: var(--t1)/1 var(--titol); color: #fff; background: hsl(9.5 74% 45%); border: 0; border-radius: .6rem;
+  min-height: 44px; padding: .85rem 1.5rem 1rem; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center;
   box-shadow: 0 .3rem 0 var(--tomaquet-fosc); transition: transform .12s, box-shadow .12s; }
 .boto:hover { transform: translateY(-2px); box-shadow: 0 .45rem 0 var(--tomaquet-fosc); }
 .boto:active { transform: translateY(.25rem); box-shadow: 0 .05rem 0 var(--tomaquet-fosc); }
-.boto-petit { font-size: var(--t0); padding: .55rem 1rem .65rem; box-shadow: 0 .22rem 0 var(--tomaquet-fosc); }
+.boto-petit { font-size: var(--t0); min-height: 44px; padding: .55rem 1rem .65rem; box-shadow: 0 .22rem 0 var(--tomaquet-fosc); }
 
 /* hero copy: centred over the wall */
 .heroi { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
@@ -67,11 +78,11 @@ h1 { font: var(--t6)/1.02 var(--titol); margin: 0; color: var(--paper); text-wra
 .codi { margin-top: 2.2rem; width: 100%; }
 .codi p { margin: 0 0 .9rem; }
 .codi-fila { display: flex; gap: .7rem; justify-content: center; }
-.camp { position: relative; flex: 1; max-width: 26rem; text-align: left; }
+.camp { position: relative; flex: 1; max-width: 26rem; text-align: start; }
 .camp input { width: 100%; font: var(--t1) var(--lletra); letter-spacing: .08em; color: var(--paper);
   padding: 1.55rem 1rem .5rem; border-radius: .6rem; border: 1.5px solid hsl(42 76% 95.9% / .55);
   background: hsl(232 42% 14% / .72); }
-.camp span { position: absolute; left: 1rem; top: 50%; translate: 0 -50%; color: hsl(42 76% 95.9% / .75);
+.camp span { position: absolute; inset-inline-start: 1rem; top: 50%; translate: 0 -50%; color: hsl(42 76% 95.9% / .82);
   pointer-events: none; transition: top .15s, font-size .15s, translate .15s; }
 .camp input:focus + span, .camp input:not(:placeholder-shown) + span { top: .5rem; translate: 0 0; font-size: .85rem; }
 .camp input:focus { outline: 3px solid var(--girasol); outline-offset: 2px; }
@@ -112,12 +123,37 @@ h1 { font: var(--t6)/1.02 var(--titol); margin: 0; color: var(--paper); text-wra
   }
 }
 
+/* ---------- dark mode, high contrast, reduced motion ---------- */
+[data-tema="fosc"] .estrip { fill: var(--nit-2); filter: drop-shadow(0 -2px 0 hsl(232 40% 30%)); }
+[data-tema="fosc"] .paper { background: var(--nit-2); color: var(--paper); }
+[data-tema="fosc"] .paper h2 { color: hsl(9.5 78% 64%); }
+[data-tema="fosc"] .tres article { border-color: hsl(42 40% 70% / .45); color: var(--paper); }
+[data-tema="fosc"] .tres article:nth-child(1) { background: hsl(42 36% 22%); }
+[data-tema="fosc"] .tres article:nth-child(2) { background: hsl(179.5 28% 21%); }
+[data-tema="fosc"] .tres article:nth-child(3) { background: hsl(317 26% 23%); }
+[data-tema="fosc"] .privadesa { color: hsl(42 45% 84%); }
+[data-tema="fosc"] .peu { background: var(--nit); color: hsl(42 45% 82%); border-top-color: hsl(232 35% 30%); }
+[data-tema="fosc"] .mgtv { color: var(--paper); }
+
+[data-contrast="alt"] { --tinta: hsl(28 40% 6%); --tinta-suau: hsl(28 30% 18%); }
+[data-contrast="alt"] .llengua,
+[data-contrast="alt"] .camp input { border-width: 2px; border-color: var(--paper); }
+[data-contrast="alt"] .tres article { border-width: 3px; }
+[data-contrast="alt"][data-tema="fosc"] .paper { background: hsl(232 48% 10%); }
+[data-contrast="alt"][data-tema="fosc"] .tres article { border-color: var(--paper); }
+[data-contrast="alt"][data-tema="fosc"] .privadesa,
+[data-contrast="alt"][data-tema="fosc"] .peu { color: var(--paper); }
+
+[data-moviment="redueix"] .logo span { animation: none !important; }
+[data-moviment="redueix"] *, [data-moviment="redueix"] *::before, [data-moviment="redueix"] *::after {
+  animation-duration: .01ms !important; transition-duration: .01ms !important; }
+
 /* ---------- small screens ---------- */
 @media (max-width: 720px) {
   .mur-graella { grid-template-columns: repeat(9, 1fr); width: 240vmax; }
   .capcalera { padding: 1rem 0; }
   .logo { font-size: var(--t2); }
-  .llengua { padding: .25rem .45rem; }
+  .llengua { padding: 0 .45rem; }
   .llengua select { max-width: 6.5rem; }
   h1 { font-size: var(--t4); }
   .entradeta { font-size: var(--t0); }
@@ -128,8 +164,10 @@ h1 { font: var(--t6)/1.02 var(--titol); margin: 0; color: var(--paper); text-wra
   .tres article:nth-child(2) { translate: 0; }
 }
 @media (max-width: 420px) {
-  .accions { gap: .5rem; }
+  .capcalera { width: min(100% - 1.5rem, 76rem); gap: .5rem; }
+  .accions { gap: .45rem; }
   .llengua svg { display: none; }
   .llengua select { max-width: 5.2rem; }
   .logo { font-size: 1.45rem; }
+  .boto-petit { padding: .5rem .8rem .6rem; }
 }

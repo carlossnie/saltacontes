@@ -2,59 +2,34 @@
 <html lang="ca">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Jocs · Saltacontes</title>
-  <link rel="stylesheet" href="/static/comu/comu.css">
-  <style>
-    .jocs-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; margin: 1rem 0; }
-    .joc-carta { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; text-align: left; padding: 1.1rem 1.2rem;
-      border: 3px solid var(--ink, #2B2118); border-radius: 1.1rem; background: #fffdf6; cursor: pointer; box-shadow: 0 4px 0 var(--ink, #2B2118); }
-    .joc-carta, .pont button, .cartes button { color: #2B2118; font-family: inherit; }
-    .joc-carta:hover, .joc-carta:focus-visible { transform: translateY(-2px); }
-    .joc-carta b { font-size: 1.35rem; }
-    .joc-carta .icona { font-size: 2.4rem; line-height: 1; }
-    .joc-carta span { color: #5b4a3a; }
-    .joc-cap { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin: .6rem 0; }
-    .joc-cap h2 { margin: 0; }
-    .consigna { font-size: 1.6rem; font-weight: 700; display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin: .6rem 0; }
-    .joc-escena .actor { cursor: pointer; }
-    .avis-joc { min-height: 1.6em; font-size: 1.2rem; font-weight: 700; }
-    .avis-joc.be { color: #24663c; }
-    .avis-joc.quasi { color: #9a6200; }
-    .pont { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem 1.4rem; max-width: 40rem; }
-    .pont button, .cartes button { font-size: 1.3rem; padding: .8rem; border-radius: .9rem; border: 3px solid var(--ink, #2B2118); background: #fffdf6; cursor: pointer; }
-    .pont button[aria-pressed="true"] { background: #fde9b3; }
-    .pont button.fet, .cartes button.fet { background: #d8efd9; border-color: #24663c; cursor: default; }
-    .pont button.no { animation: tremola .35s; background: #fdeccc; }
-    .cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .7rem; max-width: 46rem; }
-    .cartes button { aspect-ratio: 1; font-size: 1.4rem; display: grid; place-items: center; }
-    .cartes button.tapada { background: repeating-linear-gradient(45deg, #f3d9a6 0 10px, #efcf92 10px 20px); color: transparent; }
-    .cartes button .gran { font-size: 2.8rem; }
-    .frase-joc { font-size: 1.7rem; line-height: 1.6; margin: .6rem 0; }
-    .frase-joc input { font-size: 1.5rem; width: 9em; border: 3px dashed var(--ink, #2B2118); border-radius: .6rem; padding: .1rem .4rem; background: #fffdf6; }
-    .pistes { display: flex; gap: .5rem; flex-wrap: wrap; margin: .4rem 0 .8rem; }
-    @keyframes tremola { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-6px); } 70% { transform: translateX(6px); } }
-    @media (prefers-reduced-motion: reduce) { .pont button.no { animation: none; } }
-  </style>
+  <script src="/static/comu/porta.js"></script>
+  <script src="/static/comu/tema.js"></script>
+  <link rel="stylesheet" href="/static/comu/marca.css">
+  <link rel="stylesheet" href="/static/comu/paper.css">
+  <link rel="stylesheet" href="/static/jocs/jocs.css">
 </head>
-<body>
-  <main>
-    <header><a href="/"><h1>Saltacontes</h1></a><strong>Jocs</strong><span id="estat" class="estat"></span></header>
+<body class="pagina-jocs">
+  <a class="salta" href="#jocs">Salta als jocs</a>
+  <header class="capcalera"></header>
+  <main class="jocs" id="jocs" tabindex="-1">
+    <h1>Jocs</h1>
 
     <section id="menu">
-      <p class="nota">Tria un joc. Pots jugar tantes vegades com vulguis!</p>
+      <p class="nota no-essencial">Tria un joc. Pots jugar tantes vegades com vulguis!</p>
       <div class="jocs-menu">
-        <button type="button" class="joc-carta" data-joc="troba"><span class="icona">🔎</span><b>Troba-la a l'escena</b><span>Escolta la paraula i toca-la al dibuix.</span></button>
-        <button type="button" class="joc-carta" data-joc="pont"><span class="icona">🌉</span><b>Pont de llengües</b><span>Uneix cada paraula amb la de la teva llengua.</span></button>
-        <button type="button" class="joc-carta" data-joc="memory"><span class="icona">🃏</span><b>Memory parlant</b><span>Troba les parelles: el dibuix i la paraula.</span></button>
-        <button type="button" class="joc-carta" data-joc="completa"><span class="icona">✏️</span><b>Completa la frase</b><span>Escriu la paraula que falta i mira com es mou.</span></button>
+        <button type="button" class="joc-carta" data-joc="troba"><b>Troba-la a l'escena</b><span class="no-essencial">Escolta la paraula i toca-la al dibuix.</span></button>
+        <button type="button" class="joc-carta" data-joc="pont"><b>Pont de llengües</b><span class="no-essencial">Uneix cada paraula amb la de la teva llengua.</span></button>
+        <button type="button" class="joc-carta" data-joc="memory"><b>Memory parlant</b><span class="no-essencial">Troba les parelles: el dibuix i la paraula.</span></button>
+        <button type="button" class="joc-carta" data-joc="completa"><b>Completa la frase</b><span class="no-essencial">Escriu la paraula que falta i mira com es mou.</span></button>
       </div>
     </section>
 
     <section id="joc" hidden>
       <div class="joc-cap">
         <button type="button" class="secundari" id="torna">← Tots els jocs</button>
-        <h2 id="titol-joc"></h2>
+        <h2 id="titol-joc" tabindex="-1"></h2>
       </div>
       <div id="contingut"></div>
       <p id="avis-joc" class="avis-joc" aria-live="polite"></p>
@@ -63,6 +38,7 @@
 
     <h2>Paraules per repassar</h2>
     <div id="repas" class="fila"></div>
+    <p id="estat" class="estat"></p>
   </main>
   <script type="module" src="/static/jocs/jocs.js"></script>
 </body>

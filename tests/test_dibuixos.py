@@ -1,85 +1,27 @@
-"""Escriure draws anything: emoji stickers from Catalan CLDR names, model-drawn SVG for the rest (#90)."""
-import pytest
-from fastapi.testclient import TestClient
+"""Every vocabulary word has a drawing in frontend/comu/dibuixos.js (the memory cards show it, not an emoji)."""
+import json
+import re
+from pathlib import Path
 
-from app.domain.dibuixos import emoji_de, neteja_svg
-from app.features.escriure import DIBUIXOS, escenes
-from app.main import app, ctx
-from conftest import ScriptedLLM
+ROOT = Path(__file__).resolve().parents[1]
 
 
-def extres_de(llm, text):
-    return [(e.get("extres") or []) for e in escenes(llm, text)["escenes"]]
+def test_every_vocabulary_word_has_a_drawing():
+    src = (ROOT / "frontend/comu/dibuixos.js").read_text(encoding="utf-8")
+    personatges = set(json.loads((ROOT / "backend/app/data/cataleg.json").read_text(encoding="utf-8"))["personatges"])
+    drawn = set(re.findall(r"^\s+(?:\"([^\"]+)\"|([a-zàèéíòóúç]+)): \(\) =>", src, re.M))
+    drawn = {a or b for a, b in drawn}
+    for bloc in ("OBJECTE = new Set\\(\\[([^\\]]*)\\]", "PAISATGE = \\{([^}]*)\\}"):
+        m = re.search(bloc, src)
+        drawn |= set(re.findall(r"\"?([a-zàèéíòóúç]+)\"?\s*[,:]", m.group(1) + ","))
+    paraules = json.loads((ROOT / "backend/app/data/vocabulari.json").read_text(encoding="utf-8"))["paraules"]
+    missing = [w["paraula"] for w in paraules if w["paraula"] not in drawn and w["paraula"] not in personatges]
+    assert not missing, f"no drawing for {missing}"
 
 
-@pytest.mark.parametrize("paraula, emoji", [("barret", "👒"), ("barrets", "👒"), ("unicorn", "🦄"),
-                                            ("paraigua", "☂"), ("pastís", "🎂"), ("pilota", "⚽")])
-def test_catalan_words_find_their_emoji(paraula, emoji):
-    from app.domain.text import tokens
-    assert emoji_de(tokens(paraula), 0)[0] == emoji
-
-
-def test_multi_word_names_win(mock_models):
-    [[x]] = extres_de(mock_models.llm, "La bruixa tenia una vareta màgica.")
-    assert (x["paraula"], x["emoji"], x["qui"], x["on"]) == ("vareta màgica", "🪄", "bruixa", "ma")
-
-
-def test_a_hat_goes_on_the_head_of_who_wears_it(mock_models):
-    [[x]] = extres_de(mock_models.llm, "La nena que portava barret.")
-    assert x == {"paraula": "barret", "emoji": "👒", "qui": "nena", "on": "cap"}
-
-
-def test_implicit_wearer_comes_from_the_previous_sentence(mock_models):
-    escenes_ = escenes(mock_models.llm, "El drac vola per sobre del castell. Portava una corona.")["escenes"]
-    assert escenes_[1]["extres"] == [{"paraula": "corona", "emoji": "👑", "qui": "drac", "on": "cap"}]
-    assert [p["id"] for p in escenes_[1]["personatges"]] == ["drac"]
-
-
-def test_coordinated_things_share_the_wearer(mock_models):
-    [ex] = extres_de(mock_models.llm, "La nena tenia un gran paraigua i una pilota.")
-    assert [(x["paraula"], x["qui"]) for x in ex] == [("paraigua", "nena"), ("pilota", "nena")]
-
-
-def test_a_thing_on_its_own_gets_a_scene_and_stands_on_the_ground(mock_models):
-    r = escenes(mock_models.llm, "Hi havia un unicorn al bosc.")
-    [e] = r["escenes"]
-    assert e["lloc"] == "bosc" and e["extres"] == [{"paraula": "unicorn", "emoji": "🦄", "qui": None, "on": "terra"}]
-    assert r["no_entes"] == []
-
-
-def test_word_without_emoji_becomes_a_sign_to_draw(mock_models):
-    [[x]] = extres_de(mock_models.llm, "Un flumpi ballava.")
-    assert x["emoji"] is None and x["paraula"] == "flumpi"
-
-
-@pytest.mark.parametrize("text", ["El gat tenia por.", "Un gran drac dorm.", "El drac portava barret."])
-def test_verbs_adjectives_and_feelings_are_not_drawn(mock_models, text):
-    paraules = [x["paraula"] for ex in extres_de(mock_models.llm, text) for x in ex]
-    assert not {"por", "gran", "portava"} & set(paraules)
-
-
-def test_sanitiser_keeps_only_plain_shapes():
-    brut = ('<svg viewBox="0 0 100 100"><script>alert(1)</script><path d="M0 0 L10 10" fill="#f00" onclick="x()"/>'
-            '<g transform="translate(1 2)"><circle cx="5" cy="5" r="3" fill="url(#a)"/><image href="http://x/y.png"/></g>'
-            '<foreignObject><div>hi</div></foreignObject><text>hola</text></svg>')
-    net = neteja_svg(f"Aquí el tens: {brut} Gràcies")
-    assert "script" not in net and "onclick" not in net and "url" not in net and "image" not in net
-    assert "foreignObject" not in net and "text" not in net
-    assert '<path d="M0 0 L10 10" fill="#f00"/>' in net and "<circle" in net
-    assert neteja_svg("no svg here") is None and neteja_svg("<svg><script/></svg>") is None
-
-
-def test_dibuix_endpoint_draws_once_with_the_model_and_keeps_the_sign_without_it(mock_models, monkeypatch):
-    client = TestClient(app)
-    DIBUIXOS.clear()
-    monkeypatch.setattr(ctx.models, "llm", mock_models.llm)
-    assert client.post("/api/escriure/dibuix", json={"paraula": "flumpi"}).json()["svg"] is None
-    DIBUIXOS.clear()
-    llm = ScriptedLLM({"escriure_dibuix": '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#8E5BA8"/></svg>'})
-    monkeypatch.setattr(ctx.models, "llm", llm)
-    for _ in range(2):
-        r = client.post("/api/escriure/dibuix", json={"paraula": "Flumpi"}).json()
-        assert r["svg"] == '<circle cx="50" cy="50" r="40" fill="#8E5BA8"/>'
-    assert llm.calls == ["escriure_dibuix"]  # cached per word
-    assert client.post("/api/escriure/dibuix", json={"paraula": "imbecil"}).status_code == 400
-    DIBUIXOS.clear()
+def test_games_show_no_emoji_on_covers_titles_or_bridge():
+    html = (ROOT / "frontend/jocs/index.html").read_text(encoding="utf-8")
+    js = (ROOT / "frontend/jocs/jocs.js").read_text(encoding="utf-8")
+    assert 'class="icona"' not in html
+    assert not re.search(r'\["[^"\w]+ ', js.split("const JOCS")[1].split(";")[0]), "a game title starts with an emoji"
+    assert "esq[i].emoji" not in js

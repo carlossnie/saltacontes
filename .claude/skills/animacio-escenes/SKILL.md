@@ -96,6 +96,7 @@ short enough that the child wants the next sentence.
 | `estil-paper-retallat` | Cut construction paper, torn white edges, drop shadows, split pins | Stop-motion at 12 fps, pop-up entrances | Strong colours, very readable on a projector |
 | `estil-plastilina` | Soft clay, baked light, wet highlights | Jelly springs, stop-motion at 15 fps with hand jitter | Youngest readers; the most "toy-like" |
 | `estil-ombres-xineses` | Shadow-puppet theatre: silhouettes, lace holes, glowing screen, rods | Pendulum limbs, candle flicker, light colour = emotion | Inclusive by design (no skin tones), dramatic tales, whiteboard in a dim class |
+| `estil-kurzgesagt` | «Món vectorial»: lineless flat vector, gradient volume from one light, aerial depth, hand-drawn SVG assets | Very fluid; trails, bursts, light shafts, ambient life (birds, butterflies, fireflies, fish) | Rich, cinematic scenes on the digital whiteboard |
 
 All four run on the same engine, rig and scenes (`galeria/`): switching style is a configuration, not a
 rewrite. Keep that true: an action or relation must never be written for one style only.

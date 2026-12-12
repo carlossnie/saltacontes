@@ -38,6 +38,7 @@ class Despachador:
         self._prox_version = None      # next time to look at versions (saves API calls in between)
         self._ultima_version: dict = {}  # {"tag", "t"} of the latest release
         self._comentarios: dict[int, tuple[str, list]] = {}   # pr -> (updated_at, comments)
+        self._cache_archivos: dict[int, tuple[str, list[str] | None]] = {}
         self._checks: dict[str, str] = {}                      # sha -> final result
         self._goal: tuple = (None, "")
         self._panel_ts = None
@@ -61,8 +62,28 @@ class Despachador:
                 continue
             pr.revisiones = self._revisiones(pr.number, actualizado.get(pr.number, p["updated_at"]))
             pr.checks = self._estado_checks(pr.sha)
+            if m.EN_REVIEW in pr.labels or m.EN_REVIEW in self._etq_issue(issues, pr.issue):
+                pr.archivos = self._archivos(pr.number, pr.sha)
             prs.append(pr)
         return issues, prs, agentes
+
+    @staticmethod
+    def _etq_issue(issues: list[dict], n: int | None) -> set[str]:
+        return next((m.etiquetas(i) for i in issues if i["number"] == n), set())
+
+    def _archivos(self, n: int, sha: str) -> list[str] | None:
+        """Paths changed by a PR (cached per commit); None if the API fails or the list is truncated."""
+        if self._cache_archivos.get(n, (None,))[0] == sha:
+            return self._cache_archivos[n][1]
+        try:
+            fs = self.gh.paginas(f"repos/{{repo}}/pulls/{n}/files", maximo=1)
+        except Exception:
+            return None
+        res = [f["filename"] for f in fs] if len(fs) < 100 else None
+        if res is not None:
+            res += [f["previous_filename"] for f in fs if f.get("previous_filename")]
+        self._cache_archivos[n] = (sha, res)
+        return res
 
     def _revisiones(self, n: int, updated: str) -> list[m.Revision]:
         cache = self._comentarios.get(n)

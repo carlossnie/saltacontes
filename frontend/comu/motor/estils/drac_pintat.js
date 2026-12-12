@@ -456,7 +456,7 @@ export default {
     ${lloc === "cel" ? arcSantMarti() + nuvol(300, 150, 0.78) + nuvol(1000, 110, 0.68) : ""}
     ${sol(148, 108)}
     ${turons(lloc)}
-    ${lloc === "mar" ? terra(lloc) + vaixell() : (OBJECTES[lloc]?.() ?? "") + terra(lloc)}
+    ${lloc === "mar" ? terra(lloc) + vaixell() : `<g class="heroi">${OBJECTES[lloc]?.() ?? ""}</g>` + terra(lloc)}
   </g>`,
   davant,
   objecte: (lloc) => OBJECTES[lloc]?.() ?? "",
