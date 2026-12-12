@@ -1,0 +1,183 @@
+/* The writer (escriure/index.html): the table under the open book (comu/llibre.css), the scene on the left page, the
+   ruled notebook sheet with its mirror layer (words not understood), the suggestion bubble, the round «Fes-ho moure»
+   button and the «He acabat» slip. docs/disseny-app.md §4 Writer. */
+
+body.escriptor { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+.escriptor .capcalera { flex: none; }
+.taula { position: relative; flex: 1; min-height: 0; display: flex; justify-content: center; overflow-x: clip;
+  padding: var(--e2) max(var(--e4), env(safe-area-inset-right)) max(var(--e3), env(safe-area-inset-bottom)) max(var(--e4), env(safe-area-inset-left)); }
+.escriptor :is(button, a, textarea) { -webkit-tap-highlight-color: transparent; }
+.escriptor :is(button, a) { touch-action: manipulation; }
+.llibre-escriptor { width: min(82%, 118rem); height: 100%; --tapa-color: var(--malva-fosc); }
+.escriptor .personatge { z-index: 14; }
+body > .pagina-esquerra, body > .pagina-dreta, body > .eines-conte { display: none; }
+
+/* ── left page: the scene painted straight on the paper (as in the reader) ── */
+.pagina-esquerra { position: absolute; inset: 0; display: grid; place-items: center; padding: 7% 8% 7% 7%; container-type: size; }
+.pagina-esquerra > * { grid-area: 1 / 1; }
+.pagina-esquerra .escenari { position: relative; width: 100%; aspect-ratio: 4 / 3; max-height: 100%; mix-blend-mode: multiply;
+  border: 0; border-radius: 0; background-color: transparent;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(transparent, #000 8%, #000 92%, transparent);
+  -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent),
+  linear-gradient(transparent, #000 8%, #000 92%, transparent); mask-composite: intersect; }
+.llibre[data-pagines="1"] .pagina-esquerra .escenari { aspect-ratio: 2 / 1; }
+.pagina-esquerra .escenari > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* nothing written yet: a pencil doodle waits on the paper */
+.buit { display: grid; justify-items: center; gap: var(--e2); max-width: 80%; text-align: center; color: var(--tinta-suau); pointer-events: none; }
+[data-tema="fosc"] .buit { color: hsl(28 22% 30%); }
+.buit p { margin: 0; font-size: clamp(.95rem, 5cqi, var(--t1)); font-weight: 700; text-wrap: balance; }
+.gargot { width: clamp(4.5rem, 34cqi, 10rem); overflow: visible; stroke: var(--malva); }
+.gargot .llapis { fill: var(--girasol); stroke: var(--tinta); stroke-width: 2; stroke-linejoin: round; }
+.gargot .goma { fill: var(--malva-pastel); stroke: var(--tinta); stroke-width: 2; stroke-linejoin: round; }
+.gargot > path:nth-child(3) { stroke: var(--tinta); }
+.pagina-esquerra:has(.escenari > svg) .buit { display: none; }
+@container (max-height: 9rem) { .buit .gargot { display: none; } }
+
+/* ── right page: the ruled sheet, then the messages and «Fes-ho moure» ── */
+.pagina-dreta { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--e2); container-type: size;
+  padding: clamp(1.2rem, 9%, 3.6rem) clamp(.9rem, 8%, 3.2rem) clamp(.7rem, 5%, 2rem) clamp(1.1rem, 10%, 3.6rem); }
+.llibre[data-pagines="1"] .pagina-dreta { padding: var(--e2) var(--e3) var(--e2) var(--e3); }
+.llibre[data-pagines="1"] .pagina-esquerra { padding: var(--e3) var(--e4) var(--e1); }
+
+/* the sheet: the textarea and its mirror share every metric, the ruling follows the line height and scrolls with it */
+.quadern { position: relative; flex: 1; min-height: 3.2rem; --mida: calc(clamp(1.05rem, 5.6cqi, calc(var(--t2) * 1.05)) * var(--escala-text, 1));
+  --ratlla: calc(var(--mida) * var(--interlineat, 1.7)); --ratlla-color: hsl(205 45% 52% / .32); --marge: hsl(340 50% 60% / .38); }
+[data-tema="fosc"] .quadern { --ratlla-color: hsl(215 38% 38% / .42); --marge: hsl(340 45% 42% / .45); }
+.escriptura, .mirall { position: absolute; inset: 0; margin: 0; padding: calc(var(--ratlla) * .25) .35rem calc(var(--ratlla) * .5) .5rem;
+  font: 400 var(--mida) / var(--ratlla) var(--lletra); letter-spacing: var(--espai-lletres, normal);
+  word-spacing: var(--espai-paraules, normal); white-space: pre-wrap; overflow-wrap: break-word; word-break: normal;
+  overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; tab-size: 4; }
+.mirall { color: transparent; pointer-events: none; overflow: hidden; }
+.escriptura { z-index: 1; width: 100%; height: 100%; resize: none; border: 0; border-radius: .4rem; color: var(--tinta); caret-color: var(--tomaquet);
+  background: linear-gradient(transparent calc(var(--ratlla) - 1.5px), var(--ratlla-color) calc(var(--ratlla) - 1.5px), var(--ratlla-color) var(--ratlla), transparent var(--ratlla))
+    0 calc(var(--ratlla) * .1) / 100% var(--ratlla) repeat-y local; }
+.escriptura::placeholder { color: color-mix(in srgb, var(--tinta) 48%, transparent); }
+.escriptura:focus { outline: 0; }
+/* focus: the sheet's corners light up softly (always visible, lighter than the big yellow ring of buttons) */
+.quadern::after { content: ""; position: absolute; inset: -.35rem -.3rem; border-radius: .9rem 1.1rem .8rem 1rem; pointer-events: none; z-index: 2;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--llum) 60%, transparent), 0 0 1rem -.3rem var(--halo); opacity: 0; transition: opacity .2s; }
+.quadern:has(.escriptura:focus)::after { opacity: 1; }
+.escriptura:disabled { opacity: .55; }
+/* a word the scene does not show yet: a soft amber wash and a wavy amber underline, never red */
+.mirall .no-entesa { border-radius: .3em .35em .28em .32em; background: color-mix(in srgb, var(--girasol) 26%, transparent);
+  text-decoration: underline wavy var(--repassa); text-decoration-thickness: .075em; text-underline-offset: .22em; text-decoration-skip-ink: none; }
+[data-moviment="ple"] .mirall .no-entesa { animation: ambre-entra .5s var(--ease-salt) both; }
+@keyframes ambre-entra { from { background-color: transparent; text-decoration-color: transparent; } }
+
+/* the suggestion bubble under (or over) the word */
+.bombolla-paper.suggeriment { position: absolute; z-index: 20; pointer-events: auto; width: max-content; max-width: min(23rem, 96%);
+  padding: .55rem .6rem .7rem .95rem; font-weight: 400; display: grid; grid-template-columns: 1fr auto; column-gap: var(--e2);
+  box-shadow: var(--ombra-2); }
+.suggeriment-text { grid-column: 1; grid-row: 1; margin: .35rem 0 .4rem; line-height: 1.35; }
+.suggeriment-text strong { color: var(--repassa); }
+.suggeriment-tanca { grid-column: 2; grid-row: 1; min-width: 3rem; min-height: 3rem; color: var(--tinta); }
+.suggeriment-xips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .4rem; }
+.xip { min-height: 3rem; padding: .2rem .85rem; border: 0; border-radius: var(--r-xip); background: var(--salvia-pastel); color: var(--tinta);
+  font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 2px 0 hsl(var(--ombra-color) / .18); transition: transform .2s var(--ease-salt); }
+.xip:hover { transform: translateY(-2px) rotate(-2deg); }
+.xip:active { transform: scale(.92, .88); }
+.xip.ambre { background: color-mix(in srgb, var(--girasol) 30%, var(--full)); text-decoration: underline wavy var(--repassa);
+  text-decoration-thickness: .07em; text-underline-offset: .22em; }
+
+/* under the sheet: what is happening, the words not understood, «Fes-ho moure» */
+.peu-pagina { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: var(--e3); }
+.avisos { min-width: 0; display: grid; gap: .2rem; color: var(--tinta-suau); font-size: calc(var(--t0) * .95); line-height: 1.35; }
+[data-tema="fosc"] .avisos { color: hsl(28 22% 26%); }
+.avisos p { margin: 0; text-wrap: pretty; }
+.avisos p:empty { display: none; }
+.pensant { font-weight: 700; }
+[data-moviment="ple"] .pensant:not(:empty)::after { content: ""; display: inline-block; width: 1.2em; animation: punts 1.2s steps(4) infinite; }
+@keyframes punts { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -10% 0 0); } }
+.no-entes { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.no-entes .xip { font-weight: 700; }
+.mou-zona { position: relative; display: grid; justify-items: center; gap: .25rem; }
+.estat-mou { margin: 0; font-size: .85rem; font-weight: 700; color: var(--tinta-suau); white-space: nowrap; min-height: 1.2em; }
+[data-tema="fosc"] .estat-mou { color: hsl(28 22% 26%); }
+
+/* «Fes-ho moure»: round tomàquet button with a magic pencil; squash on press, a hop + stars on release */
+.mou { position: relative; width: clamp(3.6rem, 15cqi, 4.8rem); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%;
+  background: var(--accio); color: transparent; font-size: 0; cursor: pointer; flex: none;
+  box-shadow: 0 .28rem 0 var(--tomaquet-fosc), 0 .6rem 1.1rem -.3rem hsl(var(--ombra-color) / .5);
+  transition: transform .22s var(--ease-salt), box-shadow .2s, background-color .3s; }
+.mou::before { content: ""; position: absolute; inset: 22%; background: hsl(42 100% 97%); -webkit-mask: var(--icona) center / contain no-repeat;
+  mask: var(--icona) center / contain no-repeat; transition: transform .25s var(--ease-salt); }
+.mou { --icona: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M3.6 20.4 L14.2 9.8' stroke='%23000' stroke-width='3' stroke-linecap='round'/><path d='M15.6 2.6 L16.5 5.2 L19.2 5.4 L17.1 7.1 L17.8 9.8 L15.6 8.3 L13.3 9.8 L14 7.1 L11.9 5.4 L14.6 5.2 Z'/><circle cx='20.5' cy='12.5' r='1.3'/><circle cx='8.5' cy='4' r='1.1'/></svg>"); }
+.mou:hover:not(:disabled) { transform: translateY(-2px) scale(1.04); }
+.mou:hover:not(:disabled)::before { transform: rotate(-12deg); }
+.mou:active:not(:disabled) { transform: translateY(2px) scale(.92, .86); box-shadow: 0 .08rem 0 var(--tomaquet-fosc), 0 .3rem .6rem -.3rem hsl(var(--ombra-color) / .5); }
+.mou:disabled { opacity: .45; cursor: default; }
+[data-moviment="ple"] .mou.bota { animation: bota .52s var(--ease-salt); }
+[data-moviment="ple"] .mou.bota::before { animation: vareta .52s var(--ease-salt); }
+@keyframes bota { 0% { transform: scale(.9, .84); } 35% { transform: translateY(-.5rem) scale(.94, 1.1); } 62% { transform: translateY(0) scale(1.1, .9); }
+  82% { transform: scale(.98, 1.03); } }
+@keyframes vareta { 30% { transform: rotate(-28deg); } 60% { transform: rotate(14deg); } }
+.mou[data-estat="pensa"] { --icona: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='5' cy='12' r='2.6'/><circle cx='12' cy='12' r='2.6'/><circle cx='19' cy='12' r='2.6'/></svg>"); }
+[data-moviment="ple"] .mou[data-estat="pensa"]::before { animation: pensa 1s ease-in-out infinite; }
+@keyframes pensa { 50% { transform: translateY(-8%) scale(1.06); } }
+.mou[data-estat="fet"] { background: var(--ok); box-shadow: 0 .28rem 0 hsl(94.5 46% 20%), 0 .6rem 1.1rem -.3rem hsl(var(--ombra-color) / .5);
+  --icona: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M4.5 12.5 L10 18 L19.5 6.5' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/></svg>"); }
+[data-moviment="ple"] .mou[data-estat="fet"]::before { animation: marca .4s var(--ease-salt); }
+@keyframes marca { from { transform: scale(0) rotate(-30deg); } }
+@media (forced-colors: active) { .mou::before { background: ButtonText; } }
+
+/* paper stars thrown by the wand */
+.espurna { position: absolute; left: 50%; top: 38%; width: .7rem; height: .7rem; pointer-events: none; background: var(--c); rotate: var(--r);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: espurna .9s var(--ease-salt) var(--d) both; filter: drop-shadow(0 1px 0 hsl(var(--ombra-color) / .3)); }
+@keyframes espurna { 0% { transform: translate(-50%, 0) scale(0); opacity: 0; } 30% { opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), var(--dy)) scale(.5) rotate(90deg); opacity: 0; } }
+
+/* the page number, small in the outer bottom corner, as in a real book */
+.numero-pagina { position: absolute; right: clamp(.6rem, 4%, 1.4rem); bottom: clamp(.3rem, 2%, .8rem); margin: 0; font-size: .8rem; font-weight: 700;
+  color: var(--tinta-suau); pointer-events: none; }
+[data-tema="fosc"] .numero-pagina { color: hsl(28 22% 30%); }
+.llibre[data-pagines="1"] .numero-pagina { display: none; }
+
+/* ── «He acabat» between the arrows: the video, Classroom and the sound ── */
+.eines-conte { position: relative; }
+.obre-eines { min-height: 3rem; padding: .3rem 1rem .3rem .7rem; }
+.obre-eines svg { width: 1.5rem; height: 1.5rem; flex: none; }
+.obre-eines[aria-expanded="true"] svg { rotate: 18deg; }
+.obre-eines svg { transition: rotate .3s var(--ease-salt); }
+.panell-eines { position: absolute; bottom: calc(100% + var(--e2)); left: 50%; translate: -50% 0; z-index: 30; width: max-content;
+  max-width: min(20rem, 86vw); display: grid; gap: var(--e2); padding: var(--e3); background: var(--full); color: var(--tinta);
+  border-radius: 1.1rem 1.4rem 1rem 1.3rem; box-shadow: var(--ombra-2); transform-origin: 50% 100%; rotate: -.6deg; }
+[data-moviment="ple"] .panell-eines:not([hidden]) { animation: llista-obre .26s var(--ease-salt); }
+.panell-eines .boto-paper, .panell-eines .classroom > a { width: 100%; justify-content: center; }
+.panell-eines .classroom { margin: 0; display: flex; }
+.panell-eines .so[aria-pressed="false"] { opacity: .75; }
+.panell-eines :disabled { opacity: .5; cursor: default; }
+a.boto-paper { text-decoration: none; }
+
+/* recording the video: the sheet rests, the scene plays */
+body.gravant .quadern, body.gravant .mou-zona { opacity: .45; pointer-events: none; }
+.gravant { font-weight: 700; color: var(--tinta); }
+
+/* phones: one page (scene on top, sheet below), smaller margins */
+@media (max-width: 37.5rem) {
+  .llibre-escriptor { width: 100%; }
+  .taula { padding-left: max(var(--e3), env(safe-area-inset-left)); padding-right: max(var(--e3), env(safe-area-inset-right)); }
+  .llibre-escriptor[data-pagines="1"] { --part-esquerra: .36; }
+  .obre-eines span { font-size: .95rem; }
+}
+@media (max-width: 22.5rem) { .obre-eines span { display: none; } .obre-eines { padding: .3rem .7rem; } }
+/* small pages: a compact bubble */
+@container (max-height: 16rem) { .bombolla-paper.suggeriment { font-size: .9rem; padding: .3rem .4rem .45rem .7rem; }
+  .suggeriment-text { margin: .2rem 0 .25rem; } .xip { padding: .1rem .65rem; } }
+@container (max-width: 17rem) { .bombolla-paper.suggeriment { font-size: .9rem; } .xip { padding: .1rem .6rem; } }
+@media (max-width: 37.5rem) and (max-height: 42rem) { .llibre-escriptor[data-pagines="1"] { --part-esquerra: .3; } }
+@media (max-height: 30rem) and (orientation: landscape) {
+  .escriptor .capcalera { padding-top: max(var(--e2), env(safe-area-inset-top)); padding-bottom: var(--e1); }
+  .escriptor .capcalera .avatar { width: 2.8rem; height: 2.8rem; }
+  .llibre-escriptor { width: 100%; }
+  .taula { padding-top: var(--e1); padding-bottom: max(var(--e2), env(safe-area-inset-bottom)); }
+  .estat-mou { display: none; }
+  .llibre-escriptor .llibre-centre { left: 0; top: 0; bottom: auto; translate: none; }
+  .llibre-escriptor .panell-eines { bottom: auto; top: calc(100% + var(--e2)); transform-origin: 50% 0; left: 0; translate: 0 0; }
+  .obre-eines span { display: none; }
+  .obre-eines { padding: .3rem .6rem; }
+}
+
+/* very large screens (4K): grow everything so the book keeps its writing size */
+@media (min-width: 120rem) and (min-height: 70rem) { :root { font-size: calc(125% * var(--escala-ui, 1)); } }
+@media (min-width: 200rem) and (min-height: 112rem) { :root { font-size: calc(175% * var(--escala-ui, 1)); } }

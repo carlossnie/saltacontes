@@ -1,76 +1,167 @@
-// Llegir: one page (1-3 sentences) at a time; each sentence is read aloud (Whisper + tolerant alignment) and, once the
-// whole page is read, its scene plays beside the text.
-// Touching a word asks for a translation, any time, in the child's language (SalamandraTA).
-import { $, api, digues, estat, mantenPerGravar, perfil, veu } from "/static/comu/api.js";
+// Llegir: the open book (docs/disseny-app.md §4 Reader). Left page: the scene of the page (comu/escena.js) painted on
+// the paper, or the cover. Right page: the text (1-3 sentences), read aloud sentence by sentence (Whisper + tolerant
+// alignment, live tracking every ~1.5 s in seguiment.js), the «escolta» speaker and the round mic. Touching a word
+// asks for its translation in the child's home language (SalamandraTA) and says it (Matxa), any time, in both modes.
+// The Saltacontes boy opens the cover and turns the pages (comu/personatge.js); the book is comu/llibre.js.
+import { $, api, perfil, veu, mantenPerGravar } from "/static/comu/api.js";
 import { pinta } from "/static/comu/escena.js";
 import { botoLliura, demanaNom, enllacSaltacontes } from "/static/comu/classroom.js";
 import { aplicaParcial, creaSeguiment, esParaula, vistaFinalPronunciacio, vistaSeguiment } from "/static/llegir/seguiment.js";
+import { muntaLlibre } from "/static/comu/llibre.js";
+import { muntaCapcalera, LLENGUES } from "/static/comu/capcalera.js";
+import { crearPersonatge } from "/static/comu/personatge.js";
+import { arriba, enllacos, nota } from "/static/comu/transicio.js";
+import { ajust, movimentReduit } from "/static/comu/ajustos.js";
+import { anuncia } from "/static/comu/anuncia.js";
+import { so, reprodueix } from "/static/comu/so.js";
 import { creaGuia, estatGuia, notaResposta, notaVeu, veuTotal } from "/static/llegir/guia.js";
 
 demanaNom();
 const p = perfil();
 const params = new URLSearchParams(location.search);
-// Free reading («Lectura lliure»): no microphone check, no marks, nothing recorded; the child just turns pages.
-let lliure = params.get("lliure") === "1";
-// Optional Pronunciation Practice mode: 5-state colour feedback + single-word practice. Default OFF.
+// «Al meu aire» (free reading): no microphone, no marks, nothing recorded; the child just turns pages.
+// ?lliure=1 (the library passes the chosen mode) wins; without it, the reading mode of the settings.
+let lliure = params.has("lliure") ? params.get("lliure") === "1" : ajust("mode") === "lliure";
+// Optional Pronunciation Practice mode: 5-state feedback + single-word practice. Default OFF.
 let pronunciacio = params.get("pronunciacio") === "1"
   || (params.get("pronunciacio") !== "0" && localStorage.getItem("practica_pronunciacio") === "1");
 let conte = null, pg = 0, i = 0;
 let practicaActiva = null; // { idx, text, frase, escoltada, span }
 let audioParaula = null;
 const pagina = () => conte.pagines[pg];
+const micro = $("llegeix");
+const alFinal = () => conte && pg >= conte.pagines.length; // the back cover
+const tactil = matchMedia("(hover: none)").matches;
+const net = (t) => t.replace(/[.,;:!?«»"()…]/g, "").trim();
 
+// what the child already read on each page: final word views per sentence, pages read, first-try sentences
+const vistes = new Map();        // `${pg}:${frase}` → [{ text, estat }]
+const enganxats = new Map();     // frase → Set of word positions already read right (kept across retries)
+const llegides = new Set();      // pages read
+const intents = new Map();       // frase → attempts
+
+// ── the book, the header, the boy ───────────────────────────────────────────────────────────────────────────────────
+muntaCapcalera(document.querySelector(".capcalera"), {
+  tornar: "/static/llegir/biblioteca.html", etiquetaTornar: "Torna a la biblioteca",
+});
+enllacos();
+
+let llibre = null, nen = null;
+const taula = $("taula");
+
+function colocaNen(geo) {
+  if (!nen || !geo) return;
+  const t = taula.getBoundingClientRect();
+  const rect = llibre?.obert() || !geo.portada ? geo.cos : geo.portada;
+  if (geo.unaPagina) {
+    // one page: small, standing on the floor between the options and the next arrow
+    const mida = Math.round(Math.max(56, Math.min(84, geo.nav.height + 8)));
+    nen.mesura(mida);
+    nen.posa({ x: geo.nav.left - t.left + geo.nav.width * 0.72, y: Math.max(0, t.bottom - geo.nav.bottom), mirant: "front" });
+    return;
+  }
+  // in the margin right of the book, as tall as fits (his drawing is about half as wide as tall)
+  const marge = t.right - rect.right - 8;
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
+  const mida = Math.round(Math.max(80, Math.min(230 * rem, rect.height * 0.34, marge / 0.56)));
+  nen.mesura(mida);
+  const peus = Math.max(0, t.bottom - rect.bottom - 4);
+  const x = Math.min(t.width - mida * 0.28, rect.right - t.left + mida * 0.3);
+  nen.posa({ x, y: peus, mirant: "front" });
+}
+
+// ── the text page ───────────────────────────────────────────────────────────────────────────────────────────────────
 function paraulesFrase(j) {
   return conte.frases[j].text.split(" ").map((text) => ({ text, estat: "", frase: j }));
 }
 
-function mostraFrase(paraules) {
+// words already read right stay green when the child tries the sentence again (only the amber ones are left)
+function ambEnganxats(ws, j) {
+  const s = enganxats.get(j);
+  if (!s || pronunciacio) return ws;
+  return ws.map((w, k) => (s.has(k) && !w.actual && w.estat !== "ok" ? { ...w, estat: "ok" } : w));
+}
+
+/** Paint the page's words: `paraules` is the view of sentence `j` (the one being read or heard); the other sentences
+ *  show what was read (green/amber) or wait (plain). `cascada`: newly green words paint one after another. */
+function mostraFrase(paraules, { j = i, cascada = false } = {}) {
   const cont = $("frase");
   cont.classList.toggle("mode-pronunciacio", pronunciacio && !lliure);
-  $("progres").textContent = `Pàgina ${pg + 1} de ${conte.pagines.length}`;
-  const ws = paraules || (lliure ? pagina().frases : [i]).flatMap((j) => {
-    const parts = conte.frases[j].text.split(" ");
-    const primera = lliure ? -1 : Math.max(0, parts.findIndex(esParaula));
-    return parts.map((text, k) => ({ text, estat: "", actual: k === primera, frase: j }));
+  cont.classList.toggle("lliure", lliure);
+  if (!conte || alFinal()) { cont.replaceChildren(); return; }
+  const ws = pagina().frases.flatMap((jj) => {
+    if (jj === j && paraules) return paraules.map((w) => ({ ...w, frase: jj, fase: lliure ? "lliure" : "actual" }));
+    if (lliure) return conte.frases[jj].text.split(" ").map((text) => ({ text, estat: "", frase: jj, fase: "lliure" }));
+    const desada = vistes.get(`${pg}:${jj}`);
+    if (desada) return desada.map((w) => ({ ...w, actual: false, frase: jj, fase: "llegida" }));
+    const parts = conte.frases[jj].text.split(" ");
+    if (jj === i) {
+      const primera = Math.max(0, parts.findIndex(esParaula));
+      return ambEnganxats(parts.map((text, k) => ({ text, estat: "", actual: k === primera, frase: jj, fase: "actual" })), jj);
+    }
+    return parts.map((text) => ({ text, estat: "", frase: jj, fase: jj < i ? "llegida" : "despres" }));
   });
   const spans = cont.children;
   const mateix = spans.length === ws.length && ws.every((w, k) =>
-    spans[k].dataset.text === w.text && spans[k].dataset.frase === String(w.frase ?? i)
-  );
+    spans[k].dataset.text === w.text && spans[k].dataset.frase === String(w.frase));
   if (mateix) {
+    let ordre = 0;
     for (let k = 0; k < ws.length; k++) {
       const w = ws[k], s = spans[k], estatW = w.estat || "";
       const cls = w.actual ? (estatW ? `${estatW} actual` : "actual") : estatW;
-      if (s.className !== cls) s.className = cls;
-      if (s.dataset.estat !== estatW) s.dataset.estat = estatW;
+      if (s.dataset.fase !== w.fase) s.dataset.fase = w.fase;
+      if (s.className === cls && s.dataset.estat === estatW) continue;
+      if (cascada && estatW && s.dataset.estat !== estatW) {
+        s.style.setProperty("--d", `${(ordre++) * 55 + (estatW === "ok" || estatW === "aprox" ? 0 : 260)}ms`);
+        s.className = `${cls} cascada`;
+      } else {
+        s.className = cls;
+      }
+      s.dataset.estat = estatW;
     }
     return;
   }
-  let wordIdx = 0;
+  let wordIdx = 0, fraseAnterior = null;
   const nodes = ws.map((w) => {
+    if (w.frase !== fraseAnterior) { fraseAnterior = w.frase; wordIdx = 0; }
     const s = document.createElement("span"), estatW = w.estat || "";
     const idxReal = esParaula(w.text) ? wordIdx++ : -1;
-    s.textContent = w.text + " ";
+    s.textContent = w.text;
     s.className = w.actual ? (estatW ? `${estatW} actual` : "actual") : estatW;
     s.dataset.text = w.text;
-    s.dataset.frase = String(w.frase ?? i);
+    s.dataset.frase = String(w.frase);
     s.dataset.estat = estatW;
     s.dataset.idx = String(idxReal);
-    s.onclick = () => {
-      if ($("text").disabled) return;
-      const estatActual = s.dataset.estat;
-      if (pronunciacio && !lliure && idxReal >= 0 && (estatActual === "aprox" || estatActual === "incorrecta")) {
-        obrePractica(s, idxReal, Number(s.dataset.frase));
-        return;
-      }
-      if (estatActual === "escolta") digues(s.dataset.text.replace(/[.,;:!?«»]/g, ""));
-      demanaPista(s.dataset.text, Number(s.dataset.frase));
-    };
+    s.dataset.fase = w.fase;
     return s;
   });
-  cont.replaceChildren(...nodes);
+  // words are inline blocks (they hop and get a check); the spaces stay real text for screen readers and wrapping
+  cont.replaceChildren(...nodes.flatMap((n, k) => (k ? [" ", n] : [n])), " ");
+  const llarg = pagina().text.length;
+  $("text-pagina").dataset.llarg = llarg > 360 ? "2" : llarg > 200 ? "1" : "0";
 }
 
+// one listener for every word: tap → hint bubble + voice; double tap on an amber word → practise it
+$("frase").addEventListener("click", (e) => {
+  const s = e.target.closest("span[data-text]");
+  if (!s || $("text").disabled) return;
+  const idxReal = Number(s.dataset.idx), estatActual = s.dataset.estat;
+  if (pronunciacio && !lliure && idxReal >= 0 && (estatActual === "aprox" || estatActual === "incorrecta")) {
+    obrePractica(s, idxReal, Number(s.dataset.frase));
+    return;
+  }
+  demanaPista(s);
+});
+$("frase").addEventListener("dblclick", (e) => {
+  const s = e.target.closest("span[data-text]");
+  if (!s || lliure || pronunciacio || $("text").disabled) return;
+  if ((s.dataset.estat === "falta" || s.dataset.estat === "escolta") && Number(s.dataset.idx) >= 0) {
+    tancaPista();
+    obrePractica(s, Number(s.dataset.idx), Number(s.dataset.frase));
+  }
+});
+
+// ── left page: the scene or the cover ─────────────────────────────────────────────────────────────────────────────
 function mostraPortada() {
   if (!conte || !conte.portada) return;
   const esc = $("escenari");
@@ -78,29 +169,36 @@ function mostraPortada() {
   const img = document.createElement("img");
   img.src = conte.portada;
   img.alt = conte.titol || "";
-  img.style.cssText = "width:100%;height:100%;object-fit:contain;display:block;background:#FBF4E4;padding:.4rem;";
+  img.className = "portada-pagina";
   esc.appendChild(img);
 }
 
 async function mostraEscenaOPortada(escena) {
   if (escena) {
-    // Clear cover image before 2D engine draws its SVG stage.
     if ($("escenari").querySelector("img")) $("escenari").replaceChildren();
-    await pinta($("escenari"), escena, { text: false });
+    const fet = pinta($("escenari"), escena, { text: false });
+    $("escenari").querySelector(":scope > svg")?.setAttribute("preserveAspectRatio", "xMidYMid slice");
+    await fet;
   } else if (!$("escenari").querySelector("svg")) {
     mostraPortada();
   }
 }
 
+// ── the tale ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+const COLORS_TAPA = ["var(--salvia-fosc)", "var(--malva-fosc)", "var(--tomaquet-fosc)", "hsl(232 34% 30%)", "hsl(94.5 36% 30%)"];
+const colorTapa = (id) => COLORS_TAPA[[...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % COLORS_TAPA.length];
+
 async function obre(id) {
-  $("llegeix").disabled = true;
-  conte = (await api(`/api/llegir/contes/${id}`)).data;
+  const r = await api(`/api/llegir/contes/${encodeURIComponent(id)}`);
+  if (!r.ok) return false;
+  conte = r.data;
+  document.title = `${conte.titol}, a Saltacontes`;
+  $("titol").textContent = conte.titol;
   pg = 0;
   i = pagina().frases[0];
   $("escenari").replaceChildren(); // a new tale starts on a new stage; within a tale the scene carries on
   mostraPortada();
-  posa();
-  $("llegeix").disabled = false;
+  return true;
 }
 
 // End of the tale: the child can hand it in to the Google Classroom assignment (attach the link + turn in). Only the
@@ -113,23 +211,66 @@ function lliura(ultima) {
     titol: `He llegit «${conte.titol}»`, text: `He llegit «${conte.titol}» a Saltacontes.` }));
 }
 
+// the right page of the end: «Fi», another tale or the games of this one, the Classroom hand-in
+function contraportada(on) {
+  let fi = document.querySelector(".fi-conte");
+  $("pagina-dreta").classList.toggle("es-fi", on);
+  if (!on) { fi?.remove(); lliura(false); return; }
+  if (!fi) {
+    fi = document.createElement("div");
+    fi.className = "fi-conte";
+    const t = document.createElement("p");
+    t.className = "fi-titol";
+    t.textContent = "Fi";
+    const s = document.createElement("p");
+    s.className = "fi-text";
+    s.textContent = lliure ? "Quin conte més bonic! Què fem ara?" : "Has llegit tot el conte! Què fem ara?";
+    const botons = document.createElement("div");
+    botons.className = "fi-botons";
+    const enllac = (text, href, cls) => {
+      const a = document.createElement("a");
+      a.className = `boto-paper ${cls}`;
+      a.href = href;
+      a.dataset.iris = "";
+      a.textContent = text;
+      return a;
+    };
+    botons.append(enllac("Un altre conte", "/static/llegir/biblioteca.html", ""),
+      enllac("Juguem amb aquest", `/static/jocs/index.html?conte=${encodeURIComponent(conte.id)}`, "principal"));
+    fi.append(t, s, botons);
+    $("pagina-dreta").prepend(fi);
+  }
+  lliura(true);
+}
+
 function posa() {
   reiniciaSeguiment();
   paraEscolta();
-  lliura(false);
   tancaPractica();
-  $("seguent").disabled = true;
+  tancaPista();
   $("missatge").textContent = "";
+  const fi = alFinal();
+  contraportada(fi);
+  micro.hidden = lliure || fi;
+  if (fi) { permetGir(); desaMarcador(); return; }
   mostraFrase();
-  if (lliure) paginaLliure();
+  desaMarcador();
+  if (lliure) { if (llibre?.obert()) paginaLliure(); }
+  else if (llegides.has(pg)) $("missatge").textContent = "Aquesta pàgina ja l'has llegida. Pots tornar-hi o seguir.";
+  permetGir();
 }
 
-// Free mode: the whole page is shown, its scene plays at once and «Següent» is always open.
+function permetGir() {
+  if (!llibre || !conte) return;
+  const n = conte.pagines.length;
+  const pot = lliure || llegides.has(pg) || alFinal();
+  llibre.permet({ enrere: pg > 0, endavant: !alFinal() && pot });
+  llibre.progres(Math.min(1, pg / n));
+}
+
+// Free mode: the whole page is shown and its scene plays at once; the arrows are always open.
 async function paginaLliure() {
-  const ultima = pg >= conte.pagines.length - 1;
-  $("seguent").disabled = ultima;
-  $("missatge").textContent = ultima ? "Has arribat al final del conte!" : "";
-  lliura(ultima);
+  permetGir();
   await mostraEscenaOPortada(pagina().escena);
 }
 
@@ -138,9 +279,12 @@ function posaLliure(on) {
   $("suport-label").hidden = on;
   $("pronunciacio-label").hidden = on;
   $("lliure").checked = on;
-  $("llegeix").hidden = $("escrit").closest("details").hidden = on;
+  $("llegeix").hidden = on;
+  $("micro-zona").hidden = $("sense-micro").hidden = on;
+  document.body.classList.toggle("al-meu-aire", on);
+  nen?.sosté(on ? "llibre" : "micro");
   if (on) tancaPractica();
-  if (conte) { i = pagina().frases[0]; posa(); }
+  if (conte && !alFinal()) { i = pagina().frases[0]; posa(); }
 }
 
 function posaPronunciacio(on) {
@@ -151,6 +295,93 @@ function posaPronunciacio(on) {
   if (!pronunciacio) tancaPractica();
 }
 
+// ── remember where the child stopped (this browser only) ──────────────────────────────────────────────────────────
+const MARCADOR = "saltacontes.marcador";
+let guardaMarcador = true; // keep the saved page until the child answers «Seguim on ho havíem deixat?»
+function desaMarcador() {
+  if (guardaMarcador) return;
+  try {
+    const m = JSON.parse(localStorage.getItem(MARCADOR) || "{}");
+    if (alFinal() || pg === 0) delete m[conte.id]; else m[conte.id] = pg;
+    localStorage.setItem(MARCADOR, JSON.stringify(m));
+  } catch { /* private mode */ }
+}
+function marcador() {
+  try { return Number(JSON.parse(localStorage.getItem(MARCADOR) || "{}")[conte.id]) || 0; } catch { return 0; }
+}
+
+function preguntaMarcador(on) {
+  const fet = (avis) => avis.remove();
+  const avis = document.createElement("div");
+  avis.className = "avis-marcador";
+  avis.setAttribute("role", "group");
+  avis.setAttribute("aria-label", "On ho havíem deixat");
+  const t = document.createElement("p");
+  t.textContent = "Seguim on ho havíem deixat?";
+  const si = document.createElement("button");
+  si.type = "button";
+  si.className = "boto-paper principal";
+  si.textContent = "Sí, seguim";
+  const no = document.createElement("button");
+  no.type = "button";
+  no.className = "boto-paper";
+  no.textContent = "Des del principi";
+  si.onclick = () => { fet(avis); guardaMarcador = false; for (let k = 0; k < on; k++) llegides.add(k); gira(on - pg); };
+  no.onclick = () => { fet(avis); guardaMarcador = false; desaMarcador(); $("text-pagina").focus(); };
+  const botons = document.createElement("div");
+  botons.className = "avis-botons";
+  botons.append(si, no);
+  avis.append(t, botons);
+  $("pagina-dreta").append(avis);
+  si.focus();
+}
+
+// ── page turns: the boy pushes the page, the leaf curls over ─────────────────────────────────────────────────────
+const FRASES_AIRE = ["Quina pàgina més bonica!", "Ja portes la meitat!", "Què creus que passarà ara?",
+  "Llegeixes com un drac volador!", "Fem-ne una més?", "M'encanta aquesta part.", "Mira el dibuix: hi veus alguna cosa nova?",
+  "Ui, això s'embolica!", "Quina sort que llegim junts.", "Ets un saltacontes de veritat!", "Ara ve una pàgina molt xula.",
+  "Com ho farà per sortir-se'n?", "Tu també ho hauries fet així?", "Uf, quina aventura!", "Ja gairebé som al final!"];
+let darreraFrase = -1, fins = 2 + Math.floor(Math.random() * 3);
+
+function comentaAlMeuAire() {
+  if (!lliure || alFinal() || --fins > 0) return;
+  fins = 2 + Math.floor(Math.random() * 3); // every 2-4 pages, never the same line twice in a row
+  const n = conte.pagines.length;
+  let k;
+  do {
+    k = Math.floor(Math.random() * FRASES_AIRE.length);
+    if (FRASES_AIRE[k] === "Ja portes la meitat!" && Math.abs(pg - n / 2) > 1) k = darreraFrase;
+    if (FRASES_AIRE[k] === "Ja gairebé som al final!" && pg < n - 2) k = darreraFrase;
+  } while (k === darreraFrase);
+  darreraFrase = k;
+  nen?.parla(FRASES_AIRE[k]);
+}
+
+let girant = false;
+async function gira(salt) {
+  if (!llibre || !conte || girant || !salt) return;
+  const dir = Math.sign(salt);
+  const desti = Math.max(0, Math.min(conte.pagines.length, pg + salt));
+  if (desti === pg) return;
+  girant = true;
+  try {
+    const canvia = () => { document.querySelector(".avis-marcador")?.remove(); guardaMarcador = false; pg = desti; if (!alFinal()) i = pagina().frases[0]; posa(); };
+    let fet;
+    const turn = new Promise((r) => { fet = r; });
+    // facing the book from its right: the left hand pushes the next page over, the right one brings it back
+    const empeny = nen ? nen.empeny(dir > 0 ? "ma-esquerra" : "ma-dreta", { cap: "esquerra",
+      onContacte: () => llibre.passa(dir, canvia).then(fet) }) : null;
+    if (!nen) await llibre.passa(dir, canvia).then(fet);
+    await turn;
+    await empeny;
+    anuncia(alFinal() ? "Fi del conte." : `Pàgina ${pg + 1} de ${conte.pagines.length}. ${pagina().text}`);
+    if (lliure) comentaAlMeuAire();
+  } finally {
+    girant = false;
+  }
+}
+
+// ── practice of one word (pronunciation mode, or a double tap on an amber word) ────────────────────────────────
 function paraAudioParaula() {
   if (audioParaula) { audioParaula.pause(); audioParaula = null; }
   $("practica-grava").disabled = !practicaActiva;
@@ -186,50 +417,191 @@ async function escoltaParaulaPractica() {
 }
 
 async function obrePractica(span, idx, frase) {
-  const net = span.dataset.text.replace(/[.,;:!?«»]/g, "").trim();
-  if (!net) return;
+  const paraula = net(span.dataset.text);
+  if (!paraula) return;
   paraAudioParaula();
   aturaGuia();
-  practicaActiva = { idx, text: net, frase, escoltada: false, span };
+  practicaActiva = { idx, text: paraula, frase, escoltada: false, span };
   $("practica-grava").disabled = false;
-  $("practica-titol").textContent = net;
-  $("practica-msg").textContent = "Escolta com sona aquesta paraula.";
+  $("practica-titol").textContent = paraula;
+  $("practica-msg").textContent = "Escolta com sona aquesta paraula i repeteix-la.";
   $("practica-pista").textContent = "";
   $("practica-paraula").hidden = false;
+  $("practica-escolta").focus();
   // Preserve home-language vocabulary assistance alongside pronunciation practice.
+  const llengua = ajust("llengua") || p.llengua;
   const r = await api("/api/llegir/pista", {
-    json: { conte: conte.id, frase, text: net, llengua: p.llengua, alumne: p.alumne, classe: p.classe, lliure },
+    json: { conte: conte.id, frase, text: paraula, llengua, alumne: p.alumne, classe: p.classe, lliure },
   });
-  if (practicaActiva && practicaActiva.text === net && r.ok && r.data.traduccio) {
-    $("practica-pista").textContent = `${net} → ${r.data.traduccio}`;
+  if (practicaActiva && practicaActiva.text === paraula && r.ok && r.data.traduccio) {
+    const el = $("practica-pista");
+    el.lang = llengua;
+    el.dir = LLENGUES.find((l) => l.codi === llengua)?.dir || "ltr";
+    el.textContent = r.data.traduccio;
+  }
+}
+
+// ── the hint bubble: the word, its translation in the home language, and its voice ─────────────────────────────
+let bombolla = null, pistaN = 0;
+function tancaPista() {
+  pistaN++;
+  bombolla?.remove();
+  bombolla = null;
+  document.querySelectorAll("#frase .tocada").forEach((s) => s.classList.remove("tocada"));
+}
+
+async function digues(text) {
+  const a = await veu(text);
+  if (a) await reprodueix(a, 6);
+}
+
+async function demanaPista(span) {
+  const text = net(span.dataset.text);
+  if (!text) return;
+  tancaPista();
+  const n = pistaN;
+  span.classList.add("tocada");
+  const llengua = ajust("llengua") || p.llengua;
+  const b = bombolla = document.createElement("div");
+  b.className = "bombolla-paper pista entra";
+  b.setAttribute("role", "status");
+  const cat = document.createElement("span");
+  cat.className = "pista-cat";
+  cat.lang = "ca";
+  cat.textContent = text;
+  const tra = document.createElement("span");
+  tra.className = "pista-trad carregant";
+  tra.lang = llengua;
+  tra.dir = LLENGUES.find((l) => l.codi === llengua)?.dir || "ltr";
+  tra.textContent = "…";
+  const sona = document.createElement("button");
+  sona.type = "button";
+  sona.className = "pista-veu";
+  sona.setAttribute("aria-label", `Escolta «${text}»`);
+  sona.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12.5 H10 L17 6.5 V25.5 L10 19.5 H5 Z"/><path class="ona" d="M21 12 Q23.6 16 21 20"/><path class="ona" d="M24.4 8.8 Q29.4 16 24.4 23.2"/></svg>';
+  sona.onclick = (e) => { e.stopPropagation(); digues(text); };
+  b.append(cat, tra, sona);
+  document.body.append(b); // fixed over everything: never clipped by the page
+  situaBombolla(b, span);
+  digues(text);
+  const r = await api("/api/llegir/pista", {
+    json: { conte: conte.id, frase: Number(span.dataset.frase), text, llengua, alumne: p.alumne, classe: p.classe, lliure },
+  });
+  if (n !== pistaN) return;
+  tra.classList.remove("carregant");
+  tra.textContent = r.ok && r.data.traduccio ? r.data.traduccio : "Encara no tinc aquesta paraula.";
+  if (!(r.ok && r.data.traduccio)) { tra.lang = "ca"; tra.dir = "ltr"; }
+  situaBombolla(b, span);
+  anuncia(`${text}: ${tra.textContent}`);
+}
+
+function situaBombolla(b, span) {
+  const r = span.getBoundingClientRect();
+  const w = b.offsetWidth, h = b.offsetHeight;
+  const cx = r.left + r.width / 2;
+  const left = Math.max(8, Math.min(innerWidth - w - 8, cx - w / 2));
+  const sota = r.top - h - 14 < 8;
+  b.classList.toggle("sota", sota);
+  b.style.left = `${left}px`;
+  b.style.top = `${sota ? r.bottom + 12 : r.top - h - 12}px`;
+  b.style.setProperty("--cua", `${Math.max(16, Math.min(w - 16, cx - left))}px`);
+}
+addEventListener("resize", () => tancaPista());
+$("text-pagina").addEventListener("scroll", () => tancaPista(), { passive: true });
+document.addEventListener("pointerdown", (e) => {
+  if (bombolla && !bombolla.contains(e.target) && !e.target.closest("#frase span")) tancaPista();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (bombolla) tancaPista();
+  if (!$("panell-opcions").hidden) tancaOpcions(true);
+});
+
+// ── reading aloud: the final result of a sentence ────────────────────────────────────────────────────────────────
+function paginaPerfecta() {
+  return pagina().frases.every((j) => (vistes.get(`${pg}:${j}`) || []).every((w) => !esParaula(w.text) || w.estat === "ok" || w.estat === "aprox"));
+}
+
+function onadaDeParaules() {
+  const cont = $("frase");
+  [...cont.children].forEach((s, k) => s.style.setProperty("--k", k));
+  cont.classList.remove("onada");
+  void cont.offsetWidth;
+  cont.classList.add("onada");
+  setTimeout(() => cont.classList.remove("onada"), 900 + cont.children.length * 45);
+  // a handful of paper sparkles around the text
+  if (movimentReduit()) return;
+  const zona = $("text-pagina");
+  for (let k = 0; k < 9; k++) {
+    const e = document.createElement("span");
+    e.className = "espurna";
+    e.setAttribute("aria-hidden", "true");
+    e.style.left = `${6 + Math.random() * 88}%`;
+    e.style.top = `${8 + Math.random() * 70}%`;
+    e.style.setProperty("--r", `${Math.round(Math.random() * 90 - 45)}deg`);
+    e.style.setProperty("--d", `${k * 70}ms`);
+    e.style.setProperty("--c", ["var(--girasol)", "var(--salvia)", "var(--malva)", "var(--tomaquet)"][k % 4]);
+    zona.append(e);
+    setTimeout(() => e.remove(), 1500);
   }
 }
 
 async function resultat(r) {
-  if (!r.ok) { $("missatge").textContent = r.error; return; }
+  if (!r.ok) {
+    $("missatge").textContent = r.status === 503
+      ? "Ara mateix no et puc escoltar. Pots escriure la frase o tocar l'altaveu per sentir-la."
+      : r.error;
+    if (r.status === 503) $("sense-micro").open = true;
+    estatMicro("llest");
+    return;
+  }
   tancaPractica();
-  const vista = pronunciacio && !lliure
+  intents.set(i, (intents.get(i) || 0) + 1);
+  let vista = pronunciacio && !lliure
     ? vistaFinalPronunciacio(r.data.paraules, r.data.classificacio)
     : r.data.paraules;
-  mostraFrase(vista);
+  if (!pronunciacio) {
+    vista = ambEnganxats(vista, i);
+    const s = enganxats.get(i) || new Set();
+    vista.forEach((w, k) => { if (w.estat === "ok" || w.estat === "aprox") s.add(k); });
+    enganxats.set(i, s);
+  }
+  mostraFrase(vista, { cascada: true });
   if (r.data.llegida || r.data.assistida) {
+    vistes.set(`${pg}:${i}`, vista.map((w) => ({ text: w.text, estat: w.estat })));
+    estatMicro("fet");
     const fs = pagina().frases, k = fs.indexOf(i);
     if (k < fs.length - 1) { // more sentences on this page: read the next one before the scene moves
       i = fs[k + 1];
-      posa();
+      reiniciaSeguiment();
+      setTimeout(() => mostraFrase(), 650);
       $("missatge").textContent = "Molt bé! Ara la frase següent.";
       return;
     }
+    llegides.add(pg);
     const ultima = pg >= conte.pagines.length - 1;
-    $("missatge").textContent = ultima ? "Has acabat el conte! Ara pots anar als jocs." : "Molt bé! Mira què passa…";
+    const totVerd = paginaPerfecta();
+    const fluida = totVerd && fs.every((j) => intents.get(j) === 1) && !(r.data.ppm && r.data.ppm < 35);
+    $("missatge").textContent = ultima ? "Has acabat el conte! Mira què passa…" : fluida ? "Perfecte! Mira què passa…" : "Molt bé! Mira què passa…";
+    if (totVerd) {
+      setTimeout(onadaDeParaules, 420);
+      if (fluida) { nen?.celebra(); so("musica"); } else nen?.reacciona("content");
+    } else nen?.reacciona("content");
+    permetGir();
     await mostraEscenaOPortada(pagina().escena);
-    $("seguent").disabled = ultima;
-    lliura(ultima);
+    if (!girant && llegides.has(pg) && !alFinal()) {
+      $("missatge").textContent = ultima ? "Has acabat el conte! Passa la pàgina." : "Passa la pàgina quan vulguis.";
+    }
   } else {
+    estatMicro("llest");
     const tePractica = pronunciacio && vista.some((w) => w.estat === "aprox" || w.estat === "incorrecta");
+    const ambre = vista.filter((w) => w.estat === "falta" || w.estat === "escolta").length;
     $("missatge").textContent = tePractica
       ? "Vols tornar-ho a provar? Toca una paraula per escoltar-la."
-      : "Gairebé! Escolta-la i torna-ho a provar.";
+      : ambre
+        ? "Gairebé! Tornem-hi amb les paraules ambre? Toca-les per sentir-les."
+        : "Gairebé! Escolta-la i torna-ho a provar.";
+    nen?.reacciona("anima");
   }
 }
 
@@ -244,16 +616,6 @@ function forma(extra) {
   return f;
 }
 
-async function demanaPista(paraula, frase) {
-  const text = paraula.replace(/[.,;:!?«»]/g, "").trim();
-  const r = await api("/api/llegir/pista", { json: { conte: conte.id, frase, text, llengua: p.llengua, alumne: p.alumne, classe: p.classe, lliure } });
-  if (!r.ok) { $("missatge").textContent = r.error; return; }
-  const b = document.createElement("span");
-  b.className = "bombolla";
-  b.textContent = `${text} → ${r.data.traduccio || "(ara mateix no hi ha pista)"}`;
-  $("missatge").replaceChildren(b);
-}
-
 // Live follow while recording: per-recording state preserves confirmed greens and cursor; uncertain words stay neutral.
 let seguiment = null, sessio = 0, seq = 0;
 function nomAudio(blob) {
@@ -263,8 +625,9 @@ function nomAudio(blob) {
 // Provisional visual guidance (#202, `guia.js`): a blue underline that fills the current target word only while the
 // mic hears speech, at the reader's measured pace, capped below the word's end; plus at most a faint dotted hint on
 // the next word. It never changes `seguiment` (colours, cursor, credit, reports): only ASR responses do that.
-const movimentReduit = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+// The open book shows every sentence of the page, so the guide only touches the spans of sentence `i`.
 let guia = null, rafGuia = 0;
+const spansFrase = () => [...$("frase").children].filter((s) => s.dataset.frase === String(i));
 function netejaGuia() {
   for (const s of $("frase").children) {
     if (s.style.getPropertyValue("--guia")) s.style.removeProperty("--guia");
@@ -283,9 +646,9 @@ function pintaGuia() {
   const textos = seguiment.paraules.map((w) => w.text);
   const e = estatGuia(guia, performance.now(), textos, seguiment.actual);
   // Reduced motion: the fill moves in quarter steps instead of continuously.
-  const q = movimentReduit?.matches ? 4 : 50;
+  const q = movimentReduit() ? 4 : 50;
   const valor = String(Math.floor(e.fraccio * q) / q);
-  const spans = $("frase").children;
+  const spans = spansFrase();
   for (let k = 0; k < spans.length; k++) {
     const s = spans[k];
     const v = k === e.idx ? valor : "";
@@ -298,6 +661,7 @@ function pintaGuia() {
 function posaVeuActiva(activa) {
   const on = Boolean(activa && seguiment && !seguiment.acabada);
   $("frase").classList.toggle("veu-activa", on);
+  $("llegeix").classList.toggle("sent-veu", Boolean(activa));
   if (guia) notaVeu(guia, on, performance.now());
   if (!rafGuia) rafGuia = requestAnimationFrame(pintaGuia);
 }
@@ -313,14 +677,19 @@ async function segueix(blob, signal) {
   const sess = sessio, n = ++seq, audio = new File([blob], nomAudio(blob), { type: blob.type });
   const veuEnviada = guia ? veuTotal(guia, performance.now()) : 0;
   const r = await api("/api/llegir/segueix", { signal, timeout: 5000, form: forma({ audio }) });
+  // 429 / Retry-After = the gateway or our preview budget is saturated: tell the recorder to back off (comu/micro.js).
+  // A refused preview is not a reading mistake: nothing is applied and no word changes state.
+  if (!signal.aborted && !r.ok && (r.status === 429 || r.retryAfter != null)) return { ocupat: true, retryAfterMs: r.retryAfter != null ? r.retryAfter * 1000 : null };
   if (signal.aborted || !r.ok || sess !== sessio || n < seq || !seguiment) return; // a newer chunk, reset or final wins
   const actualAbans = seguiment.actual;
   seguiment = aplicaParcial(seguiment, r.data);
   notaResposta(guia, { abans: actualAbans, actual: seguiment.actual, paraules: seguiment.paraules.map((w) => w.text), veuEnviada });
   if (seguiment.acabada) posaVeuActiva(false);
   // Confirmed words render at once (CSS colour fades soften batches); a staggered reveal was measured slower (#202).
-  mostraFrase(vistaSeguiment(seguiment));
-  if (!rafGuia) rafGuia = requestAnimationFrame(pintaGuia);
+  mostraFrase(ambEnganxats(vistaSeguiment(seguiment), i));
+  // the book updates its spans in place: move the guide now, so the old fill never lingers on a confirmed word
+  cancelAnimationFrame(rafGuia);
+  pintaGuia();
 }
 
 // Listen mode «Escolta el conte»: Matxa reads the whole page, sentence by sentence, and each word lights up as it is
@@ -334,8 +703,9 @@ function paraEscolta() {
   escolta++;
   if (audio) audio.pause();
   audio = null;
-  $("escolta").textContent = "🔊 Escolta el conte";
+  $("escolta").querySelector(".etiqueta").textContent = "Escolta el conte";
   $("escolta").setAttribute("aria-pressed", "false");
+  $("frase").classList.remove("escoltant");
 }
 
 async function escoltaFrase(j, id) {
@@ -361,7 +731,7 @@ async function escoltaFrase(j, id) {
       if (ara === -1 || (audio && audio.ended)) return fet();
       if (ara !== k) {
         k = ara;
-        mostraFrase(ws.map((text, n) => ({ text, estat: "", actual: n === k, frase: j })));
+        mostraFrase(ws.map((text, n) => ({ text, estat: "", actual: n === k, frase: j })), { j });
       }
       requestAnimationFrame(pas);
     };
@@ -372,10 +742,12 @@ async function escoltaFrase(j, id) {
 async function escoltaPagina() {
   if ($("escolta").getAttribute("aria-pressed") === "true") { paraEscolta(); mostraFrase(); return; }
   paraEscolta();
+  tancaPista();
   const id = escolta;
-  $("escolta").textContent = "⏹ Para";
+  $("escolta").querySelector(".etiqueta").textContent = "Para la lectura";
   $("escolta").setAttribute("aria-pressed", "true");
-  $("missatge").textContent = "Escolta i segueix les paraules.";
+  $("frase").classList.add("escoltant");
+  if (!lliure) $("missatge").textContent = "Escolta i segueix les paraules.";
   for (const j of pagina().frases) {
     if (id !== escolta) return;
     await escoltaFrase(j, id);
@@ -383,7 +755,7 @@ async function escoltaPagina() {
   if (id !== escolta) return;
   paraEscolta();
   mostraFrase(); // back to the sentence the child is reading
-  $("missatge").textContent = "Ara llegeix-ho tu!";
+  if (!lliure) $("missatge").textContent = "Ara llegeix-ho tu!";
 }
 
 $("escolta").onclick = escoltaPagina;
@@ -409,8 +781,12 @@ mantenPerGravar($("practica-grava"), async (blob) => {
   $("practica-msg").textContent = r.data.missatge || "Anem a poc a poc.";
   if (r.data.corregida && act.span) {
     // Promote the corrected word directly to green without restarting the sentence.
-    act.span.className = "ok";
+    act.span.className = "ok cascada";
     act.span.dataset.estat = "ok";
+    const s = enganxats.get(act.frase) || new Set();
+    const pos = [...$("frase").children].filter((x) => x.dataset.frase === String(act.frase)).indexOf(act.span);
+    if (pos >= 0) s.add(pos);
+    enganxats.set(act.frase, s);
   }
 }, (msg) => { $("practica-msg").textContent = msg; }, null, {
   ocupat(on) {
@@ -420,42 +796,171 @@ mantenPerGravar($("practica-grava"), async (blob) => {
   },
 });
 
-$("seguent").onclick = () => { if ($("text").disabled) return; pg++; i = pagina().frases[0]; posa(); };
 $("escrit").onsubmit = async (e) => {
   e.preventDefault();
+  if (!$("text").value.trim()) { $("text").focus(); return; }
   reiniciaSeguiment();
   paraEscolta();
-  resultat(await api("/api/llegir/intent", { form: forma({ text: $("text").value }) }));
+  estatMicro("pensa");
+  await resultat(await api("/api/llegir/intent", { form: forma({ text: $("text").value }) }));
+  $("text").value = "";
 };
-mantenPerGravar($("llegeix"), async (blob, ms) => {
-  $("missatge").textContent = "Escoltant…";
+
+// ── the round mic: ready, listening (a ring that breathes with the voice), thinking, done ────────────────────────
+const TEXTOS_MICRO = {
+  llest: tactil ? "Toca i llegeix" : "Toca o prem Espai",
+  prepara: "Un moment…",
+  escolta: "T'escolto. Toca per acabar",
+  pensa: "Pensant…",
+  fet: "Molt bé!",
+};
+let tempsFet = 0;
+function estatMicro(e) {
+  clearTimeout(tempsFet);
+  micro.dataset.estat = e;
+  $("estat-micro").textContent = TEXTOS_MICRO[e];
+  if (e === "fet") tempsFet = setTimeout(() => estatMicro("llest"), 1600);
+}
+estatMicro("llest");
+// mantenPerGravar writes its state into the button's text: read it back as the visual state
+new MutationObserver(() => {
+  const t = micro.textContent, gravant = micro.getAttribute("aria-pressed") === "true";
+  if (gravant) estatMicro("escolta");
+  else if (/Preparant/.test(t)) estatMicro("prepara");
+  else if (/Escoltant/.test(t)) estatMicro("pensa");
+  else if (micro.dataset.estat !== "fet") estatMicro("llest");
+}).observe(micro, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["aria-pressed"] });
+
+let nivell = 0;
+mantenPerGravar(micro, async (blob, ms) => {
+  $("missatge").textContent = "Un moment, que t'escolto…";
   reiniciaSeguiment(); // drop live answers still in flight; final intent is always authoritative
   const audio = new File([blob], nomAudio(blob), { type: blob.type });
   await resultat(await api("/api/llegir/intent", { timeout: 15000, form: forma({ audio, durada_ms: Math.round(ms) }) }));
-}, (msg) => { reiniciaSeguiment(); mostraFrase(); $("missatge").textContent = msg; }, segueix, {
+}, (msg) => {
+  reiniciaSeguiment();
+  mostraFrase();
+  estatMicro("llest");
+  const permis = /permís|micròfon/.test(msg);
+  $("missatge").textContent = permis
+    ? "No sento el micròfon. Pots escriure la frase aquí sota, o tocar l'altaveu per escoltar-la."
+    : msg;
+  if (permis) $("sense-micro").open = true;
+}, segueix, {
   alterna: true,
   onVeu: posaVeuActiva,
+  onNivell(rms) {
+    nivell += (Math.min(1, rms / 0.12) - nivell) * 0.5;
+    micro.style.setProperty("--nivell", nivell.toFixed(3));
+  },
   ocupat(on) {
-    if (on) { paraEscolta(); paraAudioParaula(); }
-    for (const id of ["conte", "lliure", "pronunciacio", "suport", "escolta", "text"]) $(id).disabled = on;
+    if (on) { paraEscolta(); paraAudioParaula(); tancaPista(); }
+    for (const id of ["lliure", "pronunciacio", "suport", "escolta", "text"]) $(id).disabled = on;
     $("escrit").querySelector("button").disabled = on;
+    llibre?.permet(on ? { enrere: false, endavant: false } : {});
+    if (!on) { permetGir(); nivell = 0; micro.style.setProperty("--nivell", "0"); }
   },
   inici() {
     reiniciaSeguiment();
     tancaPractica();
     seguiment = creaSeguiment(paraulesFrase(i), { pronunciacio: pronunciacio && !lliure });
     guia = creaGuia();
-    $("missatge").textContent = "Espai o un toc per acabar. Esc per cancel·lar.";
-    mostraFrase(vistaSeguiment(seguiment));
+    $("missatge").textContent = tactil ? "Llegeix la frase en veu alta." : "Llegeix la frase en veu alta. Esc per cancel·lar.";
+    mostraFrase(ambEnganxats(vistaSeguiment(seguiment), i));
   },
 });
 
-const { data } = await api("/api/llegir/contes");
-for (const c of data.contes) $("conte").add(new Option(`${c.titol} (${c.nivell_etiqueta || "nivell " + c.nivell})`, c.id));
-$("conte").onchange = () => obre($("conte").value);
-estat($("estat"));
-const triat = params.get("conte"); // opened from the library
-const primer = data.contes.some((c) => c.id === triat) ? triat : data.contes[0]?.id;
+// ── options slip ─────────────────────────────────────────────────────────────────────────────────────────────────
+function tancaOpcions(enfoca) {
+  $("panell-opcions").hidden = true;
+  $("obre-opcions").setAttribute("aria-expanded", "false");
+  if (enfoca) $("obre-opcions").focus();
+}
+$("obre-opcions").onclick = () => {
+  const obert = !$("panell-opcions").hidden;
+  if (obert) return tancaOpcions(false);
+  $("panell-opcions").hidden = false;
+  $("obre-opcions").setAttribute("aria-expanded", "true");
+  $("panell-opcions").querySelector("input, select")?.focus();
+};
+document.addEventListener("pointerdown", (e) => {
+  if (!$("panell-opcions").hidden && !$("opcions").contains(e.target)) tancaOpcions(false);
+});
+
+// ── start: the closed book arrives, the boy opens it ──────────────────────────────────────────────────────────────
+const suportDesat = ajust("tolerancia");
+if (["estandard", "flexible", "acompanyat"].includes(suportDesat)) $("suport").value = suportDesat;
 $("pronunciacio").checked = pronunciacio;
-if (lliure) posaLliure(true); // before obre(): no double render
-if (primer) { $("conte").value = primer; await obre(primer); }
+
+const triat = params.get("conte"); // opened from the library
+let id = triat;
+if (!id) {
+  const { data } = await api("/api/llegir/contes");
+  id = data.contes[0]?.id;
+}
+if (!id || !(await obre(id))) {
+  const { data } = await api("/api/llegir/contes");
+  id = data.contes[0]?.id;
+  if (id) await obre(id);
+}
+
+let portadaDesada = null;
+try {
+  portadaDesada = JSON.parse(sessionStorage.getItem("saltacontes.portada") || "null");
+  sessionStorage.removeItem("saltacontes.portada");
+} catch { /* private mode */ }
+if (portadaDesada && portadaDesada.id !== conte?.id) portadaDesada = null;
+
+llibre = muntaLlibre($("llibre"), {
+  portada: conte ? { src: conte.portada, titol: conte.titol, autor: conte.autor } : null,
+  etiqueta: conte ? `El llibre «${conte.titol}»` : "Llibre",
+  onPassa: (dir) => { if (!girant && !$("llegeix").disabled) gira(dir); },
+  onMida: (geo) => colocaNen(geo),
+});
+if (conte) $("llibre").style.setProperty("--tapa-color", colorTapa(conte.id));
+llibre.paginaEsquerra.append($("pagina-esquerra"));
+llibre.paginaDreta.append($("pagina-dreta"));
+llibre.centre.append($("opcions"));
+
+const arribada = nota(); // the iris note (with the boy's pose when he dove into a cover in the library)
+nen = crearPersonatge(taula, { mida: 150, mirant: "front", x: 0, y: 0 });
+colocaNen(llibre.geometria());
+if (lliure) posaLliure(true); else posaLliure(false);
+nen.sosté(lliure ? "llibre" : "micro");
+micro.disabled = true;
+mostraFrase();
+permetGir();
+
+const geo0 = llibre.geometria();
+const centreTapa = geo0.portada ? { x: geo0.portada.left + geo0.portada.width / 2, y: geo0.portada.top + geo0.portada.height / 2 } : null;
+const repos = { x: nen.x, y: nen.y };
+if (arribada && !movimentReduit()) nen.posa({ x: repos.x, y: repos.y, opacitat: 0 });
+await Promise.all([
+  arriba(centreTapa, { titol: conte ? `${conte.titol}. Toca la portada per obrir el llibre.` : undefined }),
+  portadaDesada?.rect ? llibre.creixDes(portadaDesada.rect) : null,
+]);
+
+let obert = false;
+async function obreLlibre() {
+  if (obert) return;
+  obert = true;
+  colocaNen(llibre.geometria());
+  await nen.empeny("ma-dreta", { onContacte: () => llibre.obre() });
+  await llibre.obre();
+  colocaNen(llibre.geometria());
+  micro.disabled = false;
+  permetGir();
+  const desat = conte ? marcador() : 0;
+  if (desat > 0 && desat < conte.pagines.length) preguntaMarcador(desat);
+  else { guardaMarcador = false; if (lliure) paginaLliure(); }
+}
+llibre.alObrir(obreLlibre);
+
+if (conte) {
+  // he comes out of the cover he dove into (library), then pushes it open with his right hand
+  if (arribada && !movimentReduit()) {
+    const t = taula.getBoundingClientRect();
+    await nen.surt({ x: centreTapa.x - t.left, y: t.bottom - centreTapa.y }, repos);
+  }
+  setTimeout(obreLlibre, movimentReduit() ? 0 : 380);
+}

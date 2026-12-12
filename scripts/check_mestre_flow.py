@@ -12,7 +12,9 @@ import os
 import sys
 import threading
 import uuid
+from datetime import date, timedelta
 from pathlib import Path
+from unittest.mock import patch
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -22,20 +24,19 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from mobil import wait_up  # noqa: E402
 
 
-def run(page, context, url, classe, progress, mobile):
+def run(page, context, url, classe, progress, classroom_create, mobile):
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
     context.add_init_script(f"localStorage.alumne='Aya'; localStorage.classe='{classe}';")
 
     def layout(label):
-        if mobile:
-            dims = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
-            if dims[0] > dims[1]:
-                offenders = page.evaluate("""() => [...document.querySelectorAll('body *')]
-                    .filter(e => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
-                    .map(e => `${e.tagName}#${e.id}.${e.className}`).slice(0, 15)""")
-                raise AssertionError(f"{label}: horizontal overflow {dims}: {offenders}")
+        dims = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+        if dims[0] > dims[1]:
+            offenders = page.evaluate("""() => [...document.querySelectorAll('body *')]
+                .filter(e => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
+                .map(e => `${e.tagName}#${e.id}.${e.className}`).slice(0, 15)""")
+            raise AssertionError(f"{label}: horizontal overflow {dims}: {offenders}")
 
     story = "El gat salta. El drac vola."
     page.goto(url + "/static/escriure/index.html")
@@ -101,6 +102,72 @@ def run(page, context, url, classe, progress, mobile):
     assert {h["estat"] for h in state["historial"]} == {"PUBLISHED", "DRAFT"}
     layout("Classroom")
 
+    # Create a group with two pupils, then publish its dated homework to the mock Classroom.
+    page.locator("#tab-alumnes").click()
+    page.locator("#nous").fill("Biel")
+    page.locator("#form-afegeix button").click()
+    expect(page.get_by_role("button", name="Biel", exact=True)).to_be_visible()
+    page.locator("#nou-grup").fill("Dracs")
+    page.locator("#form-grup button").click()
+    expect(page.locator("#grups")).to_contain_text("Dracs")
+    for count, pupil_name in enumerate(("Aya", "Biel"), 1):
+        page.get_by_label(f"Grup de {pupil_name}").select_option("Dracs")
+        expect(page.locator("#grups")).to_contain_text(f"{count} infant")
+    layout("groups")
+
+    page.locator("#tab-tasques").click()
+    expect(page.locator("#tasca-conte option[value='drac-petit']")).to_have_count(1)
+    page.locator("#tasca-conte").select_option("drac-petit")
+    page.locator("#tasca-grup").select_option("Dracs")
+    due = (date.today() + timedelta(days=30)).isoformat()
+    page.locator("#tasca-data").fill(due)
+    expect(page.locator("#tasca-cr")).to_be_checked()
+    with page.expect_response(lambda r: r.url.endswith("/api/classroom/tasca") and r.request.method == "POST") as published:
+        page.locator("#form-tasca button").click()
+    assert published.value.ok
+    card = page.locator("#llista-tasques article").filter(has_text="El drac petit")
+    expect(card).to_contain_text("Grup Dracs")
+    expect(card).to_contain_text("A Classroom")
+    expect(card).to_contain_text("0/2")
+    expect(card.locator(".alumne-estat")).to_have_count(2)
+    homework = context.request.get(url + f"/api/mestre/tasques?classe={classe}").json()["tasques"][0]
+    assert homework["data"] == due and homework["grup"] == "Dracs"
+    assert homework["classroom"]["estat"] == "PUBLISHED"
+    assert published.value.json()["tasca"]["titol"].startswith("Grup Dracs")
+    sent = classroom_create.call_args.kwargs
+    assert sent["data"] == due and sent["titol"].startswith("Grup Dracs")
+    assert story not in sent["descripcio"] and "Aya" not in sent["descripcio"]
+    layout("homework pending")
+
+    # Read every sentence as Aya using the same no-microphone flow available to pupils.
+    page.goto(url + "/static/llegir/index.html?conte=drac-petit")
+    page.locator("details summary").click()
+    for page_index, tale_page in enumerate(tale["pagines"]):
+        for sentence_index in tale_page["frases"]:
+            text = tale["frases"][sentence_index]["text"]
+            expect(page.locator("#frase")).to_have_text(text)
+            page.locator("#text").fill(text)
+            with page.expect_response(lambda r: "/api/llegir/intent" in r.url and r.request.method == "POST") as attempt:
+                page.locator("#escrit button").click()
+            assert attempt.value.ok and attempt.value.json()["llegida"]
+        if page_index < len(tale["pagines"]) - 1:
+            expect(page.locator("#seguent")).to_be_enabled(timeout=30000)
+            page.locator("#seguent").click()
+    expect(page.locator("#missatge")).to_contain_text("Has acabat el conte")
+    layout("pupil reading")
+
+    page.goto(url + f"/static/mestre/index.html?classe={classe}")
+    page.locator("#tab-tasques").click()
+    page.locator("#filtre-tasques").select_option("totes")
+    card = page.locator("#llista-tasques article").filter(has_text="El drac petit")
+    expect(card).to_contain_text("1/2")
+    expect(card.locator(".e-fet")).to_contain_text("Aya")
+    expect(card.locator(".e-pendent")).to_contain_text("Biel")
+    homework = context.request.get(url + f"/api/mestre/tasques?classe={classe}").json()["tasques"][0]
+    assert {a["alumne"]: a["estat"] for a in homework["alumnes"]} == {"Aya": "fet", "Biel": "pendent"}
+    assert homework["data"] == due
+    layout("homework completed")
+
     with page.expect_response("**/api/familia/informe?*") as family_response:
         page.goto(url + f"/static/familia/index.html?classe={classe}&alumne=Aya")
     family = family_response.value.json()
@@ -110,7 +177,7 @@ def run(page, context, url, classe, progress, mobile):
     expect(page.locator("#titol")).to_be_visible()
     layout("family")
     assert not errors, "Browser errors: " + "; ".join(errors)
-    print(f"ok: {'375px mobile' if mobile else 'desktop'} writing, teacher, Classroom and family")
+    print(f"ok: {'375px mobile' if mobile else 'desktop'} writing, groups, homework, reading, Classroom and family")
 
 
 def main():
@@ -121,6 +188,7 @@ def main():
                        **{f"{name}_PROVIDER": "mock" for name in ("ASR", "LLM", "MT", "TTS")}})
     import uvicorn
     from app.main import app
+    from app.core.classroom import MockClassroom
     from app.domain.progres import PROGRES
 
     url = f"http://127.0.0.1:{args.port}"
@@ -130,14 +198,14 @@ def main():
     try:
         wait_up(url)
         assert server.started, "Test server did not start (is the port in use?)"
-        with sync_playwright() as pw:
+        with patch.object(MockClassroom, "crea_tasca", autospec=True, side_effect=MockClassroom.crea_tasca) as classroom_create, sync_playwright() as pw:
             browser = pw.chromium.launch()
             try:
                 for mobile in (False, True):
                     context = browser.new_context(viewport={"width": 375 if mobile else 1440, "height": 812},
                                                   is_mobile=mobile, has_touch=mobile, bypass_csp=True)
                     try:
-                        run(context.new_page(), context, url, "T" + uuid.uuid4().hex[:8].upper(), PROGRES, mobile)
+                        run(context.new_page(), context, url, "T" + uuid.uuid4().hex[:8].upper(), PROGRES, classroom_create, mobile)
                     finally:
                         context.close()
             finally:

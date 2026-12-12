@@ -27,7 +27,7 @@ def enriqueix(e: Optional[dict], frase: str, anterior: Optional[dict], conte: bo
 
     `conte=True` (a tale in Llegir, written by adults, longer sentences): only things with a picture (no word signs:
     those are for the child's own words in Escriure) and at most MAX_EXTRES_CONTE of them."""
-    e = amb_extres(e, frase, anterior)
+    e = amb_extres(e, frase, anterior, nomes_emoji=conte)
     if conte and e and e.get("extres"):
         ex = [x for x in e["extres"] if x["emoji"]][:MAX_EXTRES_CONTE]
         e = {**e, "extres": ex} if ex else {k: v for k, v in e.items() if k != "extres"}
@@ -53,7 +53,7 @@ def sense_extres_orfes(e: Optional[dict]) -> Optional[dict]:
     return {**e, "accions": accions}
 
 
-def amb_extres(e: Optional[dict], frase: str, anterior: Optional[dict]) -> Optional[dict]:
+def amb_extres(e: Optional[dict], frase: str, anterior: Optional[dict], nomes_emoji: bool = False) -> Optional[dict]:
     """Add what the sentence names beyond the catalogue (`domain.dibuixos.extres`): worn, held or on its own.
     A sentence with only such things still gets a scene; a worn thing's implicit wearer comes from the previous
     scene («Portava un barret.»)."""
@@ -62,7 +62,7 @@ def amb_extres(e: Optional[dict], frase: str, anterior: Optional[dict]) -> Optio
         return e
     pers = [p["id"] for p in (e or {}).get("personatges", [])] or [p["id"] for p in (anterior or {}).get("personatges", [])]
     formes_pers = _formes_personatge()
-    ex = extres(frase, no, pers, formes_pers)
+    ex = extres(frase, no, pers, formes_pers, nomes_emoji=nomes_emoji)
     if not ex:
         return e
     e = dict(e) if e else {"text": frase[:300], "lloc": None, "personatges": [], "accions": []}

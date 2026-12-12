@@ -1,6 +1,6 @@
 """Verify onboarding, profile persistence and Classroom entry in mock Chromium.
 
-Run: python scripts/check_onboarding_flow.py [--port 8030]
+Run: python scripts/check_onboarding_flow.py [--port 8030] [--chromium /path/to/chrome]
 Requires the development-only Playwright package and Chromium browser.
 """
 from __future__ import annotations
@@ -42,8 +42,14 @@ def run(browser, url, mobile):
 
     def storage(expected):
         actual = page.evaluate("Object.fromEntries(Object.entries(localStorage))")
+        # `saltacontes.*` keys are UI state of the redesigned pages (last visit, settings, page transition):
+        # allowed, as long as they never carry the nickname or the class code
+        ui = {k: actual.pop(k) for k in list(actual) if k.startswith("saltacontes.")}
         assert actual == expected, actual
-        assert page.evaluate("sessionStorage.length") == 0
+        privat = [v for v in (expected.get("alumne"), expected.get("classe")) if v]
+        assert not any(p in v for p in privat for v in ui.values()), ui
+        sessio = page.evaluate("Object.keys(sessionStorage)")
+        assert all(k.startswith("saltacontes.") for k in sessio), sessio
         assert context.cookies() == []
 
     try:
@@ -64,6 +70,10 @@ def run(browser, url, mobile):
         with page.expect_response(lambda r: r.url.endswith("/api/llegir/perfil") and r.request.method == "POST") as response:
             page.locator("#boto-entra").click()
         assert response.value.ok
+        # login lands on the doors home (`/`); the profile form lives on the classic page
+        page.wait_for_url(url + "/")
+        expect(page.locator(".porta").first).to_be_visible()
+        page.goto(url + "/static/index.html")
         expect(page.locator("#estil option[value='ombres']")).to_have_count(1)
         expect(page.locator("#alumne")).to_have_value("Aya")
         expect(page.locator("#classe")).to_have_value("DEMO")
@@ -128,6 +138,7 @@ def run(browser, url, mobile):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8030)
+    parser.add_argument("--chromium", help="path to a Chromium binary (default: Playwright's own)")
     args = parser.parse_args()
     os.environ.update({"DOTENV": "0", "PUBLIC": "0", "CLASSROOM_PROVIDER": "mock",
                        **{f"{name}_PROVIDER": "mock" for name in ("ASR", "LLM", "MT", "TTS")}})
@@ -142,7 +153,7 @@ def main():
         wait_up(url)
         assert server.started, "Test server did not start (is the port in use?)"
         with sync_playwright() as pw:
-            browser = pw.chromium.launch()
+            browser = pw.chromium.launch(executable_path=args.chromium)
             try:
                 for mobile in (False, True):
                     run(browser, url, mobile)

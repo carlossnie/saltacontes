@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Saltacontes</title>
+  <script src="/static/comu/porta.js"></script>
+  <script src="/static/comu/tema.js"></script>
+  <link rel="stylesheet" href="/static/comu/marca.css">
+  <link rel="stylesheet" href="/static/comu/paper.css">
+  <link rel="stylesheet" href="/static/inici/inici.css">
+</head>
+<body>
+  <a class="salta" href="#porta-llegir">Ves a les portes</a>
+  <header class="capcalera"></header>
+  <main class="inici" id="inici">
+    <h1 class="salutacio" id="salutacio"><span class="crida">Hola!</span> <span class="resta">Tria una porta per començar.</span></h1>
+
+    <p id="ajuda-portes" class="visualment-amagat">Amb les fletxes esquerra i dreta tries la porta, amb Enter hi entres.</p>
+    <div class="escena" id="escena">
+      <div class="portes">
+        <a class="porta" id="porta-llegir" data-porta="llegir" data-estat="quieta" href="/static/llegir/biblioteca.html"
+           aria-label="Llegir: obre la biblioteca" aria-describedby="ajuda-portes">
+          <span class="porta-cos" aria-hidden="true">
+            <span class="halo"></span>
+            <span class="feix"></span>
+            <span class="ombra"></span>
+            <span class="marc">
+              <span class="buit">
+                <svg class="dins" viewBox="0 0 100 162" preserveAspectRatio="xMidYMax slice" focusable="false">
+                  <g class="prestatges">
+                    <rect class="post" x="4" y="50" width="92" height="5" rx="1.5"/>
+                    <rect x="9" y="20" width="9" height="30" rx="1.2" fill="var(--girasol)"/>
+                    <rect x="19" y="22" width="9" height="28" rx="1.2" fill="var(--salvia-fosc)"/>
+                    <rect x="29" y="20" width="10" height="30" rx="1.2" fill="var(--salvia)"/>
+                    <rect x="40" y="27" width="7" height="23" rx="1.2" fill="var(--tomaquet)" transform="rotate(14 40 50)"/>
+                    <rect x="52" y="22" width="10" height="28" rx="1.2" fill="var(--malva-fosc)"/>
+                    <rect x="63" y="27" width="10" height="23" rx="1.2" fill="var(--malva)"/>
+                    <rect x="74" y="22" width="6" height="28" rx="1.2" fill="var(--fulla)"/>
+                    <rect x="81" y="27" width="8" height="23" rx="1.2" fill="var(--paper)"/>
+                    <rect class="post" x="4" y="92" width="92" height="5" rx="1.5"/>
+                    <rect x="9" y="62" width="6" height="30" rx="1.2" fill="var(--fulla)"/>
+                    <rect x="16" y="62" width="6" height="30" rx="1.2" fill="var(--paper)"/>
+                    <rect x="23" y="64" width="9" height="28" rx="1.2" fill="var(--girasol)"/>
+                    <rect x="33" y="69" width="10" height="23" rx="1.2" fill="var(--salvia-fosc)"/>
+                    <rect x="44" y="72" width="10" height="20" rx="1.2" fill="var(--salvia)"/>
+                    <rect x="55" y="72" width="10" height="20" rx="1.2" fill="var(--tomaquet)" transform="rotate(14 55 92)"/>
+                    <rect x="70" y="72" width="6" height="20" rx="1.2" fill="var(--malva-fosc)"/>
+                    <rect x="77" y="69" width="7" height="23" rx="1.2" fill="var(--malva)"/>
+                    <rect class="post" x="4" y="134" width="92" height="5" rx="1.5"/>
+                    <rect x="9" y="108" width="9" height="26" rx="1.2" fill="var(--malva-fosc)"/>
+                    <rect x="19" y="104" width="9" height="30" rx="1.2" fill="var(--malva)"/>
+                    <rect x="29" y="104" width="7" height="30" rx="1.2" fill="var(--fulla)"/>
+                    <rect x="37" y="108" width="7" height="26" rx="1.2" fill="var(--paper)" transform="rotate(14 37 134)"/>
+                    <rect x="49" y="114" width="9" height="20" rx="1.2" fill="var(--girasol)"/>
+                    <rect x="59" y="106" width="6" height="28" rx="1.2" fill="var(--salvia-fosc)"/>
+                    <rect x="66" y="106" width="8" height="28" rx="1.2" fill="var(--salvia)"/>
+                    <rect x="75" y="114" width="10" height="20" rx="1.2" fill="var(--tomaquet)"/>
+                  </g>
+                  <g class="bandes">
+                    <rect x="9" y="25" width="9" height="2.2"/><rect x="19" y="27" width="9" height="2.2"/><rect x="29" y="25" width="10" height="2.2"/>
+                    <rect x="52" y="27" width="10" height="2.2"/><rect x="63" y="32" width="10" height="2.2"/><rect x="74" y="27" width="6" height="2.2"/>
+                    <rect x="9" y="67" width="6" height="2.2"/><rect x="23" y="69" width="9" height="2.2"/><rect x="33" y="74" width="10" height="2.2"/>
+                    <rect x="44" y="77" width="10" height="2.2"/><rect x="77" y="74" width="7" height="2.2"/>
+                    <rect x="9" y="113" width="9" height="2.2"/><rect x="19" y="109" width="9" height="2.2"/><rect x="29" y="109" width="7" height="2.2"/>
+                    <rect x="49" y="119" width="9" height="2.2"/><rect x="59" y="111" width="6" height="2.2"/><rect x="75" y="119" width="10" height="2.2"/>
+                  </g>
+                </svg>
+                <span class="pols"><i></i><i></i><i></i></span>
+              </span>
+              <span class="frontissa dalt"></span><span class="frontissa baix"></span>
+              <span class="fulla"><span class="plafo"></span><span class="plafo"></span><span class="pom"></span></span>
+              <span class="fulla fulla-oberta"><span class="plafo"></span><span class="plafo"></span><span class="pom"></span></span>
+              <span class="escletxa"></span>
+            </span>
+            <span class="llinda"></span>
+          </span>
+          <span class="etiqueta">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 5.6 C6 4.6 9 4.9 12 6.6 C15 4.9 18 4.6 21 5.6 V19 C18 18 15 18.3 12 20 C9 18.3 6 18 3 19 Z M12 6.6 V20"/></svg>
+            <span>Llegir</span>
+          </span>
+        </a>
+
+        <a class="porta" id="porta-escriure" data-porta="escriure" data-estat="tancada" href="/static/escriure/index.html"
+           aria-label="Escriure: obre el quadern" aria-describedby="ajuda-portes">
+          <span class="porta-cos" aria-hidden="true">
+            <span class="halo"></span>
+            <span class="feix"></span>
+            <span class="ombra"></span>
+            <span class="marc">
+              <span class="buit">
+                <svg class="dins" viewBox="0 0 100 162" preserveAspectRatio="xMidYMax slice" focusable="false">
+                  <g class="full-gargots" transform="rotate(-4 50 78)">
+                    <rect class="full" x="17" y="30" width="66" height="88" rx="3"/>
+                    <path class="ratlla" d="M23 50 H77 M23 64 H77 M23 78 H77 M23 92 H77 M23 106 H77"/>
+                    <circle class="xinxeta" cx="50" cy="35" r="2.6"/>
+                    <path class="gargot g1" pathLength="100" d="M25 48 q3 -7 6 0 t6 0 t6 0 t6 0 t6 0 t6 0 t6 0"/>
+                    <path class="gargot g2" pathLength="100" d="M25 62 c4 -8 8 6 12 -2 s6 -6 10 0 s8 4 12 -3 s6 2 10 1"/>
+                    <path class="gargot g3" pathLength="100" d="M25 76 q4 -6 8 0 t8 0 t8 0 t8 0 t8 0"/>
+                    <path class="gargot g4" pathLength="100" d="M30 99 l3 -8 l3 8 l-8 -5 h10 z M48 96 c2 -6 10 -6 12 0 c-2 4 -10 6 -12 0 z"/>
+                  </g>
+                  <g class="llapis">
+                    <g transform="rotate(38)">
+                      <rect x="-3.4" y="-52" width="6.8" height="9" rx="2.2" fill="var(--malva-pastel)" stroke="var(--tinta)" stroke-width="1.1"/>
+                      <rect x="-3.4" y="-44" width="6.8" height="4" fill="var(--plec)" stroke="var(--tinta)" stroke-width="1.1"/>
+                      <rect x="-3.4" y="-40" width="6.8" height="30" fill="var(--girasol)" stroke="var(--tinta)" stroke-width="1.1"/>
+                      <path d="M -3.4 -10 L 0 0 L 3.4 -10 Z" fill="hsl(34 60% 78%)" stroke="var(--tinta)" stroke-width="1.1" stroke-linejoin="round"/>
+                      <path d="M -1.2 -3.4 L 0 0 L 1.2 -3.4 Z" fill="var(--tinta)"/>
+                    </g>
+                  </g>
+                </svg>
+                <span class="pols"><i></i><i></i><i></i></span>
+              </span>
+              <span class="frontissa dalt"></span><span class="frontissa baix"></span>
+              <span class="fulla"><span class="plafo"></span><span class="plafo"></span><span class="pom"></span></span>
+              <span class="fulla fulla-oberta"><span class="plafo"></span><span class="plafo"></span><span class="pom"></span></span>
+              <span class="escletxa"></span>
+            </span>
+            <span class="llinda"></span>
+          </span>
+          <span class="etiqueta">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.2 19.8 L5.3 15.3 L16.4 4.2 Q18 2.7 19.6 4.4 Q21.3 6 19.8 7.6 L8.7 18.7 Z M14.4 6.2 L17.8 9.6 M5.3 15.3 L8.7 18.7"/></svg>
+            <span>Escriure</span>
+          </span>
+        </a>
+      </div>
+      <div class="actor" id="actor"></div>
+    </div>
+
+    <p class="pista-tecles no-essencial" id="pista-tecles" aria-hidden="true" hidden>
+      <span class="tecles"><kbd>←</kbd><kbd>→</kbd></span> per triar
+      <span class="tecles"><kbd>Enter</kbd></span> per entrar
+    </p>
+  </main>
+  <script type="module" src="/static/inici/inici.js"></script>
+</body>
+</html>

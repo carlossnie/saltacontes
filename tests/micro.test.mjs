@@ -1,7 +1,7 @@
 // node --test tests/micro.test.mjs (no browser, microphone or network).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mantenPerGravar, mesura } from "../frontend/comu/micro.js";
+import { esperaBackoff, mantenPerGravar, mesura } from "../frontend/comu/micro.js";
 
 globalThis.window = new EventTarget();
 let samples = [0.01];
@@ -282,4 +282,48 @@ test("adaptive VAD detects quiet voices, ignores steady background hum and skips
     delete globalThis.AudioContext;
     globalThis.OfflineAudioContext = origOffline;
   }
+});
+
+test("backoff delays are exponential, honour Retry-After and never go below the 1500 ms cadence", () => {
+  assert.equal(esperaBackoff(1), 3000);
+  assert.equal(esperaBackoff(2), 6000);
+  assert.equal(esperaBackoff(3), 12000);
+  assert.equal(esperaBackoff(9), 20000);
+  assert.equal(esperaBackoff(1, 8000), 8000);
+  assert.equal(esperaBackoff(4, 500), 1500);
+  assert.equal(esperaBackoff(1, 1e9), 60000);
+  assert.equal(esperaBackoff(2, null), 6000);
+});
+
+test("a busy preview backs off by Retry-After, keeps one in flight, resets on success and never blocks the final", async t => {
+  let now = 100;
+  t.mock.method(performance, "now", () => now);
+  const timers = [];
+  t.mock.method(globalThis, "setTimeout", (fn, ms) => { timers.push({ fn, at: now + ms }); return timers.length; });
+  t.mock.method(globalThis, "clearTimeout", id => { if (timers[id - 1]) timers[id - 1].fn = null; });
+  const answers = [{ ocupat: true, retryAfterMs: 8000 }, { ocupat: true }, undefined], blobs = [];
+  const ui = setup(stream, blob => { blobs.push(now); return answers[blobs.length - 1]; });
+  const run = () => { for (const tm of timers) if (tm.fn && tm.at <= now) { const f = tm.fn; tm.fn = null; f(); } };
+  ui.down();
+  await Promise.resolve();
+  recorder.chunk("a");
+  await Promise.resolve(); await Promise.resolve();
+  assert.deepEqual(blobs, [100]);
+  now += 1600; recorder.chunk("b"); run();           // inside the 8 s Retry-After: nothing is sent
+  now += 6000; recorder.chunk("c"); run();
+  assert.equal(blobs.length, 1);
+  now += 1000; recorder.chunk("d"); run();           // 8.6 s after the 429
+  await Promise.resolve(); await Promise.resolve();
+  assert.equal(blobs.length, 2);
+  now += 2500; recorder.chunk("e"); run();           // second 429 without header: exponential 6 s
+  assert.equal(blobs.length, 2);
+  now += 4000; recorder.chunk("f"); run();
+  await Promise.resolve(); await Promise.resolve();
+  assert.equal(blobs.length, 3);
+  now += 1500; recorder.chunk("g"); run();           // success reset: back at the normal cadence
+  await Promise.resolve(); await Promise.resolve();
+  assert.equal(blobs.length, 4);
+  ui.up();
+  await recorder.done;
+  assert.deepEqual(ui.results, ["abcdefgend"]);       // final recording keeps every chunk, never delayed
 });

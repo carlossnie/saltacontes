@@ -3,14 +3,21 @@
 _Update it whenever a flow starts or stops working; the master and the people preparing the demo read it._
 
 ## Works (on `mock`, no network: `python scripts/serve.py` → http://127.0.0.1:8000/)
-- Home: nickname, class code, home language, Catalan accent and drawing style (stored in the browser only), menu of the four pages.
+- Home: nickname, class code, home language, Catalan accent and drawing style (stored in the browser only), menu of the six pages (`📖 Llegir`, `✏️ Escriure`, `🎲 Jocs`, `🗣 Parlar`, `🍎 Mestres`, `🏠 Famílies`).
   The style («Conte dibuixat», «Paper retallat», «Ombres xineses»; «Plastilina» only in the gallery, team decision 11 Dec)
   is previewed on the home page and used by every stage; `?estil=` on a page still overrides it (#81).
-- **Llegir** «El drac petit»: hold to read (mock ASR always "hears" sentence 1) or type what was read ("Sense
-  micròfon"); words marked ok/aprox/falta; a read sentence plays its scene; «Escolta el conte» has Matxa read the whole page
-  and highlights each word (timing shared out of the audio length by letters, no timestamps; with no voice or the
-  mock's silence the same highlight runs silently at ~0.5 s per word); tapping a word
-  after an attempt gives a hint (mock MT answers `[es] word`; glossary on MT outage), with unlimited hints.
+- **Llegir** (library `/static/llegir/biblioteca.html` with 226 active tales by level, search and teacher-assigned shelf;
+  reader `/static/llegir/index.html`, e.g. «El drac petit»): toggle recording with **«🎙 Llegeix · Espai o un toc»**
+  (Space or tap to start, **«🟢 Parla · Prem per acabar»** to stop; mock ASR always "hears" sentence 1) or type what was
+  read («Sense micròfon»); words marked ok/aprox/falta (gentle amber, never red ✗); a read sentence plays its scene;
+  «🔊 Escolta el conte» has Matxa read the whole page and highlights each word (timing shared out of the audio length by
+  letters, no timestamps; with no voice or the mock's silence the same highlight runs silently at ~0.5 s per word);
+  tapping **any word at any time** (no attempt needed first) gives a home-language hint (mock MT answers `[<lang>] word`;
+  pinned glossary on MT outage), with unlimited hints. Also includes **«📖 Lectura lliure»** (free reading without checks
+  or metrics), **«Ajuda per avançar»** (`Estàndard` / `Flexible` / `Acompanyat`), and the optional
+  **«🎯 Pràctica de pronunciació»** mode (off by default: 5 visual states on the transcription + per-word practice box
+  with «🔊 Escolta la paraula» and «🎙 Mantén i repeteix»; conservative Catalan rules on transcription, never acoustic
+  phoneme scoring or clinical diagnosis; see `docs/pronunciacio.md`).
 - **Llegir, live follow:** while recording is active, a 40 ms adaptive Web Audio VAD shows a provisional sky-blue halo
   (≤ 40 ms local feedback, never turns words green), `MediaRecorder` collects 250 ms mono Opus slices (750 ms fallback
   when VAD is unavailable), and `/api/llegir/segueix` previews stay strictly ≥ 1500 ms apart with one request in flight.
@@ -36,20 +43,28 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   (`/api/escriure/dibuix`, shapes only, cached); on mock the sign stays. Not checked yet: the real ALIA drawing quality.
 - **Escriure animates most sentences (#116):** 45 actions with ~2,800 verb forms (`scripts/verbs_ca.py`); stickers act
   and are targets («El gat va pujar a l'avió. L'avió vola.»: the cat climbs on and flies with it), riding («La nena
-  puja al drac i el drac vola»), giving and taking things, eating them. Not yet: adjectives (colour, size), numbers
-  («tres gats»), negation («no vola»); a verb outside the table still shows «Encara no sé animar: …».
+  puja al drac i el drac vola»), giving and taking things, eating them. A verb outside the table still shows
+  «Encara no sé animar: …» if ALIA does not map it.
 - **Escriure tells the tale (#132):** the Matxa voice reads each sentence as it plays, with synthesised sounds
   (WebAudio: whoosh, boing, munch…; «🔊 Veu i sons» turns both off, kept in the browser). Size, colour, «tres gats»,
   «no vola», night, dusk, rain, snow and wind are drawn (`domain/atributs.py`). ALIA can map a verb the catalogue lacks
   («galopava» → run) and make stickers act. «🎬 He acabat: fes-ne un vídeo» replays every page and records it in the
   browser (canvas + MediaRecorder, narration and sounds, the sentence as a subtitle): `.mp4` in Chrome/Edge, `.webm`
   elsewhere; nothing is uploaded. Not checked yet: the real Matxa voice timing with long sentences.
-- **Llegir animates like Escriure (#153):** all 227 tales (9 curated + 218 corpus) get stickers, sticker actions,
+- **Llegir animates like Escriure (#153):** all 226 active tales get stickers, sticker actions,
   size/colour/number, negation, night and weather on their pages (`domain/rica.py`, shared with Escriure). Literary
   sentences still give some odd stickers (a 💔 for «desolat» was fixed by hand); «El drac petit» now shows a small dragon,
   as its text says.
+- **Parlar** (`/static/parlar/index.html`): pick or search a tale and retell it aloud to its protagonist
+  («🎙 Parla · Espai o un toc», or «Sense micròfon»); 2–3 pinned questions per tale; ALIA reacts in character
+  (validated) with rule-based fallback, and Matxa speaks the character's replies («🔊 Escolta»).
 - **Jocs (#203)**: four general vocabulary games on 40 everyday words: «Troba-la a l'escena» (Matxa says a word, the child taps it in an animated scene), «Pont de llengües» (Catalan ↔ home language), «Memory parlant» (picture ↔ word, every card speaks), «Completa la frase» (the missing word is parsed and animated like Escriure). Words to review come first; results reach the teacher (`jocs`, `paraules_practicades`). The per-tale comprehension questions are off the page (API kept), so the report's comprehension stays empty unless another screen uses them.
-- **Mestres**: per class code, per child: sentences read, words/minute, comprehension, looked up, stuck at.
+  Browser check (#220): `python scripts/check_jocs.py` plays all four rounds on desktop and at 375 px with touch and Ukrainian home-language settings, using mock models. `python scripts/mobil.py` also checks the menu and Memory at 375 px. These are automated Chromium checks, not trials with children or real AINA voices.
+- **Mestres** (`/static/mestre/index.html`): per class code (multi-class sidebar, copyable class code and entry link),
+  tabs **Resum**, **Tasques** (reading tasks with due dates tracked per child), **Alumnes** (level groups with
+  «✨ Suggereix grups per nivell» and individual child sheets), **Contes assignats** and **Classroom**; per child:
+  sentences read, words/minute, comprehension, looked up, stuck at; plus **«Exporta CSV»** and browser print/PDF
+  (**«Imprimeix»** / **«Imprimeix la fitxa»**).
 - **Teacher report on classic metrics (#181):** words correct per minute with its weekly growth and the XTEC
   orientative benchmark of the class's course, accuracy levels (≥97/90-96/<90 %), literal vs inferential comprehension,
   and writing counts from Escriure (words, sentences, words per sentence, variety, connectors, animated sentences; no
@@ -80,9 +95,11 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   in uk/ar/es (~0.4 s); ALIA story → scenes in 3–5 s (`via: model`).
 
 ## Plan-B demo video
-Composition `Demo` (≈ 77 s, captions in Catalan, no audio): the real app on mock models, recorded with Playwright and
-framed in Remotion. Steps: profile, library, read aloud (amber missed word), scene, tap a word, listen, next page,
-write and see it move, teacher report. Invented child "Nur"; no keys, no real data.
+Composition `Demo` (≈ 106 s, captions in Catalan, no audio): the real app on mock models, recorded with Playwright and
+framed in Remotion (#199). Steps: profile, library, read aloud (amber missed word), scene, tap a word, listen, next page,
+write and see it move (including `unicorn` sticker), teacher report. Invented child "Nur"; no keys, no real data.
+An alternate Matxa-voiced backup capture (`PlaB`, `npm run render:pla-b` → `video/out/pla-b.mp4`, see `video/pla-b.md`)
+is also pinned in `video/`.
 ```bash
 python scripts/serve.py                                   # backend, note its port
 cd video && npm ci && pip install playwright && python -m playwright install ffmpeg
@@ -93,7 +110,102 @@ npm run stills:demo                                       # review stills + shee
 On Node 19/20 set `NODE_OPTIONS=--dns-result-order=ipv4first` if Remotion fails with `ECONNREFUSED ::1:3000`.
 
 ## How to demo it
-_Fill in: the exact clicks and sentences of the demo, in order, and the plan B for each step (`docs/idea.md` → Flow)._
+
+Saturday live walkthrough (aligned with `docs/entrega/diapositives.md` slide 7, `2:30–4:40`, ~2 min live; skip or shorten
+steps 5–6 if time is tight).
+
+### Before going on stage
+1. Confirm `.env` has `HELMCODE_API_KEY` and `*_PROVIDER=aina`, then run `python scripts/aina_check.py --live`.
+2. Start a fresh backend (`python scripts/serve.py`, clean in-memory report) and open `http://127.0.0.1:8000/`.
+3. Grant browser microphone permission once and keep `video/out/demo.mp4` (and/or `video/out/pla-b.mp4`) open in a local
+   video player ready to switch immediately if venue Wi-Fi or the AINA gateway fails.
+
+### Step-by-step walkthrough
+
+1. **Profile / Home (`/`)**
+   - Fill `Nom` = `Nur`, `Codi de classe` = `3A`, `La meva llengua` = `Ucraïnès`, `El meu accent` = `Central`,
+     `Com es dibuixen els contes` = `Conte dibuixat` (optionally toggle the style dropdown once to show the live stage
+     preview update).
+   - Click **«📖 Llegir»**.
+   - *Expected:* profile is saved locally in the browser (no account/email) and opens the child's library.
+   - *Plan B:* if the home preview glitches, navigate directly to `/static/llegir/biblioteca.html`; if the local server
+     fails, switch to `video/out/demo.mp4`.
+
+2. **Library (`/static/llegir/biblioteca.html`)**
+   - Briefly show the **226 active tales** grouped/filterable by level (and `📌 Del teu mestre` if a task is assigned).
+   - Click **«El drac petit»** (Nivell 1).
+   - *Expected:* opens `/static/llegir/index.html?conte=drac-petit` on page 1 with the empty forest stage beside the text.
+   - *Plan B:* open `/static/llegir/index.html?conte=drac-petit` directly or pick «El drac petit» from the tale dropdown
+     at the top of `Llegir`.
+
+3. **Llegir — live follow, tap-to-translate, and Escolta (`/static/llegir/index.html`)**
+   - Click **«🎙 Llegeix · Espai o un toc»** (or press `Space`) and read page 1 aloud:
+     *«Hi havia una vegada un drac petit que vivia al bosc. El drac estava trist perquè no tenia amics.»*
+     (Optionally skip or misread *trist* to show the gentle amber underline, never a red ✗.)
+     Click **«🟢 Parla · Prem per acabar»** (or press `Space`) to finish.
+   - *Expected:* immediate sky-blue VAD halo on the active word while speaking, provisional blue progress bar filling
+     under the word at the reader's pace (never turns words green on its own), words turning green as Whisper confirms
+     them, and once read the small dragon animates in the forest matching the text.
+   - Tap **«trist»** in the text.
+   - *Expected:* Ukrainian hint appears (`trist → сумний` via SalamandraTA; unlimited, no attempt required first).
+   - Click **«🔊 Escolta el conte»**.
+   - *Expected:* Matxa reads the page aloud while highlighting each word in sync. Optionally click **«Següent ▶»** to
+     show page 2 (*«Un dia, una nena va arribar al bosc.»*).
+   - *(Optional / if asked)* Check **«🎯 Pràctica de pronunciació»** (off by default) to show the 5-state transcription
+     feedback and per-word practice box («🔊 Escolta la paraula» + «🎙 Mantén i repeteix»), noting it uses Catalan
+     transcription rules rather than acoustic phoneme scoring.
+   - *Plan B:* if the microphone or Whisper lags/fails, open **«Sense micròfon»**, type
+     `Hi havia una vegada un drac petit que vivia al bosc. El drac estava trist perquè no tenia amics.` and click
+     **«Comprova»** (runs alignment and animates the scene identically). If Matxa TTS fails, «Escolta el conte» still
+     highlights each word silently (~0.5 s/word). If SalamandraTA fails, the pinned glossary still returns `сумний` for
+     `trist`. If venue Wi-Fi/gateway drops completely, switch to `video/out/demo.mp4` (or `video/out/pla-b.mp4`).
+
+4. **Escriure — animated story (`/static/escriure/index.html`)**
+   - Click `Saltacontes` → **«✏️ Escriure»**.
+   - Type `El drac vola per sobre del castell.` and pause ~0.8 s (or press Enter).
+   - *Expected:* the dragon flies over the castle on the stage, narrated by Matxa with WebAudio sound effects (toggleable
+     via «🔊 Veu i sons»).
+   - Add a second sentence: `Hi havia un unicorn.` (or `La nena portava un barret.`).
+   - *Expected:* the `🦄` sticker hops onto the scene (or `👒` appears on the girl's head), showing that nouns outside the
+     drawn catalogue still animate as stickers; only an unmapped verb shows «Encara no sé animar: …».
+   - *Plan B:* if ALIA is slow or unreachable, the rule-based parser + CLDR emoji stickers animate both sentences locally
+     with no wait; if Matxa audio stalls, toggle **«🔊 Veu i sons»** off and continue. If the browser/app fails, jump to
+     the Escriure segment in `video/out/demo.mp4` (~66 s).
+
+5. **Jocs (`/static/jocs/index.html`)** *(brief stop; shorten if < 45 s left)*
+   - Click `Saltacontes` → **«🎲 Jocs»**. Point out **«Paraules per repassar»** at the bottom (carrying looked-up/missed
+     words from Llegir).
+   - Click **«🔎 Troba-la a l'escena»** (Matxa says a word; tap it in the animated scene) or **«🌉 Pont de llengües»**
+     (match Catalan ↔ Ukrainian) and complete one quick round.
+   - *Expected:* immediate positive feedback and the practiced word is sent to the teacher report.
+   - *Plan B:* if Matxa TTS is silent, switch to **«🌉 Pont de llengües»** (pinned translations work without SalamandraTA)
+     or **«🃏 Memory parlant»**. If short on time, mention the 4 vocabulary games and move to Mestres.
+
+6. **Parlar (`/static/parlar/index.html`)** *(brief stop; shorten if < 30 s left)*
+   - Click `Saltacontes` → **«🗣 Parlar»** and select **«El drac petit»**.
+   - Click **«🎙 Parla · Espai o un toc»**, answer the dragon's question briefly (e.g.
+     *«El drac vivia al bosc i estava trist fins que va arribar una nena.»*), and click again to stop.
+   - *Expected:* Whisper transcribes the answer, ALIA replies in character (validated), and Matxa speaks the response
+     (replayable via «🔊 Escolta»).
+   - *Plan B:* if the mic or Whisper fails, open **«Sense micròfon»**, type the answer and click **«Envia»**. If ALIA is
+     unavailable, rule-based character replies keep the dialogue moving.
+
+7. **Mestres & Famílies (`/static/mestre/index.html` and `/static/familia/index.html`)**
+   - Click `Saltacontes` → **«🍎 Mestres»** and open class `3A`.
+   - *Expected:* **Resum** updates live with `Nur` — words correct per minute, text accuracy, looked-up words (`trist`),
+     stuck words and Escriure counts. Briefly point out **Tasques** (due-date reading tasks), **Alumnes** (level groups
+     and child sheet), **Classroom** (share links / reading plan), **«Exporta CSV»** and **«Imprimeix»** (print/PDF).
+   - Open **«🏠 Famílies»**, enter `Nur` + `3A` and click **«Mira l'informe»**.
+   - *Expected:* read-only family summary (tales read + words) with the in-memory privacy notice.
+   - *Plan B:* Mestres and Famílies use **no AI** (in-memory server state only), so they keep working even during a
+     gateway outage. If the server restarted and `3A` is empty, either submit one typed sentence in Llegir («Sense
+     micròfon») to populate `Nur`, or play the teacher-report segment of `video/out/demo.mp4` (~86 s).
+
+### Global Plan B (venue Wi-Fi / AINA gateway outage)
+- **First choice:** switch to the pre-rendered **`video/out/demo.mp4`** (≈ 106 s, silent with Catalan captions so the
+  presenter narrates live) or **`video/out/pla-b.mp4`** (Matxa-voiced backup capture).
+- **Second choice (live interactive without internet):** restart with mock providers (`*_PROVIDER=mock`,
+  `python scripts/serve.py`) and state transparently to the jury that it is running on local mock models.
 
 ## Known limits
 - Live-follow latency: distinguish four layers—**provisional feedback** (≤ 40 ms adaptive Web Audio VAD sky-blue halo on
@@ -138,8 +250,14 @@ _Fill in: the exact clicks and sentences of the demo, in order, and the plan B f
     reading: 2.13 → 1.72 words at 1000 ms) and costs 37.5 → 60 req/min for **one** continuous reader, i.e. the whole
     team budget (60 req/min, 20 concurrent, shared with `intent`, TTS, MT and every agent). Even at 1500 ms three
     continuous readers would ask ~113 req/min, so production stays at 1500 ms; `mantenPerGravar(..., {cadenciaMs})`
-    (clamped ≥ 750 ms) exists for offline benchmarks and controlled trials only and no page passes it. Shared
-    limiting, 429 / Retry-After backoff and adaptive spacing are follow-up work.
+    (clamped ≥ 750 ms) exists for offline benchmarks and controlled trials only and no page passes it.
+  - *Load handling (#218):* gateway 429/5xx surface from `/api/llegir/segueix` as `429`/`503` + `Retry-After`
+    (`ModelBusy` in `core/models`); `comu/micro.js` backs off previews (Retry-After, else 3 s → 20 s doubling, reset on
+    success; never below 1500 ms; one in flight; the final `intent` is never delayed or throttled) and a refused
+    preview changes no word state. An optional in-process token bucket (`features/llegir/limiter.py`, 90/min, burst 8)
+    drops previews first; it only knows its own process, so it is **not** a team-wide guarantee. Bench
+    (`node scripts/bench_live_reading.mjs`, 429 burst 2–12 s, Retry-After 4 s): slow reader 8 → 4 requests, normal
+    reader 3 → 2, zero lost greens / false positives / cursor jumps in both. Production spacing stays 1500 ms.
   - *Pending team trials (#16):* end-to-end live-follow latency with real microphones and children's or accented voices
     has not been measured yet.
   The audio sent grows with the sentence (sentences are short), as webm/ogg chunks are not decodable alone. On ASR

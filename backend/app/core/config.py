@@ -181,7 +181,7 @@ class Settings:
     request_timeout: float = field(default_factory=lambda: float(_env("REQUEST_TIMEOUT", "60")))
     default_accent: str = field(default_factory=lambda: _env("DEFAULT_ACCENT", "central"))
 
-    # Page served at / (path under frontend/). Empty = the first mounted feature with a PAGE, else index.html.
+    # Page served at / (path under frontend/). Empty = the first mounted feature with a PAGE, else inici/index.html.
     home_page: str = field(default_factory=lambda: _env("HOME_PAGE"))
 
     # Features (product ideas) mounted by main.py: folder names in app/features/, comma-separated.

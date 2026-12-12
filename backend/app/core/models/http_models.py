@@ -18,7 +18,7 @@ import httpx
 
 from ..interactive import deadline
 
-from .base import ASR, LLM, MATXA_VOICES, MT, TTS, ASRSegment, ModelError
+from .base import ASR, LLM, MATXA_VOICES, MT, TTS, ASRSegment, ModelBusy, ModelError
 
 RETRY_STATUS = {502, 503, 504}
 LANG_NAMES = {"ca": "Catalan", "es": "Spanish", "en": "English", "fr": "French", "ar": "Arabic", "ro": "Romanian", "uk": "Ukrainian", "zh": "Chinese", "ur": "Urdu", "pt": "Portuguese", "de": "German", "it": "Italian",
@@ -79,26 +79,38 @@ def _post(url: str, *, token: str | None, timeout: float, retries: int = 2, **kw
         headers["Authorization"] = f"Bearer {token}"
     last = ""
     unreachable = False
+    busy: tuple[int, float | None] | None = None  # (status, Retry-After seconds) of the last 429/5xx answer
     post = _http_client().post if httpx.post is _ORIGINAL_HTTPX_POST else httpx.post
     for attempt in range(retries + 1):
         try:
             r = post(url, timeout=timeout, headers=headers, **kw)
         except (httpx.ConnectError, httpx.ConnectTimeout, httpx.ProxyError) as e:
-            last, unreachable = str(e), True
+            last, unreachable, busy = str(e), True, None
         except httpx.HTTPError as e:
-            last, unreachable = str(e), False
+            last, unreachable, busy = str(e), False, None
         else:
             unreachable = False
             if r.status_code < 400:
                 return r
             last = f"HTTP {r.status_code}: {r.text[:200]}"
+            busy = (r.status_code, _retry_after(r)) if r.status_code == 429 or r.status_code >= 500 else None
             if r.status_code not in RETRY_STATUS:
                 break
         if attempt < retries:
             time.sleep(2 * (attempt + 1))
     if unreachable and end is None:
         _down_until[host] = time.monotonic() + DOWN_SECONDS
+    if busy:
+        raise ModelBusy(f"{url}: {last}", *busy)
     raise ModelError(f"{url}: {last}")
+
+
+def _retry_after(r: httpx.Response) -> float | None:
+    """Seconds from a numeric `Retry-After` header (HTTP dates are ignored), clamped to 0..120."""
+    try:
+        return min(max(float(r.headers.get("Retry-After", "")), 0.0), 120.0)
+    except (TypeError, ValueError):
+        return None
 
 
 class OpenAICompatLLM(LLM):

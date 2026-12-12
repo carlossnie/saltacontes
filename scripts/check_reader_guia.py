@@ -1,6 +1,6 @@
 """Provisional visual guide check (#202, 375 px, touch, offline): the blue fill and next-word hint on the real page.
 
-  python scripts/check_reader_guia.py [--url http://127.0.0.1:8021] [--port 8021] [--delay 400]
+  python scripts/check_reader_guia.py [--url http://127.0.0.1:8021] [--port 8021] [--delay 400] [--chromium /path/to/chrome]
 
 Starts the backend on mock models (unless --url is given), opens Chromium as a 375x812 touch phone with Chromium's fake
 microphone (its tone is "speech" for the local VAD; no gateway, no audio stored) and records «La princesa i el pèsol».
@@ -35,7 +35,7 @@ SAMPLER = """() => { window.__s = []; window.__t0 = null;
   const b = document.getElementById('llegeix'), f = document.getElementById('frase');
   setInterval(() => {
     if (b.getAttribute('aria-pressed') === 'true' && window.__t0 === null) window.__t0 = performance.now();
-    const s = [...f.children], cls = (e) => e.className.split(' ').filter(Boolean);
+    const s = [...f.children].filter((e) => e.dataset.fase === 'actual'), cls = (e) => e.className.split(' ').filter(Boolean);
     window.__s.push({ t: performance.now(), veu: f.classList.contains('veu-activa'),
       actual: s.findIndex((e) => e.classList.contains('actual')),
       fills: s.map((e, k) => [k, e.style.getPropertyValue('--guia')]).filter(([, v]) => v !== '').map(([k, v]) => [k, Number(v)]),
@@ -44,12 +44,13 @@ SAMPLER = """() => { window.__s = []; window.__t0 = null;
   }, 40); }"""
 
 
-def run(url: str, delay_ms: int, check) -> None:
+def run(url: str, delay_ms: int, check, chromium: str | None = None) -> None:
     with sync_playwright() as pw:
-        br = pw.chromium.launch(args=FAKE_MIC)
+        br = pw.chromium.launch(executable_path=chromium, args=FAKE_MIC)
         ctx = br.new_context(viewport={"width": 375, "height": 812}, device_scale_factor=2, is_mobile=True,
                              has_touch=True, permissions=["microphone"], bypass_csp=True)
-        ctx.add_init_script("localStorage.setItem('alumne','Aya');localStorage.setItem('classe','4A');")
+        ctx.add_init_script("localStorage.setItem('alumne','Aya');localStorage.setItem('classe','4A');"
+                            "localStorage.setItem('sessio','alumne');")
         page = ctx.new_page()
         cdp = ctx.new_cdp_session(page)
         answers: list[dict] = []
@@ -57,7 +58,7 @@ def run(url: str, delay_ms: int, check) -> None:
         def preview(route):
             k = len(answers)
             sentit = TRANSCRIPTS[min(k, len(TRANSCRIPTS) - 1)]
-            esperat = page.evaluate("[...document.querySelectorAll('#frase span')].map(s => s.textContent.trim()).join(' ')")
+            esperat = page.evaluate("[...document.querySelectorAll('#frase span[data-fase=actual]')].map(s => s.textContent.trim()).join(' ')")
             if delay_ms:
                 time.sleep(delay_ms / 1000)
             r = segueix(esperat, sentit)
@@ -67,10 +68,10 @@ def run(url: str, delay_ms: int, check) -> None:
 
         page.route("**/api/llegir/segueix", preview)
         page.goto(url + "/static/llegir/biblioteca.html")
-        page.wait_for_selector(".llibre")
+        page.wait_for_selector("#graella a.tapa")
         page.get_by_role("link", name=TITLE, exact=False).first.tap()
         page.wait_for_selector("#frase span")
-        page.wait_for_timeout(600)
+        page.wait_for_timeout(2000)  # the book opens and the boy walks in before the mic settles
         page.evaluate(SAMPLER)
         box = page.locator("#llegeix").bounding_box()
         x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
@@ -118,6 +119,7 @@ def main() -> int:
     ap.add_argument("--url")
     ap.add_argument("--port", type=int, default=8021)
     ap.add_argument("--delay", type=int, default=400, help="simulated network delay in ms")
+    ap.add_argument("--chromium", help="path to a Chromium binary (default: Playwright's own)")
     a = ap.parse_args()
     srv, url = None, a.url
     if not url:
@@ -137,7 +139,7 @@ def main() -> int:
 
     try:
         wait_up(url)
-        run(url, a.delay, check)
+        run(url, a.delay, check, a.chromium)
     finally:
         if srv:
             srv.terminate()

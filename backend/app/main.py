@@ -77,5 +77,5 @@ if FRONTEND_DIR.exists():
     def index():
         # no-cache: after an update the browser must ask again, never show a remembered old home
         start = ctx.settings.home_page
-        page = start if start and (FRONTEND_DIR / start).is_file() else (home or "index.html")
+        page = start if start and (FRONTEND_DIR / start).is_file() else (home or "inici/index.html")
         return FileResponse(FRONTEND_DIR / page, headers={"Cache-Control": "no-cache"})

@@ -30,7 +30,7 @@ enllaços a presentació, codi, vídeo de demo i models).
 
 > **Saltacontes · Contes que es mouen amb la teva veu.** Molts infants —sobretot a les aules d'acollida— tenen dificultats lectores en català i el professorat té poc temps per escoltar-los.
 >
-> **Què fa.** A *Llegir*, una biblioteca per nivells (226 contes actius) ofereix lectura guiada en directe (senyal immediat de veu i paraules confirmades): l'escena 2D s'anima sense creus vermelles, amb «Escolta el conte», «Lectura lliure», «Pràctica de pronunciació» opcional i pistes en llengua materna. A *Escriure*, l'infant inventa històries animades fidelment amb catàleg 2D, adhesius emoji i dibuixos SVG. *Parlar* permet reexplicar per veu, *Jocs* repassa comprensió i vocabulari, i *Mestres* i *Famílies* ofereixen informes en directe (PDF) sense IA.
+> **Què fa.** A *Llegir*, una biblioteca per nivells (226 contes actius) ofereix lectura guiada en directe (senyal immediat de veu, guia dins la paraula i paraules confirmades): l'escena 2D s'anima sense creus vermelles, amb «Escolta el conte», «Lectura lliure», «Pràctica de pronunciació» opcional i pistes en llengua materna. A *Escriure*, l'infant inventa històries animades fidelment amb catàleg 2D, adhesius emoji i dibuixos SVG. *Parlar* permet reexplicar per veu, *Jocs* proposa quatre jocs de vocabulari amb 40 paraules quotidianes, i *Mestres* (tasques amb data, grups, Classroom i PDF) i *Famílies* ofereixen informes en directe sense IA.
 >
 > **Per a qui i privacitat.** Infants de 3 a 12 anys, mestres i famílies; sobrenom i codi de classe en memòria, sense comptes ni àudio desat.
 >
@@ -40,5 +40,5 @@ enllaços a presentació, codi, vídeo de demo i models).
 
 Alineat amb [`ia-transparencia.md`](ia-transparencia.md):
 
-- **Ajuda al desenvolupament (fora del producte, amb revisió humana):** Codex (OpenAI) va ajudar a preparar el guió de captura, el muntatge amb Remotion i els subtítols (la llista completa d'eines de desenvolupament —Claude Code, Codex i Gemini / Antigravity— figura a `ia-transparencia.md`).
+- **Ajuda al desenvolupament (fora del producte, amb revisió humana):** Codex (OpenAI) va ajudar a preparar el guió de captura, el muntatge amb Remotion i els subtítols, i Claude Code (Anthropic) va ajudar a refrescar la captura de l'app i la composició `Demo` (≈ 106 s, flux de dissabte: perfil, biblioteca, lectura, escena, pista, escolta, escriptura i informe de mestres; `#199`) (la llista completa d'eines de desenvolupament —Claude Code, Codex i Gemini / Antigravity— figura a `ia-transparencia.md`).
 - **Models d'Aina a la captura (via passarel·la API d'Aina):** `matxa-tts-ca` (català central) genera la veu sintètica de lectura usada a la captura de reserva (sense veus humanes), i el prototip gravat fa servir els mateixos 4 models del producte (`whisper-large-v3-ca`, `alia-40b`, `salamandra-ta-7b` i `matxa-tts-ca`). No s'ha utilitzat cap IA generativa de vídeo.

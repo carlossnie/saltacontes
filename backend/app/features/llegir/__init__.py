@@ -9,18 +9,20 @@ from __future__ import annotations
 from typing import Optional
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from ...core.api import asr_unavailable, read_audio
 from ...core.audio_conv import transcriu_async
 from ...core.context import Context
-from ...core.models import MATXA_VOICES, ModelError
+from ...core.models import MATXA_VOICES, ModelBusy, ModelError
 from ...core.perf import fase
 from ...core.security import heavy
 from ...domain import contes
 from ...domain.alineacio import alinea, avalua_paraula, segueix
 from ...domain.progres import PROGRES
 from ...domain.text import normalitza, tokens
+from .limiter import desde_entorn
 
 class Pista(BaseModel):
     conte: str
@@ -57,8 +59,18 @@ def pista(mt, c: dict, text: str, llengua: str) -> dict:
         return {"traduccio": g, "via": "glossari" if g else "cap"}
 
 
+def ocupat(espera: float, status: int = 429) -> JSONResponse:
+    """Previews only: the gateway (or our own preview limiter) is saturated. Distinct from the generic 503 «ASR down»:
+    it carries `Retry-After` so the page backs off instead of hammering. Never used by the final `intent`."""
+    segons = max(1, round(espera))
+    return JSONResponse(status_code=status, headers={"Retry-After": str(segons)},
+                        content={"error": "Hi ha molta gent llegint. Segueixo d'aquí a un moment.", "ocupat": True,
+                                 "retry_after": segons})
+
+
 def router(ctx: Context) -> APIRouter:
     r = APIRouter()
+    limitador = desde_entorn()
     heavy("/api/llegir/")
 
     @r.get("/api/llegir/contes")
@@ -72,12 +84,14 @@ def router(ctx: Context) -> APIRouter:
         a = PROGRES.busca(classe, alumne)
         llegides = a.pagines_per_conte() if a else {}
         assignats = PROGRES.assignats(classe)
+        modes = PROGRES.modes_assignats(classe)
         grup = PROGRES.grup(classe, alumne)
         dates: dict[str, str] = {}  # tale -> earliest due date of homework for this child (whole class or their group)
         for t in PROGRES.tasques(classe):
             if t["data"] and (not t["grup"] or t["grup"] == grup):
                 dates[t["conte"]] = min(dates.get(t["conte"], t["data"]), t["data"])
         cs = [{**c, "pagines_llegides": llegides.get(c["id"], 0), "assignat": c["id"] in assignats,
+               "mode_assignat": modes.get(c["id"], "veu") if c["id"] in assignats else None,
                "data_lliurament": dates.get(c["id"])} for c in contes.llista_tots()]
         cs.sort(key=lambda c: (not c["assignat"], assignats.index(c["id"]) if c["assignat"] else 0,
                                not c.get("destacat", False), c["nivell"]))
@@ -116,9 +130,13 @@ def router(ctx: Context) -> APIRouter:
         """Live word-by-word follow: the audio recorded so far (or typed text) -> where the child is. Stores nothing."""
         _, f = _frase(conte, frase)
         if audio is not None:
+            if espera := limitador.take():  # drop the preview before spending any gateway quota
+                return ocupat(espera)
             data = await read_audio(audio)
             try:
                 sentit = await transcriu_async(ctx.models.asr, data, audio.content_type or "audio/webm", preview=True)
+            except ModelBusy as e:
+                return ocupat(e.retry_after or 3, 429 if e.status == 429 else 503)
             except ModelError:
                 return asr_unavailable()
         elif text.strip():

@@ -2,114 +2,96 @@
 <html lang="ca">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>La meva biblioteca · Saltacontes</title>
-  <link rel="stylesheet" href="/static/comu/comu.css">
-  <style>
-    main { max-width: 72rem; }
-    .filtres { display: flex; flex-direction: column; gap: .8rem; margin: 1rem 0 1.4rem; }
-    .filtres-cerca { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .7rem; align-items: end; }
-    .filtres-selects { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: .65rem; }
-    .camp { display: flex; flex-direction: column; gap: .2rem; font-size: .88rem; }
-    .camp > span { font-weight: 600; color: var(--muted); }
-    .camp > input, .camp > select { width: 100%; }
-    .edats-fila { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
-    .pills { display: flex; gap: .35rem; flex-wrap: wrap; }
-    .pill { padding: .3rem .7rem; font-size: .86rem; border-radius: 999px; }
-    .filtres-peu { display: flex; justify-content: space-between; align-items: center; gap: .7rem; flex-wrap: wrap; padding-top: .35rem; border-top: 1px solid #efe3c8; }
-    .filtres-accions { display: flex; gap: .45rem; flex-wrap: wrap; align-items: center; }
-
-    .prestatge { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 1rem; padding: 0; list-style: none; }
-    .llibre { display: flex; flex-direction: column; gap: .5rem; height: 100%; color: inherit; text-decoration: none; padding: .75rem .85rem .9rem; transition: transform .15s ease, outline-color .15s ease; }
-    .llibre:hover, .llibre:focus-visible { outline: 3px solid var(--girasol); transform: translateY(-2px); }
-    .portada-marc { position: relative; width: 100%; aspect-ratio: 1 / 1; overflow: hidden; border-radius: .75rem; background: #f2e8d2; box-shadow: inset 0 0 0 1px #e5d6b8; }
-    .portada { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .portada-edat { position: absolute; top: .5rem; left: .5rem; padding: .12rem .5rem; border-radius: 999px; font-size: .76rem; font-weight: 700; background: rgba(251, 244, 228, .92); color: var(--ink); box-shadow: 0 1px 4px rgba(43, 33, 24, .18); }
-    .llibre h3 { margin: .1rem 0 0; font-size: 1.05rem; line-height: 1.28; }
-    .llibre-autor { margin: 0; font-size: .8rem; color: var(--muted); }
-    .llibre-resum { margin: 0; font-size: .84rem; line-height: 1.4; flex: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .etiquetes { display: flex; gap: .3rem; flex-wrap: wrap; }
-    .etiqueta { font-size: .74rem; padding: .1rem .5rem; border-radius: 999px; background: #efe3c8; }
-    .etiqueta.mestre { background: var(--cel); font-weight: 700; }
-    .etiqueta.original { background: color-mix(in srgb, var(--girasol) 45%, #fff); font-weight: 700; }
-    .etiqueta.epoca { background: color-mix(in srgb, var(--pruna) 18%, #fff); }
-    .barra { height: .6rem; border-radius: 1rem; background: #efe3c8; overflow: hidden; margin-top: .15rem; }
-    .barra > span { display: block; height: 100%; background: var(--fulla); border-radius: 1rem; }
-
-    @media (max-width: 600px) {
-      .filtres-cerca { grid-template-columns: 1fr; }
-      .prestatge { grid-template-columns: repeat(auto-fill, minmax(min(10.2rem, 100%), 1fr)); gap: .75rem; }
-    }
-  </style>
+  <script src="/static/comu/tema.js"></script>
+  <link rel="stylesheet" href="/static/comu/marca.css">
+  <link rel="stylesheet" href="/static/comu/paper.css">
+  <link rel="stylesheet" href="/static/llegir/biblioteca.css">
 </head>
-<body>
-  <main>
-    <header><a href="/"><h1>Saltacontes</h1></a><strong>La meva biblioteca</strong><span id="estat" class="estat"></span></header>
-    <p id="hola" class="nota"></p>
-    <label class="nota"><input type="checkbox" id="lliure"> 📖 Lectura lliure: llegeix sense que es comprovi paraula per paraula</label>
+<body class="biblioteca">
+  <a class="salta" href="#t-contes">Salta als contes</a>
+  <header class="capcalera"></header>
 
-    <section id="del-mestre" hidden>
-      <h2>📌 Del teu mestre</h2>
-      <ul id="assignats" class="prestatge"></ul>
+  <main id="principal">
+    <h1 class="visualment-amagat">La meva biblioteca</h1>
+    <p id="error" class="avis" role="alert" hidden>
+      <span>No he pogut obrir la biblioteca.</span>
+      <button type="button" id="reintenta" class="boto-paper">Torna-ho a provar</button>
+    </p>
+
+    <!-- Tales the teacher assigned: a carousel; opens each in the teacher's mode -->
+    <section id="del-mestre" class="mestra" aria-labelledby="t-mestra" hidden>
+      <h2 id="t-mestra" class="titol-seccio">De la mestra</h2>
+      <div class="carrusel">
+        <button type="button" class="fletxa anterior" aria-label="Contes anteriors" aria-controls="assignats">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19"/></svg>
+        </button>
+        <ul id="assignats" class="tira" aria-label="Contes de la mestra"></ul>
+        <button type="button" class="fletxa seguent" aria-label="Més contes de la mestra" aria-controls="assignats">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 L16 12 L9 19"/></svg>
+        </button>
+      </div>
     </section>
 
-    <section class="targeta filtres" aria-label="Filtra la biblioteca">
-      <div class="filtres-cerca">
-        <label class="camp">
-          <span>Cerca un conte</span>
-          <input id="q" type="search" placeholder="Títol, personatge, autor o tema..." autocomplete="off">
-        </label>
-        <label class="camp">
-          <span>Ordena</span>
-          <select id="ordena">
-            <option value="destacats">Destacats i nivell</option>
-            <option value="edat">Per edat</option>
-            <option value="titol">Títol (A–Z)</option>
-            <option value="curts">Més curts primer</option>
-            <option value="llargs">Més llargs primer</option>
-          </select>
-        </label>
-      </div>
-
-      <div class="edats-fila" role="group" aria-label="Filtra per edat">
-        <span class="nota"><strong>Edat:</strong></span>
-        <div id="edats-botons" class="pills"></div>
-      </div>
-
-      <div class="filtres-selects">
-        <label class="camp">
-          <span>Nivell</span>
-          <select id="nivell"><option value="">Tots els nivells</option></select>
-        </label>
-        <label class="camp">
-          <span>Tipus</span>
-          <select id="tipus"><option value="">Tots els tipus</option></select>
-        </label>
-        <label class="camp">
-          <span>Gènere</span>
-          <select id="genere"><option value="">Tots els gèneres</option></select>
-        </label>
-        <label class="camp">
-          <span>Època</span>
-          <select id="epoca"><option value="">Totes les èpoques</option></select>
-        </label>
-      </div>
-
-      <div class="filtres-peu">
-        <p id="comptador" class="nota" style="margin:0;font-weight:600" aria-live="polite"></p>
-        <div class="filtres-accions">
-          <button type="button" id="atzar" class="secundari pill">🎲 Conte a l'atzar</button>
-          <button type="button" id="neteja" class="secundari pill">Neteja filtres</button>
+    <!-- Every other tale: 12 per page on shelves -->
+    <section class="contes" aria-labelledby="t-contes">
+      <div class="barra-contes">
+        <h2 id="t-contes" class="titol-seccio" tabindex="-1">Contes</h2>
+        <button type="button" id="obre-filtres" class="boto-icona embut" aria-haspopup="dialog" aria-controls="filtres">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5 H20.5 L14 12.5 V19 L10 21 V12.5 Z"/></svg>
+          <span class="actius" id="n-filtres" hidden></span>
+          <span class="visualment-amagat" id="etiqueta-filtres">Filtres</span>
+        </button>
+        <div class="cerca" id="cerca">
+          <button type="button" id="obre-cerca" class="boto-icona lupa" aria-label="Cerca un conte" aria-expanded="false" aria-controls="q">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 L20.5 20.5"/></svg>
+          </button>
+          <input id="q" type="search" placeholder="Títol o autor" aria-label="Cerca per títol o autor" autocomplete="off" enterkeyhint="search" spellcheck="false" tabindex="-1">
         </div>
       </div>
-    </section>
+      <p id="comptador" class="visualment-amagat" aria-live="polite"></p>
 
-    <section>
-      <h2 id="tria-titol">📚 Tria un conte</h2>
-      <p id="buit" class="targeta nota" hidden>Cap conte coincideix amb aquests filtres. Prova de treure'n algun!</p>
-      <ul id="lliures" class="prestatge"></ul>
+      <div id="buit" class="buit" hidden>
+        <p>No trobo cap conte així. Provem amb uns altres?</p>
+        <button type="button" class="boto-paper treu-filtres">Treu els filtres</button>
+      </div>
+      <ul id="graella" class="graella" aria-describedby="comptador"></ul>
+
+      <div class="peu">
+        <nav id="paginacio" class="paginacio" aria-label="Pàgines de contes"></nav>
+        <div id="repisa" class="repisa" aria-hidden="true"><span class="post"></span></div>
+      </div>
     </section>
   </main>
+
+  <dialog id="filtres" class="full filtres" aria-labelledby="t-filtres">
+    <form method="dialog" class="filtres-cos">
+      <div class="filtres-cap">
+        <h2 id="t-filtres">Quins contes vols veure?</h2>
+        <button type="button" class="boto-icona tanca" id="tanca-filtres" aria-label="Tanca els filtres">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18"/></svg>
+        </button>
+      </div>
+      <fieldset><legend>Edat</legend><div class="xips" id="edats-botons"></div></fieldset>
+      <fieldset><legend>De què va?</legend><div class="xips" id="generes-botons"></div></fieldset>
+      <fieldset><legend>Quant dura?</legend><div class="xips" id="durades-botons"></div></fieldset>
+      <fieldset><legend>Ja l'has llegit?</legend><div class="xips" id="llegits-botons"></div></fieldset>
+      <div class="filtres-peu">
+        <p id="n-esborrany" class="n-esborrany" aria-live="polite"></p>
+        <button type="button" class="boto-paper treu-filtres" id="treu-filtres">Treu els filtres</button>
+        <button type="button" class="boto-paper principal" id="mostra">Mostra'ls</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- the ripple of a chosen cover (animated by biblioteca.js) -->
+  <svg class="filtres-svg" width="0" height="0" aria-hidden="true" focusable="false">
+    <filter id="onada" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence id="onada-turb" type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="2" seed="3" result="soroll"/>
+      <feDisplacementMap id="onada-desp" in="SourceGraphic" in2="soroll" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
   <script type="module" src="/static/llegir/biblioteca.js"></script>
 </body>
 </html>

@@ -2,51 +2,79 @@
 <html lang="ca">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Llegir · Saltacontes</title>
-  <link rel="stylesheet" href="/static/comu/comu.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Llegir un conte a Saltacontes</title>
+  <script src="/static/comu/tema.js"></script>
+  <link rel="stylesheet" href="/static/comu/marca.css">
+  <link rel="stylesheet" href="/static/comu/paper.css">
+  <link rel="stylesheet" href="/static/comu/llibre.css">
+  <link rel="stylesheet" href="/static/llegir/llegir.css">
 </head>
-<body>
-  <main>
-    <header><a href="/"><h1>Saltacontes</h1></a><strong>Llegir</strong><span id="estat" class="estat"></span></header>
-    <div class="fila"><a class="boto secundari" href="/static/llegir/biblioteca.html">📚 Biblioteca</a><label class="nota"><input type="checkbox" id="lliure"> 📖 Lectura lliure</label><label id="pronunciacio-label" class="nota"><input type="checkbox" id="pronunciacio"> 🎯 Pràctica de pronunciació</label><select id="conte" aria-label="Conte" style="max-width:100%"></select></div>
-    <label id="suport-label" class="nota">Ajuda per avançar
-      <select id="suport">
-        <option value="estandard">Estàndard</option>
-        <option value="flexible">Flexible</option>
-        <option value="acompanyat">Acompanyat</option>
-      </select>
-    </label>
-    <div class="pagina">
-      <div id="escenari" class="escenari"></div>
-      <div class="pagina-text">
-        <p id="progres" class="nota"></p>
-        <p id="frase" class="frase" aria-live="polite"></p>
-    <div class="fila">
-      <button type="button" id="escolta" class="secundari" aria-pressed="false" title="La veu llegeix la pàgina i les paraules s'il·luminen">🔊 Escolta el conte</button>
-      <button type="button" id="llegeix" aria-pressed="false" aria-keyshortcuts="Space" title="Espai o un toc per començar i acabar">🎙 Llegeix · Espai o un toc</button>
-      <button type="button" id="seguent" class="secundari" disabled>Següent ▶</button>
+<body class="lector">
+  <a class="salta" href="#text-pagina">Salta al text del conte</a>
+  <header class="capcalera"></header>
+  <main class="taula" id="taula">
+    <h1 id="titol" class="visualment-amagat">Llegir un conte</h1>
+    <div id="llibre" class="llibre-lector"></div>
+  </main>
+
+  <!-- the two pages, moved into the book by llegir.js -->
+  <div id="pagina-esquerra" class="pagina-esquerra">
+    <div id="escenari" class="escenari"></div>
+  </div>
+  <div id="pagina-dreta" class="pagina-dreta">
+    <div id="text-pagina" class="text-pagina" tabindex="-1">
+      <p class="lectura"><span id="frase" class="frase"></span><button type="button" id="escolta" class="escolta" aria-pressed="false"
+        title="La veu llegeix la pàgina i les paraules s'il·luminen"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="altaveu" d="M5 12.5 H10 L17 6.5 V25.5 L10 19.5 H5 Z"/><path class="ona ona-1" d="M21 12 Q23.6 16 21 20"/><path class="ona ona-2" d="M24.4 8.8 Q29.4 16 24.4 23.2"/><rect class="atura" x="8" y="8" width="16" height="16" rx="3"/></svg><span class="etiqueta visualment-amagat">Escolta el conte</span></button></p>
     </div>
-    <p id="missatge" class="nota" aria-live="polite"></p>
-    <p id="classroom" class="fila" hidden></p>
-    <section id="practica-paraula" class="targeta practica-caixa" hidden aria-live="polite">
-      <div class="practica-cap">
-        <strong id="practica-titol" class="practica-paraula-titol"></strong>
-        <button type="button" id="practica-tanca" class="secundari practica-tanca" aria-label="Tanca">✕</button>
+    <div class="peu-pagina">
+      <p id="missatge" class="missatge" aria-live="polite"></p>
+      <details class="sense-micro" id="sense-micro">
+        <summary>Sense micròfon</summary>
+        <form id="escrit" class="escrit">
+          <input id="text" placeholder="Escriu el que has llegit" autocomplete="off" aria-label="Escriu la frase que has llegit">
+          <button class="boto-paper">Comprova</button>
+        </form>
+      </details>
+      <div class="micro-zona" id="micro-zona">
+        <button type="button" id="llegeix" class="micro" aria-pressed="false" aria-keyshortcuts="Space" data-estat="llest">Llegeix en veu alta</button>
+        <p id="estat-micro" class="estat-micro" aria-hidden="true">Toca i llegeix</p>
       </div>
-      <p id="practica-msg" class="nota"></p>
-      <p id="practica-pista" class="nota"></p>
-      <div class="fila">
-        <button type="button" id="practica-escolta" class="secundari">🔊 Escolta la paraula</button>
-        <button type="button" id="practica-grava" aria-pressed="false" disabled>🎙 Mantén i repeteix</button>
+    </div>
+    <p id="classroom" class="classroom" hidden></p>
+    <section id="practica-paraula" class="practica" hidden aria-live="polite" aria-labelledby="practica-titol">
+      <div class="practica-cap">
+        <strong id="practica-titol" class="practica-titol"></strong>
+        <button type="button" id="practica-tanca" class="boto-icona practica-tanca" aria-label="Tanca la pràctica"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      </div>
+      <p id="practica-msg" class="practica-msg"></p>
+      <p id="practica-pista" class="practica-pista"></p>
+      <div class="practica-botons">
+        <button type="button" id="practica-escolta" class="boto-paper">Escolta la paraula</button>
+        <button type="button" id="practica-grava" class="boto-paper principal" aria-pressed="false" disabled>Mantén i repeteix</button>
       </div>
     </section>
-    <details class="nota"><summary>Sense micròfon</summary>
-      <form id="escrit" class="fila"><input id="text" placeholder="Escriu el que has llegit" autocomplete="off"><button>Comprova</button></form>
-    </details>
-      </div>
+  </div>
+
+  <!-- reading options: a slip of paper between the arrows -->
+  <div id="opcions" class="opcions-lectura no-essencial">
+    <button type="button" id="obre-opcions" class="boto-icona" aria-haspopup="dialog" aria-expanded="false" aria-controls="panell-opcions" aria-label="Opcions de lectura">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7 H20 M4 17 H20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="9" cy="7" r="2.6" fill="var(--full)" stroke="currentColor" stroke-width="2.2"/><circle cx="15" cy="17" r="2.6" fill="var(--full)" stroke="currentColor" stroke-width="2.2"/></svg>
+    </button>
+    <div id="panell-opcions" class="panell-opcions" role="dialog" aria-label="Opcions de lectura" hidden>
+      <label class="opcio"><input type="checkbox" id="lliure"> <span>Al meu aire, sense micròfon</span></label>
+      <label class="opcio" id="pronunciacio-label"><input type="checkbox" id="pronunciacio"> <span>Pràctica de pronunciació</span></label>
+      <label class="opcio opcio-select" id="suport-label"><span>Ajuda per avançar</span>
+        <select id="suport">
+          <option value="estandard">Estàndard</option>
+          <option value="flexible">Flexible</option>
+          <option value="acompanyat">Acompanyat</option>
+        </select>
+      </label>
     </div>
-  </main>
+  </div>
+
+  <div class="regla" aria-hidden="true"></div>
   <script type="module" src="/static/llegir/llegir.js"></script>
 </body>
 </html>

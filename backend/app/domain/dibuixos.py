@@ -31,6 +31,7 @@ POSSESSIO = {
     "sosté", "soste", "sostenia", "posa", "posava", "posat", "posada",
 }
 # Words that read as nouns after a determiner but are not things to draw (adjectives, «tenia por/gana/son»…).
+# Also skipped over as pre-nominal adjectives («un gran barret»).
 NO_DIBUIX = {
     "gran", "grans", "petit", "petita", "petits", "petites", "vell", "vella", "nou", "nova", "bonic", "bonica",
     "lleig", "lletja", "alt", "alta", "baix", "baixa", "gros", "grossa", "fort", "forta", "rapid", "lent", "lenta",
@@ -39,6 +40,20 @@ NO_DIBUIX = {
     "vermell", "vermella", "blau", "blava", "verd", "verda", "groc", "groga", "negre", "negra", "blanc", "blanca",
     "rosa", "lila", "taronja", "marro", "gris", "dia", "nit", "matí", "mati", "tarda", "moment", "res", "algu",
 }
+# Abstract nouns, generic categories, detached body parts and CLDR Catalan homographs that must never become stickers
+# (kept separate from NO_DIBUIX so they are not skipped over as adjectives before another word: «un cor generós»).
+NO_EXTRA = {
+    # Abstract / feelings / generic nouns
+    "dolor", "cor", "serenitat", "viatge", "viatges", "emocio", "emocions", "bellesa", "lloc", "llocs",
+    "gir", "girs", "simpatia", "curiositat", "confianca", "duresa", "autenticitat", "historia", "histories",
+    "rumor", "rumors", "defecte", "estat", "manera", "pressa", "cura", "soroll",
+    "animal", "animals", "amic", "amics", "amiga", "amigues", "viatger", "viatgers", "visitant", "visitants",
+    # Body parts (already part of the characters on stage; CLDR often maps them to odd icons: cos→👃, cua→🦚, ales→🧚)
+    "cos", "cua", "ala", "ales", "cabell", "cabells", "ull", "ulls", "pota", "potes", "nas", "cama", "cames",
+    # CLDR Catalan homographs / off-tone icons (aigua→🚰, sorra→⌛, pati→🛼, saló→💇‍♂️, pedra→🥌, branca→🪹)
+    "aigua", "sorra", "pati", "salo", "pedra", "pedres", "branca", "branques",
+}
+NEGACIO_POSS = {"no", "mai", "cap", "sense"}
 # Where a worn or held thing sits on its character.
 CAP = set("👒🎩🧢👑⛑🎓👓🕶🥽🎀🪖💍🦻")
 COS = set("🧥👗👔👕🦺🥻👘🧣🎽🩳👖🧤🎒👜👛💼📿")
@@ -85,13 +100,27 @@ def _on(emoji: Optional[str]) -> str:
     return "cap" if e and e[0] in CAP else "cos" if e and e[0] in COS else "ma"
 
 
-def extres(frase: str, desconegudes: list[str], personatges: list[str], formes_personatge: dict[str, str]) -> list[dict]:
+def _possessio_negada(toks: list[str], i: int) -> bool:
+    """True when the word at `i` is introduced by a negated possession («no tenia amics», «sense barret»)."""
+    if i > 0 and toks[i - 1] == "sense":
+        return True
+    if i > 1 and toks[i - 2] == "sense" and toks[i - 1] in DETERMINANTS:
+        return True
+    for j in range(max(0, i - 3), i):
+        if toks[j] in POSSESSIO and j > 0 and toks[j - 1] in NEGACIO_POSS:
+            return True
+    return False
+
+
+def extres(frase: str, desconegudes: list[str], personatges: list[str], formes_personatge: dict[str, str],
+           nomes_emoji: bool = False) -> list[dict]:
     """Things a sentence names that the catalogue does not: `{"paraula", "emoji" or None, "qui" or None, "on"}`.
 
     `desconegudes` are the sentence's unknown words (as written, from the rule parser), `personatges` the scene's
     characters in order, `formes_personatge` normalised word form -> character id (to find who wears it).
     Only a word that reads as a noun (after a determiner or a wearing verb) is drawn; `on` is "cap", "cos", "ma"
-    for a worn or held thing, "terra" for a thing or creature on its own."""
+    for a worn or held thing, "terra" for a thing or creature on its own. When `nomes_emoji=True` (tales), words
+    without an emoji are skipped before applying `MAX_EXTRES` so they do not crowd out real stickers."""
     ps = parells(frase)
     toks = [n for n, _ in ps]
     no = {normalitza(w) for w in desconegudes}
@@ -104,10 +133,13 @@ def extres(frase: str, desconegudes: list[str], personatges: list[str], formes_p
         abans = toks[max(0, i - 2):i]
         es_nom = bool(abans) and (abans[-1] in DETERMINANTS | POSSESSIO
                                   or (len(abans) == 2 and abans[0] in DETERMINANTS and abans[1] in NO_DIBUIX))
-        if w not in no or w in NO_DIBUIX or w in POSSESSIO or not es_nom:
+        if w not in no or w in NO_DIBUIX or w in NO_EXTRA or w in POSSESSIO or not es_nom or _possessio_negada(toks, i):
             i += 1
             continue
         emoji, n = emoji_de(toks, i)
+        if nomes_emoji and not emoji:
+            i += n
+            continue
         paraula = " ".join(p for _, p in ps[i:i + n])
         clau = " ".join(toks[i:i + n])
         if clau in vistes:

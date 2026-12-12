@@ -1,15 +1,16 @@
-"""Escriure browser check (Saturday demo flow + 375 px phone), mock providers, no network.
+"""Escriure demo check in a real browser (#200): the Saturday demo's writing step on mock models.
 
-  python scripts/check_escriure_browser.py [--url http://127.0.0.1:8024] [--port 8024] [--out DIR]
+  python scripts/check_escriure_browser.py [--url http://127.0.0.1:8200] [--port 8200] [--out DIR]
 
-Starts the backend on mock models (unless --url is given) and drives the real Escriure page with Chromium:
-  1. «El drac vola per sobre del castell.» puts the dragon and the castle on the stage;
-  2. «Hi havia un unicorn.» adds the unicorn sticker;
-  3. «Pàgina nova», Enrere/Següent replay, editing an earlier sentence, a rude word (no crash, nothing red);
-  4. the Classroom share link format (`?pagina=…`) replays the shared pages;
-  5. «🔊 Veu i sons» toggles and «🎬 He acabat: fes-ne un vídeo» is wired;
-  6. 375 px touch phone: no horizontal overflow, touch targets >= 40 px.
-Every step must give zero console errors, page errors and 4xx/5xx responses. Exits 1 with a FAIL line per regression.
+Starts the backend on mock models (unless --url is given) and drives the real Escriure page:
+  1. «El drac vola per sobre del castell.» → the castle is the set and the dragon flies across it above its top;
+  2. «Hi havia un unicorn.» → the 🦄 sticker is on the stage;
+  3. The book arrows (new page, back, next) replay each page's own scene, editing an earlier sentence rebuilds the scene,
+     a rude word is refused kindly (the only 4xx allowed);
+  4. a Classroom hand-in link (`?pagina=…&pagina=…`) writes the pages back and plays them;
+  5. «🔊 Veu i sons» toggles, «🎬 He acabat: fes-ne un vídeo» records and offers the download;
+  6. on a 375 px touch phone: no horizontal scroll, touch targets ≥ 44 px, a sentence still animates.
+Fails on any console/page error or any 4xx/5xx response; the one 422 allowed is the deliberate rude-word request. Exits 1 with a FAIL line each.
 Needs `pip install playwright && python -m playwright install chromium` (dev only, not in requirements.txt).
 """
 from __future__ import annotations
@@ -18,23 +19,62 @@ import argparse
 import os
 import subprocess
 import sys
+import urllib.parse
 from pathlib import Path
-from urllib.parse import urlencode
 
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mobil import ROOT, no_hscroll, wait_up  # noqa: E402
+from mobil import ROOT, wait_up  # noqa: E402
 
-DRAC = "El drac vola per sobre del castell."
-UNICORN = "Hi havia un unicorn."
-ACTORS = "#escenari [data-id], #escenari .actor, #escenari svg g[data-part]"
+ESC = "/static/escriure/index.html"
+RUDE = "Ets un idiota."
+# position of an actor on the engine's stage (stage units; ground line is TERRA = 500)
+ACTOR_Y = """async (id) => { const m = await import('/static/comu/escena.js');
+  const e = m.escenaDe(document.getElementById('escenari')); const a = e && e.actors.find((x) => x.id === id);
+  return a ? a.y + a.alt : null; }"""
+# set id and an actor's position (x, feet y) on the stage
+POS = """async (id) => { const m = await import('/static/comu/escena.js');
+  const e = m.escenaDe(document.getElementById('escenari')); const a = e && e.actors.find((x) => x.id === id);
+  return { lloc: e ? e.llocId : null, x: a ? a.x : null, y: a ? a.y + a.alt : null }; }"""
+# the castle prop on the stage (comu/escena.js PROPS.castell): centre x, top y, width
+CASTELL = {"x": 800, "cim": 225, "amplada": 180}
+IDS = "[...document.querySelectorAll('#escenari .actor')].map((a) => a.dataset.id)"
+
+
+
+# the book's turn arrows (comu/llibre.js) and the «finished tale» panel holding video and sound
+NOVA, ENRERE = "button.passa.endavant", "button.passa.enrere"
+
+
+def gira(page, boto):
+    """Turn the page with a book arrow and wait for the animated turn to land (the page number changes)."""
+    abans = page.text_content("#numero")
+    for _ in range(8):  # a click during the previous turn's push is ignored on purpose: try again, as a child would
+        page.locator(boto).click()
+        try:
+            page.wait_for_function("(n) => document.getElementById('numero').textContent !== n", arg=abans, timeout=1500)
+            break
+        except Exception:
+            continue
+    else:
+        raise AssertionError(f"the page did not turn with {boto}")
+    page.wait_for_timeout(300)
+
+
+def eines(page):
+    """Open the finished-tale panel if it is closed."""
+    if page.locator("#panell-eines").is_hidden():
+        page.locator("#obre-eines").click()
+        page.wait_for_selector("#panell-eines:not([hidden])", timeout=5000)
 
 
 def main() -> int:
+    for f in (sys.stdout, sys.stderr):  # a cp1252 Windows console cannot print «≥» or emoji: never crash on output
+        f.reconfigure(errors="replace")
     ap = argparse.ArgumentParser()
     ap.add_argument("--url")
-    ap.add_argument("--port", type=int, default=8024)
+    ap.add_argument("--port", type=int, default=8200)
     ap.add_argument("--out", help="optional folder for screenshots")
     a = ap.parse_args()
     srv, url = None, a.url
@@ -46,199 +86,168 @@ def main() -> int:
         srv = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1",
                                 "--port", str(a.port)], cwd=ROOT / "backend", env=env,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    out = Path(a.out) if a.out else None
+    if out:
+        out.mkdir(parents=True, exist_ok=True)
     fails: list[str] = []
-    problems: list[str] = []
-
-    scenes: list[dict] = []     # every scene the API drew, in order
-    refusals: list[str] = []    # expected 422 «paraules que no fem servir» answers
 
     def check(ok: bool, what: str) -> None:
-        line = ("ok   " if ok else "FAIL ") + what
-        print(line.encode(sys.stdout.encoding or "ascii", "replace").decode(sys.stdout.encoding or "ascii"))
+        print(("ok   " if ok else "FAIL ") + what)
         if not ok:
             fails.append(what)
 
-    def clean(what: str) -> None:
-        check(not problems, f"{what}: no console errors, page errors or 4xx/5xx" + (f" {problems}" if problems else ""))
-        problems.clear()
-
     try:
         wait_up(url)
-        with sync_playwright() as pw:
-            br = pw.chromium.launch()
+        with sync_playwright() as p:
+            br = p.chromium.launch()
+            errors: list[str] = []
+            refusals: list[str] = []
+            expect = {"refusal": False}  # True only while the deliberate rude-word sentence is being answered
 
-            def on_response(r) -> None:
-                if r.url.endswith("/api/escriure/escenes"):
-                    if r.status == 422:  # the kind refusal of a rude word is the expected answer, not a bug
-                        refusals.append(r.json().get("detail", ""))
-                        return
-                    if r.status == 200:
-                        scenes.extend(r.json().get("escenes", []))
-                if r.status >= 400:
-                    problems.append(f"{r.status} {r.url}")
+            def watch(page):
+                page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+                page.on("console", lambda m: errors.append(f"console: {m.text}")
+                        if m.type == "error" and not (expect["refusal"] and "422" in m.text) else None)
 
-            def new_page(mobile: bool):
-                ctx = br.new_context(viewport={"width": 375 if mobile else 1100, "height": 812 if mobile else 800},
-                                     is_mobile=mobile, has_touch=mobile, device_scale_factor=2 if mobile else 1, bypass_csp=True)
-                ctx.add_init_script("if(!sessionStorage.getItem('init')){sessionStorage.setItem('init','1');"
-                                    "localStorage.setItem('alumne','Aya');localStorage.setItem('classe','4A');}")
-                p = ctx.new_page()
-                p.on("console", lambda m: m.type == "error" and "status of 422" not in m.text  # the expected refusal is logged by Chromium
-                         and problems.append(f"console: {m.text}"))
-                p.on("pageerror", lambda e: problems.append(f"pageerror: {e}"))
-                p.on("response", lambda r: on_response(r))
-                return p
+                def resp(r):
+                    if r.status >= 400:
+                        mine = expect["refusal"] and r.status == 422 and r.url.endswith("/api/escriure/escenes")
+                        (refusals if mine else errors).append(f"{r.status} {r.url}")
+                page.on("response", resp)
 
-            def shot(p, name: str) -> None:
-                if a.out:
-                    Path(a.out).mkdir(parents=True, exist_ok=True)
-                    p.screenshot(path=str(Path(a.out) / name))
+            def shot(page, name):
+                if out:
+                    page.screenshot(path=str(out / name), full_page=True)
 
-            def write(p, text: str) -> None:
-                """Types like a child and waits for the scenes call that answers it."""
-                with p.expect_response("**/api/escriure/escenes", timeout=10000):
-                    p.locator("#text").press_sequentially(text, delay=5)
-                p.wait_for_function("document.getElementById('pensant').textContent === ''", timeout=10000)
-                p.wait_for_timeout(1500)
+            def escriu(page, text):
+                page.locator("#text").click()
+                page.keyboard.type(text + " ", delay=8)
 
-            def on_stage(p, needle: str, wait: int = 8000) -> bool:
-                """The engine queues sentences, so a new sticker may appear a few seconds after the answer."""
-                try:
-                    p.wait_for_function("(n) => document.getElementById('escenari').innerHTML.includes(n)", arg=needle, timeout=wait)
-                    return True
-                except Exception:
-                    return False
+            def espera_actor(page, actor_id, ms=12000):
+                page.wait_for_function(f"(id) => {IDS}.includes(id)", arg=actor_id, timeout=ms)
 
-            # 1-3) the demo flow on a desktop page
-            p = new_page(False)
-            p.goto(url + "/static/escriure/index.html")
-            p.wait_for_selector("#text")
-            check(p.is_disabled("#video"), "video button starts disabled (nothing to record yet)")
-            write(p, DRAC)
-            drac = next((e for e in scenes if e.get("text") == DRAC), {})
-            check(drac.get("lloc") == "castell" and [x["id"] for x in drac.get("personatges", [])] == ["drac"]
-                  and {"qui": "drac", "fa": "volar", "relacio": "sobre", "desti": "castell"}.items()
-                  <= (drac.get("accions") or [{}])[0].items(),
-                  f"1: the scene says the dragon flies over the castle ({drac.get('accions')})")
-            check(p.locator("#escenari svg").count() > 0 and p.locator("#escenari svg [data-part]").count() > 0,
-                  "1: the dragon is drawn (animated parts) on the stage")
-            check(p.locator("#missatge").inner_text() == "", "1: nothing «no sé animar» for the demo sentence")
-            shot(p, "escriure-1-drac.png")
-            clean("1")
-            write(p, " " + UNICORN)
-            check(on_stage(p, "🦄"), "2: the unicorn sticker is on the stage")
-            check(p.locator("#classroom").is_visible(), "2: «Lliura a Classroom» appears")
-            check(p.is_enabled("#video"), "2: video button enabled once a scene exists")
-            shot(p, "escriure-2-unicorn.png")
-            clean("2")
+            # ---------- desktop: the demo flow ----------
+            ctx = br.new_context(viewport={"width": 1280, "height": 860}, accept_downloads=True)
+            page = ctx.new_page()
+            watch(page)
+            page.goto(url + "/")
+            page.evaluate("localStorage.alumne = 'Prova200'; localStorage.classe = 'T200'")
+            page.goto(url + ESC + "?moviment=ple")
+            page.wait_for_selector("#text")
 
-            # 3) pages
-            p.click("#nova")
-            check("Pàgina 2 de 2" in p.inner_text("#numero"), "3: Pàgina nova opens page 2")
-            check(p.input_value("#text") == "" and p.locator("#escenari").inner_html() == "", "3: page 2 is blank")
-            p.click("#nova")  # empty page: refused kindly
-            check("almenys una frase" in p.inner_text("#missatge") and "de 2" in p.inner_text("#numero"),
-                  "3: an empty page cannot be passed")
-            write(p, "El gat dorm.")
-            p.click("#enrere")
-            check(p.input_value("#text").startswith(DRAC) and on_stage(p, "🦄"),
-                  "3: Enrere shows page 1 and replays its scene")
-            check(p.inner_text("#nova") == "Següent ▶", "3: button reads «Següent»")
-            p.click("#nova")
-            check("Pàgina 2 de 2" in p.inner_text("#numero") and p.input_value("#text").startswith("El gat"),
-                  "3: Següent returns to page 2")
-            p.click("#enrere")
-            p.wait_for_timeout(300)
-            # edit the earlier sentence: the scene is rebuilt from it
-            p.evaluate("document.getElementById('text').value = ''")
-            p.locator("#text").click()
-            with p.expect_response("**/api/escriure/escenes", timeout=10000):
-                p.locator("#text").press_sequentially("El gos corre. ", delay=5)
-            p.wait_for_timeout(1500)
-            check(on_stage(p, "gos") and not p.evaluate("document.getElementById('escenari').innerHTML.includes('🦄')"),
-                  "3: editing page 1 rebuilds its scene (no unicorn left)")
-            clean("3 pages")
-            # rude word: no crash, no red/score, the page keeps working
-            p.click("#nova")
-            p.locator("#text").click()
-            with p.expect_response("**/api/escriure/escenes", timeout=10000):
-                p.locator("#text").press_sequentially(" Collons. ", delay=5)
-            p.wait_for_function("document.getElementById('pensant').textContent === ''", timeout=10000)
-            p.wait_for_timeout(500)
-            check(len(refusals) == 1 and "paraules que no fem servir" in refusals[0], f"3: rude word refused with 422 {refusals}")
-            check("paraules que no fem servir" in p.inner_text("#missatge"), "3: the child reads the kind refusal")
-            check(p.is_enabled("#text"), "3: rude word leaves the page usable")
-            check("✗" not in p.inner_text("main") and "❌" not in p.inner_text("main"), "3: no red cross shown to the child")
-            # recovery: drop the rude word, then a clean sentence draws again (no second refusal)
-            p.evaluate("document.getElementById('text').value = ''")
-            p.locator("#text").click()
-            write(p, "El gat riu. ")
-            check(len(refusals) == 1 and p.inner_text("#missatge") == "" and on_stage(p, "gat"),
-                  "3: a clean sentence after the refusal works again")
-            clean("3 rude word")
-            p.close()
+            escriu(page, "El drac vola per sobre del castell.")
+            espera_actor(page, "drac")
+            mostres = []
+            for _ in range(120):  # sample the flight (~6 s)
+                page.wait_for_timeout(30)
+                mostres.append(page.evaluate(POS, "drac"))
+            punts = [(m["x"], m["y"]) for m in mostres if m["y"] is not None]
+            terra = max((y for _, y in punts), default=None)
+            cim = min((y for _, y in punts), default=None)
+            check(any(m["lloc"] == "castell" for m in mostres), "1. the castle is the scene's set")
+            check(terra is not None and cim < terra - 80, f"1. the dragon flies (rose {round((terra or 0) - (cim or 0))} units)")
+            mig = CASTELL["amplada"] / 2
+            sobre = [(round(x), round(y)) for x, y in punts
+                     if abs(x - CASTELL["x"]) <= mig and y < CASTELL["cim"]]
+            xs = [x for x, _ in punts] or [0]
+            check(bool(sobre), f"1. the dragon passes over the castle, above its top ({len(sobre)} samples over it, "
+                               f"x {round(min(xs))}..{round(max(xs))}, top y {round(cim or 0)})")
+            shot(page, "1-drac.png")
 
-            # 4) Classroom share link
-            q = urlencode([("pagina", DRAC + " " + UNICORN), ("pagina", "El gat dorm.")])
-            p = new_page(False)
-            p.goto(f"{url}/static/escriure/index.html?{q}")
-            p.wait_for_function("document.getElementById('escenari').innerHTML.includes('🦄')", timeout=10000)
-            p.wait_for_timeout(1000)
-            check(p.input_value("#text").startswith(DRAC), "4: the shared page 1 is written again")
-            check("Pàgina 1 de 2" in p.inner_text("#numero"), "4: the shared story has 2 pages")
-            p.click("#nova")
-            p.wait_for_function("document.getElementById('escenari').innerHTML.length > 0", timeout=10000)
-            check(p.input_value("#text").startswith("El gat"), "4: shared page 2 replays too")
-            clean("4")
+            escriu(page, "Hi havia un unicorn.")
+            espera_actor(page, "extra:unicorn")
+            sticker = page.locator('#escenari .actor[data-id="extra:unicorn"]').inner_html()
+            check("🦄" in sticker, "2. the unicorn sticker is on the stage")
+            shot(page, "2-unicorn.png")
 
-            # 5) sound toggle and video control
-            check(p.get_attribute("#so", "aria-pressed") == "true" and "Veu i sons" in p.inner_text("#so"),
-                  "5: «🔊 Veu i sons» is on by default")
-            p.click("#so")
-            check(p.get_attribute("#so", "aria-pressed") == "false", "5: the toggle mutes")
-            p.reload()
-            p.wait_for_selector("#so")
-            check(p.get_attribute("#so", "aria-pressed") == "false", "5: the choice survives a reload")
-            p.click("#so")
-            check(p.get_attribute("#so", "aria-pressed") == "true", "5: the toggle unmutes")
-            check("fes-ne un vídeo" in p.inner_text("#video"), "5: «He acabat: fes-ne un vídeo» is present")
-            p.wait_for_timeout(1000)
-            if p.is_enabled("#video"):
-                p.click("#video")
-                p.wait_for_function("document.getElementById('gravant').textContent !== ''", timeout=5000)
-                p.wait_for_function("!document.body.classList.contains('gravant')", timeout=60000)
-                txt = p.inner_text("#gravant")
-                check("Ja està" in txt or "no pot" in txt or "No he pogut" in txt, f"5: the video control answers ({txt!r})")
-            else:
-                check(False, "5: video button enabled after a shared story")
-            clean("5")
-            p.close()
+            # 3. pages, replay, edit, refusal
+            gira(page, NOVA)
+            check(page.input_value("#text") == "", "3a. a new page starts empty")
+            escriu(page, "El gat salta.")
+            espera_actor(page, "gat")
+            check("drac" not in page.evaluate(IDS), "3b. the new page has its own scene")
+            gira(page, ENRERE)
+            espera_actor(page, "drac")
+            espera_actor(page, "extra:unicorn")  # the page's scenes replay one after another
+            check("castell" in page.input_value("#text") and "extra:unicorn" in page.evaluate(IDS),
+                  "3c. «Enrere» replays page 1 with its text and scene")
+            gira(page, NOVA)  # the forward arrow on an earlier page
+            espera_actor(page, "gat")
+            check("gat" in page.input_value("#text"), "3d. «Següent» replays page 2")
+            gira(page, ENRERE)
+            espera_actor(page, "drac")
+            page.locator("#text").fill("El gat vola per sobre del castell. Hi havia un unicorn. ")
+            page.locator("#text").dispatch_event("input")
+            espera_actor(page, "gat")
+            page.wait_for_function(f"() => !{IDS}.includes('drac')", timeout=12000)
+            check(True, "3e. editing an earlier sentence rebuilds the scene (the cat replaces the dragon)")
+            gira(page, NOVA)
+            gira(page, NOVA)  # to a fresh third page
+            expect["refusal"] = True
+            escriu(page, RUDE)
+            page.wait_for_function("() => /no fem servir/.test(document.getElementById('missatge').textContent)",
+                                   timeout=8000)
+            page.wait_for_timeout(500)
+            expect["refusal"] = False
+            check(len(refusals) == 1, f"3f. a rude word is refused kindly (one 422) {refusals}")
+            shot(page, "3-refusal.png")
 
-            # 6) 375 px touch phone
-            p = new_page(True)
-            p.goto(url + "/static/escriure/index.html")
-            p.wait_for_selector("#text")
-            check(no_hscroll(p), "6: no horizontal overflow on load")
-            p.locator("#text").tap()
-            write(p, DRAC)
-            check(no_hscroll(p), "6: no horizontal overflow with a scene and the Classroom button")
-            shot(p, "escriure-6-mobil.png")
-            for sel in ("#text", "#enrere", "#nova", "#so", "#video"):
-                b = p.locator(sel).bounding_box()
-                check(b is not None and b["height"] >= 40 and b["width"] >= 40 and b["x"] >= 0 and b["x"] + b["width"] <= 375,
-                      f"6: {sel} is a usable touch target inside the screen ({b and (round(b['width']), round(b['height']))})")
-            p.locator("#nova").tap()
-            check("Pàgina 2 de 2" in p.inner_text("#numero"), "6: tap «Pàgina nova»")
-            check(no_hscroll(p), "6: no horizontal overflow on page 2")
-            clean("6")
+            # 5. sound toggle and video export
+            eines(page)
+            antes = page.get_attribute("#so", "aria-pressed")
+            page.locator("#so").click()
+            check(page.get_attribute("#so", "aria-pressed") != antes, "5a. «Veu i sons» toggles")
+            page.locator("#so").click()
+            gira(page, ENRERE)
+            eines(page)
+            page.wait_for_selector("#video:not([disabled])", timeout=10000)
+            page.locator("#video").click()
+            # the panel closes while recording; the link waits in «He acabat»
+            page.wait_for_selector("#baixa:not([hidden])", state="attached", timeout=180000)
+            eines(page)
+            with page.expect_download() as d:
+                page.locator("#baixa").click()
+            check(d.value.suggested_filename.startswith("el-meu-conte."), "5b. the video is recorded and offered")
+            ctx.close()
+
+            # 4. a Classroom hand-in link replays the pages
+            ctx = br.new_context(viewport={"width": 1280, "height": 860})
+            page = ctx.new_page()
+            watch(page)
+            q = urllib.parse.urlencode([("pagina", "El drac vola per sobre del castell."), ("pagina", "El gat salta.")])
+            page.goto(url + ESC + "?moviment=ple&" + q)
+            espera_actor(page, "drac")
+            # two pages: the book's forward arrow leads to the next one, not a new one
+            check("drac" in page.input_value("#text")
+                  and page.get_attribute(NOVA, "aria-label") == "Pàgina següent",
+                  "4. a Classroom link writes the pages back and plays them")
+            ctx.close()
+
+            # 6. phone
+            ctx = br.new_context(viewport={"width": 375, "height": 812}, is_mobile=True, has_touch=True)
+            page = ctx.new_page()
+            watch(page)
+            page.goto(url + ESC + "?moviment=ple")
+            page.wait_for_selector("#text")
+            page.locator("#text").tap()
+            page.keyboard.type("El drac vola per sobre del castell. ", delay=8)
+            espera_actor(page, "drac")
+            hscroll = page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1")
+            check(not hscroll, "6a. 375 px: no horizontal scroll")
+            petits = page.evaluate("""() => ['button.passa.enrere', 'button.passa.endavant', '#obre-eines'].map((s) => [s, document.querySelector(s)])
+              .filter(([, e]) => e && e.offsetParent).map(([s, e]) => [s, e.getBoundingClientRect()])
+              .filter(([, r]) => r.height < 44 || r.width < 44).map(([s, r]) => `${s} ${Math.round(r.width)}x${Math.round(r.height)}`)""")
+            check(not petits, f"6b. 375 px: touch targets ≥ 44 px {petits}")
+            shot(page, "6-mobil.png")
+            ctx.close()
             br.close()
+            check(not errors, f"no console/page errors and no 4xx/5xx {errors[:5]}")
     finally:
         if srv:
             srv.terminate()
-            srv.wait(timeout=5)
-    print("escriure browser: " + ("FAILED: " + "; ".join(fails) if fails else "all checks passed"))
+    print("PASS" if not fails else f"{len(fails)} FAIL")
     return 1 if fails else 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())
