@@ -15,7 +15,7 @@
   function aplica(a) {
     a = a || llegeix();
     var h = document.documentElement, d = h.dataset;
-    var tema = a.tema === "clar" || a.tema === "fosc" ? a.tema : (fosc && fosc.matches ? "fosc" : "clar");
+    var tema = a.tema === "fosc" || (a.tema === "auto" && fosc && fosc.matches) ? "fosc" : "clar"; // default light
     d.tema = tema;
     h.style.colorScheme = tema === "fosc" ? "dark" : "light";
     var redueix = a.moviment === "redueix" || (a.moviment !== "ple" && quiet && quiet.matches);

@@ -147,7 +147,7 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   stage kept between sentences, four styles (`?estil=dibuixat|paper|plastilina|ombres`). All four styles
   (`dibuixat`, `paper`, `ombres`, and `plastilina`) draw every catalogue character and place natively (checked by
   `scripts/check_estils_cataleg.py`). Review: `/static/galeria/` (motion), `galeria/cataleg.html` (stills).
-  Default style: «Drac pintat» (Carlos, skills `estil-drac-pintat` + `animacio-principis-disney`): white page, one
+  Default style: «Món vectorial» (Carlos, 2026-12-12; skill `estil-kurzgesagt`); before it «Drac pintat» (Carlos, skills `estil-drac-pintat` + `animacio-principis-disney`): white page, one
   watercolour splash, dip-pen line, dust puffs, sighs, drifting leaves in the forest; mood tint kept light (`llum`).
   Camera with parallax sky (clouds drift at half the pan), framing per beat and landing shake; mood light, grey
   cloud, drizzle or birds from the sentence's strongest emotion (#79). The filtered background is cached as a bitmap (camera moves do not re-run it); the boil filters of actors/fx use one

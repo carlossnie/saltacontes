@@ -1,17 +1,19 @@
 // Drawings of the vocabulary words (backend/app/data/vocabulari.json). Characters and the castle, house, school and
-// mountain come from the scene engine's style pack itself (the child's chosen style, else the default `drac_pintat`),
+// mountain come from the scene engine's style pack itself (the child's chosen style, else the default `vectorial`),
 // so a word looks the same in a game as in a tale; the forest, sea, beach and river are a framed piece of the pack's
 // landscape; emotions and things are drawn here in the default style's ink and colours (dark ink slightly
 // off-register from soft watercolour fills). All SVG strings are our own constants: no user text goes into them.
 //   dibuix(paraula) -> SVGSVGElement | null   (role="img"; the caller sets the accessible name)
 import { ESTILS } from "/static/comu/escena.js";
 
+// DEFECTE: the full-catalogue pack whose palette the emotions and things below share; PER_DEFECTE: the default style
 const DEFECTE = ESTILS.drac_pintat;
+const PER_DEFECTE = ESTILS.vectorial;
 const triat = (() => {
   try {
-    return ESTILS[new URLSearchParams(location.search).get("estil")] ?? ESTILS[localStorage.estil] ?? DEFECTE;
+    return ESTILS[new URLSearchParams(location.search).get("estil")] ?? ESTILS[localStorage.estil] ?? PER_DEFECTE;
   } catch {
-    return DEFECTE;
+    return PER_DEFECTE;
   }
 })();
 // the chosen style when it draws the id, else the default one (which draws every catalogue id)

@@ -65,7 +65,7 @@ const SECCIONS = [
   { id: "lectura", nom: "Lectura", restableix: "lectura" },
   { id: "so", nom: "Veu i so", restableix: "so", soltes: { accent: "central", so: true } },
   { id: "idioma", nom: "Idioma", restableix: "idioma" },
-  { id: "aparenca", nom: "Aparença", restableix: "aparenca", soltes: { estil: "drac_pintat" } },
+  { id: "aparenca", nom: "Aparença", restableix: "aparenca", soltes: { estil: "vectorial" } },
   { id: "accessibilitat", nom: "Accessibilitat", restableix: "accessibilitat" },
   { id: "privacitat", nom: "Privacitat" },
   { id: "ajuda", nom: "Ajuda" },
@@ -75,7 +75,7 @@ const NOM_SECCIO = Object.fromEntries(SECCIONS.map((s) => [s.id, s.nom]));
 
 const ACCENTS = [["central", "Central"], ["balear", "Balear"], ["nord-occidental", "Nord-occidental"], ["valencia", "Valencià"]];
 // styles offered to children (inici.js used the same four; «Plastilina» stays in the gallery)
-const ESTILS_APP = [["drac_pintat", "Drac pintat"], ["dibuixat", "Conte dibuixat"], ["paper", "Paper retallat"], ["ombres", "Ombres xineses"], ["vectorial", "Món vectorial"]];
+const ESTILS_APP = [["vectorial", "Món vectorial"], ["drac_pintat", "Drac pintat"], ["dibuixat", "Conte dibuixat"], ["paper", "Paper retallat"], ["ombres", "Ombres xineses"]];
 // "drac" in each home language (as entrar/ shows it): the preview of the word help
 const DRAC = { es: "dragón", en: "dragon", fr: "dragon", ar: "تنين", uk: "дракон", ro: "dragon", ru: "дракон",
   zh: "龙", pt: "dragão", ur: "اژدہا", am: "ዘንዶ" };
