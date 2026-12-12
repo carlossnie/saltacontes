@@ -394,3 +394,79 @@ test("#479 retry live follow keeps active target in reading order and never cred
   assert.equal(vistaSeguiment(s0)[0].estat, "falta");
   assert.equal(vistaSeguiment(s0)[0].actual, true);
 });
+
+test("#487 lecturaCompleta during missed-word and full-sentence retries requires all pending words in this recording", () => {
+  const frase = "Hi havia una vegada un drac petit que vivia al bosc.".split(" ");
+
+  // 1) Previously confirmed words alone never trigger lecturaCompleta before a fresh partial arrives
+  const jaTot = creaSeguiment(frase, { jaFetes: new Set(frase.map((_, k) => k)), enRepas: true });
+  assert.equal(lecturaCompleta(jaTot), false);
+
+  // 2) Single missed middle word (index 5: "drac"): incomplete/stale partials stay false; hearing "drac" completes
+  let mid = creaSeguiment(frase, { jaFetes: new Set([0, 1, 2, 3, 4, 6, 7, 8, 9, 10]), enRepas: true });
+  assert.equal(lecturaCompleta(mid), false);
+  mid = aplicaParcial(mid, {
+    paraules: frase.map((text, k) => ({ text, estat: k === 5 ? "pendent" : "ok" })),
+    actual: 5,
+    acabada: true, // even a bogus acabada=true must not trigger before word 5 is heard
+  });
+  assert.equal(mid.acabada, false);
+  assert.equal(lecturaCompleta(mid), false);
+
+  mid = aplicaParcial(mid, {
+    paraules: frase.map((text) => ({ text, estat: "ok" })),
+    actual: frase.length,
+    acabada: true,
+  });
+  assert.equal(mid.acabada, true);
+  assert.equal(lecturaCompleta(mid), true);
+  // Sticky across a later truncated partial
+  mid = aplicaParcial(mid, {
+    paraules: frase.map((text, k) => ({ text, estat: k === 5 ? "pendent" : "ok" })),
+    actual: 5,
+    acabada: false,
+  });
+  assert.equal(lecturaCompleta(mid), true);
+
+  // 3) Multiple missed words (indices 2, 5, 8) confirmed across partials out of order
+  let multi = creaSeguiment(frase, { jaFetes: new Set([0, 1, 3, 4, 6, 7, 9, 10]), enRepas: true });
+  multi = aplicaParcial(multi, {
+    paraules: frase.map((text, k) => ({ text, estat: k === 2 || k === 5 ? "pendent" : "ok" })),
+    actual: 2,
+    acabada: false,
+  });
+  assert.equal(lecturaCompleta(multi), false);
+  multi = aplicaParcial(multi, {
+    paraules: frase.map((text, k) => ({ text, estat: k === 2 ? "pendent" : "ok" })),
+    actual: 2,
+    acabada: false,
+  });
+  assert.equal(lecturaCompleta(multi), false);
+  multi = aplicaParcial(multi, {
+    paraules: frase.map((text, k) => ({ text, estat: k === 2 ? "aprox" : "pendent" })),
+    actual: 3,
+    acabada: false,
+  });
+  assert.equal(multi.acabada, true);
+  assert.equal(lecturaCompleta(multi), true);
+
+  // 4) Full-sentence retry (0 confirmed words, enRepas: true): skipping a middle word stays false even with acabada=true
+  let full = creaSeguiment(frase, { jaFetes: new Set(), enRepas: true });
+  assert.equal(lecturaCompleta(full), false);
+  full = aplicaParcial(full, {
+    paraules: frase.map((text, k) => ({ text, estat: k === 5 ? "escolta" : "ok" })),
+    actual: frase.length,
+    acabada: true,
+  });
+  assert.equal(full.acabada, false);
+  assert.equal(full.actual, 5);
+  assert.equal(lecturaCompleta(full), false);
+
+  full = aplicaParcial(full, {
+    paraules: frase.map((text) => ({ text, estat: "ok" })),
+    actual: frase.length,
+    acabada: true,
+  });
+  assert.equal(full.acabada, true);
+  assert.equal(lecturaCompleta(full), true);
+});
