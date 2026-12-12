@@ -8,10 +8,10 @@ from functools import lru_cache
 from typing import Optional
 
 from .atributs import atributs
-from .cataleg import formes
+from .cataleg import formes, ids
 from .dibuixos import extres, id_extra, lliga
-from .escena import regles
-from .text import normalitza
+from .escena import _troba, regles
+from .text import normalitza, parells
 
 
 MAX_EXTRES_CONTE = 3  # a tale's page stays readable: the catalogue characters first, a few things around them
@@ -177,7 +177,7 @@ def enriqueix(e: Optional[dict], frase: str, anterior: Optional[dict], conte: bo
     if conte and e and e.get("extres"):
         ex = [x for x in e["extres"] if x["emoji"]][:MAX_EXTRES_CONTE]
         e = {**e, "extres": ex} if ex else {k: v for k, v in e.items() if k != "extres"}
-    e = sense_extres_orfes(atributs(frase, e or buida(frase)))
+    e = coherent(sense_extres_orfes(atributs(frase, e or buida(frase))), frase)
     if e and not (e["lloc"] or e["personatges"] or e.get("extres") or e.get("ambient")):
         return None  # nothing to draw («I llavors...»)
     return e
@@ -186,6 +186,68 @@ def enriqueix(e: Optional[dict], frase: str, anterior: Optional[dict], conte: bo
 def buida(frase: str) -> dict:
     """A scene with nothing yet: what the sentence says about the sky («Era de nit.») may still fill it."""
     return {"text": frase[:300], "lloc": None, "personatges": [], "accions": []}
+
+
+# Water places and swimmers (`coherent`): a fish never walks down a street.
+LLOCS_AIGUA = ("mar", "riu", "platja")
+# Words beyond the catalogue that name a water place, and the catalogue place that draws it.
+PARAULES_AIGUA = {"llac": "riu", "llacs": "riu", "bassa": "riu", "basses": "riu", "llacuna": "riu", "toll": "riu",
+                  "tolls": "riu", "onades": "mar"}
+NEDADORS = {"peix"}  # catalogue characters that live in water
+NEDADORS_EXTRA = {"peix", "peixos", "balena", "balenes", "tauro", "taurons", "dofi", "dofins", "pop", "pops",
+                  "calamar", "calamars"}
+CAMINS_A_PEU = {"caminar", "correr", "arribar"}  # moving on foot: a swimmer swims instead
+
+
+def _nedador(qui: object) -> bool:
+    return qui in NEDADORS or (isinstance(qui, str) and qui.startswith("extra:") and normalitza(qui[6:]) in NEDADORS_EXTRA)
+
+
+def coherent(e: Optional[dict], frase: str) -> Optional[dict]:
+    """The last check before the engine: a scene that contradicts itself is fixed from what the sentence says.
+
+    - A swimmer (a fish, a whale…) on stage in a dry place goes to the water the sentence names (catalogue `mar`,
+      `riu`, `platja`, or «llac», «bassa», «onades»…); never to water the sentence does not name.
+    - A swimmer the sentence does not name, carried as the implicit subject into a dry place («Torna a casa.» after
+      the fish spoke), is someone else's subject: it leaves the scene with its actions.
+    - A swimmer does not walk, run or arrive on foot: it swims (`nedar`) towards the same target.
+    - A target the scene does not hold (another place, a character not on stage) or the actor itself is dropped
+      with its relation; an action whose target is its own subject while someone else does that same verb to it
+      («La nena parla amb el gat» read as «gat i nena parlen amb el gat») is the object misread as a subject: dropped.
+    Code only, nothing the sentence does not say is added."""
+    if not e:
+        return e
+    nedadors = [p["id"] for p in e["personatges"] if _nedador(p["id"])] + \
+        [id_extra(x) for x in e.get("extres") or [] if x.get("on") == "terra" and _nedador(id_extra(x))]
+    if nedadors and e["lloc"] not in LLOCS_AIGUA:
+        aigua = [i for t, i in _troba(frase)[0] if t == "llocs" and i in LLOCS_AIGUA]
+        # raw words, not normalised: «llaç» (a ribbon) must not read as «llac»
+        aigua = aigua or [PARAULES_AIGUA[w.lower()] for _, w in parells(frase) if w.lower() in PARAULES_AIGUA]
+        if aigua:
+            e = {**e, "lloc": aigua[0]}
+    sec = e["lloc"] is not None and e["lloc"] not in LLOCS_AIGUA
+    if sec and any(p["id"] in NEDADORS for p in e["personatges"]):
+        nomenats = {_formes_personatge().get(t) for t, _ in parells(frase)}
+        porten = {x.get("qui") for x in e.get("extres") or []}  # a wearer stays with what it wears
+        fora = {p["id"] for p in e["personatges"] if p["id"] in NEDADORS and p["id"] not in nomenats | porten}
+        if fora:
+            e = {**e, "personatges": [p for p in e["personatges"] if p["id"] not in fora],
+                 "accions": [a for a in e["accions"] if a["qui"] not in fora]}
+    llocs = ids("llocs")
+    hi_son = {p["id"] for p in e["personatges"]} | {id_extra(x) for x in e.get("extres") or []}
+    accions = []
+    for a in e["accions"]:
+        a = dict(a)
+        if a["fa"] in CAMINS_A_PEU and _nedador(a["qui"]) and not a.get("no"):
+            a["fa"] = "nedar"
+        d = a["desti"]
+        if d and d == a["qui"] and any(b["fa"] == a["fa"] and b["desti"] == d and b["qui"] != d
+                                       for b in e["accions"]):
+            continue
+        if d and (d == a["qui"] or (d in llocs and e["lloc"] and d != e["lloc"]) or (d not in llocs and d not in hi_son)):
+            a["desti"], a["relacio"] = None, None
+        accions.append(a)
+    return {**e, "accions": accions}
 
 
 def sense_extres_orfes(e: Optional[dict]) -> Optional[dict]:
