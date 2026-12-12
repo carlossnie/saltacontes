@@ -114,8 +114,10 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .opcions-lectura { display
 .missatge { grid-area: msg; margin: 0; min-height: 1.4em; color: var(--tinta-suau); font-size: calc(var(--t0) * .95); line-height: 1.35;
   text-wrap: pretty; }
 [data-tema="fosc"] .missatge { color: hsl(28 22% 26%); }
-.micro-zona { grid-area: mic; display: grid; justify-items: center; gap: .25rem; }
-.estat-micro { margin: 0; font-size: .85rem; font-weight: 700; color: var(--tinta-suau); white-space: nowrap; min-height: 1.2em; }
+/* fixed width + two reserved lines: the status text («Molt bé!» → «Toca o prem Espai») never moves the mic under a finger (#350) */
+.micro-zona { grid-area: mic; display: grid; justify-items: center; align-content: start; gap: .25rem; width: 7.5rem; }
+.estat-micro { margin: 0; font-size: .85rem; font-weight: 700; color: var(--tinta-suau); text-align: center; line-height: 1.2; min-height: 2.4em;
+  text-wrap: balance; }
 [data-tema="fosc"] .estat-micro { color: hsl(28 22% 26%); }
 .micro { --nivell: 0; position: relative; width: clamp(3.6rem, 15cqi, 4.8rem); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%;
   background: var(--accio); color: transparent; font-size: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
@@ -223,6 +225,7 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .opcions-lectura { display
   .llibre-lector { width: 100%; }
   .taula { padding-top: var(--e1); padding-bottom: max(var(--e2), env(safe-area-inset-bottom)); }
   .estat-micro { display: none; }
+  .micro-zona { width: auto; }
   .llibre-lector .llibre-centre { left: 0; top: 0; bottom: auto; translate: none; }
 }
 @media (forced-colors: active) { .micro::before { background: ButtonText; } }
