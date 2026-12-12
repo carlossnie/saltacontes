@@ -367,8 +367,8 @@ export default {
   centre: 88,
   passos: 15, // stop-motion on twos (at 30 fps): clay is moved by hand between photos
   molles: {cos: {f: 2.3, z: 0.24}, cua: {f: 2, z: 0.32}, ala: {f: 2.8, z: 0.36}, cap: {f: 2.4, z: 0.38}}, // jelly
-  css: `.estil-plastilina { background: linear-gradient(#CFEAFB, #EAF6FF 70%); }
-    .estil-plastilina::after { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: .35;
+  css: `.estil-plastilina { position: relative; background: linear-gradient(#CFEAFB, #EAF6FF 70%); }
+    .estil-plastilina::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; mix-blend-mode: multiply; opacity: .35;
       background-image: url("data:image/svg+xml;utf8,${encodeURIComponent(
         '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><filter id="f"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .45 0 0 0 0 .4 0 0 0 .35 0"/></filter><rect width="200" height="200" filter="url(#f)"/></svg>',
       )}"); }`,

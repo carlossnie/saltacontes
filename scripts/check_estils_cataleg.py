@@ -1,8 +1,8 @@
-"""Native drawings check for the «Paper retallat» and «Ombres xineses» styles (#360).
+"""Native drawings check for the «Paper retallat», «Ombres xineses», and «Plastilina» styles (#360, #379).
 
   python scripts/check_estils_cataleg.py [--port 8360] [--url URL] [--out DIR]
 
-Opens /static/galeria/cataleg.html?estil=paper|ombres (every catalogue character and place, still) and
+Opens /static/galeria/cataleg.html?estil=paper|ombres|plastilina (every catalogue character and place, still) and
 /static/galeria/index.html?estil=... on mock models, then checks per style:
   - 0 console / JS errors;
   - every character and place is the style's own drawing (no borrowed `.generic` / `.prop` «Conte dibuixat» art);
@@ -23,7 +23,7 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mobil import ROOT, wait_up  # noqa: E402
 
-ESTILS = ("paper", "ombres")
+ESTILS = ("paper", "ombres", "plastilina")
 FIGURES = """() => [...document.querySelectorAll('figure')].map((f) => {
   const s = f.querySelector('svg'), vb = s.viewBox.baseVal, g = s.querySelector(':scope > g');
   const a = f.querySelector('.actor'); const b = (a || g).getBBox(); const lloc = !a;

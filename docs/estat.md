@@ -121,9 +121,9 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   roster sync (needs OAuth + the Classroom API).
 - **Famílies**: read-only report of one child (nickname + class code), same numbers plus tales read.
 - The 2D engine (`frontend/comu/escena.js` + `comu/motor/`): springs and rigs, all 17 actions and 7 relations, the
-  stage kept between sentences, four styles (`?estil=dibuixat|paper|plastilina|ombres`). The default
-  `dibuixat`, `paper` and `ombres` styles draw every catalogue character and place natively (checked by
-  `scripts/check_estils_cataleg.py`); `plastilina` still borrows the `dibuixat` drawing for part of the catalogue. Review: `/static/galeria/` (motion), `galeria/cataleg.html` (stills).
+  stage kept between sentences, four styles (`?estil=dibuixat|paper|plastilina|ombres`). All four styles
+  (`dibuixat`, `paper`, `ombres`, and `plastilina`) draw every catalogue character and place natively (checked by
+  `scripts/check_estils_cataleg.py`). Review: `/static/galeria/` (motion), `galeria/cataleg.html` (stills).
   Default style: «Drac pintat» (Carlos, skills `estil-drac-pintat` + `animacio-principis-disney`): white page, one
   watercolour splash, dip-pen line, dust puffs, sighs, drifting leaves in the forest; mood tint kept light (`llum`).
   Camera with parallax sky (clouds drift at half the pan), framing per beat and landing shake; mood light, grey
