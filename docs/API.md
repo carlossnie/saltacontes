@@ -152,7 +152,15 @@ A sticker for a word with no emoji, drawn by the LLM (`escriure_dibuix` prompt) 
 plain shapes (`g path circle ellipse rect polygon polyline line`, no text, links, scripts or `url()`). Cached per word
 for the process. `null` (mock or outage): keep the sign. 400 empty or inappropriate word.
 
+#### `POST /api/escriure/foto` (multipart: `imatge`, JPEG/PNG/WebP ≤ 8 MB) → `{ "text", "via": "model|regles" }`
+The phone app's photo button (`movil/`). The image is read in memory by Tesseract on the server (`core/ocr.py`, `cat`
+data; not an AINA model, see `docs/decisiones.md`), never stored or logged. Rules tidy the raw text (noise lines,
+joined lines and cut words, all-capitals → sentence case); ALIA (`escriure_foto`) then fixes only reading errors, kept
+only if it stays the same text (`valida_text`). `text: ""` when no letters were found. 400 empty or not an image, 413
+too big, 503 `{ "error" }` when Tesseract is not installed or fails (the app asks the child to type or dictate).
+
 ### Jocs (`jocs`)
+
 #### `GET /api/jocs/preguntes/{conte}` → `{ "preguntes": [{ "tipus": "literal|inferencia", "pregunta", "opcions" }] }` (404 unknown tale)
 #### `POST /api/jocs/resposta` (JSON `{ "conte", "pregunta", "opcio", "alumne?", "classe?" }`) → `{ "correcta", "solucio" }` (404 unknown tale/question)
 #### `GET /api/jocs/vocabulari?llengua=es&alumne=anonim&classe=DEMO` → `{ "llengua", "nom_llengua", "paraules": [{ "paraula", "tipus": "personatge|lloc|emocio|cosa", "emoji", "traduccio"|null, "repassar" }] }`

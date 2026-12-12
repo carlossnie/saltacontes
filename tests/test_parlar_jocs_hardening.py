@@ -73,12 +73,16 @@ def test_parlar_audio_edge_cases():
     r_bad = client.post("/api/parlar/explica", content=b"not-multipart", headers={"content-type": "multipart/form-data"})
     assert r_bad.status_code == 400
 
-    # Weird content-type is sanitized instead of crashing
-    r_mime = client.post(
-        "/api/parlar/explica",
-        data={"conte": C},
-        files={"audio": ("a.webm", b"\x1aE\xdf\xa3", "audio/webm; codecs=opus\r\nX-Inject: 1")},
-    )
+    # Weird part content-type is sanitized instead of crashing. The body is built by hand: newer httpx clients refuse
+    # to send a control character in a multipart header, but a raw request (curl, a hostile client) still can.
+    frontera = "saltacontesfrontera"
+    cos = (
+        f'--{frontera}\r\nContent-Disposition: form-data; name="conte"\r\n\r\n{C}\r\n'
+        f'--{frontera}\r\nContent-Disposition: form-data; name="audio"; filename="a.webm"\r\n'
+        "Content-Type: audio/webm; codecs=opus\x0bX-Inject: 1\r\n\r\n"
+    ).encode() + b"\x1aE\xdf\xa3" + f"\r\n--{frontera}--\r\n".encode()
+    r_mime = client.post("/api/parlar/explica", content=cos,
+                         headers={"content-type": f"multipart/form-data; boundary={frontera}"})
     assert r_mime.status_code == 200
 
 

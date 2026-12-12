@@ -18,6 +18,7 @@ each, `router(ctx)`, never import each other). Each feature has its page in `fro
 | --- | --- | --- |
 | `backend/` | FastAPI: core, domain, features, `data/` (catalogue, tales), `prompts/` | `backend/AGENTS.md` |
 | `frontend/` | Plain HTML/CSS/JS pages served by the backend (no build) | `frontend/AGENTS.md` |
+| `movil/` | Phone app (PWA at `/movil/`), independent from `frontend/` | `movil/AGENTS.md` |
 | `contracts/escena.md` | Scene script, catalogue, engine and tale formats (shared by back and front) | — |
 | `docs/API.md` | HTTP contract | — |
 | `docs/idea.md`, `docs/estat.md` | The idea and its rules; what works today and its limits | — |
