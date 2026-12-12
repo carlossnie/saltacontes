@@ -8,7 +8,7 @@
 // first use, the engine only near Aparença, the boy only while on screen.
 import { capSVG, crearPersonatge } from "/static/comu/personatge.js";
 import { desa, escolta, esborraTot, llegeix, restableix } from "/static/comu/ajustos.js";
-import { LLENGUES, muntaCapcalera } from "/static/comu/capcalera.js";
+import { LLENGUES, muntaCapcalera, tornaDeConfiguracio } from "/static/comu/capcalera.js";
 import { arriba, enllacos, surt } from "/static/comu/transicio.js";
 import { anuncia } from "/static/comu/anuncia.js";
 import * as armari from "/static/comu/armari.js";
@@ -948,7 +948,10 @@ dialeg.addEventListener("close", () => {
 });
 
 // ── start ──
-muntaCapcalera(undefined, { tornar: "/", etiquetaTornar: "Torna a l'inici" });
+{ // back to the page the settings were opened from (comu/capcalera.js remembers it), else home
+  const tornar = tornaDeConfiguracio("/");
+  muntaCapcalera(undefined, { tornar, etiquetaTornar: tornar === "/" ? "Torna a l'inici" : "Torna enrere" });
+}
 enllacos();
 sincronitzaTot(ajustos);
 escolta((a) => sincronitzaTot(a));

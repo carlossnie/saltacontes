@@ -218,3 +218,9 @@ html.iris-arriba::after { content: ""; position: fixed; inset: 0; z-index: 9999;
 [data-moviment="redueix"] *, [data-moviment="redueix"] *::before, [data-moviment="redueix"] *::after {
   animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 [data-moviment="redueix"] * { transition-duration: .18s !important; transition-property: opacity, background-color, color !important; }
+
+/* play with the boy (comu/personatge.js): grab him anywhere on his body */
+.personatge-capa { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; overflow: hidden; }
+.personatge-capa .personatge { z-index: auto; }
+.personatge-toc { cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.agafant-personatge, .agafant-personatge * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }

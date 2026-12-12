@@ -189,7 +189,7 @@ if (!potGravar) {
 const { data } = await api("/api/llegir/contes");
 totsContes = data?.contes || [];
 if (!totsContes.length) {
-  $("diu").textContent = "Ara no trobo els contes. Torna-ho a provar d'aquí a una estona.";
+  $("diu").textContent = "Ara no trobo els contes. Prova-ho més tard.";
   $("parla").disabled = true;
 }
 const inicial = params.get("conte");

@@ -1,7 +1,9 @@
 """Reader retry check (1280 px desktop + 375 px touch, offline):
 1. Stale preview of attempt A must not touch attempt B (375 px touch);
 2. Targeted missed-word retry (<50% missed words -> retry only missed words, keeping greens intact, sending `fetes`);
-3. Full-sentence retry (>=50% missed words -> full reset to word 1, no `fetes`).
+3. Full-sentence retry (>=50% missed words -> full reset to word 1, no `fetes`);
+4. Live words kept (#445): the retry's live follow hears the missed words but the final transcript loses them; the
+   sentence still completes and, after the page's last sentence, the page turn unlocks.
 
   python scripts/check_reader_retry.py [--url http://127.0.0.1:8021] [--port 8021] [--out DIR] [--chromium PATH]
 
@@ -330,9 +332,10 @@ def run_targeted_retry(br, url: str, mobile: bool, check, shot) -> None:
         wait_recording(page, False)
         page.wait_for_function("document.querySelector('#frase span[data-frase=\"1\"][data-fase=\"actual\"]')", timeout=5000)
         s2_done = page.evaluate(SNAP_SENTENCE, 0)
+        final_fetes_csv = "0,1,2,3,4,5,6,7,8"  # + the words the live follow confirmed in this recording (#445)
         check(
-            script["final_fetes"].get(2) == expected_fetes_csv,
-            f"targeted ({tag}): final intent sent fetes={expected_fetes_csv!r} (got {script['final_fetes'].get(2)!r})",
+            script["final_fetes"].get(2) == final_fetes_csv,
+            f"targeted ({tag}): final intent sent fetes={final_fetes_csv!r} (got {script['final_fetes'].get(2)!r})",
         )
         check(
             s2_done["ok"] == list(range(11)) and not s2_done["amber"] and "frase següent" in s2_done["msg"],
@@ -342,6 +345,81 @@ def run_targeted_retry(br, url: str, mobile: bool, check, shot) -> None:
         check(not ov2["overflowX"] and ov2["micVisible"], f"targeted ({tag}): no overflow after completion ({ov2})")
         check(not errors, f"targeted ({tag}): zero console/JS errors ({errors[:3]})")
         shot(page, f"targeted-3-done-{ 'mobile' if mobile else 'desktop' }.png")
+    finally:
+        ctx.close()
+
+
+def run_live_kept_retry(br, url: str, mobile: bool, check, shot) -> None:
+    """#445 (the live AINA bug): the targeted retry's live follow turns every missed word green, but the final
+    transcript of the short clip loses them (empty, a Whisper hallucination). The live words must count: the final
+    intent sends them in `fetes`, sentence 0 completes, and once sentence 1 is read the page turn unlocks."""
+    tag = "375px touch" if mobile else "1280px desktop"
+    ctx, page, errors = open_reader(br, url, mobile=mobile)
+    try:
+        s1 = "El drac estava trist perquè no tenia amics."
+        script = {
+            "attempt": 1,
+            # sentence 0 (11 words): attempt 1 misses 5,7,9,10; attempt 2 live hears them, final hears nothing useful
+            "preview_text": {1: "Hi havia una", 2: "drac que al bosc", 3: s1},
+            "final_text": {1: "Hi havia una vegada un petit vivia", 2: "Gràcies", 3: s1},
+            "final_fetes": {},
+        }
+
+        def forward(endpoint: str):
+            def handler(route):
+                body = route.request.post_data_buffer or b""
+                att = script["attempt"]
+                fetes = parse_field(body, "fetes")
+                text = script["preview_text" if endpoint == "segueix" else "final_text"][att]
+                if endpoint == "intent":
+                    script["final_fetes"][att] = fetes
+                form = {"conte": parse_field(body, "conte") or "drac-petit",
+                        "frase": parse_field(body, "frase") or "0", "text": text}
+                if fetes:
+                    form["fetes"] = fetes
+                real = ctx.request.post(f"{url}/api/llegir/{endpoint}", multipart=form)
+                route.fulfill(status=real.status, content_type="application/json", body=real.body())
+            return handler
+
+        page.route("**/api/llegir/segueix", forward("segueix"))
+        page.route("**/api/llegir/intent", forward("intent"))
+        goto_drac_petit(page, url)
+
+        def attempt(n: int, live_js: str) -> None:
+            script["attempt"] = n
+            toggle_mic(page, mobile)
+            wait_recording(page, True)
+            page.wait_for_function(live_js, timeout=8000)
+            # a completed live reading may auto-stop by itself (#277); otherwise stop by hand
+            for _ in range(20):
+                if n in script["final_fetes"]:
+                    break
+                page.wait_for_timeout(200)
+            if n not in script["final_fetes"] and page.locator("#llegeix").get_attribute("aria-pressed") == "true":
+                with page.expect_response("**/api/llegir/intent", timeout=10000):
+                    toggle_mic(page, mobile)
+            wait_recording(page, False)
+            page.wait_for_timeout(300)
+
+        attempt(1, "document.querySelectorAll('#frase span[data-frase=\"0\"].ok').length >= 1")
+        page.wait_for_function("document.querySelectorAll('#frase span[data-frase=\"0\"].falta').length === 4", timeout=5000)
+        attempt(2, "document.querySelectorAll('#frase span[data-frase=\"0\"].ok').length === 11")
+        page.wait_for_function("document.querySelector('#frase span[data-frase=\"1\"][data-fase=\"actual\"]')", timeout=5000)
+        done = page.evaluate(SNAP_SENTENCE, 0)
+        check(script["final_fetes"].get(2) == ",".join(str(k) for k in range(11)),
+              f"live-kept ({tag}): final intent carries the live words in fetes (got {script['final_fetes'].get(2)!r})")
+        check(done["ok"] == list(range(11)) and not done["amber"],
+              f"live-kept ({tag}): a lost final transcript keeps sentence 0 complete ({done})")
+        check(page.locator("button.passa.endavant").is_disabled(),
+              f"live-kept ({tag}): page still locked while sentence 1 is unread")
+
+        page.wait_for_timeout(800)
+        attempt(3, "document.querySelectorAll('#frase span[data-frase=\"1\"].ok').length >= 5")
+        page.wait_for_function("!document.querySelector('button.passa.endavant').disabled", timeout=5000)
+        check(not page.locator("button.passa.endavant").is_disabled(),
+              f"live-kept ({tag}): reading the last sentence unlocks the page turn")
+        check(not errors, f"live-kept ({tag}): zero console/JS errors ({errors[:3]})")
+        shot(page, f"live-kept-{'mobile' if mobile else 'desktop'}.png")
     finally:
         ctx.close()
 
@@ -501,6 +579,7 @@ def main() -> int:
             run_stale_preview_check(br, url, check, shot)
             for mobile in (False, True):
                 run_targeted_retry(br, url, mobile, check, shot)
+                run_live_kept_retry(br, url, mobile, check, shot)
                 run_full_sentence_retry(br, url, mobile, check, shot)
             br.close()
     finally:

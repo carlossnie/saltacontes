@@ -20,6 +20,12 @@
 //   p.gira(cap, { queda })     queda: true keeps the turn even after actions that return to front.
 //   p.saluda()                 a ~1 s wave with the near arm (a smile under reduced motion).
 //   capSVG(avatar, vestit)     head-only SVG string (fixed markup, ids validated) for the header and chips.
+//   joc: false                 opts out of play (on by default, on every page): a tap makes him talk or emote (too
+//                              many quick taps and he gets cross), a drag lifts him like an invisible hand holding his
+//                              collar (he dangles and swings, never below his floor, never off screen); let go in the
+//                              air and he falls, lands dizzy, shakes it off and walks back. Play only offsets the
+//                              drawing (joc.dx, joc.alt): this.x / this.y stay the page's, so he returns to wherever
+//                              the page wants him by then.
 import { ajust, ambCelebracions, ambPersonatge, escolta, movimentReduit } from "./ajustos.js";
 import { anuncia } from "./anuncia.js";
 
@@ -39,6 +45,16 @@ export const AVATARS = {
   turquesa: { samarreta: "hsl(176 55% 44%)", fosc: "hsl(178 56% 29%)" },
   gris: { samarreta: "hsl(30 6% 62%)", fosc: "hsl(30 6% 42%)" },
 };
+
+// what he says when played with (short, warm; a tap cycles through FRASES_TOC)
+const FRASES_TOC = ["Hola!", "Hi, hi! Fa pessigolles!", "Llegim un conte?", "Visca!", "Som-hi!", "M'encanten els contes!",
+  "Ets genial!", "Hop! Hop!"];
+const FRASES_AVIS = ["Ei! Més a poc a poc!", "Uf, quantes pessigolles!", "Ja n'hi ha prou, eh?"];
+const FRASES_ENFADAT = ["Grrr! Prou, que m'enfado!", "Prou! Ara estic enfadat!"];
+const FRASES_CALMA = ["Ja està. Amics?", "Uf… ja se m'ha passat."];
+const FRASES_AGAFAT = ["Uaaa! Estic volant!", "Ei! On em portes?", "Que alt!"];
+const FRASES_MAREIG = ["Quin mareig…", "Uf, tot dona voltes!"];
+const triaDe = (llista, rnd) => llista[Math.floor(rnd() * llista.length)];
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -368,6 +384,17 @@ export function capSVG(avatar = ajust("avatar") || "taronja", vestit = ajust("ve
 }
 
 const tots = new Set();
+// while he is played with he is drawn on this layer over the whole page (no container clips or covers him)
+let capaJoc = null;
+function capaDalt() {
+  if (!capaJoc || !capaJoc.isConnected) {
+    capaJoc = document.createElement("div");
+    capaJoc.className = "personatge-capa";
+    capaJoc.setAttribute("aria-hidden", "true");
+    document.body.append(capaJoc);
+  }
+  return capaJoc;
+}
 let numFiltres = 0;
 let rellotge = null, darrer = 0;
 let manual = false;
@@ -398,7 +425,7 @@ export const rellotgeDeProves = {
 };
 
 class Personatge {
-  constructor(contenidor, { mida = 140, mirant = "front", x = 0, y = 0, avatar, vestit, pausaFora = false } = {}) {
+  constructor(contenidor, { mida = 140, mirant = "front", x = 0, y = 0, avatar, vestit, pausaFora = false, joc = true } = {}) {
     this.pare = contenidor;
     this.avatar = avatar;
     // no explicit look → the child's settings, live
@@ -433,8 +460,11 @@ class Personatge {
     this.cara = "neutre"; // neutre | content | sorpres
     this.objecte = null;
     this.pols = [];
+    this.bal = new Molla(0, 1.4, 0.16); // pendulum swing while held (degrees around the neck)
+    this.joc = { fase: null, dx: 0, alt: 0, t: 0, tocs: [], iFrase: 0, iEmote: 0 };
     this.repos();
     this._construeix();
+    if (joc) this._muntaJoc();
     this.vesteix(vestit ?? (this.segueixAjustos ? ajust("vestit") : undefined));
     this.mesura(mida);
     if (this.segueixAjustos) {
@@ -533,6 +563,7 @@ class Personatge {
     const cap = this.cap = el("g", {}, cos);
     this.orellaDarrere = el("circle", { r: 3.6, fill: pell, stroke: linia, "stroke-width": 1.6 }, cap);
     el("circle", { cx: 0, cy: 0, r: 15, fill: pell, stroke: linia, "stroke-width": 1.8 }, cap);
+    this.vermell = el("ellipse", { cx: 0, cy: 3, rx: 12, ry: 9, fill: "hsl(356 85% 56%)", opacity: 0 }, cap); // cross: red face
     this.pigues = el("g", {}, cap);
     this.pigues2 = el("g", {}, cap);
     this.punts = [], this.galtes = []; // freckles and rosy cheeks share the cheek groups that follow the turn
@@ -546,7 +577,7 @@ class Personatge {
     el("ellipse", { rx: 3.3, ry: 4.3, fill: "var(--pell-fosca, hsl(36 80% 62%))", stroke: linia, "stroke-width": 1.5 }, this.orella);
     el("path", { d: "M 1 -1.8 Q -1.4 -1 -0.6 1.6", fill: "none", stroke: linia, "stroke-width": 1.1, "stroke-linecap": "round" }, this.orella);
     this.nas = el("path", { fill: "none", stroke: linia, "stroke-width": 1.5, "stroke-linecap": "round" }, cap);
-    this.ulls = [0, 1].map(() => {
+    this.ulls = [0, 1].map((k) => {
       const g = el("g", {}, cap);
       const obert = el("g", {}, g);
       const blanc = null;
@@ -554,13 +585,19 @@ class Personatge {
       const brill = el("circle", { r: 0.6, fill: "#FFFDF6" }, obert);
       const feliç = el("path", { d: "M -2.4 0.8 Q 0 -2.6 2.4 0.8", fill: "none", stroke: linia, "stroke-width": 1.8, "stroke-linecap": "round" }, g);
       const cella = el("path", { fill: "none", stroke: CAB, "stroke-linecap": "round", display: "none" }, g);
-      return { g, obert, blanc, nina, brill, feliç, cella };
+      const espiral = el("path", { d: "M 0 0 a 0.7 0.7 0 1 1 1.4 0 a 1.4 1.4 0 1 1 -2.8 0 a 2.1 2.1 0 1 1 4.2 0", fill: "none",
+        stroke: linia, "stroke-width": 0.9, "stroke-linecap": "round", opacity: 0 }, g);
+      const enfadat = el("path", { d: k ? "M -2.6 -4 L 2.8 -6.2" : "M -2.8 -6.2 L 2.6 -4", fill: "none", stroke: linia,
+        "stroke-width": 1.7, "stroke-linecap": "round", opacity: 0 }, g);
+      return { g, obert, blanc, nina, brill, feliç, cella, espiral, enfadat };
     });
     this.boca = el("path", { fill: "none", stroke: linia, "stroke-width": 1.7, "stroke-linecap": "round", "stroke-linejoin": "round" }, cap);
     this.pelRetall = el("g", {}, cap); // not transformed: the clip stays on the head while the hair swings
     this.pel = el("g", {}, this.pelRetall);
     this.ulleresG = el("g", {}, cap);
     this.barretG = el("g", {}, cap);
+    this.estrelles = el("g", { opacity: 0, fill: OR, stroke: linia, "stroke-width": 0.7, "stroke-linejoin": "round" }, cap);
+    for (let i = 0; i < 3; i++) el("path", { d: estrella(0, 0, 3.4, 1.5) }, this.estrelles);
     // near arm last (over the body) and the object it holds
     this.d.bN = membre(cos, pell, 5.4);
     braçPeces(this.d.bN, "var(--samarreta)");
@@ -684,7 +721,12 @@ class Personatge {
     const peus = (-VB.y / VB.h) * this.mida; // px from the top of the svg to the feet
     const e = this._estil || (this._estil = {});
     const posa = (k, v) => { if (e[k] !== v) { e[k] = v; this.arrel.style[k] = v; } };
-    posa("transform", `translate3d(${f1(this.x - this.w / 2)}px, ${f1(-this.y + (this.mida - peus))}px, 0) scale(${this.escala.toFixed(3)})`);
+    let ox = 0, oy = 0;
+    if (this._dalt) { // on the top layer: same place on screen as inside the container
+      const cr = this.pare.getBoundingClientRect();
+      ox = cr.left; oy = cr.bottom - capaJoc.clientHeight;
+    }
+    posa("transform", `translate3d(${f1(ox + this.x + this.joc.dx - this.w / 2)}px, ${f1(oy - this.y + (this.mida - peus))}px, 0) scale(${this.escala.toFixed(3)})`);
     posa("transformOrigin", `50% ${f1(peus)}px`);
     posa("opacity", this.opacitat.toFixed(3));
   }
@@ -702,6 +744,8 @@ class Personatge {
       this.t += h;
       const x0 = this.x;
       for (const f of [...this.feines]) f(h);
+      if (this.joc.fase) this._pasJoc(h);
+      this.bal.pas(h);
       const vx = (this.x - x0) / h;
       this._vida(h);
       this.gir.pas(h);
@@ -760,7 +804,7 @@ class Personatge {
     const respira = 1 + Math.sin(this.t * 2 * Math.PI * 0.3) * 0.012;
     const sy = clamp(m.sy.x, 0.62, 1.4) * respira;
     const sx = 1 / Math.sqrt(sy);
-    at(this.cos, "transform", `translate(0 ${f1(-m.alt.x)}) scale(${(s * sx).toFixed(3)} ${sy.toFixed(3)}) rotate(${f1(m.rot.x)} 0 -48)`);
+    at(this.cos, "transform", `translate(0 ${f1(-m.alt.x)}) rotate(${f1(this.bal.x)} 0 -66) scale(${(s * sx).toFixed(3)} ${sy.toFixed(3)}) rotate(${f1(m.rot.x)} 0 -48)`);
     const om = clamp(1 - m.alt.x / 70, 0.35, 1);
     at(this.ombra, "rx", f1(17 * om * this.escala));
     at(this.ombra, "opacity", om.toFixed(2));
@@ -826,8 +870,11 @@ class Personatge {
       const gran = this.cara === "sorpres" ? 1.3 : 1;
       const esc = Math.max(0.08, (1 - this.parpella) * gran);
       at(u.obert, "transform", `scale(${gran.toFixed(2)} ${esc.toFixed(2)})`);
-      at(u.obert, "opacity", this.cara === "content" ? "0" : "1");
+      at(u.obert, "opacity", this.cara === "content" || this.cara === "marejat" ? "0" : "1");
       at(u.feliç, "opacity", this.cara === "content" ? "1" : "0");
+      at(u.espiral, "opacity", this.cara === "marejat" ? "1" : "0");
+      if (this.cara === "marejat") at(u.espiral, "transform", `rotate(${f1((this.t * 420) % 360)} 0.35 0)`);
+      at(u.enfadat, "opacity", this.cara === "enfadat" ? "1" : "0");
       at(u.nina, "cx", f1(clamp(mx + perfil * 0.5, -1, 1.1)));
       at(u.nina, "cy", f1(my));
       at(u.brill, "cx", f1(clamp(mx + perfil * 0.5, -1, 1.1) + 0.6));
@@ -835,7 +882,14 @@ class Personatge {
       if (k === 0) at(u.g, "opacity", perfil > 0.85 ? "0.0" : "1"); // the far eye hides in profile
     });
     const bx = lerp(0, 8.4, perfil);
-    if (this.cara === "sorpres") {
+    at(this.vermell, "opacity", this.cara === "enfadat" ? "0.42" : "0");
+    if (this.cara === "marejat") {
+      at(this.boca, "d", `M ${f1(bx - 4.5)} 7.4 q 1.5 -1.8 3 0 t 3 0 t 3 0`);
+      at(this.boca, "fill", "none");
+    } else if (this.cara === "enfadat") {
+      at(this.boca, "d", `M ${f1(bx - 4)} 9 Q ${f1(bx)} 5.2 ${f1(bx + 4)} 9`);
+      at(this.boca, "fill", "none");
+    } else if (this.cara === "sorpres") {
       at(this.boca, "d", `M ${f1(bx - 1.6)} 8 a 1.8 2.3 0 1 0 3.6 0 a 1.8 2.3 0 1 0 -3.6 0`);
       at(this.boca, "fill", "hsl(8 60% 36%)");
     } else if (this.cara === "content") {
@@ -865,6 +919,13 @@ class Personatge {
       at(this.patilles[1], "opacity", clamp(1 - perfil * 2, 0, 1).toFixed(2));
     }
     if (this.antifac) at(this.antifac, "d", antifac(xs, ullLluny === "1"));
+    // dizzy stars circling over his head
+    const marejat = this.cara === "marejat";
+    at(this.estrelles, "opacity", marejat ? "1" : "0");
+    if (marejat) this.estrelles.childNodes.forEach((e, k) => {
+      const a = this.t * 5 + (k * 2 * Math.PI) / 3;
+      at(e, "transform", `translate(${f1(Math.cos(a) * 15)} ${f1(-23 + Math.sin(a) * 4)})`);
+    });
     // dust puffs
     while (this.grupPols.childElementCount < this.pols.length) el("circle", {}, this.grupPols);
     [...this.grupPols.children].forEach((c, k) => {
@@ -1279,13 +1340,19 @@ class Personatge {
     b.className = "bombolla-paper entra";
     b.setAttribute("aria-hidden", "true"); // the live region already says it
     b.textContent = text;
-    this.pare.append(b);
-    const amplePare = this.pare.clientWidth;
+    let ox = 0, oy = 0;
+    if (this._dalt) { // he is on the top layer: so is what he says
+      const cr = this.pare.getBoundingClientRect();
+      ox = cr.left; oy = capaJoc.clientHeight - cr.bottom;
+      capaJoc.append(b);
+    } else this.pare.append(b);
+    const amplePare = this._dalt ? capaJoc.clientWidth : this.pare.clientWidth;
     const w = b.offsetWidth;
-    const left = clamp(this.x - w / 2, 4, Math.max(4, amplePare - w - 4));
+    const x = ox + this.x + this.joc.dx;
+    const left = clamp(x - w / 2, 4, Math.max(4, amplePare - w - 4));
     b.style.left = `${left}px`;
-    b.style.bottom = `${this.y + this.mida * 0.98}px`;
-    b.style.setProperty("--cua", `${clamp(this.x - left, 16, w - 16)}px`);
+    b.style.bottom = `${oy + this.y + this.joc.alt + this.mida * 0.98}px`;
+    b.style.setProperty("--cua", `${clamp(x - left, 16, w - 16)}px`);
     clearTimeout(this.tempsBombolla);
     this.tempsBombolla = setTimeout(() => { if (this.bombolla === b) { b.remove(); this.bombolla = null; } },
       durada ?? 2400 + text.length * 55);
@@ -1349,6 +1416,248 @@ class Personatge {
     });
   }
 
+  // ── play (on by default; crearPersonatge(…, { joc: false }) opts out) ──
+  // A tap: he talks or emotes; many quick taps and he gets cross. A drag: an invisible hand lifts him by the collar,
+  // he dangles and swings; let go in the air and he falls, lands dizzy and walks back. Everything here only offsets
+  // the drawing (joc.dx px sideways, joc.alt px up), so the page's x / y stay its own and he walks back to them.
+  _muntaJoc() {
+    const r = this.toc = el("rect", { x: -24, y: -118, width: 48, height: 120, fill: "none", "pointer-events": "all", class: "personatge-toc" });
+    this.cos.prepend(r);
+    r.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false }); // the finger drags him, not the page
+    r.addEventListener("pointerdown", (e) => this._premJoc(e));
+    r.addEventListener("pointermove", (e) => this._mouJoc(e));
+    r.addEventListener("pointerup", (e) => this._deixaJoc(e, false));
+    r.addEventListener("pointercancel", (e) => this._deixaJoc(e, true));
+    r.addEventListener("lostpointercapture", (e) => this._deixaJoc(e, true));
+  }
+
+  /** Over everything while played with (true), back into the page's container when play ends (false). */
+  _aDalt(si) {
+    if (!!si === !!this._dalt || this.destruit) return;
+    this._dalt = !!si;
+    if (si) capaDalt().append(this.arrel); else this.pare.append(this.arrel);
+    this._estil = null; // repaint the transform for the new parent
+    this._posa();
+  }
+
+  _premJoc(e) {
+    const j = this.joc;
+    if (e.button !== 0 || this.destruit || j.premut || !ambPersonatge()) return;
+    e.preventDefault();
+    e.stopPropagation(); // the stage under him (swipes, turntables) does not see it
+    this._aDalt(true); // before the capture: moving the node later would drop it
+    try { this.toc.setPointerCapture(e.pointerId); } catch { /* old browsers: moves still arrive while over him */ }
+    const cr = this.pare.getBoundingClientRect();
+    j.premut = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), mogut: false,
+      offX: e.clientX - cr.left - (this.x + j.dx), offY: cr.bottom - e.clientY - (this.y + j.alt) };
+  }
+
+  _mouJoc(e) {
+    const j = this.joc, p = j.premut;
+    if (!p || p.id !== e.pointerId) return;
+    e.stopPropagation();
+    if (!p.mogut) {
+      if (Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 7) return;
+      p.mogut = true;
+      if (!j.fase) j.gir0 = this.girQueda ?? this.gir.obj;
+      j.fase = "agafat"; j.t = 0; j.vx = 0; j.va = 0;
+      this.cara = "sorpres";
+      document.documentElement.classList.add("agafant-personatge");
+      this.parla(triaDe(FRASES_AGAFAT, this.rnd), { durada: 1500 });
+    }
+    // keep the grabbed point under the finger, inside the screen, never below his floor
+    const cr = this.pare.getBoundingClientRect();
+    const mig = this.w / 2;
+    const xPant = clamp(e.clientX - p.offX, mig, Math.max(mig, innerWidth - mig)); // his centre on screen
+    j.objDx = xPant - cr.left - this.x;
+    const sostre = Math.max(0, cr.bottom - this.y - this.mida * 1.05); // head under the top of the screen
+    j.objAlt = clamp(cr.bottom - e.clientY - p.offY - this.y, 0, sostre);
+    if (!manual) engega();
+  }
+
+  _deixaJoc(e, cancel) {
+    const j = this.joc, p = j.premut;
+    if (!p || p.id !== e.pointerId) return;
+    j.premut = null;
+    document.documentElement.classList.remove("agafant-personatge");
+    if (p.mogut) {
+      if (this._quiet()) { // reduced motion: back to his place with a short cross-fade
+        j.fase = "fon";
+        this._fon(() => { j.dx = 0; j.alt = 0; this.m.alt.salta(0); this.bal.salta(0); this.cara = "neutre"; })
+          .then(() => { if (j.fase === "fon") this._acabaJoc(); });
+        return;
+      }
+      j.fase = "cau"; j.t = 0;
+      j.cr = this.pare.getBoundingClientRect(); // read once: no layout reads in the 240 Hz steps
+      j.altMax = j.alt;
+      j.va = clamp(j.va, -1200, 700);
+      j.vx = clamp(j.vx * 0.5, -900, 900);
+    } else if (!cancel && performance.now() - p.t0 < 650) this._tocat();
+    if (!j.fase) this._aDalt(false);
+  }
+
+  _tocat() {
+    const j = this.joc, ara = performance.now();
+    j.tocs = j.tocs.filter((t) => ara - t < 3500);
+    j.tocs.push(ara);
+    if (j.fase === "enfadat") return;
+    if (ara < (j.calmaFins || 0)) { this.parla("Hmpf!", { durada: 1100 }); return; }
+    const n = j.tocs.length;
+    if (n >= 7) { // too many: he gets cross (stomps, red face, steam), then makes up
+      j.tocs = [];
+      j.gir0 = this.girQueda ?? this.gir.obj;
+      this.gir.obj = 0;
+      j.fase = "enfadat"; j.t = 0; j.vapor = 0;
+      this.parla(triaDe(FRASES_ENFADAT, this.rnd), { durada: 2000 });
+      if (!manual) engega();
+      return;
+    }
+    if (n >= 4) { this.parla(triaDe(FRASES_AVIS, this.rnd), { durada: 1500 }); this._emocio(() => this.reacciona("sorpres")); return; }
+    if (j.fase) return; // dizzy or walking back: busy
+    this.parla(FRASES_TOC[j.iFrase++ % FRASES_TOC.length], { durada: 1900 });
+    const emotes = [() => this.saluda(), () => this.reacciona("content"), () => this.celebra(), () => this.reacciona("anima"),
+      () => this.reacciona("sorpres")];
+    this._emocio(emotes[j.iEmote++ % emotes.length]);
+  }
+
+  /** One emote at a time: taps while one plays only change what he says (a spam never piles up a queue). */
+  _emocio(fn) {
+    const j = this.joc;
+    if (j.emocio) return;
+    j.emocio = true;
+    Promise.resolve(fn()).finally(() => { j.emocio = false; });
+  }
+
+  _acabaJoc() {
+    const j = this.joc;
+    j.fase = null; j.dx = 0; j.alt = 0;
+    this.bal.obj = 0;
+    this.m.rot.obj = 0;
+    this.cara = "neutre";
+    this._relaxa();
+    this.objectiu(REPOS);
+    if (j.gir0 != null) this.gir.obj = j.gir0;
+    this._aDalt(false);
+  }
+
+  /** One fixed step of play; runs after the page's actions, so while he plays his pose is his own. */
+  _pasJoc(h) {
+    const j = this.joc;
+    j.t += h;
+    const u2px = this.mida / VB.h; // px per drawing unit
+    const quiet = this._quiet();
+    const dinsPantalla = () => {
+      const cr = j.cr, mig = this.w / 2;
+      const x = clamp(cr.left + this.x + j.dx, mig, Math.max(mig, innerWidth - mig));
+      j.dx = x - cr.left - this.x;
+    };
+    if (j.fase === "agafat") {
+      const dx0 = j.dx, a0 = j.alt;
+      const k = 1 - Math.exp(-h * (quiet ? 80 : 24));
+      j.dx += ((j.objDx ?? j.dx) - j.dx) * k;
+      j.alt += ((j.objAlt ?? j.alt) - j.alt) * k;
+      const f = Math.min(1, h * 12);
+      j.vx += ((j.dx - dx0) / h - j.vx) * f;
+      j.va += ((j.alt - a0) / h - j.va) * f;
+      if (quiet) { this.m.alt.salta(j.alt / u2px); return; }
+      const s = j.t;
+      if (s > 0.7 && this.cara === "sorpres") this.cara = "content"; // the fright passes: floating is fun
+      // held by the collar: the body trails the hand like a pendulum, legs paddle, arms loose and up
+      this.bal.obj = clamp(j.vx * 0.04, -40, 40) + Math.sin(s * 2.1) * 4;
+      const p = Math.sin(s * 3.4), q = Math.sin(s * 2.5 + 1);
+      this.objectiu({ cN: [16 + 18 * p, 26 + 12 * p], cL: [-8 - 18 * p, 30 - 12 * p], bN: [62 + 14 * q, 36], bL: [-58 + 14 * q, 36],
+        incl: 0, rot: 0, sy: 1.05, cap: clamp(-j.vx * 0.012, -10, 10) });
+      const flota = j.alt > 6 ? Math.sin(s * 2.6) * 2.4 : 0; // a slow hover
+      this.m.alt.salta(Math.max(0, j.alt / u2px + flota));
+    } else if (j.fase === "cau") {
+      j.va -= 2600 * h;
+      j.alt += j.va * h;
+      const sostre = Math.max(0, j.cr.bottom - this.y - this.mida * 1.05);
+      if (j.alt > sostre) { j.alt = sostre; j.va = Math.min(0, j.va); } // a throw up stops at the top of the screen
+      j.altMax = Math.max(j.altMax, j.alt);
+      j.vx *= 1 - Math.min(1, h * 1.5);
+      j.dx += j.vx * h;
+      dinsPantalla();
+      this.cara = "sorpres";
+      this.bal.obj = 0;
+      const ag = Math.sin(j.t * 26); // arms windmill on the way down
+      this.objectiu({ bN: [150 + 18 * ag, 20], bL: [-150 + 18 * ag, 20], cN: [24, 30], cL: [-14, 36], incl: -4, rot: 0, sy: 1.08 });
+      if (j.alt <= 0) {
+        j.alt = 0;
+        const fort = j.altMax > this.mida * 0.35;
+        this.m.sy.salta(fort ? 0.66 : 0.84);
+        this.m.sy.v += fort ? 4 : 2;
+        this.bal.salta(0);
+        this._pols(1, fort ? 6 : 3); this._pols(-1, fort ? 6 : 3);
+        this.cara = fort ? "marejat" : "neutre";
+        this._relaxa();
+        if (fort) this.parla(triaDe(FRASES_MAREIG, this.rnd), { durada: 2000 });
+        j.fase = fort ? "marejat" : "torna"; j.t = 0; j.dx0 = null;
+      }
+      this.m.alt.salta(j.alt / u2px);
+    } else if (j.fase === "marejat") {
+      this.m.alt.salta(0);
+      const s = j.t;
+      if (s < 1.9) { // head circles, body sways, stars spin
+        const w = s * 6.5, fluix = Math.min(1, s * 3);
+        this.objectiu({ cap: Math.sin(w) * 13 * fluix, incl: Math.cos(w) * 6 * fluix, sy: 0.95, bN: [14, 12], bL: [-14, 12],
+          cN: [5 + 4 * Math.sin(w * 0.5), 6], cL: [-5 - 4 * Math.sin(w * 0.5), 6] }, { freq: 4, zeta: 0.5 });
+      } else if (s < 2.35) { // shakes it off
+        this.cara = "neutre";
+        this.objectiu({ cap: Math.sin(s * 42) * 11, incl: 0, sy: 1 });
+      } else { j.fase = "torna"; j.t = 0; j.dx0 = null; this.objectiu({ cap: 0 }); }
+    } else if (j.fase === "torna") {
+      this.m.alt.salta(0);
+      if (j.dx0 == null) {
+        j.dx0 = j.dx;
+        j.dur = clamp(Math.abs(j.dx) / (this.mida * 1.9), 0.38, 2.4);
+        if (Math.abs(j.dx) < 2) { this._acabaJoc(); return; }
+        this.gir.obj = -Math.sign(j.dx);
+        this.objectiu({ incl: 4 });
+        for (const k of ["bL", "bN", "cL", "cN"]) for (const sm of this.m[k]) { sm.freq = 9; sm.zeta = 0.7; }
+      }
+      const u = clamp(j.t / j.dur, 0, 1), e = easeInOut(u);
+      j.dx = j.dx0 * (1 - e);
+      const fase = (Math.abs(j.dx0) * e / (this.mida * 0.36)) * Math.PI;
+      const amp = Math.min(1, u * 6, (1 - u) * 6);
+      const sn = Math.sin(fase), cs = Math.cos(fase);
+      this.objectiu({
+        cN: [26 * sn * amp, 38 * Math.max(0, cs) * amp + 4], cL: [-26 * sn * amp, 38 * Math.max(0, -cs) * amp + 4],
+        bN: [-22 * sn * amp, 18 + 8 * Math.max(0, sn)], bL: [22 * sn * amp, 18 + 8 * Math.max(0, -sn)],
+      });
+      this.m.alt.salta(1.6 * Math.abs(cs) * amp);
+      if (u >= 1) this._acabaJoc();
+    } else if (j.fase === "enfadat") {
+      this.m.alt.salta(0);
+      const s = j.t;
+      if (quiet) { this.cara = "enfadat"; if (s > 1.4) this._calma(); return; }
+      if (s < 1.9) { // stomps, fists down, head shaking, steam from the head
+        this.cara = "enfadat";
+        const w = Math.sin(s * 9);
+        this.objectiu({ incl: 5, cap: Math.sin(s * 17) * 5, bN: [-24, 24], bL: [24, 24], sy: 1 - 0.06 * Math.abs(w),
+          cN: [14 * Math.max(0, w), 56 * Math.max(0, w) + 4], cL: [-14 * Math.max(0, -w), 56 * Math.max(0, -w) + 4] }, { freq: 10, zeta: 0.6 });
+        const pic = w > 0 ? 1 : -1;
+        if (j.pic != null && pic !== j.pic) this._pols(pic, 2); // a stomp lands: dust
+        j.pic = pic;
+        j.vapor -= h;
+        if (j.vapor <= 0) {
+          j.vapor = 0.22;
+          for (const sx of [-1, 1]) this.pols.push({ x: sx * 13, y: -112, vx: sx * (8 + this.rnd() * 10), vy: -(30 + this.rnd() * 18),
+            r: 2.6 + this.rnd() * 1.8, t: 0, vida: 0.6 });
+        }
+      } else this._calma();
+    }
+  }
+
+  _calma() {
+    const j = this.joc;
+    j.calmaFins = performance.now() + 2200;
+    j.pic = null;
+    this._acabaJoc();
+    this.parla(triaDe(FRASES_CALMA, this.rnd), { durada: 2200 });
+    this._emocio(() => this.reacciona("content"));
+  }
+
   estat() {
     const r = this.svg.getBoundingClientRect();
     return { x: this.x, y: this.y, mida: this.mida, mirant: this.gir.obj > 0.3 ? "dreta" : this.gir.obj < -0.3 ? "esquerra" : "front",
@@ -1357,6 +1666,7 @@ class Personatge {
 
   destrueix() {
     this.destruit = true;
+    if (this.joc.premut) document.documentElement.classList.remove("agafant-personatge");
     tots.delete(this);
     this.deixaDEscoltar?.();
     this.observador?.disconnect();
