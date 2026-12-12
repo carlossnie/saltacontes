@@ -67,7 +67,7 @@ The child's library: tales the teacher assigned to the class first (in the teach
 #### `GET /api/llegir/contes/{id}` → `{ "id", "titol", "autor", "nivell", "portada", "frases": [{ "text", "escena" }], "pagines": [{ "text", "frases": [index, …], "escena" }] }` (404 unknown). A page groups 1-3 consecutive sentences with one scene (`escena` may be `null` on a corpus page without catalogue words; the reader displays `portada` as fallback). `frases` stays for per-sentence reading (`intent`/`pista` still index sentences).
 Questions and glossary are not sent.
 
-#### `POST /api/llegir/intent` (multipart: `conte`, `frase` (index), `audio` **or** `text` (kept for tests/integrations; the reader only sends audio), `suport?` (ignored by the reader since #274), `durada_ms?`, `alumne?`, `classe?`)
+#### `POST /api/llegir/intent` (multipart: `conte`, `frase` (index), `audio` **or** `text` (kept for tests/integrations; the reader only sends audio), `suport?` (ignored by the reader since #274), `fetes?` (optional comma-separated word indices already confirmed, for targeted retry of missed words), `durada_ms?`, `alumne?`, `classe?`)
 ```jsonc
 { "paraules": [{ "text": "drac", "estat": "ok|aprox|falta" }],
   "classificacio": [{ "text": "drac", "categoria": "correcta|aproximada|pronunciacio_possible|incompleta|omesa|substituida|repetida|autocorregida|incerta|pendent",
@@ -87,7 +87,7 @@ Preview and final use the same ordered alignment including sound-like spellings 
 Only final requests record progress. `classificacio` provides conservative transcript-based reading observations
 (not clinical pronunciation assessment or acoustic confidence); uncertain words map to `estat_visual: "pendent"`.
 
-#### `POST /api/llegir/segueix` (multipart: `conte`, `frase`, `audio` **or** `text`)
+#### `POST /api/llegir/segueix` (multipart: `conte`, `frase`, `audio` **or** `text`, `fetes?` (optional comma-separated confirmed word indices for targeted retry))
 Live follow-along: the page sends the audio recorded **so far** every ~1.5 s while the button is held. Stores nothing
 (no progress, audio dropped after transcribing).
 ```jsonc

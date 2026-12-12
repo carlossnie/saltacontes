@@ -181,3 +181,55 @@ def test_free_mode_records_nothing():
     # the same hint outside free mode is recorded
     client.post("/api/llegir/pista", json={"conte": C, "frase": 0, "text": f.split()[0], "llengua": "es", **who})
     assert a.pistes[C] == 1
+
+
+def test_targeted_retry_with_fetes_completes_sentence_and_live_follow():
+    frase_text = contes.conte(C)["frases"][0]["text"]
+    words = frase_text.split()
+    assert len(words) >= 4
+    # Simulate child already read every word except indices 1 and -1
+    missing = [1, len(words) - 1]
+    fetes = ",".join(str(k) for k in range(len(words)) if k not in missing)
+
+    # Live follow with only the first missing word advances cursor to the second missing word
+    r_live1 = client.post("/api/llegir/segueix", data={"conte": C, "frase": 0, "text": words[missing[0]], "fetes": fetes})
+    assert r_live1.status_code == 200
+    d1 = r_live1.json()
+    assert d1["paraules"][missing[0]]["estat"] in ("ok", "aprox")
+    assert d1["actual"] == missing[1]
+    assert d1["acabada"] is False
+
+    # Live follow with both missing words finishes the sentence
+    r_live2 = client.post(
+        "/api/llegir/segueix",
+        data={"conte": C, "frase": 0, "text": f"{words[missing[0]]} {words[missing[1]]}", "fetes": fetes},
+    )
+    assert r_live2.status_code == 200
+    d2 = r_live2.json()
+    assert d2["acabada"] is True
+    assert d2["llegida"] is True
+
+    # Final intent with only 1 of the 2 missing words stays incomplete (does not unlock yet)
+    r_part = client.post(
+        "/api/llegir/intent",
+        data={"conte": C, "frase": 0, "text": words[missing[0]], "fetes": fetes, "alumne": "repas", "classe": "REP"},
+    )
+    assert r_part.status_code == 200
+    assert r_part.json()["llegida"] is False
+
+    # Final intent with both missing words marks the whole sentence read and returns the scene
+    r_done = client.post(
+        "/api/llegir/intent",
+        data={
+            "conte": C,
+            "frase": 0,
+            "text": f"{words[missing[0]]} {words[missing[1]]}",
+            "fetes": fetes,
+            "alumne": "repas",
+            "classe": "REP",
+        },
+    )
+    assert r_done.status_code == 200
+    done = r_done.json()
+    assert done["llegida"] is True
+    assert all(w["estat"] in ("ok", "aprox") for w in done["paraules"])
