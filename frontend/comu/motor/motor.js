@@ -8,6 +8,8 @@ export const NS = "http://www.w3.org/2000/svg";
 export const W = 1200;
 export const H = 600;
 export const TERRA = 500; // ground line in stage units
+/** Size words of the scene script (`mida`): scale factors on the drawing's own size. */
+export const MIDES = {gran: 1.55, petit: 0.6};
 
 // ── maths ─────────────────────────────────────────────────────────────────────────────────────────
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -853,7 +855,7 @@ export class Actor {
   }
 
   async caminaFins(x, {vel = 170, corre = false} = {}) {
-    this.dir = Math.sign(x - this.x) || this.dir;
+    if (!this.rotul) this.dir = Math.sign(x - this.x) || this.dir; // a word sign never mirrors its letters
     if (Math.abs(x - this.x) < 2) return;
     this.camina = true;
     this.corre = corre;
@@ -880,7 +882,7 @@ export class Actor {
     this.sy.v += 5.4; // stretch on take-off
     this.e.pols(this.x, this.y, 3);
     const x0 = this.x;
-    if (dx) this.dir = Math.sign(dx);
+    if (dx && !this.rotul) this.dir = Math.sign(dx);
     if (dx) this.fins = x0 + dx;
     await this.e.anima(0.35 + h / 500, (e, k) => {
       this.alt = -h * 4 * k * (1 - k);
@@ -1012,7 +1014,7 @@ export class Actor {
 
   /** Size from the sentence («un drac gegant», «un gat petit»): grows or shrinks with a springy pop. */
   async mida(quina) {
-    const f = {gran: 1.55, petit: 0.6}[quina];
+    const f = MIDES[quina];
     if (!f) return;
     this.s0 ??= this.s;
     const s0 = this.s, s1 = this.s0 * f;
