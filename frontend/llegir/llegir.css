@@ -5,6 +5,10 @@
 body.lector { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; --repassa: hsl(34 78% 32%); }
 [data-tema="fosc"] body.lector { --repassa: hsl(32 82% 26%); }
 [data-contrast="alt"] body.lector { --repassa: hsl(30 85% 24%); }
+/* #458 «digues-me!»: words still to say in a retry are red (>= 5:1 on the page paper of every theme) */
+body.lector { --digues: hsl(4 74% 38%); }
+[data-tema="fosc"] body.lector { --digues: hsl(4 78% 30%); }
+[data-contrast="alt"] body.lector { --digues: hsl(4 85% 27%); }
 .lector .boto-paper.principal { background: var(--tomaquet-fosc); }
 .llibre-lector .portada-llibre .autor-portada { opacity: 1; }
 .lector .capcalera { flex: none; }
@@ -65,6 +69,17 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .opcions-lectura { display
 .frase .falta, .frase .escolta { color: var(--repassa); text-decoration: underline wavy var(--repassa); text-decoration-thickness: .07em;
   text-underline-offset: .26em; }
 .frase .actual { background: color-mix(in srgb, var(--girasol) 42%, transparent); }
+/* #458: a word to say again is red with a second cue (thick underline + dashed outline); the current one is solid,
+   wears a small mic and breathes, so a child who does not read instructions still sees «say me». Never a ✗. */
+.frase .pendent { color: var(--digues); text-decoration: underline solid var(--digues); text-decoration-thickness: .12em;
+  outline: 2px dashed color-mix(in srgb, var(--digues) 60%, transparent); outline-offset: .05em;
+  background: color-mix(in srgb, var(--digues) 8%, transparent); }
+.frase .pendent.actual { outline: 3px solid var(--digues); background: color-mix(in srgb, var(--digues) 14%, transparent); }
+.frase .pendent.actual::after { content: ""; position: absolute; right: -.35em; top: -.55em; width: .62em; height: .62em; border-radius: 50%;
+  background: var(--digues); -webkit-mask: var(--marca-micro) center / contain no-repeat; mask: var(--marca-micro) center / contain no-repeat; }
+[data-moviment="ple"] .frase .pendent.actual { animation: digues 1.4s ease-in-out infinite; }
+@keyframes digues { 50% { transform: scale(1.1); } }
+@media (forced-colors: active) { .frase .pendent { outline-color: Highlight; } }
 .frase.escoltant .actual { background: var(--salvia-pastel); }
 [data-moviment="ple"] .frase.veu-activa .actual { animation: respira 1.1s ease-in-out infinite; }
 @keyframes respira { 50% { background-color: color-mix(in srgb, var(--girasol) 70%, transparent); } }
@@ -87,6 +102,7 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .opcions-lectura { display
 .frase.mode-pronunciacio .aprox::after { display: none; }
 .frase.mode-pronunciacio .incorrecta { color: hsl(24 70% 34%); text-decoration: underline wavy hsl(24 70% 40%); text-underline-offset: .26em; }
 [data-tema="fosc"] .frase.mode-pronunciacio .incorrecta { color: hsl(24 75% 28%); }
+.lectura { --marca-micro: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect x='8.4' y='2.4' width='7.2' height='12' rx='3.6'/><path d='M5.4 11 a6.6 6.6 0 0 0 13.2 0' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'/><path d='M12 17.8 V21' stroke='%23000' stroke-width='2.6' stroke-linecap='round'/></svg>"); }
 .lectura { --marca-ok: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M4 12.5 L9.5 18 L20 6' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>"); }
 
 /* paper sparkles of a page read all green */

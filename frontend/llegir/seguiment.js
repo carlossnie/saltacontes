@@ -81,6 +81,34 @@ export function decideixRepas(paraules, prevFetes = null) {
   return { mode: "paraules", fetes, pendents };
 }
 
+/** Gentle limit (#458): after this many attempts at one sentence the child goes on even with words still pending,
+ *  and after this many failed requests in a row (ASR/gateway down) the sentence counts as read. */
+export const MAX_INTENTS = 4;
+export const MAX_FALLADES = 2;
+
+/**
+ * The final decision for one reading attempt (#458), deterministic in the words alone: a sentence is read only when
+ * every word is ok/aprox (now or in an earlier attempt). The backend's `llegida` (>= 70 % of the words) and
+ * `assistida` flags no longer complete a sentence with words still missing: that is what made a word skipped in the
+ * middle of a long sentence pass silently while the same skip in a short one was asked again. They only keep a mostly
+ * read sentence in word-by-word retry instead of asking for the whole sentence. After `MAX_INTENTS` attempts the
+ * child is never kept stuck (`forcada`).
+ * Returns { completa, forcada, repas } where `repas` is the decideixRepas() result.
+ */
+export function decideixFinal(paraules, { prevFetes = null, llegida = false, assistida = false, intents = 1 } = {}) {
+  let repas = decideixRepas(paraules, prevFetes);
+  if (repas.mode === "completada") return { completa: true, forcada: false, repas };
+  if (repas.mode === "frase" && (llegida || assistida)) {
+    const pendents = new Set(repas.pendents);
+    const idx = indexosParaules(paraules);
+    const fetes = new Set();
+    idx.forEach((k, b) => { if (!pendents.has(k)) fetes.add(b); });
+    repas = { mode: "paraules", fetes, pendents: repas.pendents };
+  }
+  if (intents >= MAX_INTENTS) return { completa: true, forcada: true, repas };
+  return { completa: false, forcada: false, repas };
+}
+
 export function aplicaParcial(estat, resposta) {
   if (!estat || !resposta || !Array.isArray(resposta.paraules)) return estat;
   const n = estat.paraules.length;
