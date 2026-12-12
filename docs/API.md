@@ -317,4 +317,8 @@ Returns one tale with the fields above plus `"portada_font_url"` and Saltacontes
 API requests reject HTML tags and control characters in submitted text, query parameters and form fields. Individual
 strings are limited to 10,000 characters, and `nom`, `alumne` and `classe` fields to 128 characters; endpoint-specific
 limits still apply. Invalid inputs return a generic 422 without echoing the submitted value. Malformed forms may return
-400, and the existing request-body limits return 413. Line breaks and tabs remain valid in text.
+400, and the existing request-body limits return 413. Line breaks and tabs remain valid in text. An unexpected server error returns
+a generic 500 `{"error"}` (never the exception text or a traceback); `/api/tts` and `/api/transcriu` turn any provider
+failure into their 503. A `veu` that is not a short token is ignored (default voice). Classroom bodies cap `classe` at
+40, `curs_id`/`tasca` at 100 and `conte`/`titol`/`nom` at 200 characters (422 above); a malformed homework due date is
+sent to Classroom without a due date.

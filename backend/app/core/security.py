@@ -114,6 +114,12 @@ async def _validation_error(request: Request, exc: RequestValidationError):
     return JSONResponse(status_code=422, content={"detail": "Entrada no vàlida."})
 
 
+async def _server_error(request: Request, exc: Exception):
+    # Never echo the exception: its message may hold a key, an env value, a path or a child's text. Type only in the log.
+    log.error("Unhandled %s on %s %s", type(exc).__name__, request.method, request.url.path)
+    return JSONResponse(status_code=500, content={"error": "Alguna cosa no ha anat bé. Torna-ho a provar."})
+
+
 class SlidingWindow:
     """Allow `limit` hits per key per `WINDOW` seconds. `limit <= 0` means unlimited."""
 
@@ -329,6 +335,7 @@ class SecurityMiddleware:
 def install(app, settings) -> None:
     app.router.route_class = SafeInputRoute
     app.add_exception_handler(RequestValidationError, _validation_error)
+    app.add_exception_handler(Exception, _server_error)
     app.add_middleware(SecurityMiddleware, settings=settings)
 
 
