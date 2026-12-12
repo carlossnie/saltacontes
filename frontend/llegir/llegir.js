@@ -6,7 +6,7 @@
 import { $, api, perfil, veu, mantenPerGravar } from "/static/comu/api.js";
 import { pinta } from "/static/comu/escena.js";
 import { botoLliura, demanaNom, enllacSaltacontes } from "/static/comu/classroom.js";
-import { aplicaParcial, creaSeguiment, esParaula, vistaFinalPronunciacio, vistaSeguiment } from "/static/llegir/seguiment.js";
+import { aplicaParcial, creaSeguiment, esParaula, lecturaCompleta, vistaFinalPronunciacio, vistaSeguiment } from "/static/llegir/seguiment.js";
 import { muntaLlibre } from "/static/comu/llibre.js";
 import { muntaCapcalera, LLENGUES } from "/static/comu/capcalera.js";
 import { crearPersonatge } from "/static/comu/personatge.js";
@@ -14,6 +14,7 @@ import { arriba, enllacos, nota } from "/static/comu/transicio.js";
 import { ajust, movimentReduit } from "/static/comu/ajustos.js";
 import { anuncia } from "/static/comu/anuncia.js";
 import { so, reprodueix, encamina } from "/static/comu/so.js";
+import { creaAutoAtura } from "/static/llegir/autoatura.js";
 import { creaGuia, estatGuia, notaResposta, notaVeu, veuTotal } from "/static/llegir/guia.js";
 
 demanaNom();
@@ -693,6 +694,10 @@ function pintaGuia() {
   }
   if (guia.parlant) rafGuia = requestAnimationFrame(pintaGuia); // silence: freeze the fill, drop the hint, stop
 }
+// Auto-stop (#277): once fresh recognition shows the sentence fully read, the recording ends by itself after a short
+// grace, through the same stop path as a manual stop (so the last chunk is included). `micro` handle = mantenPerGravar.
+let microCtl = null, tokenAuto = null;
+const autoAtura = creaAutoAtura(() => { if (microCtl && tokenAuto) microCtl.acaba(tokenAuto); });
 function posaVeuActiva(activa) {
   const on = Boolean(activa && seguiment && !seguiment.acabada);
   $("frase").classList.toggle("veu-activa", on);
@@ -701,6 +706,8 @@ function posaVeuActiva(activa) {
   if (!rafGuia) rafGuia = requestAnimationFrame(pintaGuia);
 }
 function reiniciaSeguiment() {
+  autoAtura.cancela();
+  tokenAuto = null;
   aturaGuia();
   seguiment = null;
   sessio++;
@@ -708,7 +715,8 @@ function reiniciaSeguiment() {
   posaVeuActiva(false);
 }
 async function segueix(blob, signal) {
-  if (!seguiment || seguiment.acabada) return;
+  // keep evaluating fresh previews until completion evidence is sufficient (an isolated last word is not enough)
+  if (!seguiment || lecturaCompleta(seguiment)) return;
   const sess = sessio, n = ++seq, audio = new File([blob], nomAudio(blob), { type: blob.type });
   const veuEnviada = guia ? veuTotal(guia, performance.now()) : 0;
   const r = await api("/api/llegir/segueix", { signal, timeout: 5000, form: forma({ audio }) });
@@ -720,6 +728,7 @@ async function segueix(blob, signal) {
   seguiment = aplicaParcial(seguiment, r.data);
   notaResposta(guia, { abans: actualAbans, actual: seguiment.actual, paraules: seguiment.paraules.map((w) => w.text), veuEnviada });
   if (seguiment.acabada) posaVeuActiva(false);
+  if (lecturaCompleta(seguiment) && microCtl) { tokenAuto = microCtl.activa(); autoAtura.completa(Boolean(tokenAuto)); }
   // Confirmed words render at once (CSS colour fades soften batches); a staggered reveal was measured slower (#202).
   mostraFrase(ambEnganxats(vistaSeguiment(seguiment), i));
   // the book updates its spans in place: move the guide now, so the old fill never lingers on a confirmed word
@@ -857,7 +866,8 @@ new MutationObserver(() => {
 }).observe(micro, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["aria-pressed"] });
 
 let nivell = 0;
-mantenPerGravar(micro, async (blob, ms) => {
+microCtl = mantenPerGravar(micro, async (blob, ms) => {
+  autoAtura.cancela(); // final attempt is on its way: no timer may fire a second one
   $("missatge").textContent = "Un moment, que t'escolto…";
   reiniciaSeguiment(); // drop live answers still in flight; final intent is always authoritative
   const audio = new File([blob], nomAudio(blob), { type: blob.type });
@@ -872,7 +882,8 @@ mantenPerGravar(micro, async (blob, ms) => {
     : msg;
 }, segueix, {
   alterna: true,
-  onVeu: posaVeuActiva,
+  // the real mic speech state feeds the auto-stop; posaVeuActiva(false) on completion is only visual
+  onVeu(activa) { autoAtura.veu(activa); posaVeuActiva(activa); },
   onNivell(rms) {
     nivell += (Math.min(1, rms / 0.12) - nivell) * 0.5;
     micro.style.setProperty("--nivell", nivell.toFixed(3));

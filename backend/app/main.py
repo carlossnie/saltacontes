@@ -20,6 +20,7 @@ from .core import perf
 from .core.config import FRONTEND_DIR
 from .core.context import get_context
 from .core.security import install as install_security
+from .core.security import protect_routes
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("app")
@@ -61,11 +62,15 @@ def salut():
     return {"ok": True}
 
 
-app.include_router(core_api.router(ctx))
+core_router = core_api.router(ctx)
+protect_routes(core_router)
+app.include_router(core_router)
 home = None
 for name in ctx.settings.features:
     feature = importlib.import_module(f".features.{name}", __package__)
-    app.include_router(feature.router(ctx))
+    feature_router = feature.router(ctx)
+    protect_routes(feature_router)
+    app.include_router(feature_router)
     home = home or getattr(feature, "PAGE", None)
     log.info("Feature mounted: %s", name)
 

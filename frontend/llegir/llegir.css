@@ -35,18 +35,21 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .opcions-lectura { display
   padding: clamp(.9rem, 7.5%, 3rem) clamp(.9rem, 8%, 3.2rem) clamp(.7rem, 5%, 2rem) clamp(1.1rem, 11%, 3.8rem); }
 .llibre[data-pagines="1"] .pagina-dreta { padding: var(--e3) var(--e3) var(--e2) var(--e4); }
 .llibre[data-pagines="1"] .pagina-esquerra { padding: var(--e4) var(--e4) var(--e1); }
-.text-pagina { position: relative; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column;
-  justify-content: safe center; outline-offset: -3px; scrollbar-width: thin; }
-.lectura { margin: 0; max-width: 45ch; color: var(--tinta);
+.text-pagina { position: relative; flex: 1; min-width: 0; min-height: 0; max-width: 100%; overflow-x: hidden; overflow-y: auto;
+  display: flex; flex-direction: column; justify-content: safe center; padding: .15em .25em .25rem;
+  outline-offset: -3px; scrollbar-width: thin; }
+.lectura { margin: 0; width: 100%; max-width: min(45ch, 100%); min-width: 0; color: var(--tinta); overflow-wrap: anywhere;
   font-size: calc(clamp(1rem, min(6.4cqi, 6.6cqh), calc(var(--t2) * 1.1)) * var(--escala-text, 1));
   line-height: var(--interlineat, 1.7); }
 .text-pagina[data-llarg="1"] .lectura { font-size: calc(clamp(1rem, min(5.4cqi, 5.2cqh), var(--t2)) * var(--escala-text, 1)); }
 .text-pagina[data-llarg="2"] .lectura { font-size: calc(clamp(.95rem, min(4.6cqi, 4.3cqh), var(--t1)) * var(--escala-text, 1)); }
 
 /* words: tap for a hint; green + underline + check when read, amber wavy when to practise, never red */
-.frase span { display: inline-block; position: relative; padding: 0 .07em; margin: 0 -.07em; border-radius: .3em .35em .28em .32em;
-  cursor: pointer; text-decoration-thickness: .075em; text-underline-offset: .24em; -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: color .2s ease, background-color .2s ease; }
+.frase { overflow-wrap: anywhere; }
+.frase span { display: inline-block; position: relative; max-width: 100%; overflow-wrap: anywhere; padding: 0 .07em; margin: 0 -.07em;
+  border-radius: .3em .35em .28em .32em; cursor: pointer; text-decoration-thickness: .075em; text-underline-offset: .24em;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-user-select: none; user-select: none;
+  transition: color .2s ease, background-color .2s ease; }
 .frase span[data-fase="despres"] { color: color-mix(in srgb, var(--tinta) 80%, var(--full)); }
 @media (hover: hover) { .frase span:hover { background: hsl(var(--ombra-color) / .08); } }
 .frase span.tocada { background: var(--girasol-pastel); }
@@ -152,16 +155,34 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .opcions-lectura { display
 .pista-veu .ona { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 
 /* ── practise one word: a slip laid over the bottom of the page ── */
-.practica { position: absolute; z-index: 26; left: 6%; right: 6%; bottom: 4%; padding: var(--e3) var(--e3) var(--e3) var(--e4);
+.practica { position: absolute; z-index: 26; left: 6%; right: 6%; bottom: 4%; max-height: 92%; overflow-y: auto;
+  padding: var(--e3) var(--e3) var(--e3) var(--e4);
   background: var(--full); color: var(--tinta); border-radius: var(--r-tall); box-shadow: var(--ombra-2); rotate: -.4deg; }
 [data-moviment="ple"] .practica:not([hidden]) { animation: llista-obre .3s var(--ease-salt); transform-origin: 50% 100%; }
 .practica-cap { display: flex; align-items: center; justify-content: space-between; gap: var(--e2); }
-.practica-titol { font-size: var(--t1); }
-.practica-tanca { color: var(--tinta); }
+.practica-titol { font-size: var(--t1); overflow-wrap: anywhere; }
+.practica-tanca { color: var(--tinta); flex: none; }
 .practica-tanca:hover { background: hsl(var(--ombra-color) / .1); }
-.practica-msg, .practica-pista { margin: .2rem 0; }
+.practica-msg, .practica-pista { margin: .2rem 0; overflow-wrap: anywhere; }
 .practica-pista { color: var(--malva-fosc); font-weight: 700; }
-.practica-botons { display: flex; flex-wrap: wrap; gap: var(--e2); margin-top: var(--e2); }
+.practica-botons { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e2); margin-top: var(--e2); }
+.practica-botons .boto-paper { width: 100%; min-width: 0; min-height: 3rem; padding: .45rem .85rem .5rem;
+  text-align: center; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
+.practica-botons .boto-paper:hover,
+.practica-botons .boto-paper:active,
+.practica-botons .boto-paper[aria-pressed="true"] { transform: none; }
+.practica-botons .boto-paper:disabled { opacity: .55; cursor: default; }
+.practica-botons .boto-paper[aria-pressed="true"] { box-shadow: 0 .08rem 0 var(--tomaquet-fosc), 0 0 0 .35rem hsl(9.5 72% 50% / .2); }
+@container (max-height: 24rem) {
+  .practica { left: 4%; right: 4%; bottom: 2%; max-height: 96%; padding: var(--e2) var(--e3); }
+  .practica-tanca { min-width: 2.5rem; min-height: 2.5rem; }
+  .practica-msg, .practica-pista { margin: .1rem 0; font-size: .92em; line-height: 1.25; }
+  .practica-botons { gap: var(--e1); margin-top: var(--e1); }
+  .practica-botons .boto-paper { padding: .35rem .75rem .4rem; }
+}
+@container (max-width: 17.5rem) {
+  #practica-grava { min-height: max(3rem, calc(2.5em + .85rem)); }
+}
 
 /* ── «Seguim on ho havíem deixat?» ── */
 .avis-marcador { position: absolute; z-index: 24; inset: auto 6% 6% 8%; padding: var(--e3) var(--e4); background: var(--full);
