@@ -154,13 +154,40 @@ laptop 1440×900                                              phone 390×844
              [←][→] canvia  [↑] entra   (key hint, first visit only, no touch)
 ```
 
-- Doors ≈ 38 % of the usable height on a laptop, gap ≈ one door width, centred as a pair.
-- The open door: the leaf turns in perspective on a visible hinge, warm radial light inside, a trapezoid beam on the
-  floor, three dust motes, a glow on the frame edge. Inside the doors: shelves with spines (Llegir), a pencil and
-  moving scribbles (Escriure).
-- ← → / A D: run to the other door; ↑ Enter Space: enter. Click/tap a door: run there if needed, then enter.
-  Horizontal swipe changes door. Doors are real links with `aria-label`; Tab order works without arrows.
-- Greeting (Bagel, `text-wrap: balance`): chosen by date, hour and visit history (§7), never the same twice in a row.
+Built in `frontend/inici/` (`index.html`, `inici.css`, `inici.js`, `salutacions.js`) and served at `/` (the
+fallback of `main.py` when no feature defines `PAGE` and `HOME_PAGE` is empty). The old settings form + menu stays at
+`/static/index.html` until `configuracio/` replaces it; Jocs, Parlar, Mestres and Famílies are not on the home.
+
+- Size: everything follows the door width `--w` (height `--w × φ`): `min(38dvh / φ, available width / 3.3)`, gap
+  `clamp(.4w, rest, w)` (one door width on a laptop and a tablet); phones (< 34rem) `width / 2.6`; short landscape
+  `45dvh / φ` with the greeting on one line. `main` clips horizontal overflow (the halo and the beam may bleed out).
+- A door is a real `<a>` (`aria-label` «Llegir: obre la biblioteca» / «Escriure: obre el quadern», described by a
+  hidden line on the keys) holding paper pieces: a frame of two cut layers (`--full-2` + `--full`) with `--ombra-2`,
+  a lintel strip laid over it, a floor contact shadow, hinges on the jamb. Leaves: salvia (Llegir, hinge left) and
+  malva (Escriure, hinge right), two panels and a girasol knob.
+- State lives in `data-estat`: `quieta` (open, no animation: first paint and arrivals), `oberta` (opening),
+  `tancant` (closing), `tancada`. Opening: the leaf is pulled a little first (anticipation), swings inwards past its
+  rest (`rotateY` 84° → 76°, perspective 2.4w) and settles; closing bumps into the frame and the lintel jiggles
+  (follow-through). Open door: a warm lit room inside, a glow on the inner frame edge, a halo behind the frame that
+  breathes slowly, a trapezoid beam on the floor, three dust motes, and the label's girasol swash. Inside: shelves
+  with book spines (Llegir); a pinned sheet where scribbles draw themselves while a pencil follows (Escriure).
+- Dark: the night; halo and beam grow, and a closed door leaks a line of light under it.
+- The boy (`crearPersonatge`, 60 % of the door height) stands a step in front of the open door, in `.actor` (a layer
+  over the doors, coordinates measured from the frames on every resize). Starts at Llegir, or at the door of the page
+  the child came back from (`document.referrer`, else the last door in `saltacontes.visita` when an iris note exists).
+- ← → / A D move focus to the other door; focusing a door (Tab, arrows, the skip link) runs him there with
+  `corre(x)`. The door he leaves shuts at once; the one he reaches opens when 32 % of the run is left (it follows his
+  position, so the «animation speed» setting slows both). Newer choices replace waiting ones, so mashing the arrows
+  ends at the last door. ↑ Enter Space (on a door or on the page) / click / tap: run there if needed, `entra()`
+  towards the doorway, and `surt(url, {x, y})` closes the iris on it. Horizontal swipe (touch, `touch-action: pan-y`)
+  runs the way the finger goes; the click that may follow a swipe is ignored. Modified clicks open a new tab.
+- Arrival: `arriba(doorway)`; with an iris note he steps out of that door (`surt`), and again after a bfcache back.
+- Key hint (paper keycaps «← → per triar», «Enter per entrar»): only without `hover: none` / `pointer: coarse`,
+  hidden after the first key use (`saltacontes.pista-portes`), `.no-essencial` (simple mode hides it).
+- Reduced motion: no run (the character's 220 ms cross-fade), the leaf does not turn: the closed leaf fades out while
+  a second, already-open leaf fades in; no dust, no writing, no breathing light. Character hidden: same flows.
+- Greeting (Bagel first sentence, Andika the rest, `text-wrap: balance`, long nicknames wrap and shrink): chosen by
+  date, visit history, weekend and hour (§7), never the same twice in a row.
 
 ### Library (`llegir/biblioteca.html`)
 
@@ -179,16 +206,42 @@ laptop                                                            phone
                                                                     └──────────────────────────┘
 ```
 
-- Mode switch: one big two-position toggle (`role="radiogroup"`), icon + text, saved in `ajustos.mode`; the boy holds
-  the mic or the book of the chosen mode. Assigned covers wear a small stamp with the teacher's mode and ignore the switch.
-- Carousel: scroll-snap, arrows, drag, keyboard; `mask-image` fade on both ends; covers entering/leaving the
-  visible strip scale like a drop (IntersectionObserver → class, CSS transition with overshoot).
-- Grid: 12 per page (4/3/2 columns), pagination re-renders only the grid (`?pagina=`, `history.pushState`), filter
-  dialog (`<dialog>`, chips with icons), search unfolding from the magnifier (accent-insensitive, debounced).
-- Hover/focus: warm halo around the cover + bounce 1 → 1.06 with overshoot.
-- Choosing: the boy jumps to the cover, the cover ripples (`feTurbulence` + `feDisplacementMap`), he dives in, the
-  cover grows to fill the screen and becomes the closed book of the reader (stored rect → the reader starts the
-  closed book from the same place). Reduced motion: a fade.
+- Mode switch: one big two-position toggle (`role="radiogroup"`, arrows/Home/End), icon + text, saved in
+  `ajustos.mode` (`veu` | `lliure`); in the header's centre slot from 50rem up, a bar fixed at the bottom (safe area)
+  below. The boy holds the mic or the book of the chosen mode. Al meu aire opens `llegir/index.html?conte=<id>&lliure=1`.
+- Assigned covers (`GET /api/llegir/biblioteca` → `assignat`, `mode_assignat`) wear a round paper stamp with the
+  teacher's mode (🎤 / 📖) and always open in that mode, whatever the toggle says. The teacher picks the mode per tale
+  in `mestre/` (Contes assignats); `POST /api/mestre/assignats` takes `contes: [{id, mode}]` (old `[id]` form still works).
+- «De la mestra» carousel (hidden when nothing is assigned): scroll-snap strip, paper arrow buttons (hidden on
+  `hover: none`), mouse drag (touch scrolls natively, a drag never opens a tale), ← → Home End between covers;
+  `mask-image` fades only on the sides that hide more covers. The drop: an IntersectionObserver marks covers that
+  leave the strip (`.fora`: shrink to .8/.72 and dim) and replays `cau` on the ones that come back (stretch, squash,
+  overshoot); covers visible on arrival do not move.
+- «Contes» shelves: every non-assigned tale, server order, 12 per page, 4/3/2 columns by container query (54/34rem);
+  each cover stands on a paper plank (`.fusta`) that joins its neighbours into one shelf per row. Pagination
+  (‹ 1 2 3 … 19 ›, «2 de 19» when narrow) re-renders only the shelves with a 130 ms slide out / 340 ms slide in, keeps
+  the scroll and the focus, writes `?pagina=` with `pushState` (back/forward work).
+- Filter: the funnel opens `<dialog class="full">` «Quins contes vols veure?» (focus on the first chip, Tab kept
+  inside, Esc/backdrop close, focus back to the funnel). Chips with big icons (`aria-pressed`, a tick too, not only
+  colour): Edat 3–8 (the tale's age range contains it), De què va? (`catalegs.generes`), Quant dura? curt ≤ 2 min /
+  mitjà ≤ 5 / llarg (from `temps_lectura_min`, shown as 1-2-3 leaves), Ja l'has llegit? nous / ja llegits
+  (`pagines_llegides`). OR inside a group, AND across groups; the sheet counts the matches live; «Mostra'ls» applies,
+  «Treu els filtres» clears. A Classroom `?nivell=` link adds a level chip. Empty result: «No trobo cap conte així.
+  Provem amb uns altres?» + «Treu els filtres».
+- Search: the magnifier unfolds the field to the right (width with overshoot), title + author, accent-insensitive,
+  180 ms debounce; Esc or leaving it empty folds it.
+- Cover: 1:1 box with fixed size (no layout shift), cover-shaped paper skeletons while the list loads, lazy images
+  (the first row eager); a bookmark ribbon for pages read, a star sticker when finished (in the link's label too).
+  Hover/focus: warm halo + 1 → 1.06 with overshoot; touch: a squash-and-stretch bounce on tap.
+- The boy stands on a ledge at the bottom-right end of the shelves, facing the covers, and looks at the cover under
+  the pointer or the focus (`mira`). Choosing: `{id, rect, src, vw, vh, t}` goes to
+  `sessionStorage["saltacontes.portada"]` (the reader starts its closed book from that rect); he moves to a fixed
+  layer (from below the screen if his ledge is scrolled away), jumps onto the cover's top edge (`salta`: anticipation,
+  arc, landing), the cover ripples (SVG `feTurbulence` + `feDisplacementMap` scale 0 → 30 → 0), he dives in
+  (`entra`), the cover squeezes and grows to fill the screen (WAAPI on a fixed clone), then `surt(url)` closes the
+  iris on the cover's centre. Reduced motion: the stored rect and the 180 ms fade only. Character hidden: ripple +
+  grow without him. Back from the reader through the bfcache reloads the library clean.
+- Errors: a paper note «No he pogut obrir la biblioteca.» with «Torna-ho a provar».
 
 ### Reader (`llegir/index.html`)
 
@@ -223,12 +276,61 @@ laptop                                                             phone (portra
 - Al meu aire: no mic, no marks; the boy turns pages and sometimes (not every page) says one of the 15 lines of §7.
 - End: back cover with the boy and «Un altre conte» / «Juguem amb aquest».
 
+As built (`llegir/index.html` + `llegir.js` + `llegir.css` on the shared book `comu/llibre.js` + `llibre.css`):
+
+- The book fills ≈ 82 % of the table (all of it on phones); pages keep an aspect between 0.66 and 0.95 and the size
+  follows a `ResizeObserver`. One page (scene on top, text below) when the window is narrower than 600 px and
+  taller than wide; phones in landscape keep a compact double page with the arrows at both sides. On 4K the reader
+  grows its root size so text and controls keep their reading size.
+- Entry: the closed cover grows from the library cover (`sessionStorage["saltacontes.portada"]` = `{id, rect, src}`,
+  read once), the boy walks out of it if he dove in, then pushes it with his right hand (`empeny("ma-dreta",
+  {onContacte})`); the cover leaf turns on the spine (3D strips, curl, overshoot). A tap on the cover opens it too.
+  Cover board colour comes from a hash of the tale id.
+- Turning: arrows under the book (dog-eared corner, half transparent, disabled until the page is read in En veu
+  alta), ←/→, swipe or a click on a page corner. The boy pushes with his left hand and the leaf curls (6 strips with
+  per-strip shading); reduced motion swaps both for a 170 ms fade.
+- Words: tap → paper bubble near the word (Catalan word, home-language hint with `lang`/`dir`, its voice; closes on
+  Escape, outside tap, resize or scroll). Double tap an amber word → the practice slip (listen + repeat).
+- Mic: round tomàquet button; its states are read from the text `mantenPerGravar` writes (no change to that flow);
+  the ring follows the voice level through the new optional `onNivell(rms)` of `comu/micro.js`. Microphone denied
+  or no AINA (503): a kind line and the «Sense micròfon» typed mode opens.
+- Rewards: all green → hop wave + sparkles + `reacciona("content")`; first-try fluent page (≥ 35 words/min) →
+  `celebra()` + `so("musica")`. Not read → amber words and «Gairebé! Tornem-hi amb les paraules ambre?».
+- Bookmark: the page is saved in `localStorage["saltacontes.marcador"]` (`{id: pàgina}`) and on return a slip asks
+  «Seguim on ho havíem deixat?» (kept until answered or a page is turned).
+- Options (sliders icon under the book, `.no-essencial`): Al meu aire, pronunciation practice, «Ajuda per avançar»
+  (tolerance). `?lliure=1` and `?pronunciacio=1` still work.
+
 ### Writer (`escriure/`)
 
 Same book, same boy, same arrows. Right page: a ruled notebook sheet (`textarea` with lines drawn by a repeating
 gradient that follows the line height) and the round «Fes-ho moure» button (wand). Left page: the scenes of what was
 written. `no_entes`: a gentle dotted underline on those words in a mirror layer with a suggestion bubble, never red.
 The boy reacts when the scene comes alive and turns the page for the next part. Video and Classroom stay as today.
+
+As built (`escriure/index.html` + `escriure.js` + `escriure.css` on the shared book `comu/llibre.js`):
+
+- The book starts open (no cover): left page the stage (`pinta()`, multiply + soft mask, as the reader) or a pencil
+  doodle «Aquí es mourà el que escriguis» while the page has no scene; right page the ruled sheet. One page on phones
+  in portrait (scene on top, ≈ 36 % or 30 % on short phones; sheet below); phones in landscape keep a compact double
+  page with the arrows at both sides.
+- The sheet: a `textarea` (Andika, `--interlineat`, text scale) whose ruling is a `local` background tile of one line
+  height, so the lines scroll with the text; a soft girasol glow around the sheet when it has focus.
+- Sentences still become scenes on their own (full stop + pause, Enter adds the stop); the round tomàquet «Fes-ho
+  moure» (magic pencil) finishes the sentence being written and plays it now (Ctrl/Cmd+Enter too); with nothing new it
+  replays the page's scene. States: ready, thinking (dots), done (green check). Press: squash, then a hop with paper
+  stars (none with reduced motion).
+- `no_entes`: a mirror `div` under the transparent textarea repeats the text with those words in spans (amber wash +
+  wavy amber underline); the first new one opens a bubble under the word: «Encara no sé fer moure «x». Prova amb:» and
+  four verb chips (salta, vola, corre, balla) that replace the word and play the page. The same words are buttons under
+  the sheet («Encara no entenc …») for keyboard and screen readers; Escape closes the bubble.
+- The boy holds the pencil (`sosté("llapis")`): `reacciona("content")` when a scene moves (and «Ja es mou: …» is
+  announced), `reacciona("anima")` when nothing could be drawn; he turns the page with his left hand (`empeny`), the
+  leaf curls. On the last page the next arrow reads «Pàgina nova» and works once the page has a played sentence.
+- «He acabat» (a paper slip between the arrows): «Fes-ne un vídeo» (`gravaConte`, the stage of the left page),
+  «Baixa el vídeo», «Lliura a Classroom» (the story travels in `?pagina=` links, read back with `getAll("pagina")`) and
+  «Veu i sons». Header with the back arrow to `/` (iris), `arriba()` on load.
+- Not done: dictation (the old page had none; a mic for writing needs a Whisper endpoint for free text).
 
 ### Settings (`configuracio/`)
 
@@ -342,14 +444,16 @@ Values the settings page writes (pages read them with `ajust(k)` or the `<html>`
 
 ## 7. Words
 
-Greetings (`inici/salutacions.js`), `{nom}` = nickname; picked by date > visit history > hour, never the same as the
-last visit when there is an alternative:
+Greetings (`inici/salutacions.js`), `{nom}` = nickname (dropped with its comma when empty); tiers in order: dates >
+first visit / back the same day / back after 3+ days > weekend > hour; the first tier with a line different from the
+last visit's greeting wins (`localStorage["saltacontes.visita"] = { ultima, salutacio, porta }`). Every line is
+gender-neutral (the late-night «Encara despert» became «Encara per aquí»):
 
 - 6–12 h: «Bon dia, {nom}! Quin conte despertem avui?», «Bon dia, {nom}! Les portes ja són obertes.»
-- 12–15 h: «Bon migdia, {nom}! Un conte per fer la digestió?»
+- 12–15 h: «Bon migdia, {nom}! Un conte per fer la digestió?», «Bon migdia, {nom}! Quina porta obrim?»
 - 15–20 h: «Bona tarda, {nom}! Quina porta triem?», «Bona tarda, {nom}! Les portes t'esperen.»
-- 20–23 h: «Bona nit, {nom}! Un conte abans de dormir?»
-- 23–6 h: «Encara despert, {nom}? Un de curtet.»
+- 20–23 h: «Bona nit, {nom}! Un conte abans de dormir?», «Bona nit, {nom}! Les portes fan llum.»
+- 23–6 h: «Encara per aquí, {nom}? Un de curtet.», «Quina hora, {nom}! Un conte petitet i a dormir.»
 - Back the same day: «Ja tornes, {nom}! On ens havíem quedat?»
 - Back after days: «Quant de temps, {nom}! Et trobàvem a faltar.»
 - First visit: «Hola, {nom}! Tria una porta per començar.»
@@ -373,3 +477,8 @@ Kept here and updated as each PR lands.
 - OpenDyslexic font files, colour-blind filters, syllable split, single-switch scanning, configurable shortcuts: see §6.
 - Settings that only the reader/library can honour (`midaLlibre`, `velocitatEscolta`, `marques`, `traduccio`,
   `tolerancia`, `micro`, `mode`) are stored and previewed in `configuracio/`; each page reads them (table in §5).
+- Reader: the cover grows from `sessionStorage["saltacontes.portada"]`, which the library page writes when its
+  cover is tapped (library PR); without it the closed book simply appears. During a page turn the leaf shows a
+  still copy of both pages (the scene's animation resumes when it lands).
+- OpenDyslexic font files, colour-blind filters, syllable split, single-switch scanning, configurable shortcuts,
+  separate voice/effects volume: see §6.

@@ -529,6 +529,7 @@ $("form-valoracio").onsubmit = async (e) => {
 // ---------- assigned tales ----------
 let totsContes = null;
 let totsAssignats = null;
+let modesAssignats = {}; // tale id -> "veu" | "lliure" (the teacher's reading mode)
 let assignatsSeq = 0;
 
 function textAssignats(n) {
@@ -548,7 +549,7 @@ function pintaContes() {
   base.sort((a, b) => Number(marcats.has(b.id)) - Number(marcats.has(a.id)));
   const frag = document.createDocumentFragment();
   for (const c of base.slice(0, 120)) {
-    const li = el("li");
+    const li = el("li", null, "conte-fila");
     const lab = el("label", null, "conte-opcio");
     const chk = el("input");
     chk.type = "checkbox";
@@ -566,6 +567,7 @@ function pintaContes() {
     info.append(el("strong", c.titol), meta);
     lab.append(chk, img, info);
     li.append(lab);
+    if (marcats.has(c.id)) li.append(triaMode(c));
     frag.append(li);
   }
   ul.append(frag);
@@ -574,18 +576,55 @@ function pintaContes() {
   $("n-contes").textContent = marcats.size || "";
 }
 
+// the teacher's reading mode for one assigned tale: the library opens it this way whatever the child's toggle says
+const MODES = [["veu", "🎤 En veu alta", "Paraula per paraula, amb el micròfon"], ["lliure", "📖 Al meu aire", "Lectura lliure, sense micròfon"]];
+function triaMode(c) {
+  const grup = el("div", null, "conte-mode");
+  grup.setAttribute("role", "radiogroup");
+  grup.setAttribute("aria-label", `Com es llegeix «${c.titol}»`);
+  for (const [valor, text, ajuda] of MODES) {
+    const lab = el("label", null, "conte-mode-opcio");
+    lab.title = ajuda;
+    const r = el("input");
+    r.type = "radio";
+    r.name = `mode-${c.id}`;
+    r.value = valor;
+    r.checked = (modesAssignats[c.id] || "veu") === valor;
+    r.onchange = () => { if (r.checked) desaAssignats(); };
+    lab.append(r, el("span", text));
+    grup.append(lab);
+  }
+  return grup;
+}
+
 async function canviaAssignat(id, chk) {
   const abans = [...totsAssignats];
-  const seg = chk.checked ? [...new Set([...totsAssignats, id])] : totsAssignats.filter((x) => x !== id);
-  totsAssignats = seg;
+  totsAssignats = chk.checked ? [...new Set([...totsAssignats, id])] : totsAssignats.filter((x) => x !== id);
+  const li = chk.closest("li");
+  const posaMode = (si) => {
+    li.querySelector(".conte-mode")?.remove();
+    if (si) li.append(triaMode((totsContes || []).find((c) => c.id === id) || { id, titol: id }));
+  };
+  posaMode(chk.checked); // in place, so the focus stays on the checkbox
+  await desaAssignats(() => { chk.checked = !chk.checked; totsAssignats = abans; posaMode(chk.checked); });
+}
+
+/** Send the assigned tales with each one's mode (new contract form); `desfes` undoes the local change on error. */
+async function desaAssignats(desfes) {
+  const llista = document.querySelectorAll(".conte-mode input:checked");
+  for (const r of llista) modesAssignats[r.name.slice(5)] = r.value;
+  const seg = totsAssignats;
   const seq = ++assignatsSeq;
-  const r = await api("/api/mestre/assignats", { json: { classe: actual.codi, contes: seg } });
-  if (seq !== assignatsSeq) return;
-  if (!r.ok) { chk.checked = !chk.checked; totsAssignats = abans; $("assignats-estat").textContent = r.error; return; }
+  const contes = seg.map((id) => ({ id, mode: modesAssignats[id] || "veu" }));
+  const r = await api("/api/mestre/assignats", { json: { classe: actual.codi, contes } });
+  if (seq !== assignatsSeq) return false;
+  if (!r.ok) { desfes?.(); $("assignats-estat").textContent = r.error; return false; }
   totsAssignats = r.data?.contes || seg;
+  modesAssignats = { ...modesAssignats, ...(r.data?.modes || {}) };
   $("n-contes").textContent = totsAssignats.length || "";
   $("assignats-estat").textContent = `Desat · ${textAssignats(totsAssignats.length)}`;
   pintaClassroom();
+  return true;
 }
 
 async function carregaAssignats() {
@@ -603,6 +642,7 @@ async function carregaAssignats() {
   }
   if (!ra.ok) { $("assignats-estat").textContent = ra.error; return; }
   totsAssignats = ra.data?.contes || [];
+  modesAssignats = ra.data?.modes || {};
   pintaContes();
   pintaClassroom();
 }

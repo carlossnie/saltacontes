@@ -16,7 +16,7 @@ function opcionsGravacio() {
   return opts;
 }
 
-function iniciaMonitorVeu(s, onVeu, onActivitat) {
+function iniciaMonitorVeu(s, onVeu, onActivitat, onNivell) {
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
   if (!AC || !s.stream) return false;
   try {
@@ -38,6 +38,7 @@ function iniciaMonitorVeu(s, onVeu, onActivitat) {
         energia += x * x;
       }
       const rms = Math.sqrt(energia / buf.length);
+      onNivell?.(rms);
       if (pic >= 0.004) onActivitat?.();
       const ara = performance.now();
       if (rms >= 0.012) darreraVeu = ara;
@@ -136,12 +137,12 @@ export function mantenPerGravar(boto, onAudio, onError, onProgres, opcions = {})
       // while strictly keeping >= 1.5 s between requests and skipping pure-silence pauses.
       let pending = false, next = 0, sentCount = 0, veuNova = true, timer;
       signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
-      const vadActiu = (onProgres || opcions.onVeu)
+      const vadActiu = (onProgres || opcions.onVeu || opcions.onNivell)
         ? iniciaMonitorVeu(s, opcions.onVeu, () => {
           const abans = veuNova;
           veuNova = true;
           if (!abans && onProgres) preview();
-        })
+        }, opcions.onNivell) // onNivell(rms): optional live level (the reader's mic ring breathes with it)
         : false;
       async function preview() {
         if (signal.aborted || pending || rec.state !== "recording") return;
