@@ -14,6 +14,7 @@ vendor any library into the folder that uses it (the demo must work without CDNs
 | `comu/gravacio.js` | `gravaConte(pagines, {escenari, veu, dibuixa, progres})`: replays a tale and records it as a video in the browser |
 | `comu/escena.js` | 2D engine entry: `await pinta(stage, escena)` (`contracts/escena.md`). Keeps the stage between sentences, plans relations, picks the style (`?estil=`) |
 | `comu/motor/motor.js`, `comu/motor/estils/*.js` | The engine (springs, rigs, one method per action) and the style packs (`drac_pintat` default, `dibuixat`, `paper`, `plastilina`, `ombres`). Skills: `animacio-escenes` + `animacio-principis-disney` + `estil-*` |
+| `comu/dibuixos.js` | `dibuix(paraula)` → `<svg>` of a vocabulary word (`backend/app/data/vocabulari.json`): characters and castle/school from the active style pack (else `drac_pintat`), sea/beach as a framed piece of its landscape, emotions, things and the rest drawn there in the default palette. Used by the Jocs memory cards; `tests/test_dibuixos.py` checks every word has one |
 | `comu/sprites.json` | Emoji of every catalogue id: last-resort puppet/prop (`dibuixat` draws every id and other styles borrow it); must cover `backend/app/data/cataleg.json` (tested) |
 | `comu/comu.css` | Storybook palette, buttons, reading text, stage and emotion faces |
 | `comu/marca.css`, `comu/fonts/` | Redesign brand: vendored Andika (text) + Bagel Fat One (titles), golden-angle palette tokens and φ type scale (how it is built: comment at the top) |
