@@ -41,9 +41,11 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .eines-conte { display: no
 
 /* the sheet: the textarea and its mirror share every metric, the ruling follows the line height and scrolls with it */
 .quadern { position: relative; flex: 1; min-height: 3.2rem; --mida: calc(clamp(1.05rem, 5.6cqi, calc(var(--t2) * 1.05)) * var(--escala-text, 1));
-  --ratlla: calc(var(--mida) * var(--interlineat, 1.7)); --ratlla-color: hsl(205 45% 52% / .32); --marge: hsl(340 50% 60% / .38); }
-[data-tema="fosc"] .quadern { --ratlla-color: hsl(215 38% 38% / .42); --marge: hsl(340 45% 42% / .45); }
-.escriptura, .mirall { position: absolute; inset: 0; margin: 0; padding: calc(var(--ratlla) * .25) .35rem calc(var(--ratlla) * .5) .5rem;
+  --ratlla: calc(var(--mida) * var(--interlineat, 1.7)); --ratlla-color: hsl(205 48% 44% / .42); --marge: hsl(340 50% 60% / .38); }
+[data-tema="fosc"] .quadern { --ratlla-color: hsl(215 44% 32% / .52); --marge: hsl(340 45% 42% / .45); }
+[data-contrast="alt"] .quadern { --ratlla-color: hsl(28 40% 6% / .62); }
+.escriptura, .mirall { position: absolute; inset: 0; margin: 0; padding-block: calc(var(--ratlla) * .25) calc(var(--ratlla) * .5);
+  padding-inline: .5rem .35rem;
   font: 400 var(--mida) / var(--ratlla) var(--lletra); letter-spacing: var(--espai-lletres, normal);
   word-spacing: var(--espai-paraules, normal); white-space: pre-wrap; overflow-wrap: break-word; word-break: normal;
   overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; tab-size: 4; }
@@ -51,11 +53,13 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .eines-conte { display: no
 .escriptura { z-index: 1; width: 100%; height: 100%; resize: none; border: 0; border-radius: .4rem; color: var(--tinta); caret-color: var(--tomaquet);
   background: linear-gradient(transparent calc(var(--ratlla) - 1.5px), var(--ratlla-color) calc(var(--ratlla) - 1.5px), var(--ratlla-color) var(--ratlla), transparent var(--ratlla))
     0 calc(var(--ratlla) * .1) / 100% var(--ratlla) repeat-y local; }
-.escriptura::placeholder { color: color-mix(in srgb, var(--tinta) 48%, transparent); }
+.escriptura::placeholder { color: var(--tinta-suau); opacity: 1; }
+[data-tema="fosc"] .escriptura::placeholder { color: hsl(28 22% 26%); }
 .escriptura:focus { outline: 0; }
 /* focus: the sheet's corners light up softly (always visible, lighter than the big yellow ring of buttons) */
 .quadern::after { content: ""; position: absolute; inset: -.35rem -.3rem; border-radius: .9rem 1.1rem .8rem 1rem; pointer-events: none; z-index: 2;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--llum) 60%, transparent), 0 0 1rem -.3rem var(--halo); opacity: 0; transition: opacity .2s; }
+[data-contrast="alt"] .quadern::after { box-shadow: 0 0 0 3px var(--tinta); }
 .quadern:has(.escriptura:focus)::after { opacity: 1; }
 .escriptura:disabled { opacity: .55; }
 /* a word the scene does not show yet: a soft amber wash and a wavy amber underline, never red */
@@ -66,14 +70,17 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .eines-conte { display: no
 
 /* the suggestion bubble under (or over) the word */
 .bombolla-paper.suggeriment { position: absolute; z-index: 20; pointer-events: auto; width: max-content; max-width: min(23rem, 96%);
-  padding: .55rem .6rem .7rem .95rem; font-weight: 400; display: grid; grid-template-columns: 1fr auto; column-gap: var(--e2);
+  padding-block: .55rem .7rem; padding-inline: .95rem .6rem; font-weight: 400; display: grid; grid-template-columns: 1fr auto; column-gap: var(--e2);
   box-shadow: var(--ombra-2); }
 .suggeriment-text { grid-column: 1; grid-row: 1; margin: .35rem 0 .4rem; line-height: 1.35; }
-.suggeriment-text strong { color: var(--repassa); }
+.suggeriment-text strong { color: hsl(34 78% 28%); }
+[data-tema="fosc"] .suggeriment-text strong { color: hsl(32 82% 23%); }
+[data-contrast="alt"] .suggeriment-text strong { color: var(--tinta); }
 .suggeriment-tanca { grid-column: 2; grid-row: 1; min-width: 3rem; min-height: 3rem; color: var(--tinta); }
 .suggeriment-xips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .4rem; }
 .xip { min-height: 3rem; padding: .2rem .85rem; border: 0; border-radius: var(--r-xip); background: var(--salvia-pastel); color: var(--tinta);
   font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 2px 0 hsl(var(--ombra-color) / .18); transition: transform .2s var(--ease-salt); }
+[data-contrast="alt"] .xip { border: 2px solid var(--tinta); }
 .xip:hover { transform: translateY(-2px) rotate(-2deg); }
 .xip:active { transform: scale(.92, .88); }
 .xip.ambre { background: color-mix(in srgb, var(--girasol) 30%, var(--full)); text-decoration: underline wavy var(--repassa);
@@ -128,14 +135,16 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .eines-conte { display: no
   100% { transform: translate(calc(-50% + var(--dx)), var(--dy)) scale(.5) rotate(90deg); opacity: 0; } }
 
 /* the page number, small in the outer bottom corner, as in a real book */
-.numero-pagina { position: absolute; right: clamp(.6rem, 4%, 1.4rem); bottom: clamp(.3rem, 2%, .8rem); margin: 0; font-size: .8rem; font-weight: 700;
+.numero-pagina { position: absolute; inset-inline-end: clamp(.6rem, 4%, 1.4rem); bottom: clamp(.3rem, 2%, .8rem); margin: 0; font-size: .8rem; font-weight: 700;
   color: var(--tinta-suau); pointer-events: none; }
 [data-tema="fosc"] .numero-pagina { color: hsl(28 22% 30%); }
+[data-contrast="alt"] :is(.buit, .avisos, .estat-mou, .numero-pagina, .escriptura::placeholder) { color: var(--tinta); }
+[data-simple="si"] .espurna { display: none; }
 .llibre[data-pagines="1"] .numero-pagina { display: none; }
 
 /* ── «He acabat» between the arrows: the video, Classroom and the sound ── */
 .eines-conte { position: relative; }
-.obre-eines { min-height: 3rem; padding: .3rem 1rem .3rem .7rem; }
+.obre-eines { min-width: 3rem; min-height: 3rem; padding-block: .3rem; padding-inline: .7rem 1rem; }
 .obre-eines svg { width: 1.5rem; height: 1.5rem; flex: none; }
 .obre-eines[aria-expanded="true"] svg { rotate: 18deg; }
 .obre-eines svg { transition: rotate .3s var(--ease-salt); }
@@ -144,8 +153,11 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .eines-conte { display: no
   border-radius: 1.1rem 1.4rem 1rem 1.3rem; box-shadow: var(--ombra-2); transform-origin: 50% 100%; rotate: -.6deg; }
 [data-moviment="ple"] .panell-eines:not([hidden]) { animation: llista-obre .26s var(--ease-salt); }
 .panell-eines .boto-paper, .panell-eines .classroom > a { width: 100%; justify-content: center; }
+.panell-eines .boto-paper.principal { background: var(--tomaquet-fosc); color: hsl(42 100% 97%); }
+[data-contrast="alt"] .panell-eines .boto-paper.principal { background: var(--tinta); color: var(--full); }
 .panell-eines .classroom { margin: 0; display: flex; }
 .panell-eines .so[aria-pressed="false"] { opacity: .75; }
+[data-contrast="alt"] .panell-eines .so[aria-pressed="false"] { opacity: 1; text-decoration: line-through; }
 .panell-eines :disabled { opacity: .5; cursor: default; }
 a.boto-paper { text-decoration: none; }
 
