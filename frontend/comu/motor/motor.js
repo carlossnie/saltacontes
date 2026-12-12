@@ -90,7 +90,8 @@ export class Escena {
       `<rect class="hora" x="-10" y="-10" width="${W + 20}" height="${H + 20}" fill="#1B2346" opacity="0" pointer-events="none"/>` +
       `<rect class="llum" x="-10" y="-10" width="${W + 20}" height="${H + 20}" fill="#000" opacity="0" pointer-events="none"/>`;
     el.appendChild(this.svg);
-    this.capa = (nom) => this.svg.querySelector(`.${nom}`);
+    this._capes = {};
+    this.capa = (nom) => (this._capes[nom] ??= this.svg.querySelector(`.${nom}`));
     this.actors = [];
     this.tweens = [];
     this.t = 0;
@@ -443,8 +444,12 @@ export class Escena {
     // sky life: far layer, so it drifts at half the camera's pan (parallax)
     const px = (cx - W / 2) * 0.5, py = (cy - H / 2) * 0.5;
     for (const n of this.nuvols) n.g.setAttribute("transform", `translate(${(n.x + px).toFixed(1)} ${(n.y + py).toFixed(1)})`);
-    this.nuvolGris.setAttribute("transform", `translate(${(this.gris.x + px).toFixed(1)} ${(105 + py).toFixed(1)})`);
-    this.nuvolGris.setAttribute("opacity", this.gris.o.toFixed(3));
+    const go = this.gris.o.toFixed(3);
+    if (go !== "0.000" || this._grisO !== "0.000") {
+      this._grisO = go;
+      this.nuvolGris.setAttribute("transform", `translate(${(this.gris.x + px).toFixed(1)} ${(105 + py).toFixed(1)})`);
+      this.nuvolGris.setAttribute("opacity", go);
+    }
     for (const g of this.gotes) g.el.setAttribute("transform", `translate(${g.x.toFixed(1)} ${g.y.toFixed(1)})`);
     for (const f of this.flocs ?? []) f.el.setAttribute("transform", `translate(${f.x.toFixed(1)} ${f.y.toFixed(1)})`);
     for (const o of this.ocells) {
@@ -761,25 +766,35 @@ export class Actor {
       : this.vola ? 7 * Math.cos(((this.batec ?? 0) % 1) * 2 * Math.PI) : 0;
     const tr = this.tremola ? this.tremola * soroll(t * 24, this.seed + 9) : 0;
     const c = this.centre * this.s;
-    this.g.setAttribute("transform", `translate(${(this.x + tr).toFixed(1)} ${(this.y + this.alt + bob).toFixed(1)})`);
-    if (this.g.getAttribute("opacity") !== String(this.opacitat)) this.g.setAttribute("opacity", String(this.opacitat));
-    this.arrel.setAttribute(
-      "transform",
-      `translate(0 ${-c}) rotate(${(this.rot.x * this.dir).toFixed(2)}) translate(0 ${c}) scale(${(this.dir * this.s * this.sx.x).toFixed(4)} ${(this.s * this.sy.x * resp).toFixed(4)})`,
-    );
-    for (const p of Object.values(this.parts)) p.el.setAttribute("transform", `rotate(${p.rot.x.toFixed(2)} ${p.px} ${p.py})`);
+    const gTr = `translate(${(this.x + tr).toFixed(1)} ${(this.y + this.alt + bob).toFixed(1)})`;
+    if (gTr !== this._gTr) { this._gTr = gTr; this.g.setAttribute("transform", gTr); }
+    const op = String(this.opacitat);
+    if (op !== this._op) { this._op = op; this.g.setAttribute("opacity", op); }
+    const arTr = `translate(0 ${-c}) rotate(${(this.rot.x * this.dir).toFixed(2)}) translate(0 ${c}) scale(${(this.dir * this.s * this.sx.x).toFixed(4)} ${(this.s * this.sy.x * resp).toFixed(4)})`;
+    if (arTr !== this._arTr) { this._arTr = arTr; this.arrel.setAttribute("transform", arTr); }
+    for (const p of Object.values(this.parts)) {
+      const pTr = `rotate(${p.rot.x.toFixed(2)} ${p.px} ${p.py})`;
+      if (pTr !== p._tr) { p._tr = pTr; p.el.setAttribute("transform", pTr); }
+    }
     if (this.adorns.length) {
       const h = this.alcada * this.s * this.sy.x;
       for (const a of this.adorns) {
         const [x, y, mida] = {cap: [0.17 * h * this.dir, -0.98 * h, 0.34 * h], cos: [0, -0.42 * h, 0.3 * h], ma: [0.38 * h * this.dir, -0.38 * h, 0.28 * h]}[a.on] ?? [0, -0.5 * h, 0.3 * h];
-        a.el.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${((mida / 100) * a.k).toFixed(4)})`);
+        const aTr = `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${((mida / 100) * a.k).toFixed(4)})`;
+        if (aTr !== a._tr) { a._tr = aTr; a.el.setAttribute("transform", aTr); }
       }
     }
     const ull = Math.min(this.parpella, this.parpellaMax).toFixed(3);
-    for (const u of this.ulls) u.el.setAttribute("transform", `translate(${u.c[0]} ${u.c[1]}) scale(1 ${ull}) translate(${-u.c[0]} ${-u.c[1]})`);
+    if (ull !== this._ull) {
+      this._ull = ull;
+      for (const u of this.ulls) u.el.setAttribute("transform", `translate(${u.c[0]} ${u.c[1]}) scale(1 ${ull}) translate(${-u.c[0]} ${-u.c[1]})`);
+    }
     if (this.nines.length) {
       const nx = `translate(${(this.mira.x * 2.6).toFixed(2)} ${(-Math.abs(this.mira.x) * 0.8).toFixed(2)})`;
-      for (const n of this.nines) n.setAttribute("transform", nx);
+      if (nx !== this._nx) {
+        this._nx = nx;
+        for (const n of this.nines) n.setAttribute("transform", nx);
+      }
     }
   }
 
