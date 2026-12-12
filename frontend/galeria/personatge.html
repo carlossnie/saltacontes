@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Galeria: el personatge · Saltacontes</title>
+  <script src="/static/comu/tema.js"></script>
+  <link rel="stylesheet" href="/static/comu/marca.css">
+  <link rel="stylesheet" href="/static/comu/paper.css">
+  <style>
+    main { padding: var(--e3) var(--e4) var(--e5); display: grid; gap: var(--e4); }
+    .escenari { position: relative; height: clamp(16rem, 46dvh, 30rem); border-radius: var(--r-tall); background: var(--full);
+      box-shadow: var(--ombra-2); overflow: hidden; }
+    .escenari::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18%; background: var(--full-2); z-index: 0; }
+    .accions-galeria { display: flex; flex-wrap: wrap; gap: var(--e2); }
+    .mides { display: flex; gap: var(--e4); align-items: flex-end; flex-wrap: wrap; }
+    .mides div { position: relative; width: 9rem; height: 13rem; }
+    h1 { font: var(--t3)/1.1 var(--titol); color: var(--tomaquet); }
+  </style>
+</head>
+<body>
+  <header class="capcalera"></header>
+  <main>
+    <h1>El personatge</h1>
+    <div class="escenari" id="escenari"></div>
+    <div class="accions-galeria" id="accions"></div>
+    <div class="mides" id="mides"></div>
+  </main>
+  <script type="module" src="personatge-galeria.js"></script>
+</body>
+</html>
