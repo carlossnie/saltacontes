@@ -854,6 +854,46 @@ const monstre = () => `
     ${bocas(-2, -116, 30, [-2, -144], [26, -144], 7)}
   </g>`;
 
+// scenery: one static drawing on the ground, no limbs (a root group is enough)
+const decorat = (svg, w) => `<g>${pla(ell(0, -2, w, 8), "#0B3A4A", 0.22)}${svg}</g>`;
+const copa = (x, y, s, c) => bol(x - 38 * s, y + 34 * s, 46 * s, 40 * s, `${c}Fosc`, 7) + bol(x + 36 * s, y + 28 * s, 48 * s, 42 * s, `${c}Fosc`, 7) +
+  bol(x, y, 62 * s, 54 * s, c, 9) + bol(x - 24 * s, y + 30 * s, 36 * s, 30 * s, c, 6) +
+  [[-28, -18, 10], [14, -32, 8], [-44, 14, 7], [40, 0, 7]].map(([fx, fy, r]) => pla(ell(x + fx * s, y + fy * s, r * s, r * s * 0.7), K[c][0], 0.7)).join("");
+const arbreD = () => decorat(cil(-12, -150, 24, 152, "marro", 8) + linia("M -2 -70 L -20 -100 M 4 -96 L 22 -118", K.marro[2], 5, 0.8) + copa(0, -196, 1.15, "prat") +
+  pla(ell(6, -150, 52, 10), K.pratFosc[2], 0.35), 62);
+const arbresD = () => decorat(`<g transform="translate(-84 -6) scale(.8)">${cil(-11, -150, 22, 152, "marro", 7)}${copa(0, -196, 1.1, "turq")}</g>` +
+  `<g transform="translate(80 -4) scale(.88)">${cil(-11, -150, 22, 152, "marro", 7)}${copa(0, -196, 1.1, "prat")}</g>` +
+  cil(-11, -150, 22, 152, "marro", 7) + linia("M -2 -70 L -18 -96", K.marro[2], 4, 0.8) + copa(0, -200, 1.05, "prat"), 150);
+const llit = () => decorat(cil(-112, -120, 18, 120, "marroFosc", 5) + bol(-103, -122, 11, 8, "marro", 2) + cil(96, -64, 14, 64, "marroFosc", 4) +
+  sol(rr(-100, -58, 200, 28, 8), "marro", 4) + sol(rr(-98, -78, 196, 24, 10), "blanc", 3) +
+  sol(forma([[-98, -84], [-72, -90], [-58, -78], [-74, -66], [-98, -66]]), "boira", 2) +
+  sol(forma([[-46, -90], [60, -92], [100, -84], [104, -50], [96, -38], [-50, -38], [-56, -60]]), "blau", 5) +
+  dins(forma([[-46, -90], [60, -92], [100, -84], [104, -50], [96, -38], [-50, -38], [-56, -60]]), [-30, 0, 30, 60, 90].map((x) => pla(rr(x, -96, 10, 64, 4), K.cian[1], 0.5)).join("")) +
+  sol(rr(-104, -12, 8, 12, 3), "marroFosc", 1) + sol(rr(96, -12, 8, 12, 3), "marroFosc", 1), 110);
+const finestraD = () => decorat(sol(rr(-84, -230, 168, 230, 6), "beix", 8) + dins(rr(-84, -230, 168, 230, 6),
+  [-206, -170, -134, -98, -62, -26].map((y, i) => pla(rr(-84 + (i % 2) * 24 - 30, y, 56, 26, 6), K.beix[2], 0.35) + pla(rr(-84 + (i % 2) * 24 + 34, y, 56, 26, 6), K.beix[2], 0.35)).join("")) +
+  sol(rr(-58, -196, 116, 116, 8), "marro", 4) + pla(rr(-50, -188, 100, 100, 5), "url(#vec-v-cian)") +
+  pla("M -40 -100 L -18 -188 L 0 -188 L -22 -100 Z", "#fff", 0.25) + pla(rr(-3, -188, 6, 100, 2), K.marro[1]) + pla(rr(-50, -141, 100, 6, 2), K.marro[1]) +
+  sol(forma([[-58, -196], [-92, -196], [-92, -80], [-58, -80]]), "verd", 3) + sol(forma([[58, -196], [92, -196], [92, -80], [58, -80]]), "verd", 3) +
+  [-176, -150, -124, -98].map((y) => pla(rr(-88, y, 26, 4, 2), K.verd[2], 0.7) + pla(rr(62, y, 26, 4, 2), K.verd[2], 0.7)).join("") +
+  sol(rr(-70, -82, 140, 12, 4), "marroFosc", 2) + sol(rr(-62, -72, 124, 22, 6), "teula", 3) +
+  [[-44, "coral"], [-18, "sol"], [8, "rosa"], [34, "coral"]].map(([x, c]) => flor(x + 4, -72, c)).join(""), 96);
+const cadira = () => decorat(cil(-30, -150, 9, 150, "marroFosc", 4) + cil(20, -150, 9, 150, "marroFosc", 4) +
+  [-144, -124, -104].map((y) => sol(rr(-28, y, 54, 11, 4), "marro", 2)).join("") +
+  cil(14, -60, 9, 60, "marroFosc", 4) + cil(-30, -60, 10, 60, "marro", 4) + cil(26, -60, 10, 60, "marro", 4) +
+  sol(rr(-36, -70, 76, 14, 5), "marro", 3) + sol(rr(-30, -84, 66, 16, 8), "coral", 3), 42);
+const florD = () => decorat(sol(tub([[0, 0], [-4, -40], [2, -86]], 7, 6), "verdFosc", 2) +
+  sol(forma([[-2, -30], [-30, -44], [-40, -62, 0], [-16, -56]]), "verd", 3) + sol(forma([[0, -48], [26, -62], [38, -84, 0], [14, -74]]), "verd", 3) +
+  [0, 60, 120, 180, 240, 300].map((a) => {
+    const r = (a * Math.PI) / 180;
+    return bol(2 + 20 * Math.cos(r), -100 + 20 * Math.sin(r), 15, 13, "rosa", 3);
+  }).join("") + bol(2, -100, 12, 12, "sol", 3), 34);
+const foc = () => decorat(halo(0, -56, 90, "vec-halo-sol", 0.8) + [-62, -40, 40, 62].map((x) => pedra(x, 2, 0.55, "roca")).join("") +
+  `<g data-part="cap" data-pivot="0 -16">` + sol("M -44 -16 C -56 -54 -30 -78 -24 -112 C -8 -86 -6 -76 0 -124 C 16 -94 30 -82 30 -64 C 40 -78 44 -90 42 -96 C 60 -64 54 -30 44 -16 Z", "coral", 6) +
+  sol("M -30 -16 C -38 -42 -18 -58 -12 -82 C -2 -64 4 -60 8 -86 C 22 -62 32 -46 30 -16 Z", "mandarina", 4) +
+  sol("M -16 -16 C -20 -32 -8 -42 -2 -58 C 6 -44 16 -34 14 -16 Z", "sol", 3) + "</g>" +
+  [[-10, 1], [10, -1]].map(([a, k]) => `<g transform="rotate(${a} 0 -10)">${cil(-50, -18, 100, 15, "marro", 7)}${pla(ell(46 * k, -10.5, 4.5, 6.5), K.beix[1])}</g>`).join(""), 70);
+
 // ── places: Kurzgesagt-like layered landscapes. Sky with bloom and god rays → far mountains → haze → far hills with
 // tiny trees on the ridge → haze → mid hills → ground (gradient, path, detail) → hero object with contact shadow.
 // Faceted forms (mountains, pines, roofs) have a lit and a shaded face; cylinders (towers, trunks) a horizontal
@@ -1455,6 +1495,10 @@ export default {
     "pagès": {dibuix: granger, s: 0.92, alcada: 238, amplada: 120}, mestra: {dibuix: mestra, s: 0.9, alcada: 235, amplada: 118},
     filla: {dibuix: filla, s: 0.8, alcada: 232, amplada: 100}, flautista: {dibuix: flautista, s: 0.9, alcada: 250, amplada: 110},
     bomber: {dibuix: bomber, s: 0.92, alcada: 240, amplada: 120}, monstre: {dibuix: monstre, s: 0.9, alcada: 210, amplada: 140},
+    arbre: {dibuix: arbreD, s: 1, alcada: 300, amplada: 150}, arbres: {dibuix: arbresD, s: 1, alcada: 300, amplada: 300},
+    llit: {dibuix: llit, s: 0.9, alcada: 125, amplada: 220}, finestra: {dibuix: finestraD, s: 0.8, alcada: 232, amplada: 190},
+    cadira: {dibuix: cadira, s: 0.8, alcada: 150, amplada: 80}, flor: {dibuix: florD, s: 0.8, alcada: 124, amplada: 74},
+    foc: {dibuix: foc, s: 0.8, alcada: 124, amplada: 150},
   },
   pausa: 0.25, // a held beat after each action, so it reads on its own
   /** Payoff of the sentence: a soft ring of light and a few warm motes rising around each named character. */
