@@ -363,7 +363,7 @@ export default {
     '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .42 0 0 0 0 .33 0 0 0 0 .2 0 0 0 .09 0"/></filter><rect width="240" height="240" filter="url(#n)"/></svg>',
   )}"); }`,
   defs: [0, 1, 2].map((k) => `<filter id="dib-boil-${k}" x="-10%" y="-10%" width="120%" height="120%">
-      <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="${k * 7 + 2}"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="1" seed="${k * 7 + 2}"/>
       <feDisplacementMap in="SourceGraphic" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter>`).join(""),
   fons: (lloc) => `<g filter="url(#dib-boil-0)">
     <rect x="-10" y="-10" width="1220" height="520" fill="${C.cel}" opacity="${lloc === "cel" ? ".8" : ".45"}"/>

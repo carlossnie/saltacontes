@@ -448,7 +448,7 @@ export default {
     '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 .35 0 0 0 0 .32 0 0 0 0 .28 0 0 0 .05 0"/></filter><rect width="240" height="240" filter="url(#n)"/></svg>',
   )}"); }`,
   defs: [0, 1, 2].map((k) => `<filter id="dp-boil-${k}" x="-10%" y="-10%" width="120%" height="120%">
-      <feTurbulence type="turbulence" baseFrequency=".032" numOctaves="2" seed="${k * 13 + 3}"/>
+      <feTurbulence type="turbulence" baseFrequency=".032" numOctaves="1" seed="${k * 13 + 3}"/>
       <feDisplacementMap in="SourceGraphic" scale="2.6" xChannelSelector="R" yChannelSelector="G"/></filter>`).join(""),
   fons: (lloc) => `<g filter="url(#dp-boil-0)">
     <rect x="-10" y="-10" width="1220" height="620" fill="${C.paper}"/>

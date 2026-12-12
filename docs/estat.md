@@ -127,8 +127,9 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   Default style: «Drac pintat» (Carlos, skills `estil-drac-pintat` + `animacio-principis-disney`): white page, one
   watercolour splash, dip-pen line, dust puffs, sighs, drifting leaves in the forest; mood tint kept light (`llum`).
   Camera with parallax sky (clouds drift at half the pan), framing per beat and landing shake; mood light, grey
-  cloud, drizzle or birds from the sentence's strongest emotion (#79). Not measured yet on a slow device: the
-  `dibuixat` background has a displacement filter, so camera moves repaint it while they last.
+  cloud, drizzle or birds from the sentence's strongest emotion (#79). The filtered background is cached as a bitmap (camera moves do not re-run it); the boil filters of actors/fx use one
+  noise octave (cheaper repaints). `scripts/check_motor_perf.py` reports p50/p95 frame time per style at 1280 and 375 px
+  (headless software rendering: compare runs, not absolutes; still not measured on a real phone).
 - **Live on the AINA gateway (checked 11 Dec, `.env` in the main checkout):** `aina_check.py --live` all OK (each call
   0.5–1 s). Matxa reads «El drac petit» and Whisper recognises it 11/11 and 9/9 words (~0.9 s); SalamandraTA hints
   in uk/ar/es (~0.4 s); ALIA story → scenes in 3–5 s (`via: model`).

@@ -165,6 +165,7 @@ def test_smoke_walkthrough_routes_cover_all_screens():
         "familia",
     }
     assert expected.issubset(labels)
+    assert labels.issubset(set(check_demo_smoke._BROWSER_UI_CHECKS))
 
 
 def test_smoke_script_http_only_passes_under_5s(capsys):
