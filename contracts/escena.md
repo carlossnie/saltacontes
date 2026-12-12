@@ -43,6 +43,9 @@ Shared by `backend/app/domain/` (produces and validates), `features/llegir` and 
   the first does). An action may carry `no: true` («el drac no vola»: it shakes its head instead). The scene may carry
   `ambient: {hora: nit|vespre|dia|null, temps: pluja|neu|vent|sol|null}` («era de nit», «plovia»); it stays on the
   stage until a later sentence changes it, and a sentence with only that is still a scene.
+- Tales use it too (#153): every page scene of `data/contes/` and of the corpus goes through `domain.rica.enriqueix`
+  (stickers, sticker actions, `mida`/`color`/`quants`/`no`/`ambient`), with two limits for adult-written text: only
+  stickers with an emoji (no word signs) and at most 3 per page; a sticker acts only next to its verb.
 - The model's scene (#132) may name stickers as `qui`/`desti` (`extra:<word>`) and map a verb the catalogue lacks to
   the nearest action when it gives that word as `paraula` («galopava» → `correr`); `ancora` keeps it only if the word
   is one of the sentence's unknown words. `paraula` never reaches the page.

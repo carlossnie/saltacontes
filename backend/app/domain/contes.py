@@ -16,6 +16,7 @@ from typing import Any, Optional
 from ..core.config import DATA_DIR
 from . import corpus
 from .escena import continua, escena_de, valida
+from .rica import enriqueix
 
 # Languages offered for hints (SalamandraTA covers all of them). Code -> name in Catalan.
 LLENGUES = {"es": "castellà", "en": "anglès", "fr": "francès", "ar": "àrab", "uk": "ucraïnès", "ro": "romanès",
@@ -53,6 +54,7 @@ def _pagines(c: dict, frases: list[dict]) -> list[dict]:
             escena = frases[g["frases"][0]]["escena"]
         else:
             escena = valida(g["escena"], text) if g.get("escena") else escena_de(text, anterior)[0]
+            escena = enriqueix(escena, text, anterior, conte=True)  # stickers, sizes, sky… as in Escriure (#153)
         anterior = continua(anterior, escena)
         out.append({"text": text, "frases": g["frases"], "escena": escena})
     return out
@@ -66,6 +68,7 @@ def _tots() -> dict[str, dict]:
         anterior = None
         for f in c["frases"]:
             f["escena"] = valida(f["escena"], f["text"]) if f.get("escena") else escena_de(f["text"], anterior)[0]
+            f["escena"] = enriqueix(f["escena"], f["text"], anterior, conte=True)  # stickers, sizes, sky… as in Escriure (#153)
             anterior = continua(anterior, f["escena"])
         c["pagines"] = _pagines(c, c["frases"])
         c.setdefault("preguntes", [])

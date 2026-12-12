@@ -9,7 +9,7 @@
 <body>
   <main>
     <header><a href="/"><h1>Saltacontes</h1></a><strong>Llegir</strong><span id="estat" class="estat"></span></header>
-    <div class="fila"><a class="boto secundari" href="/static/llegir/biblioteca.html">📚 Biblioteca</a><label class="nota"><input type="checkbox" id="lliure"> 📖 Lectura lliure</label><select id="conte" aria-label="Conte" style="max-width:100%"></select></div>
+    <div class="fila"><a class="boto secundari" href="/static/llegir/biblioteca.html">📚 Biblioteca</a><label class="nota"><input type="checkbox" id="lliure"> 📖 Lectura lliure</label><label id="pronunciacio-label" class="nota"><input type="checkbox" id="pronunciacio"> 🎯 Pràctica de pronunciació</label><select id="conte" aria-label="Conte" style="max-width:100%"></select></div>
     <label id="suport-label" class="nota">Ajuda per avançar
       <select id="suport">
         <option value="estandard">Estàndard</option>
@@ -28,6 +28,18 @@
       <button type="button" id="seguent" class="secundari" disabled>Següent ▶</button>
     </div>
     <p id="missatge" class="nota" aria-live="polite"></p>
+    <section id="practica-paraula" class="targeta practica-caixa" hidden aria-live="polite">
+      <div class="practica-cap">
+        <strong id="practica-titol" class="practica-paraula-titol"></strong>
+        <button type="button" id="practica-tanca" class="secundari practica-tanca" aria-label="Tanca">✕</button>
+      </div>
+      <p id="practica-msg" class="nota"></p>
+      <p id="practica-pista" class="nota"></p>
+      <div class="fila">
+        <button type="button" id="practica-escolta" class="secundari">🔊 Escolta la paraula</button>
+        <button type="button" id="practica-grava" aria-pressed="false" disabled>🎙 Mantén i repeteix</button>
+      </div>
+    </section>
     <details class="nota"><summary>Sense micròfon</summary>
       <form id="escrit" class="fila"><input id="text" placeholder="Escriu el que has llegit" autocomplete="off"><button>Comprova</button></form>
     </details>

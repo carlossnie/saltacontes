@@ -15,6 +15,7 @@ from typing import Any, Optional
 
 from ..core.config import DATA_DIR
 from .escena import continua, escena_de
+from .rica import enriqueix
 from .text import normalitza, tokens
 
 CORPUS_PATH = DATA_DIR / "corpus_contes.json"
@@ -275,6 +276,7 @@ def _hidrata_detall(c: dict[str, Any]) -> dict[str, Any]:
         esc = f.get("escena")
         if esc is None:
             esc, _ = escena_de(txt, ant_f)
+        esc = enriqueix(esc, txt, ant_f, conte=True)  # stickers, sizes, sky… as in Escriure (#153)
         ant_f = continua(ant_f, esc)
         frases_hid.append({"text": txt, "escena": esc})
 
@@ -288,6 +290,7 @@ def _hidrata_detall(c: dict[str, Any]) -> dict[str, Any]:
             escena = frases_hid[idxs[0]]["escena"]
         else:
             escena, _ = escena_de(text, ant_p)
+            escena = enriqueix(escena, text, ant_p, conte=True)
         ant_p = continua(ant_p, escena)
         pagines_hid.append({"frases": idxs, "text": text, "escena": escena})
 
@@ -401,5 +404,12 @@ def tots_resum() -> list[dict[str, Any]]:
 
 def conte(id_: str) -> Optional[dict[str, Any]]:
     """Return a single full Saltacontes-ready tale (hydrated pages, scenes, questions, glossary), or None."""
+    c = _hidrata(id_)
+    return copy.deepcopy(c) if c else None
+
+
+@lru_cache(maxsize=256)
+def _hidrata(id_: str) -> Optional[dict[str, Any]]:
+    """A tale is hydrated once (scenes are code over pinned text); callers get a copy."""
     c = _per_id().get(id_)
     return _hidrata_detall(c) if c else None

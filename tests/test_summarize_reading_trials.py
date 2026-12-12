@@ -160,3 +160,46 @@ def test_cli_reads_multiple_worksheets_offline(tmp_path: Path):
     assert f"**0/{n} tales complete**" in report and "Worksheets: 2" in report
     strict = subprocess.run(cmd + ["--strict"], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
     assert strict.returncode == 1
+
+
+LONG_INVENTORY = [
+    {"id": f"llarg-{i}", "titol": f"Llarg {i}", "nivell": 3, "nivell_etiqueta": "Mitjà",
+     "pagines": 5, "frases": 10, "paraules": 80, "page_map": "P1 (S1-S2), P2 (S3-S4), P3 (S5-S6), P4 (S7-S8), P5 (S9-S10)"}
+    for i in range(4)
+]
+
+
+def test_page_coverage_separates_partial_takes_from_full_readings():
+    sheet = GEN.render_worksheet(LONG_INVENTORY, batch=1, batches=1)
+    one_page = "accented-L2 | 1 | 8 | 0 | 2 | no | no | private note Aya"
+    full = "s | 5 | 60 | 2 | 10 | no | no | "
+    for trial in (1, 2, 3):
+        sheet = _fill(sheet, "llarg-0", trial, one_page)   # three one-page takes
+        sheet = _fill(sheet, "llarg-1", trial, full)       # three full readings
+    sheet = _fill(sheet, "llarg-2", 1, full)               # trials 2 and 3 missing
+    sheet = _fill(sheet, "llarg-3", 1, "s | 5 | 60 | 0 | 2 | yes | no | mic denied")  # capture fail
+    sheet = _fill(sheet, "llarg-3", 2, "s | 2 | 20 | 0 | 2 | no | no | ")
+    # Duplicate of llarg-3 trial 2 (a full reading) must not count.
+    sheet = sheet.replace("| 2 | s | 2 | 20 | 0 | 2 | no | no |  |",
+                          "| 2 | s | 2 | 20 | 0 | 2 | no | no |  |\n| 2 | " + full + " |", 1)
+    summary = SUM.summarise([("x.md", sheet)], LONG_INVENTORY)
+    assert sum("duplicate" in r[3] for r in summary.rejected) == 1
+    assert summary.capture_fails == 1
+    cov = {c["id"]: c for c in summary.page_coverage()}
+    assert cov["llarg-0"] == {"id": "llarg-0", "pagines": 5, "takes": [(1, 1), (2, 1), (3, 1)],
+                              "full": 0, "partial": 3, "read": 3, "possible": 15}
+    assert (cov["llarg-1"]["full"], cov["llarg-1"]["partial"], cov["llarg-1"]["read"]) == (3, 0, 15)
+    assert (cov["llarg-2"]["full"], cov["llarg-2"]["partial"], cov["llarg-2"]["read"]) == (1, 0, 5)
+    assert cov["llarg-3"]["takes"] == [(2, 2)]
+    assert (cov["llarg-3"]["full"], cov["llarg-3"]["partial"], cov["llarg-3"]["read"]) == (0, 1, 2)
+    # Eligibility is unchanged: partial takes still count as valid trials.
+    assert next(c for c in summary.coverage() if c["id"] == "llarg-0")["missing"] == []
+    report = SUM.render_report(summary, ["x.md"])
+    assert "## Page coverage by tale" in report
+    assert "| `llarg-0` | 5 | 0 | 3 | T1: 1/5, T2: 1/5, T3: 1/5 | 3/15 |" in report
+    assert "| `llarg-1` | 5 | 3 | 0 | T1: 5/5, T2: 5/5, T3: 5/5 | 15/15 |" in report
+    assert "| `llarg-2` | 5 | 1 | 0 | T1: 5/5 | 5/15 |" in report
+    assert "4 full-tale takes · 4 partial takes · page-readings 25/60 possible" in report
+    assert "not unique pages" in report and "unique pages:" not in report.lower()
+    for private in ("Aya", "private note", "accented-L2", "mic denied"):
+        assert private not in report
