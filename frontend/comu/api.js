@@ -62,11 +62,12 @@ export async function veu(text, accent = perfil().accent) {
   } catch { return null; }
 }
 
+// Say a text with the Matxa voice through the shared mixer (voice volume, mute, limiter: comu/so.js, #283).
 export async function digues(text, accent = perfil().accent) {
   const a = await veu(text, accent);
   if (!a) return;
-  await a.play().catch(() => {});
-  return new Promise((ok) => { a.onended = ok; a.onerror = ok; });
+  const { reprodueix } = await import("./so.js");
+  return reprodueix(a);
 }
 
 export { mantenPerGravar } from "./micro.js";
