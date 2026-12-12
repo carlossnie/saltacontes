@@ -168,6 +168,15 @@ class Settings:
     rate_per_min: int = field(default_factory=lambda: int(_env("RATE_PER_MIN", "240" if _env("PUBLIC") in ("1", "true", "yes") else "0")))
     rate_heavy_per_min: int = field(default_factory=lambda: int(_env("RATE_HEAVY_PER_MIN", "12" if _env("PUBLIC") in ("1", "true", "yes") else "0")))
 
+    # --- Google Classroom (#181) ---
+    # mock (default: a fake teacher with two courses, no network) or google (OAuth web client of the school's own
+    # Google Cloud project: the person pastes the client id/secret into .env; never in git or the browser).
+    classroom_provider: str = field(default_factory=lambda: _env("CLASSROOM_PROVIDER", "mock"))
+    google_client_id: str = field(default_factory=lambda: _env("GOOGLE_CLIENT_ID"))
+    google_client_secret: str = field(default_factory=lambda: _env("GOOGLE_CLIENT_SECRET"))
+    # Address the children and Google see (links in Classroom posts, OAuth redirect). Empty = the request's own origin.
+    public_base_url: str = field(default_factory=lambda: _env("PUBLIC_BASE_URL").rstrip("/"))
+
     # --- Altres ---
     request_timeout: float = field(default_factory=lambda: float(_env("REQUEST_TIMEOUT", "60")))
     default_accent: str = field(default_factory=lambda: _env("DEFAULT_ACCENT", "central"))
@@ -178,7 +187,7 @@ class Settings:
     # Features (product ideas) mounted by main.py: folder names in app/features/, comma-separated.
     # The first one with a PAGE is served at / when HOME_PAGE is empty or missing.
     features: tuple[str, ...] = field(
-        default_factory=lambda: tuple(f.strip() for f in _env("FEATURES", "llegir,escriure,jocs,mestre,parlar,familia,corpus").split(",") if f.strip())
+        default_factory=lambda: tuple(f.strip() for f in _env("FEATURES", "llegir,escriure,jocs,mestre,parlar,familia,corpus,classroom").split(",") if f.strip())
     )
 
 
