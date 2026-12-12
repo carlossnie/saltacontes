@@ -177,6 +177,14 @@ def run(browser, url, mobile):
         assert page.locator("#resum div").count() == 6
         assert page.locator("#resum div").nth(0).locator("b").inner_text() == str(report["pagines_llegides"])
         assert page.locator("#resum div").nth(1).locator("b").inner_text() == str(report["frases_llegides"])
+        assert report["pagines_llegides"] == teacher["pagines_llegides"]
+        assert report["frases_llegides"] == teacher["frases_llegides"]
+        assert report["precisio"] == teacher["precisio"]
+        assert report["comprensio"] == teacher["comprensio"]
+        assert report["ppm_global"] == teacher["ppm_global"]
+        assert report["temps_s"] == teacher["temps_s"]
+        assert page.locator("#resum div").nth(4).locator("b").inner_text() == f"{round(teacher['precisio'] * 100)} %"
+        assert page.locator("#resum div").nth(5).locator("b").inner_text() == f"{round(teacher['comprensio'] * 100)} %"
         assert page.locator("main input").count() == 2  # the shared header has its own controls
         assert page.locator("main button").count() == 2
         assert all(method == "GET" and target.startswith(url + "/") for method, target in requests), requests
