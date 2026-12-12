@@ -14,6 +14,7 @@ muntaCapcalera(document.querySelector(".capcalera"), { tornar: "/", etiquetaTorn
 enllacos();
 demanaNom();
 const p = perfil();
+const RTL = new Set(["ar", "ur"]);
 let vocab = [];
 let llenguaNom = "";
 
@@ -34,8 +35,10 @@ const el = (tag, text, cls) => {
   return e;
 };
 const avis = (text, to = "") => {
-  $("avis-joc").textContent = text;
-  $("avis-joc").className = `avis-joc ${to}`;
+  const box = $("avis-joc");
+  if (Array.isArray(text)) box.replaceChildren(...text);
+  else box.textContent = text;
+  box.className = `avis-joc ${to}`;
 };
 const BE = ["Molt bé!", "Genial!", "Ho has trobat!", "Fantàstic!", "Bravo!"];
 const QUASI = ["Gairebé! Prova-ho una altra vegada.", "Uix, aquesta no. Torna-hi!", "Quasi! Escolta-la un altre cop."];
@@ -111,7 +114,13 @@ async function troba() {
     const o = objectius[n];
     text.textContent = `«${o.w.paraula}»`;
     escolta.onclick = () => digues(o.w.paraula);
-    pista.onclick = () => avis(o.w.traduccio ? `${o.w.emoji} ${o.w.traduccio} (${llenguaNom})` : o.w.emoji);
+    pista.onclick = () => {
+      if (!o.w.traduccio) { avis(o.w.emoji); return; }
+      const trad = el("bdi", o.w.traduccio);
+      trad.lang = p.llengua;
+      trad.dir = RTL.has(p.llengua) ? "rtl" : "ltr";
+      avis([`${o.w.emoji} `, trad, ` (${llenguaNom})`]);
+    };
     digues(o.w.paraula);
   };
   let ocupat = false;
@@ -167,11 +176,13 @@ function pont() {
     const a = el("button", esq[i].paraula);
     a.type = "button";
     a.lang = "ca";
+    a.dir = "ltr";
     a.dataset.w = esq[i].paraula;
     a.setAttribute("aria-pressed", "false");
     const b = el("button", dre[i].traduccio);
     b.type = "button";
     b.lang = p.llengua;
+    b.dir = RTL.has(p.llengua) ? "rtl" : "ltr";
     b.dataset.w = dre[i].paraula;
     a.onclick = () => {
       if (a.classList.contains("fet")) return;
@@ -304,6 +315,7 @@ async function completa() {
     const input = el("input");
     input.autocomplete = "off";
     input.setAttribute("aria-label", "Paraula que falta");
+    input.setAttribute("enterkeyhint", "send");
     input.spellcheck = true;
     frase.replaceChildren(abans, input, despres);
     pistes.replaceChildren(...f.pistes.map((w) => {

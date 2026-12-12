@@ -114,7 +114,7 @@ def layout_issues(page, width):
 
 
 def check_layout(page, mobile):
-    issues = layout_issues(page, 375 if mobile else 1440)
+    issues = layout_issues(page, 375 if mobile else 1280)
     assert not issues, "\n".join(issues)
 
 
@@ -139,7 +139,7 @@ def type_reply(page, text, endpoint):
 
 
 def check_paper(browser, url, mobile):
-    width = 375 if mobile else 1440
+    width = 375 if mobile else 1280
     failures = []
     for name, (settings, language) in PROFILES.items():
         with browser.new_context(viewport={"width": width, "height": 812}, is_mobile=mobile, has_touch=mobile,
@@ -367,13 +367,13 @@ def main():
                 for mobile in (True, False):
                     check_paper(browser, url, mobile)
                 for mobile in (False, True):
-                    context = browser.new_context(viewport={"width": 375 if mobile else 1440, "height": 812},
+                    context = browser.new_context(viewport={"width": 375 if mobile else 1280, "height": 812},
                                                   is_mobile=mobile, has_touch=mobile)
                     try:
                         run(context.new_page(), context, url, PROGRES, mobile)
                     finally:
                         context.close()
-                    context = browser.new_context(viewport={"width": 375 if mobile else 1440, "height": 812},
+                    context = browser.new_context(viewport={"width": 375 if mobile else 1280, "height": 812},
                                                   is_mobile=mobile, has_touch=mobile)
                     try:
                         run_without_microphone(context.new_page(), context, url, mobile)
