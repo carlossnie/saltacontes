@@ -327,7 +327,7 @@ const turons = () =>
 
 const fons = (lloc) => {
   const cel = celDeFons();
-  const objecte = LLOCS[lloc]?.() ?? "";
+  const objecte = `<g class="heroi">${LLOCS[lloc]?.() ?? ""}</g>`; // the engine scales it to the shared size
   if (lloc === "cel") {
     return cel + objecte + nuvol(150, 535, 1.9) + nuvol(440, 554, 2.2) +
       nuvol(740, 553, 1.9) + nuvol(1060, 537, 2) +

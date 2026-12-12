@@ -34,10 +34,10 @@ HEAVY_PREFIXES: list[str] = ["/api/transcriu", "/api/tts"]
 UPLOAD_PREFIXES: list[str] = []
 WINDOW = 60.0
 
-# Add a host here when the front end needs a CDN or an external API (keep it short: it is the XSS safety net).
-CSP = ("default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; "
-       "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; "
-       "font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; "
+# Strictly self-hosted assets (Product Rule 4: no external CDN/font/script dependencies).
+CSP = ("default-src 'self'; script-src 'self'; "
+       "style-src 'self' 'unsafe-inline'; "
+       "font-src 'self' data:; img-src 'self' data: blob:; "
        "media-src 'self' blob: data:; connect-src 'self'; "
        "worker-src 'self' blob:; object-src 'none'; base-uri 'self'; "
        "form-action 'self'; frame-ancestors 'self'")
