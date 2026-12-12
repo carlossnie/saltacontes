@@ -1,15 +1,28 @@
 # HTTP contract (backend ↔ web)
 
-Source: `backend/app/core/api.py` (`/api/estat`, `/api/transcriu`, `/api/tts`), `backend/app/main.py` (`/api/salut`)
-and each feature's router in `backend/app/features/<name>/__init__.py`. A feature's endpoints exist only if it is
-listed in `FEATURES`. If you change a shape, update this file in the same PR ("Contract change" in the PR body).
+Source: `backend/app/core/api.py` (`/api/estat`, `/api/transcriu`, `/api/tts`), `backend/app/main.py` (`/api/salut`,
+`/`, `/static`), `backend/app/core/security.py` (`/acces`, headers, caps, rate limits) and each feature's router in
+`backend/app/features/<name>/__init__.py`. A feature's endpoints exist only if it is listed in `FEATURES`. If you
+change a shape, update this file in the same PR ("Contract change" in the PR body).
 
 Field names are Catalan (they are part of the code). Errors: `{"detail": "..."}` (HTTPException) or
 `{"error": "..."}` with 503 when a model fails.
 
+**Security & timing headers (every response, #298):** `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`,
+`Referrer-Policy: no-referrer`, `Permissions-Policy: microphone=(self), camera=(), geolocation=()`,
+`Cross-Origin-Opener-Policy: same-origin`, strict self-hosted `Content-Security-Policy` (`default-src 'self';
+script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:;
+media-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self';
+form-action 'self'; frame-ancestors 'self'`), and `X-Temps-ms`. Behind HTTPS (`TRUST_PROXY=1` + `X-Forwarded-Proto:
+https`), adds `Strict-Transport-Security: max-age=15552000`. Every `/api/` response adds `Cache-Control: no-store`.
+When `PUBLIC=0`, responses also include `Server-Timing` and `/docs`, `/redoc`, `/openapi.json` are enabled (hidden when
+`PUBLIC=1`). `GET /` serves the home page (`Cache-Control: no-cache`); `/static` serves `frontend/`.
+
 **Public-mode errors (any `/api` call, `{"error": "..."}`):** 401 access code missing/wrong (send `X-Access-Code` or
-log in at `/acces`), 413 body over the cap (JSON 2 MB, audio/multipart 12 MB, endpoints marked `upload()`:
-`MAX_UPLOAD_MB` + 1), 429 rate limit (`Retry-After` seconds). Details: `docs/desplegament.md`.
+log in via `GET`/`POST /acces`, which sets HttpOnly cookie `app_acces` and is rate-limited to 8 attempts/min), 413 body
+over the cap (JSON 2 MB, audio/multipart 12 MB, endpoints marked `upload()`: `MAX_UPLOAD_MB` + 1), 429 per-IP 60 s
+rate limit (`Retry-After` seconds; stricter heavy tier on `POST /api/transcriu`, `/api/tts`, `/api/llegir/*`,
+`/api/escriure/*`, `/api/parlar/*`). Details: `docs/desplegament.md`.
 
 ## Core (every idea)
 ### `GET /api/salut` → `{ "ok": true }`
@@ -20,7 +33,7 @@ Health check; open even behind the access code.
 { "models": { "asr": "whisper-large-v3-ca|mock", "llm": "alia-40b|mock", "mt": "salamandra-ta-7b|mock",
               "tts": "matxa-tts-ca|mock", "decisor": "catdecide-1|regles" },
   "accents": ["central", "nord-occidental", "valencia", "balear"],
-  "features": ["llegir", "escriure", "jocs", "mestre", "parlar", "familia"] }
+  "features": ["llegir", "escriure", "jocs", "mestre", "parlar", "familia", "corpus", "classroom"] }
 ```
 Any `"mock"` means that piece answers without a model (the page says «Models de proves»).
 
@@ -31,7 +44,7 @@ long, 503 `{"error"}` when the ASR is down (the page should offer to type).
 
 ### `POST /api/tts` (JSON `{ "text", "accent?", "veu?" }`) → `audio/wav`
 Text cut at 2,000 characters. `accent` only matters with a local multi-accent Matxa (`TTS_PROVIDER=local`); the event
-voice is central, `veu` `"0"`–`"7"` picks its speaker. 503 when the voice is down (show the text anyway). The WAV is
+voice is central, `veu` `"0"`–`"7"` picks its speaker. 503 `{"detail"}` when the voice is down (show the text anyway). The WAV is
 levelled to one speech level (16-bit PCM; same format, rate and length; silence untouched, #283).
 
 ## Saltacontes features
@@ -39,7 +52,7 @@ levelled to one speech level (16-bit PCM; same format, rate and length; silence 
 default `"DEMO"`) key the in-memory progress; nothing is stored. Children are never shown a score.
 
 ### Llegir (`llegir`)
-#### `GET /api/llegir/contes` → `{ "contes": [{ "id", "titol", "autor", "nivell", "nivell_etiqueta", "edat_min", "edat_max", "tipus", "genere", "generes", "epoca", "portada", "resum", "frases", "pagines", "destacat" }], "llengues": { "es": "castellà", … }, "catalegs": { … }, "edats": [3..8] }`
+#### `GET /api/llegir/contes` → `{ "contes": [{ "id", "titol", "autor", "nivell", "nivell_etiqueta", "edat_min", "edat_max", "tipus", "genere", "generes", "epoca", "font_nom", "portada", "resum", "paraules", "temps_lectura_min", "frases", "pagines", "escenes_detectades", "destacat" }], "llengues": { "es": "castellà", … }, "catalegs": { … }, "edats": [3..8] }`
 Returns the full unified library (curated Saltacontes originals + all scraped corpus books), all with uniform `/static/comu/portades/<id>.webp` covers and ready for `llegir`, `jocs`, `parlar` and `mestre`. `nivell_etiqueta` = school years (`"P3-P5"`, `"1r-2n"`, `"3r-4t"`, `"5è-6è"`).
 #### `GET /api/llegir/biblioteca?alumne=&classe=` → `{ "contes": [{ …as above, "pagines_llegides", "assignat", "mode_assignat", "data_lliurament" }], "catalegs": { … }, "edats": [3..8] }`
 `mode_assignat`: the teacher's reading mode for an assigned tale, `"veu"` (aloud, word by word) or `"lliure"` (on
@@ -61,8 +74,8 @@ Questions and glossary are not sent.
   "sentit": "what Whisper heard", "ppm": 110.0,    // words correct per minute, null without durada_ms
   "escena": { … } }            // null unless llegida or assistida
 ```
-`text` is the no-microphone mode (and tests). 400 neither audio nor text, 404 unknown tale/sentence, 503 `{"error"}`
-ASR down (offer the typed mode).
+`text` is the no-microphone mode (and tests). 400 neither audio nor text (or empty audio), 404 unknown tale/sentence,
+413 audio > 10 MB, 503 `{"error"}` ASR down (offer the typed mode).
 
 Support defaults to estandard. Flexible (flexible, at least 2/3) and accompanied (acompanyat, at least 1/2)
 allow assisted advancement with two matches including one direct match of at least three letters.
@@ -78,7 +91,7 @@ Live follow-along: the page sends the audio recorded **so far** every ~1.5 s whi
   "classificacio": [{ "text": "drac", "categoria": "…", "estat_visual": "ok|aprox|incorrecta|pendent",
                       "incert": false, "autocorregida": false, "repetida": false }],
   "actual": 3,  // index of the next word
-  "acabada": false, "encerts": 3, "total": 11, "llegida": false, "sentit": "…" }
+  "acabada": false, "encerts": 3, "total": 11, "llegida": false, "assistida": false, "sentit": "…" }
 ```
 `escolta` = skipped/misread (amber underline, offer «Escolta»). Same errors as `intent`, plus **load signals (#218,
 previews only)**: `429` + `Retry-After: <s>` when the gateway answered 429 or this server's own preview limiter
@@ -96,7 +109,7 @@ Audio is dropped after transcribing; only the expected-word outcome is recorded 
   "estat_visual": "ok|aprox|incorrecta|pendent", "incert": false, "corregida": true,
   "sentit": "princesa", "missatge": "Molt bé, ho has aconseguit!" }
 ```
-400 invalid `paraula_idx` or missing audio/text, 404 unknown tale/sentence, 503 ASR down.
+400 invalid `paraula_idx` or missing/empty audio/text, 404 unknown tale/sentence, 413 audio > 10 MB, 503 `{"error"}` ASR down.
 
 #### `POST /api/llegir/pista` (JSON `{ "conte", "frase", "text", "llengua?", "alumne?", "classe?", "lliure?" }`)
 `lliure: true` (free reading mode «Lectura lliure») answers the hint but records nothing (no hint count, no looked-up word). Free mode never calls `intent`/`segueix`, so no accuracy, missed-word or pace metric exists for it.
@@ -121,29 +134,29 @@ plain shapes (`g path circle ellipse rect polygon polyline line`, no text, links
 for the process. `null` (mock or outage): keep the sign. 400 empty or inappropriate word.
 
 ### Jocs (`jocs`)
-#### `GET /api/jocs/preguntes/{conte}` → `{ "preguntes": [{ "tipus": "literal|inferencia", "pregunta", "opcions" }] }`
-#### `POST /api/jocs/resposta` (JSON `{ "conte", "pregunta", "opcio", "alumne?", "classe?" }`) → `{ "correcta", "solucio" }`
-#### `GET /api/jocs/vocabulari?llengua=&alumne=&classe=` → `{ "llengua", "nom_llengua", "paraules": [{ "paraula", "tipus": "personatge|lloc|emocio|cosa", "emoji", "traduccio"|null, "repassar" }] }`
-Game vocabulary (#203, `data/vocabulari.json`): pinned translations (es, en, fr, ar, uk, ro, ru, zh, pt), else SalamandraTA (cached; none on mock). `repassar`: the child looked it up or got stuck on it.
-#### `POST /api/jocs/partida` (JSON `{ "joc": "troba|pont|memory|completa", "encerts", "intents", "paraules", "alumne?", "classe?" }`) → `{ "ok": true }`; 422 unknown game. The teacher's child entry gets `jocs` `{joc: {partides, encerts, intents}}` and `paraules_practicades`.
+#### `GET /api/jocs/preguntes/{conte}` → `{ "preguntes": [{ "tipus": "literal|inferencia", "pregunta", "opcions" }] }` (404 unknown tale)
+#### `POST /api/jocs/resposta` (JSON `{ "conte", "pregunta", "opcio", "alumne?", "classe?" }`) → `{ "correcta", "solucio" }` (404 unknown tale/question)
+#### `GET /api/jocs/vocabulari?llengua=es&alumne=anonim&classe=DEMO` → `{ "llengua", "nom_llengua", "paraules": [{ "paraula", "tipus": "personatge|lloc|emocio|cosa", "emoji", "traduccio"|null, "repassar" }] }`
+Game vocabulary (#203, `data/vocabulari.json`): unknown `llengua` falls back to `"es"`; pinned translations (es, en, fr, ar, uk, ro, ru, zh, pt), else SalamandraTA (cached; none on mock). `repassar`: the child looked it up or got stuck on it.
+#### `POST /api/jocs/partida` (JSON `{ "joc": "troba|pont|memory|completa", "encerts?", "intents?", "paraules?", "alumne?", "classe?" }`) → `{ "ok": true }`; 422 unknown game. `encerts` capped 0–50, `intents` 0–100, `paraules` filtered to known game vocabulary (≤ 20). The teacher's child entry gets `jocs` `{joc: {partides, encerts, intents}}` and `paraules_practicades`.
 The Jocs page (#203) no longer shows the per-tale questions below; their endpoints stay.
-#### `GET /api/jocs/repas?alumne=&classe=` → `{ "consultades": ["amics"], "encallades": ["trist"] }`
+#### `GET /api/jocs/repas?alumne=anonim&classe=DEMO` → `{ "consultades": ["amics"], "encallades": ["trist"] }` (top 10 missed words)
 
 ### Parlar (`parlar`)
 The child retells a tale by voice to its protagonist, who then asks 2-3 of the tale's pinned questions. `escena` = the
 character alone on the tale's first place, talking, with the reply's emotion (`content|sorpres`). `via`: `model`
 (ALIA's reply, validated) or `regles`. Audio is transcribed and dropped; nothing is recorded in the progress.
-#### `GET /api/parlar/{conte}` → `{ "personatge": { "id": "drac", "nom": "el drac" }, "titol", "portada", "salutacio", "escena" }` (404 unknown tale or no questions)
+#### `GET /api/parlar/{conte}` → `{ "personatge": { "id": "drac"|null, "nom": "el drac" }, "titol", "portada", "salutacio", "escena": { … }|null }` (404 unknown tale or no questions)
 #### `POST /api/parlar/explica` (multipart: `conte`, `audio` **or** `text`)
 ```jsonc
 { "sentit": "what Whisper heard", "resposta": "Que bé! …", "via": "model|regles",
   "recordats": ["bosc", "drac"],                    // tale words the child said (catalogue ids or words)
   "preguntes": [{ "n": 0, "pregunta": "On vivia el drac?" }],   // 2-3, n = index for /respon
-  "emocio": "content|sorpres", "escena": { … } }
+  "emocio": "content|sorpres", "repeteix": false, "escena": { … }|null }
 ```
 #### `POST /api/parlar/respon` (multipart: `conte`, `pregunta` (n), `audio` **or** `text`)
-→ `{ "sentit", "resposta", "via", "encert": true, "solucio": "Al bosc", "emocio", "escena" }`. `resposta` is always
-kind (a miss gives the tale's answer, never "wrong"). 400 neither audio nor text, 404 unknown tale/question.
+→ `{ "sentit", "resposta", "via", "encert": true, "solucio": "Al bosc", "emocio", "repeteix": false, "escena": { … }|null }`. `resposta` is always
+kind (a miss gives the tale's answer, never "wrong"). 400 neither audio nor text (or empty audio), 404 unknown tale/question, 413 audio > 10 MB.
 Both POSTs return `"repeteix": false` normally. Whisper down, busy or the audio undecodable (and, in `/respon`, an
 empty transcription) → 200 `{ "sentit": "", "resposta": "Ui, ara no t'he pogut sentir bé…", "via": "regles",
 "repeteix": true, "emocio": "sorpres", "escena" }`: stay on the same step and offer typed mode (no `preguntes`/`encert`).
@@ -155,16 +168,28 @@ The teacher's classes list (name + code) lives in the teacher's browser (`localS
 keys data by class code. Everything below is in memory only, like progress.
 #### `GET /api/mestre/informe?classe=DEMO`
 ```jsonc
-{ "classe": "DEMO",
+{ "classe": "DEMO", "curs": "2n",                                // null if not set
+  "grups": ["Dracs"],                                            // class group names
+  "barem": { "curs": "2n", "ppm": 70, "font": "XTEC, orientatiu (final de curs)" },  // null without curs
   "alumnes": [{ "alumne": "Aya", "frases_llegides": 6, "intents": 9, "ppm": 42.5,   // ppm = median per attempt
     "ppm_global": 40.1,          // words correct per minute over all attempts (null without durations)
     "precisio": 0.86,            // correct words / expected words, all attempts (null if none)
     "paraules_aproximades": 4, "avancos_assistits": 1, // subset of matches, assisted advances outside completion counts
     "paraules_encertades": 38, "temps_s": 57.0, "pagines_llegides": 3,  // pages with every sentence read
-    "comprensio": 0.75, "paraules_consultades": ["amics"], "encallades": ["trist"],
+    "comprensio": 0.75, "comprensio_tipus": { "literal": 0.8, "inferencia": 0.5 },
+    "nivell_precisio": { "id": "autonom|amb_suport|massa_dificil", "text": "…" },    // ≥97% / 90-96% / <90%, or null
+    "creixement_setmanal": 2.4,  // WCPM/week least-squares slope; null under 4 points or < 1 day
+    "escriptura": { "pagines": 1, "paraules": 18, "frases": 3, "longitud_frase": 6.0, "varietat": 0.83,
+                    "connectors": 2, "frases_animades": 1.0, "paraules_no_enteses": 0 }, // or null
+    "fluidesa_banda": { "id": "en_linia|a_prop|per_sota", "text": "…", "referent": 70, "curs": "2n" }, // or null
+    "jocs": { "troba": { "partides": 1, "encerts": 4, "intents": 5 } },
+    "paraules_practicades": ["drac"],
+    "paraules_consultades": ["amics"], "encallades": ["trist"],
     "pistes": 2, "respostes": 4, "darrera_activitat": 1765500000,  // hints used, quiz answers, epoch s (null if none)
     "a_la_llista": true,         // on the class roster (case-insensitive); roster pupils with no reading appear too
-    "alertes": ["Coincidència baixa"],   // or "Sense lectures", "Comprensió a reforçar", "Molta ajuda"
+    "grup": "Dracs",             // child's group or null
+    "tasques_pendents": 1, "tasques_endarrerides": 0,
+    "alertes": ["Coincidència baixa"],   // or "Sense lectures", "Comprensió a reforçar", "Molta ajuda", "Tasca endarrerida"
     "observacions": { "coincidencies_directes": 34, "coincidencies_aproximades": 4,
                       "possibles_substitucions": 1, "possibles_omissions": 0, "paraules_incompletes": 1,
                       "autocorreccions": 2, "paraules_a_practicar": ["castell"],
@@ -172,17 +197,26 @@ keys data by class code. Everything below is in memory only, like progress.
                       "avancos_assistits": 1 } }],
   "classe_resum": { "alumnes": 1, "pagines_llegides": 3, "temps_s": 57.0, "paraules_consultades": 1,
     "ppm_global": 40.1, "precisio": 0.86, "comprensio": 0.75,  // rates = mean over children that have one
+    "comprensio_literal": 0.8, "comprensio_inferencial": 0.5,
+    "fluidesa_bandes": { "en_linia": 1 },
+    "escriptura": { "escriptors": 1, "paraules": 18, "frases": 3, "longitud_frase": 6.0 }, // or null
     "actius": 1, "amb_alertes": 0,                               // children who read; readers with an alert
     "paraules_dificils": [{ "paraula": "trist", "n": 3 }],      // most missed content words (no articles)
     "mes_consultades": [{ "paraula": "amics", "n": 1 }] } }
 ```
+Metric definitions (#181): `backend/app/domain/metriques.py`.
 #### `GET /api/mestre/alumne?alumne=Aya&classe=DEMO` → one child's file; 404 if neither read nor on the roster.
 ```jsonc
 { /* …the child's row as above… */
   "contes": [{ "id": "drac-petit", "titol": "El drac petit", "nivell": 1, "pagines_llegides": 1, "pagines": 4,
                "intents": 5, "precisio": 0.8 }],             // most recent first
-  "evolucio": [{ "precisio": 0.75, "ppm": 38.0 }],             // last 40 attempts, oldest first
+  "evolucio": [{ "precisio": 0.75, "ppm": 38.0, "t": 1765500000 }],  // last 40 attempts, oldest first
   "tendencia": { "abans": 0.7, "ara": 0.85, "canvi": 0.15 },   // first vs second half of attempts; null under 4
+  "escrits": [{ "paraules": 18, "frases": 3, "diferents": 15, "connectors": 2,
+                "frases_animades": 3, "no_enteses": 0, "t": 1765500000 }], // last 20 Escriure pages, oldest first
+  "tasques": [{ "id": "3f9a…", "titol": "El drac petit", "conte": "drac-petit", "data": "2026-12-18",
+                "grup": null, "pagines": 4, "alumne": "Aya", "estat": "en_curs", "pagines_llegides": 1,
+                "endarrerida": false }],
   "encerts_comprensio": 3, "encallades_freq": [{ "paraula": "trist", "n": 2 }],
   "recomanacio": "Llegeix amb seguretat: pot provar un conte del nivell següent.",
   "valoracio": { "criteris": { "fluidesa": "AN" }, "nota": "…" } }
@@ -192,20 +226,10 @@ keys data by class code. Everything below is in memory only, like progress.
 Replaces the roster (trimmed, no duplicates, ≤ 60).
 #### `POST /api/mestre/valoracio` (JSON `{ "classe", "alumne", "criteris": { criterion: level }, "nota" }`) → `{ "criteris", "nota" }`
 Criteria `fluidesa`, `comprensio`, `vocabulari`, `autonomia`; levels `NA`, `AS`, `AN`, `AE` (Catalan school scale);
-anything else is dropped; note ≤ 1000 chars.
-Since #181 each child also has `comprensio_tipus` `{literal, inferencia}`, `nivell_precisio` `{id: autonom|amb_suport|massa_dificil, text}`
-(≥ 97 % / 90-96 % / < 90 %), `creixement_setmanal` (WCPM per week, least squares over attempts, null under 4 points
-or one day), `escriptura` (`{pagines, paraules, frases, longitud_frase, varietat, connectors, frases_animades,
-paraules_no_enteses}` or null) and `fluidesa_banda` (`{id: en_linia|a_prop|per_sota, text, referent, curs}` once the
-class has a course). The reply adds `curs` and `barem` `{curs, ppm, font}`; `classe_resum` adds `comprensio_literal`,
-`comprensio_inferencial`, `fluidesa_bandes` `{id: n}` and `escriptura` `{escriptors, paraules, frases, longitud_frase}`.
-Metric definitions: `backend/app/domain/metriques.py`.
-Rows also carry `grup` (the child's group or null), `tasques_pendents` and `tasques_endarrerides` (homework not done,
-and not done after its due date; the latter adds the alert "Tasca endarrerida"); the reply adds `grups` (names).
-`/api/mestre/alumne` adds `tasques`: `[{id, titol, conte, data, grup, pagines, alumne, estat, pagines_llegides, endarrerida}]`.
+anything else is dropped; note ≤ 1000 chars. 422 if `alumne` is empty.
 #### `GET /api/mestre/grups?classe=` → `{ "grups": ["Dracs", …], "alumnes": { "Aya": "Dracs" } }`
 #### `POST /api/mestre/grups` (JSON `{ "classe", "grups": [name, …], "alumnes": { nickname: group } }`) → same shape
-Replaces the class's groups (≤ 8 names of ≤ 30 chars) and members (unknown groups dropped). Memory only.
+Replaces the class's groups (≤ 8 names of ≤ 30 chars) and members (≤ 80 entries; unknown groups dropped). Memory only.
 #### `GET /api/mestre/tasques?classe=` → `{ "tasques": [tasca, …] }` (newest first)
 ```jsonc
 { "id": "3f9a…", "conte": "drac-petit", "titol": "El drac petit", "grup": "Dracs" /* null = whole class */,
@@ -215,7 +239,7 @@ Replaces the class's groups (≤ 8 names of ≤ 30 chars) and members (unknown g
   "fets": 1, "total": 3 }   // done = every page of the tale read
 ```
 #### `POST /api/mestre/tasques` (JSON `{ "classe", "conte", "grup?", "data?": "YYYY-MM-DD", "nota?" }`) → `{ "tasca" }`
-Also appends the tale to the class's assigned tales. 404 unknown tale; 422 unknown group or bad date.
+`nota` trimmed to ≤ 300 chars. Also appends the tale to the class's assigned tales. 404 unknown tale; 422 unknown group or bad date.
 #### `DELETE /api/mestre/tasques/{id}?classe=` → `{ "esborrada": id }` (404 if gone)
 #### `GET /api/mestre/curs?classe=` → `{ "curs": "2n"|null, "cursos": ["1r",…,"6è"], "barems": {"1r": 40, …} }`
 #### `POST /api/mestre/curs` (JSON `{ "classe", "curs" }`, `""` clears) → `{ "curs" }`; 422 for anything but 1r-6è.
@@ -228,21 +252,21 @@ Readers record with `PROGRES.registra_lectura(classe, alumne, conte, frase, res,
 
 ### Classroom (`classroom`, #181, guide: `docs/classroom.md`)
 Teacher's Google sign-in is server-side (cookie `sc_classroom`, tokens in memory); `CLASSROOM_PROVIDER=mock|google`.
-#### `GET /api/classroom/estat?classe=` → `{ "proveidor", "configurat", "connectat", "nom", "vincle": {curs_id, nom}|null, "historial": [{tipus: tasca|informe, titol, estat: PUBLISHED|DRAFT, url, t}] }`
-#### `GET /api/classroom/connecta?classe=` → 303 to Google's consent page (mock: straight to the callback)
-#### `GET /api/classroom/callback?code&state` → 303 to `/static/mestre/index.html?classe=…&classroom=1` (400 bad state)
+#### `GET /api/classroom/estat?classe=DEMO` → `{ "proveidor", "configurat", "connectat", "nom", "vincle": {curs_id, nom}|null, "historial": [{tipus: tasca|informe, titol, estat: PUBLISHED|DRAFT, url, t}] }`
+#### `GET /api/classroom/connecta?classe=DEMO` → sets HttpOnly `sc_classroom` cookie (8 h), 303 to Google's consent page (mock: straight to the callback)
+#### `GET /api/classroom/callback?code=&state=&error=` → 303 to `/static/mestre/index.html?classe=…&classroom=1` (adds `&classroom_error=1` on `error` or missing `code`; 400 bad/expired state or mismatched cookie)
 #### `POST /api/classroom/desconnecta` → `{ "connectat": false }`
 #### `GET /api/classroom/cursos` → `{ "cursos": [{id, nom, seccio}] }` (401 not signed in)
-#### `POST /api/classroom/vincula` (JSON `{ "classe", "curs_id" }`) → `{ "vincle" }` (404 not one of the teacher's courses)
-#### `POST /api/classroom/tasca` (JSON `{ "classe", "conte", "titol?" }` or `{ "classe", "tasca": <mestre homework id> }`) → `{ "tasca" }`: a published assignment linking to the tale with the class code (409 class not linked). With `tasca`, the homework's tale, group (title prefix «Grup X ·») and note go to Classroom with its **due date** (`dueDate`, end of day), and the homework records the Classroom item (404 unknown homework).
-#### `POST /api/classroom/informe` (JSON `{ "classe" }`) → `{ "informe" }`: the follow-up report as a **draft** assignment (teachers only)
+#### `POST /api/classroom/vincula` (JSON `{ "classe", "curs_id", "nom?" }`) → `{ "vincle" }` (401 not signed in, 404 not one of the teacher's courses)
+#### `POST /api/classroom/tasca` (JSON `{ "classe", "conte?", "titol?", "tasca?" }`) → `{ "tasca" }`: a published assignment linking to the tale with the class code (401 not signed in, 404 unknown tale or homework id, 409 class not linked). With `tasca` (a mestre homework id), the homework's tale, group (title prefix «Grup X ·») and note go to Classroom with its **due date** (`dueDate`, end of day), and the homework records the Classroom item.
+#### `POST /api/classroom/informe` (JSON `{ "classe" }`) → `{ "informe" }`: the follow-up report as a **draft** assignment (teachers only; 401 not signed in, 409 class not linked). Upstream Classroom API errors propagate their HTTP status.
 
 ### Família (`familia`)
 Read-only view for a parent: the child's nickname + class code show the same report as `/api/mestre/alumne`, plus the
 tales read. GET only; never creates a pupil and never returns another child or the class.
 #### `GET /api/familia/informe?alumne=Aya&classe=DEMO`
 ```jsonc
-{ "alumne": "Aya", "classe": "DEMO", /* …same fields as one child in /api/mestre/informe, without `alertes`/`a_la_llista`… */
+{ "alumne": "Aya", "classe": "DEMO", /* …same `Alumne.resum()` fields as /api/mestre/informe, without teacher-only `alertes`/`a_la_llista`/`fluidesa_banda`/`grup`/`tasques_*`… */
   "contes": [{ "id": "drac-petit", "titol": "El drac petit", "pagines_llegides": 1, "pagines": 4 }] }
 ```
 404 `{"detail"}` (kind Catalan text) when that nickname has no reading in that class, or either field is empty.
@@ -250,7 +274,7 @@ tales read. GET only; never creates a pupil and never returns another child or t
 ### Corpus (`corpus`)
 Read-only explorer of the pinned scraped corpus of Catalan children's tales for ages 3–8 (`backend/app/data/corpus_contes.json`, harvested offline by `scripts/scrape_corpus_contes.py` with uniform 400×400 WebP covers generated by `scripts/genera_portades.py`). Every tale is pre-structured into Saltacontes reading levels (`nivell`), clean sentences (`frases`) and 1–3 sentence pages (`pagines`). Used by `frontend/playground/`.
 #### `GET /api/corpus/contes`
-Query params (all optional): `q` (accent-insensitive text search), `edat` (`3`–`8`, inclusive match), `edat_min` / `edat_max` (`3`–`8`), `nivell` (`0|1|3`), `tipus`, `genere`, `epoca`, `font`, `ordena` (`edat|titol|curts|llargs|epoca`).
+Query params (all optional): `q` (accent-insensitive text search), `edat` (`3`–`8`, inclusive match), `edat_min` / `edat_max` (`3`–`8`), `nivell` (`0`–`4`), `tipus`, `genere`, `epoca`, `font`, `ordena` (`edat|titol|curts|llargs|epoca`).
 ```jsonc
 { "generat_a": "2026-12-11T21:00:00Z", "total": 218, "filtrats": 42, "edats": [3, 4, 5, 6, 7, 8],
   "catalegs": { "tipus": { "faula": "Faula", … }, "generes": { … }, "epoques": { … }, "nivells": { "0": "…", … } },
@@ -262,4 +286,4 @@ Query params (all optional): `q` (accent-insensitive text search), `edat` (`3`�
                "lloc_principal", "personatges_detectats" }] }
 ```
 #### `GET /api/corpus/contes/{id}`
-Returns one tale with the fields above plus Saltacontes-ready `"frases": [{"text": "..."}]`, `"pagines": [{"frases": [0, 1], "text": "...", "escena": {…}|null}]` and `"paragrafs": ["...", ...]`; 404 when unknown.
+Returns one tale with the fields above plus Saltacontes-ready `"frases": [{ "text": "...", "escena": {…}|null }]`, `"pagines": [{ "frases": [0, 1], "text": "...", "escena": {…}|null }]`, `"paragrafs": ["...", ...]`, `"preguntes": [{ "tipus", "pregunta", "opcions", "correcta" }]` and `"glossari": { "drac": { "es": "dragón", … } }`; 404 when unknown.

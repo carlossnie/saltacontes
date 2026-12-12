@@ -27,7 +27,7 @@ each, `router(ctx)`, never import each other). Each feature has its page in `fro
 | `docs/agents.md`, `.agents/`, `GOAL.md` | Multi-agent queue on GitHub Issues | `docs/agents.md` |
 | `tests/` | pytest, all on `mock` models, no network | `backend/AGENTS.md` |
 | `video/` | Remotion videos (teaser, plan-B demo) | skill `demo-video` |
-| `scripts/` | `serve.py`, `aina_check.py`, `context.py`, `mobil.py` (375 px touch check + screenshots), `check_escriure_browser.py` (Escriure demo flow), `check_so_browser.py` + `so_cobertura.py` (sound levels, every book sounds), `agentes/` (queue), `hooks/` | — |
+| `scripts/` | `serve.py`, `aina_check.py`, `context.py`, `mobil.py` (375 px touch check + screenshots), `check_escriure_browser.py` (Escriure demo flow), `check_so_browser.py` + `so_cobertura.py` (sound levels, every book sounds), `check_paper_mestre_familia.py` (Mestres + Famílies in every theme, 1280/375 px, print: overflow, JS errors, contrast), `agentes/` (queue), `hooks/` | — |
 
 ## Commands
 ```bash
