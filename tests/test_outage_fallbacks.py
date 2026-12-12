@@ -125,6 +125,13 @@ def test_hint_and_parlar_survive(broken, kind):
     assert r.status_code == 200 and r.json()["via"] == "regles"
     r = client.post("/api/parlar/respon", data={"conte": "drac-petit", "pregunta": "0", "text": "al bosc"})
     assert r.status_code == 200
-    r = client.post("/api/parlar/explica", data={"conte": "drac-petit"},
-                    files={"audio": ("v.webm", b"\x1aE\xdf\xa3", "audio/webm")})
-    assert r.status_code == 503  # ASR down: kind message, not a crash
+    for path, data in (("explica", {"conte": "drac-petit"}),
+                       ("respon", {"conte": "drac-petit", "pregunta": "0"})):
+        r = client.post(f"/api/parlar/{path}", data=data,
+                        files={"audio": ("v.webm", b"\x1aE\xdf\xa3", "audio/webm")})
+        reply = r.json()
+        assert r.status_code == 200 and reply["repeteix"] is True
+        assert reply["sentit"] == "" and reply["via"] == "regles"
+        assert "escriu" in reply["resposta"].lower()
+        assert reply["emocio"] == "sorpres" and reply["escena"]
+        assert "preguntes" not in reply and "encert" not in reply
