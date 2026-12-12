@@ -65,8 +65,8 @@ class CatDecide:
             return {k: Decisio(str(v.get("choice")) if v.get("choice") is not None else None,
                                float(v.get("confidence") or 0.0), bool(v.get("decided")))
                     for k, v in answers.items()}
-        except (ValueError, KeyError, TypeError, AttributeError) as e:
-            raise ModelError(f"{self.url}: resposta inesperada ({e})") from e
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError) as e:
+            raise ModelError(f"{self.url}: resposta inesperada ({type(e).__name__})") from e
 
     def _chat(self, state: str, questions: dict) -> dict[str, Decisio]:
         names = list(questions)
@@ -76,14 +76,21 @@ class CatDecide:
                   headers={"Content-Type": "application/json"})
         try:
             content = r.json()["choices"][0]["message"]["content"] or ""
-        except (ValueError, KeyError, TypeError, IndexError) as e:
-            raise ModelError(f"{self.chat_url}: resposta inesperada ({e})") from e
+        except (ValueError, KeyError, TypeError, IndexError, RecursionError) as e:
+            raise ModelError(f"{self.chat_url}: resposta inesperada ({type(e).__name__})") from e
+        if not isinstance(content, str):
+            raise ModelError(f"{self.chat_url}: resposta inesperada (no és text)")
         found = _RE_TRIA.findall(content)
         if len(found) != len(names):
             raise ModelError(f"{self.chat_url}: resposta inesperada ({content[:120]!r})")
         out = {}
         for name, (label, pct) in zip(names, found):
-            confidence = float(pct.replace(",", ".")) / 100
+            try:
+                confidence = float(pct.replace(",", ".")) / 100
+            except ValueError as e:
+                raise ModelError(f"{self.chat_url}: percentatge invàlid") from e
+            if not 0.0 <= confidence <= 1.0:
+                raise ModelError(f"{self.chat_url}: percentatge fora de rang")
             choice = _back_to_id(questions[name], label)
             out[name] = Decisio(choice, confidence, choice is not None and confidence >= DECIDED_MIN)
         return out
