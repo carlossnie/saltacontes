@@ -2,27 +2,33 @@
 <html lang="ca">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Jocs · Saltacontes</title>
+  <script src="/static/comu/tema.js"></script>
   <link rel="stylesheet" href="/static/comu/comu.css">
+  <link rel="stylesheet" href="/static/comu/marca.css">
+  <link rel="stylesheet" href="/static/comu/paper.css">
   <style>
     .jocs-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; margin: 1rem 0; }
     .joc-carta { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; text-align: left; padding: 1.1rem 1.2rem;
-      border: 3px solid var(--ink, #2B2118); border-radius: 1.1rem; background: #fffdf6; cursor: pointer; box-shadow: 0 4px 0 var(--ink, #2B2118); }
-    .joc-carta, .pont button, .cartes button { color: #2B2118; font-family: inherit; }
+      border: 3px solid var(--ink, #2B2118); border-radius: 1.1rem; background: var(--full); cursor: pointer; box-shadow: 0 4px 0 var(--tinta, #2B2118); }
+    .joc-carta, .pont button, .cartes button, .frase-joc input { color: var(--tinta, #2B2118); font-family: inherit; }
+    .jocs { max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; color: var(--text); font-size: var(--cos); }
+    .jocs .nota, .jocs .estat { color: var(--text-suau); }
+    .joc-escena, .jocs .escenari { max-width: 100%; }
     .joc-carta:hover, .joc-carta:focus-visible { transform: translateY(-2px); }
     .joc-carta b { font-size: 1.35rem; }
     .joc-carta .icona { font-size: 2.4rem; line-height: 1; }
-    .joc-carta span { color: #5b4a3a; }
+    .joc-carta span { color: var(--tinta-suau, #5b4a3a); }
     .joc-cap { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin: .6rem 0; }
     .joc-cap h2 { margin: 0; }
     .consigna { font-size: 1.6rem; font-weight: 700; display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin: .6rem 0; }
     .joc-escena .actor { cursor: pointer; }
     .avis-joc { min-height: 1.6em; font-size: 1.2rem; font-weight: 700; }
-    .avis-joc.be { color: #24663c; }
-    .avis-joc.quasi { color: #9a6200; }
+    .avis-joc.be { color: var(--ok); }
+    .avis-joc.quasi { color: var(--repassa); }
     .pont { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem 1.4rem; max-width: 40rem; }
-    .pont button, .cartes button { font-size: 1.3rem; padding: .8rem; border-radius: .9rem; border: 3px solid var(--ink, #2B2118); background: #fffdf6; cursor: pointer; }
+    .pont button, .cartes button { font-size: 1.3rem; padding: .8rem; border-radius: .9rem; border: 3px solid var(--tinta, #2B2118); background: var(--full); cursor: pointer; }
     .pont button[aria-pressed="true"] { background: #fde9b3; }
     .pont button.fet, .cartes button.fet { background: #d8efd9; border-color: #24663c; cursor: default; }
     .pont button.no { animation: tremola .35s; background: #fdeccc; }
@@ -31,15 +37,20 @@
     .cartes button.tapada { background: repeating-linear-gradient(45deg, #f3d9a6 0 10px, #efcf92 10px 20px); color: transparent; }
     .cartes button .gran { font-size: 2.8rem; }
     .frase-joc { font-size: 1.7rem; line-height: 1.6; margin: .6rem 0; }
-    .frase-joc input { font-size: 1.5rem; width: 9em; border: 3px dashed var(--ink, #2B2118); border-radius: .6rem; padding: .1rem .4rem; background: #fffdf6; }
+    .frase-joc input { font-size: 1.5rem; width: 9em; border: 3px dashed var(--tinta, #2B2118); border-radius: .6rem; padding: .1rem .4rem; background: var(--full); }
     .pistes { display: flex; gap: .5rem; flex-wrap: wrap; margin: .4rem 0 .8rem; }
     @keyframes tremola { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-6px); } 70% { transform: translateX(6px); } }
-    @media (prefers-reduced-motion: reduce) { .pont button.no { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .pont button.no { animation: none; } .joc-carta:hover, .joc-carta:focus-visible { transform: none; } }
+    [data-moviment="redueix"] .pont button.no { animation: none; }
+    [data-moviment="redueix"] .joc-carta:hover, [data-moviment="redueix"] .joc-carta:focus-visible { transform: none; }
+    [data-contrast="alt"] .joc-carta, [data-contrast="alt"] .pont button, [data-contrast="alt"] .cartes button { background: var(--full); }
   </style>
 </head>
 <body>
-  <main>
-    <header><a href="/"><h1>Saltacontes</h1></a><strong>Jocs</strong><span id="estat" class="estat"></span></header>
+  <a class="salta" href="#menu">Ves als jocs</a>
+  <header class="capcalera"></header>
+  <main class="jocs">
+    <div class="fila"><h1>Jocs</h1><span id="estat" class="estat"></span></div>
 
     <section id="menu">
       <p class="nota">Tria un joc. Pots jugar tantes vegades com vulguis!</p>

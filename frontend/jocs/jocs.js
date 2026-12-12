@@ -6,6 +6,9 @@ import { $, api, digues, estat, perfil } from "/static/comu/api.js";
 import { botoLliura, demanaNom, enllacSaltacontes } from "/static/comu/classroom.js";
 import { pinta } from "/static/comu/escena.js";
 import { so } from "/static/comu/so.js";
+import { muntaCapcalera } from "/static/comu/capcalera.js";
+
+muntaCapcalera(document.querySelector(".capcalera"), { tornar: "/", etiquetaTornar: "Torna a l'inici" });
 
 demanaNom();
 const p = perfil();
