@@ -54,6 +54,7 @@ class ASR:
 
 class LLM:
     name = "llm"
+    consens = 1  # parallel samples per child-facing call (core.consens); real models take LLM_CONSENS
 
     def chat(self, messages: list[dict], *, task: str | None = None, temperature: float = 0.2, max_tokens: int = 512) -> str:
         """`task` names the prompt (prompts/<task>.txt); mocks and logs use it."""

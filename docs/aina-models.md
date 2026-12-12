@@ -92,3 +92,20 @@ Always write the rule-based path for `None` first; test the model path with `Scr
   instead of waiting for retries each time.
 - Demo laptop without network at the venue: set the providers back to `mock`, restart, and use the plan-B video.
 - Never paste the key in a chat, a commit or a screenshot; `aina_check.py` never prints it.
+
+## Parallel samples and vote (`core/consens.py`)
+Child-facing ALIA calls ask `LLM_CONSENS` samples (default 3; `1` turns it off) **at the same time**, at temperatures
+`t, t+0.25, t+0.5`, validate each, and decide:
+
+| Call | Mode | What votes |
+| --- | --- | --- |
+| `parlar_respon` | vote | `encert` (true/false); a tie goes to the rule judgement of the child's words |
+| `parlar_explica` | vote | the set of questions to ask |
+| `escriure_escenes` | merge | per sentence, the scene most samples agree on after `valida` |
+| `escriure_dibuix` | race | the first SVG that survives `neteja_svg` |
+
+Speed: a vote returns as soon as a majority agrees; otherwise it waits at most 0.6–2.5 s (half the first answer's
+time) after the first valid sample. A race never waits past the first valid one. Load: with more than 12 samples in
+flight, or more than `LLM_CONSENS_EXTRES_MIN` (24) extra samples in the last minute, a call uses one sample (the
+gateway allows ~60 requests/min and 20 concurrent per team). Prompts get the child's text through
+`domain.text.per_al_model` (stretched letters, stacked signs and all-caps tidied; spelling and emoji kept).

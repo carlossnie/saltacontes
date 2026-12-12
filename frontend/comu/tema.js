@@ -85,4 +85,6 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", regla); else regla();
 
   window.SaltacontesTema = { aplica: aplica, llegeix: llegeix };
+  // Touch help for small children: hold a button to hear it, no accidental double taps (comu/tactil.js).
+  import("/static/comu/tactil.js").catch(function () { /* the page still works without it */ });
 })();

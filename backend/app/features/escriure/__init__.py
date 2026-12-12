@@ -6,13 +6,16 @@ ALIA turns each sentence into a scene over our catalogue (`escriure_escenes` pro
 
 from __future__ import annotations
 
+import json
+from collections import Counter
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from ...core.context import Context
-from ...core.llm import ask, ask_json
+from ...core.consens import ask_json_consens, consens
+from ...core.llm import ask_json
 from ...core.security import heavy
 from ...domain.cataleg import resum
 from ...domain.atributs import entesos
@@ -22,7 +25,7 @@ from ...domain.escena import ancora, continua, estat_de, regles, valida
 from ...domain.metriques import mesures_escrit
 from ...domain.ortografia import missatge, revisa_regles, valida_model
 from ...domain.progres import PROGRES
-from ...domain.text import frases, normalitza, tokens
+from ...domain.text import frases, normalitza, per_al_model, tokens
 
 MAX_FRASES = 12
 # Words a children's story never animates (extend with the teachers). Normalised, no accents.
@@ -56,6 +59,24 @@ def inadequat(text: str) -> bool:
     return bool(INADEQUADES & set(tokens(text)))
 
 
+def vota_escenes(respostes: list[dict], fr: list[str]) -> dict:
+    """Several parallel ALIA answers merged sentence by sentence: each sentence takes the scene most answers agree on
+    once cleaned by `valida` (ties: the first answer, the coolest temperature). One answer alone passes through."""
+    if len(respostes) == 1:
+        return respostes[0]
+    out = []
+    for i, f in enumerate(fr):
+        propostes = [r["escenes"][i] for r in respostes if i < len(r["escenes"])]
+        claus = [json.dumps(valida(p, f), sort_keys=True, ensure_ascii=False) for p in propostes]
+        vots = Counter(c for c in claus if c != "null")
+        if not vots:
+            out.append(propostes[0] if propostes else None)
+            continue
+        guanya = max(vots, key=lambda c: (vots[c], -claus.index(c)))
+        out.append(propostes[claus.index(guanya)])
+    return {"escenes": out}
+
+
 def _resum_estat(e: Optional[dict]) -> str:
     """The scene the story is in, in words for the prompt: place and who is there (with their feeling)."""
     if not e:
@@ -79,8 +100,9 @@ def escenes(llm, text: str, context: str = "") -> dict:
     peticio = f"Catàleg:\n{resum()}\n\n"
     if context:
         peticio += f"Història fins ara (no la dibuixis: només per saber qui és qui i on som):\n{context}\n\n"
-    peticio += f"On som ara: {_resum_estat(inici)}\n\nFrases:\n" + "\n".join(f"{i + 1}. {f}" for i, f in enumerate(fr))
-    data = ask_json(llm, "escriure_escenes", peticio, required=("escenes",), max_tokens=1200)
+    peticio += f"On som ara: {_resum_estat(inici)}\n\nFrases:\n" + "\n".join(f"{i + 1}. {per_al_model(f)}" for i, f in enumerate(fr))
+    data = ask_json_consens(llm, "escriure_escenes", peticio, required=("escenes",), max_tokens=1200,
+                            valid=lambda d: isinstance(d["escenes"], list), fusiona=lambda ds: vota_escenes(ds, fr))
     model = data["escenes"] if data and isinstance(data["escenes"], list) else []
     entesos_ = entesos(no_entes)  # size, colour, numbers, weather: code reads them (domain.atributs)
     out, del_model, anterior, dibuixades = [], 0, inici, set(entesos_)
@@ -150,7 +172,9 @@ def router(ctx: Context) -> APIRouter:
             raise HTTPException(400, "Paraula buida.")
         clau = normalitza(paraula)
         if clau not in DIBUIXOS:
-            DIBUIXOS[clau] = neteja_svg(ask(ctx.models.llm, "escriure_dibuix", paraula, max_tokens=1500, temperature=0.4))
+            # race: parallel drawings, the first one that survives `neteja_svg` wins (core.consens)
+            DIBUIXOS[clau] = consens(ctx.models.llm, "escriure_dibuix", paraula, analitza=neteja_svg,
+                                     max_tokens=1500, temperatura=0.4)
         return {"paraula": paraula, "svg": DIBUIXOS[clau]}
 
     return r
