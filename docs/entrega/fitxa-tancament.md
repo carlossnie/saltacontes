@@ -30,9 +30,9 @@ enllaços a presentació, codi, vídeo de demo i models).
 
 > **Saltacontes · Contes que es mouen amb la teva veu.** Molts infants —sobretot a les aules d'acollida— tenen dificultats lectores en català i el professorat té poc temps per escoltar-los.
 >
-> **Què fa.** A *Llegir*, una biblioteca per nivells (226 contes actius) ofereix lectura guiada en directe (senyal immediat de veu, guia dins la paraula i paraules confirmades): l'escena 2D s'anima sense creus vermelles, amb «Escolta el conte», «Lectura lliure», «Pràctica de pronunciació» opcional i pistes en llengua materna. A *Escriure*, l'infant inventa històries animades fidelment amb catàleg 2D, adhesius emoji i dibuixos SVG. *Parlar* permet reexplicar per veu, *Jocs* proposa quatre jocs de vocabulari amb 40 paraules quotidianes, i *Mestres* (tasques amb data, grups, Classroom i PDF) i *Famílies* ofereixen informes en directe sense IA.
+> **Què fa.** Des de dues portes (*Llegir* i *Escriure*) i *Configuració* (perfil, llengua, accent, 4 estils i accessibilitat), la biblioteca per nivells (226 contes actius) ofereix lectura guiada en directe (halo immediat, guia dins la paraula i paraules confirmades): l'escena 2D s'anima sense creus vermelles, amb «Escolta el conte», «Al meu aire», «Pràctica de pronunciació» opcional i pistes en llengua materna. A *Escriure*, l'infant crea històries animades amb catàleg 2D, adhesius emoji, dibuixos SVG, narració i vídeo. *Parlar* reexplica per veu, *Jocs* ofereix quatre jocs de vocabulari (40 paraules), i *Mestres* (tasques, grups, Classroom, CSV i PDF) i *Famílies* mostren informes en directe sense IA.
 >
-> **Per a qui i privacitat.** Infants de 3 a 12 anys, mestres i famílies; sobrenom i codi de classe en memòria, sense comptes ni àudio desat.
+> **Per a qui i privacitat.** Infants de 3 a 12 anys, mestres i famílies; sobrenom i codi de classe en memòria, ajustos locals i sense comptes ni àudio desat.
 >
 > **Models d'Aina.** Whisper, ALIA, SalamandraTA i Matxa (API d'Aina) escolten, interpreten, tradueixen i parlen en català; el codi valida i ancora cada escena amb alternativa per regles.
 

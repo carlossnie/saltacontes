@@ -12,13 +12,14 @@ function el(tag, text) {
 }
 
 function amaga() {
-  for (const id of ["titol", "contes", "paraules", "buit"]) $(id).hidden = true;
+  for (const id of ["titol", "contes", "paraules", "buit", "imprimeix"]) $(id).hidden = true;
   $("resum").replaceChildren();
 }
 
 function pinta(a) {
   $("titol").textContent = `Informe de lectura de ${a.alumne}`;
   $("titol").hidden = false;
+  $("imprimeix").hidden = false;
   for (const [v, nom] of [[a.pagines_llegides, "pàgines llegides"], [a.frases_llegides, "frases llegides"],
     [minuts(a.temps_s), "temps llegint"], [num(a.ppm_global), "paraules/minut"], [pct(a.precisio), "precisió"],
     [pct(a.comprensio), "comprensió"]]) {
@@ -59,5 +60,6 @@ const q = new URLSearchParams(location.search);
 $("alumne").value = q.get("alumne") || (p.alumne !== "anonim" ? p.alumne : "") || "";
 $("classe").value = q.get("classe") || p.classe || "";
 $("form").onsubmit = (e) => { e.preventDefault(); informe(); };
+$("imprimeix").onclick = () => window.print();
 if ($("alumne").value && $("classe").value) informe();
 estat($("estat"));

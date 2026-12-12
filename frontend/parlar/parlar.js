@@ -3,12 +3,25 @@
 import { $, api, veu, estat, mantenPerGravar } from "/static/comu/api.js";
 import { pinta } from "/static/comu/escena.js";
 import { botoLliura, demanaNom, enllacSaltacontes } from "/static/comu/classroom.js";
+import { muntaCapcalera } from "/static/comu/capcalera.js";
+
+muntaCapcalera(document.querySelector(".capcalera"), { tornar: "/", etiquetaTornar: "Torna a l'inici" });
 
 demanaNom();
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const params = new URLSearchParams(location.search);
 
 let totsContes = [], conversa = 0;
+const SENSE_MICRO = "Aquí no puc fer servir el micròfon, però m'ho pots escriure!";
+const NO_ENTES = "No t'he pogut entendre ara mateix. Prova d'escriure-ho aquí sota!";
+
+// No microphone (denied, missing or unsupported browser): say so kindly and open the typed mode, which always works.
+function senseMicro(msg, enfoca = true) {
+  $("missatge").textContent = msg;
+  $("sense-micro").open = true;
+  if (enfoca && !$("text").disabled) $("text").focus();
+}
+const potGravar = !!(navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined" && isSecureContext);
 let conte = null, portadaActual = null, preguntes = [], k = -1, darrer = ""; // k = -1: retelling; k >= 0: answering preguntes[k]
 
 function mostraPortada() {
@@ -18,7 +31,6 @@ function mostraPortada() {
   const img = document.createElement("img");
   img.src = portadaActual;
   img.alt = "";
-  img.style.cssText = "width:100%;height:100%;object-fit:contain;display:block;background:#FBF4E4;padding:.4rem;";
   esc.appendChild(img);
 }
 
@@ -59,7 +71,7 @@ async function obre(id) {
   const r = await api(`/api/parlar/${encodeURIComponent(id)}`);
   if (actual !== conversa) return;
   preguntes = []; k = -1;
-  $("sentit").textContent = ""; $("missatge").textContent = ""; $("torna").hidden = true;
+  $("sentit").textContent = ""; $("missatge").textContent = potGravar ? "" : SENSE_MICRO; $("torna").hidden = true;
   $("parla").disabled = false;
   $("classroom").hidden = true;
   $("escenari").replaceChildren();
@@ -85,8 +97,15 @@ async function enviaAra(extra, actual) {
   $("missatge").textContent = "Escoltant…";
   const r = await api(k < 0 ? "/api/parlar/explica" : "/api/parlar/respon", { form: f, timeout: 23000 });
   if (actual !== conversa) return;
-  if (!r.ok) { $("missatge").textContent = r.error; return; }
+  if (!r.ok) { senseMicro(r.error || NO_ENTES, false); return; }
   $("missatge").textContent = "";
+  if (r.data.repeteix) {
+    // Whisper could not hear it: stay on the same step, repeat the question and offer typing.
+    $("sentit").textContent = "";
+    $("sense-micro").open = true;
+    await diu(r.data.resposta + (k >= 0 ? ` ${preguntes[k].pregunta}` : ""), r.data.escena);
+    return;
+  }
   $("sentit").textContent = r.data.sentit ? `He entès: «${r.data.sentit}»` : "";
   if (k < 0) preguntes = r.data.preguntes;
   k++;
@@ -115,7 +134,7 @@ $("escrit").onsubmit = (e) => {
 mantenPerGravar($("parla"), (blob) => {
   if ($("parla").disabled) return;
   return envia({ audio: new File([blob], "veu.webm", { type: blob.type }) });
-}, (msg) => ($("missatge").textContent = msg), null, {
+}, (msg) => senseMicro(`${msg} També m'ho pots escriure aquí sota.`), null, {
   alterna: true,
   ocupat(on) {
     if (on) aturaVeu();
@@ -136,8 +155,16 @@ function ompleSelect(filtre = "", selecciona = null) {
   if (sel.value && sel.value !== conte) obre(sel.value);
 }
 
+if (!potGravar) {
+  $("parla").hidden = true;
+  senseMicro(SENSE_MICRO, false);
+}
 const { data } = await api("/api/llegir/contes");
 totsContes = data?.contes || [];
+if (!totsContes.length) {
+  $("diu").textContent = "Ara no trobo els contes. Torna-ho a provar d'aquí a una estona.";
+  $("parla").disabled = true;
+}
 const inicial = params.get("conte");
 ompleSelect("", inicial && totsContes.some((c) => c.id === inicial) ? inicial : totsContes[0]?.id);
 $("conte").onchange = () => obre($("conte").value);

@@ -1,0 +1,74 @@
+/* Jocs on the Paper redesign (#262): paper tokens from comu/marca.css + comu/paper.css (light/dark, contrast, text size,
+   font, reduced motion all come from the settings). comu.css is not loaded: the stage of the 2D engine and the
+   emotion faces it needs are repeated here. */
+.jocs { max-width: 62rem; margin: 0 auto; padding: var(--e3) max(var(--e4), env(safe-area-inset-right)) var(--e5) max(var(--e4), env(safe-area-inset-left)); }
+.jocs h1 { font: var(--t3)/1.1 var(--titol); }
+.jocs h2 { font: var(--t1)/1.2 var(--titol); margin: var(--e4) 0 var(--e2); }
+.jocs .nota { color: var(--text-suau); margin: var(--e2) 0; }
+.jocs .fila { display: flex; gap: var(--e2); flex-wrap: wrap; align-items: center; margin: var(--e3) 0; }
+.estat { color: var(--text-suau); font-size: .85rem; margin: var(--e4) 0 0; }
+
+/* buttons: cut-out strips of paper, ≥ 48 px */
+.jocs button, .jocs .boto { display: inline-flex; align-items: center; justify-content: center; gap: var(--e2); min-height: 3rem;
+  padding: .55rem 1.2rem .65rem; border: 0; border-radius: 1.1rem .9rem 1.2rem 1rem; background: var(--full); color: var(--tinta);
+  box-shadow: var(--ombra-1); font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; touch-action: manipulation;
+  transition: transform .18s var(--ease-salt), box-shadow .18s, background-color .15s; }
+.jocs button:hover:not(:disabled) { transform: translateY(-2px) rotate(-.6deg); }
+.jocs button:active:not(:disabled) { transform: translateY(1px) scale(.97); }
+.jocs button:disabled { opacity: .5; cursor: default; }
+.jocs input { font: inherit; min-height: 3rem; padding: .3rem .8rem; border: 2px solid var(--tinta); border-radius: .8rem .6rem .9rem .7rem;
+  background: var(--full); color: var(--tinta); }
+
+.jocs-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--e3); margin: var(--e3) 0; }
+.jocs .joc-carta { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: .3rem; text-align: left;
+  padding: var(--e3) var(--e4); border-radius: var(--r-tall); box-shadow: var(--ombra-2); font-weight: 400; }
+.joc-carta b { font: var(--t1)/1.2 var(--titol); }
+.joc-carta .icona { font-size: 2.4rem; line-height: 1; }
+.joc-carta span { color: var(--tinta-suau); }
+.joc-cap { display: flex; align-items: center; gap: var(--e3); flex-wrap: wrap; margin: var(--e2) 0; }
+.joc-cap h2 { margin: 0; }
+.consigna { font-size: var(--lectura); font-weight: 700; display: flex; align-items: center; gap: var(--e2); flex-wrap: wrap; margin: var(--e2) 0; }
+.joc-escena .actor { cursor: pointer; }
+.avis-joc { min-height: 1.6em; font-size: var(--cos); font-weight: 700; margin: var(--e2) 0; }
+.avis-joc:not(:empty) { display: inline-block; padding: .3rem 1rem; background: var(--full); border-radius: var(--r-xip); box-shadow: var(--ombra-1); }
+.avis-joc.be { color: var(--ok); }
+.avis-joc.quasi { color: var(--repassa); }
+.pont { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e2) var(--e4); max-width: 40rem; }
+.cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: var(--e2); max-width: 46rem; }
+.jocs .pont button, .jocs .cartes button { font-size: var(--cos); padding: .8rem; }
+.jocs .pont button[aria-pressed="true"] { background: var(--llum); }
+.jocs .pont button.fet, .jocs .cartes button.fet { background: hsl(94.5 46% 85%); box-shadow: inset 0 0 0 3px var(--ok); cursor: default; }
+.jocs .pont button.no { animation: tremola .35s; background: hsl(36 80% 88%); }
+.jocs .cartes button { aspect-ratio: 1; display: grid; place-items: center; }
+.jocs .cartes button.tapada { background: repeating-linear-gradient(45deg, var(--plec) 0 10px, var(--full-2) 10px 20px); color: transparent; }
+.cartes button .gran { font-size: calc(2.8rem * var(--escala-text, 1)); }
+.frase-joc { font-size: var(--lectura); line-height: 1.6; margin: var(--e2) 0; }
+.frase-joc input { font-size: var(--cos); width: 9em; border-style: dashed; }
+.pistes { display: flex; gap: var(--e2); flex-wrap: wrap; margin: var(--e1) 0 var(--e3); }
+@keyframes tremola { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-6px); } 70% { transform: translateX(6px); } }
+[data-moviment="redueix"] .jocs .pont button.no { animation: none; }
+
+/* stage of the 2D engine (comu/escena.js) and the emotion faces every style draws */
+.escenari { position: relative; width: 100%; aspect-ratio: 2 / 1; overflow: hidden; contain: strict; background: #fff;
+  border-radius: var(--r-tall); box-shadow: var(--ombra-2); }
+.escenari > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.escenari text { font-family: var(--lletra); }
+.escenari .text { position: absolute; left: 0; right: 0; top: 0; padding: .4rem .85rem; color: var(--tinta);
+  background: rgba(255, 255, 255, .88); border-bottom: 1.5px dashed rgba(35, 31, 30, .2); font-size: 1.05rem; }
+.actor .boca, .actor .insignia { display: none; }
+.actor[data-emocio="neutre"] .boca-neutre, .actor[data-emocio="cansat"] .boca-neutre,
+.actor[data-emocio="content"] .boca-content,
+.actor[data-emocio="trist"] .boca-trist, .actor[data-emocio="enfadat"] .boca-trist,
+.actor[data-emocio="sorpres"] .boca-sorpres, .actor[data-emocio="espantat"] .boca-sorpres { display: inline; }
+.actor[data-emocio="content"] .insignia-content, .actor[data-emocio="trist"] .insignia-trist,
+.actor[data-emocio="enfadat"] .insignia-enfadat, .actor[data-emocio="espantat"] .insignia-espantat,
+.actor[data-emocio="sorpres"] .insignia-sorpres, .actor[data-emocio="cansat"] .insignia-cansat { display: inline; }
+.estil-ombres .generic, .estil-ombres .prop, .estil-ombres .insignia { filter: brightness(0); }
+.estil-paper .generic, .estil-paper .prop { filter: drop-shadow(3px 5px 2px rgba(43, 29, 16, .28)); }
+
+@media (max-width: 480px) {
+  .jocs { padding-left: max(var(--e3), env(safe-area-inset-left)); padding-right: max(var(--e3), env(safe-area-inset-right)); }
+  .jocs h1 { font-size: var(--t2); }
+  .pont { gap: var(--e2); }
+  .frase-joc input { width: 7em; }
+}

@@ -75,7 +75,8 @@
   ],
   "ciutat": [
    "ciutats",
-   "poble"
+   "poble",
+   "pobles"
   ],
   "riu": [
    "rius"
@@ -3044,6 +3045,10 @@
    "plorosa",
    "desanimat",
    "desanimada",
+   "desolat",
+   "desolada",
+   "desolats",
+   "desolades",
    "dolgut",
    "dolguda",
    "decebut",

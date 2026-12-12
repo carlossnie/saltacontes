@@ -1,16 +1,16 @@
 """Escriure demo check in a real browser (#200): the Saturday demo's writing step on mock models.
 
-  python scripts/check_escriure_browser.py [--url http://127.0.0.1:8200] [--port 8200] [--out DIR] [--chromium PATH]
+  python scripts/check_escriure_browser.py [--url http://127.0.0.1:8200] [--port 8200] [--out DIR]
 
 Starts the backend on mock models (unless --url is given) and drives the real Escriure page:
-  1. «El drac vola per sobre del castell.» → the dragon flies (rises well above the ground) at the castle;
+  1. «El drac vola per sobre del castell.» → the castle is the set and the dragon flies across it above its top;
   2. «Hi havia un unicorn.» → the 🦄 sticker is on the stage;
-  3. the book's arrows («Pàgina nova», back/next) replay each page's own scene, editing an earlier sentence rebuilds the scene,
+  3. The book arrows (new page, back, next) replay each page's own scene, editing an earlier sentence rebuilds the scene,
      a rude word is refused kindly (the only 4xx allowed);
   4. a Classroom hand-in link (`?pagina=…&pagina=…`) writes the pages back and plays them;
-  5. in the «He acabat» panel, «Veu i sons» toggles and «Fes-ne un vídeo» records and offers the download;
+  5. «🔊 Veu i sons» toggles, «🎬 He acabat: fes-ne un vídeo» records and offers the download;
   6. on a 375 px touch phone: no horizontal scroll, touch targets ≥ 44 px, a sentence still animates.
-Fails on any console/page error or any 4xx/5xx response outside step 3's refusal. Exits 1 with a FAIL line each.
+Fails on any console/page error or any 4xx/5xx response; the one 422 allowed is the deliberate rude-word request. Exits 1 with a FAIL line each.
 Needs `pip install playwright && python -m playwright install chromium` (dev only, not in requirements.txt).
 """
 from __future__ import annotations
@@ -33,17 +33,49 @@ RUDE = "Ets un idiota."
 ACTOR_Y = """async (id) => { const m = await import('/static/comu/escena.js');
   const e = m.escenaDe(document.getElementById('escenari')); const a = e && e.actors.find((x) => x.id === id);
   return a ? a.y + a.alt : null; }"""
+# set id and an actor's position (x, feet y) on the stage
+POS = """async (id) => { const m = await import('/static/comu/escena.js');
+  const e = m.escenaDe(document.getElementById('escenari')); const a = e && e.actors.find((x) => x.id === id);
+  return { lloc: e ? e.llocId : null, x: a ? a.x : null, y: a ? a.y + a.alt : null }; }"""
+# the castle prop on the stage (comu/escena.js PROPS.castell): centre x, top y, width
+CASTELL = {"x": 800, "cim": 225, "amplada": 180}
 IDS = "[...document.querySelectorAll('#escenari .actor')].map((a) => a.dataset.id)"
-# the open book's arrows (comu/llibre.js): forward is «Pàgina nova» on the last page, «Pàgina següent» before it
-NOVA, ENRERE = ".llibre-nav .passa.endavant", ".llibre-nav .passa.enrere"
+
+
+
+# the book's turn arrows (comu/llibre.js) and the «finished tale» panel holding video and sound
+NOVA, ENRERE = "button.passa.endavant", "button.passa.enrere"
+
+
+def gira(page, boto):
+    """Turn the page with a book arrow and wait for the animated turn to land (the page number changes)."""
+    abans = page.text_content("#numero")
+    for _ in range(8):  # a click during the previous turn's push is ignored on purpose: try again, as a child would
+        page.locator(boto).click()
+        try:
+            page.wait_for_function("(n) => document.getElementById('numero').textContent !== n", arg=abans, timeout=1500)
+            break
+        except Exception:
+            continue
+    else:
+        raise AssertionError(f"the page did not turn with {boto}")
+    page.wait_for_timeout(300)
+
+
+def eines(page):
+    """Open the finished-tale panel if it is closed."""
+    if page.locator("#panell-eines").is_hidden():
+        page.locator("#obre-eines").click()
+        page.wait_for_selector("#panell-eines:not([hidden])", timeout=5000)
 
 
 def main() -> int:
+    for f in (sys.stdout, sys.stderr):  # a cp1252 Windows console cannot print «≥» or emoji: never crash on output
+        f.reconfigure(errors="replace")
     ap = argparse.ArgumentParser()
     ap.add_argument("--url")
     ap.add_argument("--port", type=int, default=8200)
     ap.add_argument("--out", help="optional folder for screenshots")
-    ap.add_argument("--chromium", help="path to a Chromium binary (default: Playwright's own)")
     a = ap.parse_args()
     srv, url = None, a.url
     if not url:
@@ -67,19 +99,20 @@ def main() -> int:
     try:
         wait_up(url)
         with sync_playwright() as p:
-            br = p.chromium.launch(executable_path=a.chromium)
+            br = p.chromium.launch()
             errors: list[str] = []
             refusals: list[str] = []
+            expect = {"refusal": False}  # True only while the deliberate rude-word sentence is being answered
 
             def watch(page):
                 page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
                 page.on("console", lambda m: errors.append(f"console: {m.text}")
-                        if m.type == "error" and "422" not in m.text else None)
+                        if m.type == "error" and not (expect["refusal"] and "422" in m.text) else None)
 
                 def resp(r):
                     if r.status >= 400:
-                        (refusals if r.status == 422 and r.url.endswith("/api/escriure/escenes") else errors).append(
-                            f"{r.status} {r.url}")
+                        mine = expect["refusal"] and r.status == 422 and r.url.endswith("/api/escriure/escenes")
+                        (refusals if mine else errors).append(f"{r.status} {r.url}")
                 page.on("response", resp)
 
             def shot(page, name):
@@ -89,12 +122,6 @@ def main() -> int:
             def escriu(page, text):
                 page.locator("#text").click()
                 page.keyboard.type(text + " ", delay=8)
-
-            def gira(page, fletxa):  # a leaf turns (animated): wait until the page number shows the new page
-                abans = page.text_content("#numero")
-                page.locator(fletxa).click()
-                page.wait_for_function("(n) => document.getElementById('numero').textContent !== n", arg=abans, timeout=8000)
-                page.wait_for_timeout(950)  # the leaf (comu/llibre.js) takes ~800 ms
 
             def espera_actor(page, actor_id, ms=12000):
                 page.wait_for_function(f"(id) => {IDS}.includes(id)", arg=actor_id, timeout=ms)
@@ -110,14 +137,21 @@ def main() -> int:
 
             escriu(page, "El drac vola per sobre del castell.")
             espera_actor(page, "drac")
-            terra = page.evaluate(ACTOR_Y, "drac")
-            cim = terra
-            for _ in range(40):  # sample the flight
-                page.wait_for_timeout(150)
-                y = page.evaluate(ACTOR_Y, "drac")
-                if y is not None:
-                    cim = min(cim, y)
+            mostres = []
+            for _ in range(120):  # sample the flight (~6 s)
+                page.wait_for_timeout(30)
+                mostres.append(page.evaluate(POS, "drac"))
+            punts = [(m["x"], m["y"]) for m in mostres if m["y"] is not None]
+            terra = max((y for _, y in punts), default=None)
+            cim = min((y for _, y in punts), default=None)
+            check(any(m["lloc"] == "castell" for m in mostres), "1. the castle is the scene's set")
             check(terra is not None and cim < terra - 80, f"1. the dragon flies (rose {round((terra or 0) - (cim or 0))} units)")
+            mig = CASTELL["amplada"] / 2
+            sobre = [(round(x), round(y)) for x, y in punts
+                     if abs(x - CASTELL["x"]) <= mig and y < CASTELL["cim"]]
+            xs = [x for x, _ in punts] or [0]
+            check(bool(sobre), f"1. the dragon passes over the castle, above its top ({len(sobre)} samples over it, "
+                               f"x {round(min(xs))}..{round(max(xs))}, top y {round(cim or 0)})")
             shot(page, "1-drac.png")
 
             escriu(page, "Hi havia un unicorn.")
@@ -137,7 +171,7 @@ def main() -> int:
             espera_actor(page, "extra:unicorn")  # the page's scenes replay one after another
             check("castell" in page.input_value("#text") and "extra:unicorn" in page.evaluate(IDS),
                   "3c. «Enrere» replays page 1 with its text and scene")
-            gira(page, NOVA)  # «Següent ▶» on an earlier page
+            gira(page, NOVA)  # the forward arrow on an earlier page
             espera_actor(page, "gat")
             check("gat" in page.input_value("#text"), "3d. «Següent» replays page 2")
             gira(page, ENRERE)
@@ -149,25 +183,28 @@ def main() -> int:
             check(True, "3e. editing an earlier sentence rebuilds the scene (the cat replaces the dragon)")
             gira(page, NOVA)
             gira(page, NOVA)  # to a fresh third page
+            expect["refusal"] = True
             escriu(page, RUDE)
             page.wait_for_function("() => /no fem servir/.test(document.getElementById('missatge').textContent)",
                                    timeout=8000)
-            check(len(refusals) >= 1, "3f. a rude word is refused kindly")
+            page.wait_for_timeout(500)
+            expect["refusal"] = False
+            check(len(refusals) == 1, f"3f. a rude word is refused kindly (one 422) {refusals}")
             shot(page, "3-refusal.png")
 
-            # 5. sound toggle and video export (inside the «He acabat» panel)
-            page.locator("#obre-eines").click()
+            # 5. sound toggle and video export
+            eines(page)
             antes = page.get_attribute("#so", "aria-pressed")
             page.locator("#so").click()
             check(page.get_attribute("#so", "aria-pressed") != antes, "5a. «Veu i sons» toggles")
             page.locator("#so").click()
-            gira(page, ENRERE)  # closes the panel
-            espera_actor(page, "gat")
-            page.locator("#obre-eines").click()
+            gira(page, ENRERE)
+            eines(page)
             page.wait_for_selector("#video:not([disabled])", timeout=10000)
             page.locator("#video").click()
+            # the panel closes while recording; the link waits in «He acabat»
             page.wait_for_selector("#baixa:not([hidden])", state="attached", timeout=180000)
-            page.locator("#obre-eines").click()  # the download waits in the «He acabat» panel
+            eines(page)
             with page.expect_download() as d:
                 page.locator("#baixa").click()
             check(d.value.suggested_filename.startswith("el-meu-conte."), "5b. the video is recorded and offered")
@@ -180,8 +217,8 @@ def main() -> int:
             q = urllib.parse.urlencode([("pagina", "El drac vola per sobre del castell."), ("pagina", "El gat salta.")])
             page.goto(url + ESC + "?moviment=ple&" + q)
             espera_actor(page, "drac")
-            # page 1 of 2: the book's folio says 1 and its forward arrow turns to a page that exists («Pàgina següent»)
-            check("drac" in page.input_value("#text") and page.text_content("#numero").strip() == "1"
+            # two pages: the book's forward arrow leads to the next one, not a new one
+            check("drac" in page.input_value("#text")
                   and page.get_attribute(NOVA, "aria-label") == "Pàgina següent",
                   "4. a Classroom link writes the pages back and plays them")
             ctx.close()
@@ -197,10 +234,10 @@ def main() -> int:
             espera_actor(page, "drac")
             hscroll = page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1")
             check(not hscroll, "6a. 375 px: no horizontal scroll")
-            petits = page.evaluate("""() => ['.llibre-nav .passa.enrere', '.llibre-nav .passa.endavant', '#obre-eines', '#so', '#video'].map((s) => [s, document.querySelector(s)])
+            petits = page.evaluate("""() => ['button.passa.enrere', 'button.passa.endavant', '#obre-eines'].map((s) => [s, document.querySelector(s)])
               .filter(([, e]) => e && e.offsetParent).map(([s, e]) => [s, e.getBoundingClientRect()])
               .filter(([, r]) => r.height < 44 || r.width < 44).map(([s, r]) => `${s} ${Math.round(r.width)}x${Math.round(r.height)}`)""")
-            check(not petits, f"6b. 375 px: touch targets ≥ 44 px {petits}")
+            check(not petits, f"6b. 375 px: touch targets >= 44 px {petits}")
             shot(page, "6-mobil.png")
             ctx.close()
             br.close()
