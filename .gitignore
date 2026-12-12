@@ -22,3 +22,7 @@ __pycache__/
 .agents/logs/
 .agents/estado-*.json
 .revision.md
+
+# Optional demo state (PERSIST=1): teacher data of a demo server
+/estat-demo.json
+/.estat-demo.json.*.tmp

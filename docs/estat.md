@@ -130,7 +130,9 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   text kept). Spelling scores and correct word sequences are not tracked in the teacher report (inline writing notes
   stay in Escriure only). **Classroom (#181):** teacher signs in with Google,
   links a course, publishes tales as assignments and sends the report as a teacher-only draft; `mock` by default, real
-  Google needs the school's OAuth client (`docs/classroom.md`), not set up yet.
+  Google needs the school's OAuth client (`docs/classroom.md`), not set up yet. The login page's «Continua amb Google»
+  signs the teacher in and connects Classroom in one click (`/api/docent/google`); the teacher's classes are kept on the
+  server per e-mail and «Importa les classes de Classroom» turns the courses into classes (no roster is read).
 - **Google Classroom** (`frontend/comu/classroom.js`): plain «Share to Classroom» links, no OAuth, no Google script.
   Teacher (Mestres, Classroom in ⚙ and per task): share the class library (material), announce the class code (login link), publish a class-level summary
   (totals + most-stuck words, no child named), and a reading plan: assigned tales grouped by level, one a week, one
@@ -364,7 +366,11 @@ steps 5–6 if time is tight).
 - Reading was checked live only with Matxa's voice, not with children or accented readers.
 - Alignment compares ASR text with the expected sentence (the event Whisper returns no timestamps): no per-word
   timing; words/minute uses the recording length sent by the page.
-- Progress lives in memory: a server restart empties the teacher report.
+- Progress lives in memory: a server restart empties the teacher report. Demo servers can opt in: `PERSIST=1` keeps the
+  teacher's data (rosters, groups, homework, Classroom links, class lists with the teacher's e-mail) in
+  `estat-demo.json` (git-ignored, saved every ~15 s and on exit), `PERSIST_PROGRES=1` also the children's numbers per
+  nickname (never audio or text), `DEMO_SEED=1` fills an empty class `DEMO` with a sample class. Google sign-ins and
+  tokens are never saved: after a restart the teacher signs in again.
 - The rule parser knows only the catalogue's word forms (present/imperfect 3rd person, infinitives); ALIA covers
   synonyms.
 - The event TTS (`matxa-tts-ca`) speaks only the central accent; other accents need a local Matxa
