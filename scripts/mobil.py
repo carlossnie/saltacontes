@@ -82,7 +82,7 @@ def main() -> int:
             check(no_hscroll(page), "home: no horizontal scroll")
 
             page.goto(url + "/static/llegir/biblioteca.html")
-            page.locator("[data-obre-tots]").tap()  # «Per a tu» is empty with nothing assigned: glide down to every tale
+            page.locator("[data-obre-tots]:visible").first.tap()  # «Per a tu» is empty with nothing assigned: glide down to every tale
             page.wait_for_selector("#graella .quadre a.tapa img.carregada")
             page.wait_for_timeout(700)
             page.screenshot(path=str(out / "2-biblioteca.png"), full_page=True)
@@ -143,6 +143,18 @@ def main() -> int:
                 cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
             check(attempt.value.ok and attempt.value.json()["llegida"], "hold to read: mock reading accepted on release")
             check(page.get_attribute("#llegeix", "aria-pressed") == "false", "hold to read: button released")
+            # The page may hold more sentences: read the rest (one hold each) until the page turn unlocks.
+            for _ in range(8):
+                page.wait_for_timeout(800)
+                if page.locator(".llibre-nav .passa.endavant").is_enabled():
+                    break
+                b = page.locator("#llegeix").bounding_box()
+                x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+                with page.expect_response("**/api/llegir/intent", timeout=10000):
+                    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+                    page.locator("#llegeix[aria-pressed=true]").wait_for()
+                    page.wait_for_timeout(1500)
+                    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
             page.locator(".llibre-nav .passa.endavant:enabled").wait_for(state="visible")
             page.screenshot(path=str(out / "6-lector-resultat.png"), full_page=True)
             check(no_hscroll(page), "reader with a completed page: no horizontal scroll")
