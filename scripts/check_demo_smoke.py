@@ -427,9 +427,8 @@ def _check_biblioteca_ui(page) -> list[str]:
     for sel in ("#sala", "#coleccions", "#obre-filtres", "#terra"):
         if not page.locator(sel).is_visible():
             issues.append(f"{sel} not visible")
-    counter_before = (page.locator("#comptador").text_content() or "").strip()
-    if not counter_before:
-        issues.append("#comptador is empty")
+    if page.locator("#graella .quadre").count() < 1:
+        issues.append("the whole library under the carousel (#graella) is empty")
     if tales_count > 1 and page.locator("#seguent").is_visible():
         page.locator("#seguent").click()
         page.wait_for_timeout(150)

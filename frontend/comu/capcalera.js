@@ -5,6 +5,7 @@
 import { capSVG } from "./personatge.js";
 import { ajust, desa, escolta } from "./ajustos.js";
 import { anuncia } from "./anuncia.js";
+import { botoTema } from "./boto-tema.js";
 
 export const LLENGUES = [
   { codi: "es", nom: "Español" },
@@ -177,6 +178,6 @@ export function muntaCapcalera(capcalera = document.querySelector(".capcalera"),
   for (const [i, lletra] of [..."Saltacontes"].entries()) logo.append(nou("span", { text: lletra, style: `--i:${i}`, "aria-hidden": "true" }));
   capcalera.append(logo);
   if (centre) capcalera.append(nou("div", { class: "centre" }, centre));
-  capcalera.append(nou("div", { class: "accions" }, selectorLlengua(), menuPerfil()));
+  capcalera.append(nou("div", { class: "accions" }, botoTema(), selectorLlengua(), menuPerfil()));
   return { capcalera, tornar: enrere };
 }

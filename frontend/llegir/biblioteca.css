@@ -1,13 +1,16 @@
-/* The library (docs/disseny-app.md §4 Library, #289): one screen, no page scroll. The quick chips and tools on top, a
-   carousel of framed paintings in the middle (3 large, one on each side half seen, blurred and pale), the counter,
-   and the floor where the boy stands. The frame's moulding shows how far the child has gone with the tale (wood,
+/* The library (docs/disseny-app.md §4 Library, #289): the first screen is the quick chips on top, a carousel of framed
+   paintings in the middle (3 large, one on each side half seen, blurred and pale) and the floor where the boy stands;
+   scrolling down (or the arrow at the bottom) reaches the whole library on shelves with its filters and search. The frame's moulding shows how far the child has gone with the tale (wood,
    copper, silver, gold, emerald, rainbow). Paper pieces from comu/paper.css; reduced motion: paper.css cuts every
    animation and keeps only short opacity/colour transitions. */
 
-html:has(> body.biblioteca) { overflow: hidden; }
-body.biblioteca { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
-main { flex: 1 1 auto; min-height: 0; width: min(100%, 86rem); margin: 0 auto; position: relative;
-  display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; grid-template-areas: "barra" "sala" "comptador" "terra" "peu";
+html:has(> body.biblioteca) { scroll-behavior: smooth; }
+[data-moviment="redueix"]:has(> body.biblioteca) { scroll-behavior: auto; }
+body.biblioteca { min-height: 100dvh; }
+/* the first screen: what is left of the window under the header (--h-cap, measured by biblioteca.js) */
+main { height: calc(100vh - var(--h-cap, 5.2rem)); height: calc(100svh - var(--h-cap, 5.2rem)); min-height: 26rem;
+  width: min(100%, 86rem); margin: 0 auto; position: relative;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-areas: "barra" "sala" "terra" "peu";
   padding: var(--e2) max(var(--e4), env(safe-area-inset-right)) 0 max(var(--e4), env(safe-area-inset-left)); }
 .avis { position: absolute; z-index: 5; top: var(--e6); left: 50%; translate: -50% 0; display: flex; flex-wrap: wrap; align-items: center;
   gap: var(--e3); margin: 0; padding: var(--e3) var(--e4); border-radius: var(--r-tall); background: var(--full); color: var(--tinta);
@@ -194,8 +197,6 @@ main { flex: 1 1 auto; min-height: 0; width: min(100%, 86rem); margin: 0 auto; p
 .buit p { margin: 0; font-size: var(--t1); font-weight: 700; line-height: 1.3; }
 .buit[hidden] { display: none; }
 
-.comptador { grid-area: comptador; margin: 0; min-height: 1.5rem; text-align: center; font-weight: 700; color: var(--text-suau);
-  font-variant-numeric: tabular-nums; }
 
 /* ── the floor: a strip of paper where the boy stands, under the centre painting ── */
 .terra { grid-area: terra; position: relative; height: clamp(5.5rem, 17dvh, 10.5rem); pointer-events: none; }
@@ -227,27 +228,36 @@ main { flex: 1 1 auto; min-height: 0; width: min(100%, 86rem); margin: 0 auto; p
 @keyframes avall { 0%, 100% { transform: none; } 50% { transform: translateY(.22rem); } }
 [data-moviment="redueix"] .obre-tots svg { animation: none; }
 
-dialog.tots { width: min(70rem, 100vw); max-width: 100vw; height: min(92dvh, 60rem); max-height: 100dvh; margin: auto auto 0; padding: 0; overflow: hidden;
-  border-radius: 1.6rem 1.9rem 0 0; display: none; }
-dialog.tots[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); animation: puja .38s var(--ease-salt); }
-@keyframes puja { from { transform: translateY(40%); opacity: 0; } }
-.tots-cap { display: flex; align-items: center; gap: var(--e3); padding: var(--e3) var(--e4) var(--e2); box-shadow: 0 .8rem 1rem -1rem hsl(var(--ombra-color) / .6); }
-.tots-cap h2 { margin: 0; font: var(--t2)/1.05 var(--titol); color: var(--tomaquet-fosc); }
-.n-tots { flex: 1; font-weight: 700; color: var(--tinta-suau); }
-.tots-cap .tanca { color: var(--tinta); }
-.tots-cos { overflow-y: auto; overscroll-behavior: contain; padding: var(--e3) var(--e4) max(var(--e4), env(safe-area-inset-bottom)); }
+/* the whole library: a sheet of paper under the first screen, its tools on a sticky strip */
+.tots { width: min(100%, 86rem); margin: var(--e4) auto 0; padding: 0 max(var(--e4), env(safe-area-inset-right)) max(var(--e6), env(safe-area-inset-bottom)) max(var(--e4), env(safe-area-inset-left));
+  min-height: 100svh; scroll-margin-top: 0; } /* a short result list never pulls the page back up */
+.tots-cap { position: sticky; top: 0; z-index: 12; display: flex; flex-wrap: wrap; align-items: center; gap: var(--e2) var(--e3);
+  margin: 0 calc(-1 * var(--e3)); padding: var(--e3) var(--e3) var(--e2); background: var(--fons);
+  box-shadow: 0 .9rem 1rem -1.1rem hsl(var(--ombra-color) / .55); }
+[data-textures="si"] .tots-cap { background: var(--textura), var(--fons); background-attachment: fixed; }
+.tots-cap h2 { margin: 0; font: var(--t3)/1.05 var(--titol); color: var(--tomaquet); text-shadow: 0 .06em 0 var(--tomaquet-fosc); }
+[data-tema="fosc"] .tots-cap h2 { color: var(--girasol); text-shadow: 0 .06em 0 hsl(28 60% 22%); }
+.tots-cap h2:focus-visible { box-shadow: none; outline-offset: 4px; }
+.n-tots { flex: 1; font-weight: 700; color: var(--text-suau); white-space: nowrap; }
+.tots .eines { margin-left: auto; }
+.tots .cerca.oberta input { width: min(100%, 19rem); }
+.tots-cos { padding: var(--e3) 0 0; }
+.tots-buit { display: grid; justify-items: center; gap: var(--e3); width: min(30rem, 100%); margin: var(--e5) auto; padding: var(--e4);
+  border-radius: var(--r-tall); background: var(--full); color: var(--tinta); box-shadow: var(--ombra-1); text-align: center; }
+.tots-buit p { margin: 0; font-size: var(--t1); font-weight: 700; }
+.tots-buit[hidden] { display: none; }
 .graella { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: var(--e4) var(--e3); margin: 0; padding: .8rem .4rem 0; list-style: none;
-  color: var(--tinta); }
+  color: var(--text); }
 .graella .quadre { position: relative; top: auto; left: auto; width: auto; margin: 0; transform: none; will-change: auto; animation: entra .35s var(--ease-salt) both;
   animation-delay: calc(var(--n, 0) * 22ms); }
-.graella .quadre .text-tapa { color: var(--tinta); height: auto; opacity: 1; }
-.graella .autor-tapa { color: var(--tinta-suau); }
+.graella .quadre .text-tapa { color: var(--text); height: auto; opacity: 1; }
+.graella .autor-tapa { color: var(--text-suau); }
 .graella .cor { top: -.6rem; right: -.6rem; width: 2.6rem; height: 2.6rem; }
 .graella .cor svg { width: 1.3rem; height: 1.3rem; }
 .graella .marc { box-shadow: inset 0 0 0 1px var(--m3), inset .18rem .18rem 0 hsl(0 0% 100% / .32), inset -.2rem -.2rem 0 hsl(0 0% 0% / .22), var(--ombra-1); }
 @keyframes entra { from { opacity: 0; transform: translateY(.8rem) scale(.96); } }
 [data-moviment="redueix"] .graella .quadre { animation: none; }
-.tots-mes { margin: var(--e4) 0 var(--e2); text-align: center; font-weight: 700; color: var(--tinta-suau); }
+.tots-mes { margin: var(--e4) 0 var(--e2); text-align: center; font-weight: 700; color: var(--text-suau); }
 
 /* ── the filter sheet: everything in view at once ── */
 dialog.filtres { width: min(46rem, calc(100vw - 1.5rem)); padding: 0; overflow: hidden; }
@@ -279,15 +289,13 @@ dialog.filtres { width: min(46rem, calc(100vw - 1.5rem)); padding: 0; overflow: 
 
 /* ── phones: chips on top (names only on the chosen one), tools beside the counter, the sheet full screen ── */
 @media (max-width: 40rem) {
-  main { grid-template-columns: 1fr auto; grid-template-rows: auto minmax(0, 1fr) auto auto auto;
-    grid-template-areas: "col col" "sala sala" "comptador eines" "terra terra" "peu peu"; padding-inline: max(var(--e3), env(safe-area-inset-left)); }
-  .barra { display: contents; }
-  .coleccions { grid-area: col; justify-content: space-between; gap: .2rem; padding-top: .2rem; }
+  main { padding-inline: max(var(--e3), env(safe-area-inset-left)); }
+  .coleccions { justify-content: space-between; gap: .2rem; padding-top: .2rem; }
   .coleccio { padding: .3rem .55rem; min-height: 2.75rem; }
   .coleccio:not([aria-checked="true"]) .nom { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .eines { grid-area: eines; }
-  .comptador { grid-area: comptador; align-self: center; text-align: left; padding-left: .3rem; }
-  .cerca.oberta input { width: min(100%, 12rem); }
+  .tots { padding-inline: max(var(--e3), env(safe-area-inset-left)); padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+  .tots-cap h2 { font-size: var(--t2); }
+  .tots .cerca.oberta input { width: min(100%, 12rem); }
   .sala { --texte: 3.3rem; }
   .quadre:not(.actiu) .text-tapa { opacity: 0; }   /* the neighbours peek in without their titles */
   .vora { width: 2.9rem; height: 2.9rem; }
@@ -295,9 +303,6 @@ dialog.filtres { width: min(46rem, calc(100vw - 1.5rem)); padding: 0; overflow: 
   .cor { width: 2.75rem; height: 2.75rem; top: -.6rem; right: -.6rem; }
   .segell { width: 2.4rem; height: 2.4rem; font-size: 1.1rem; top: -.55rem; left: -.55rem; }
   .terra { height: clamp(4.4rem, 12dvh, 7rem); }
-  dialog.tots { height: 94dvh; border-radius: 1.3rem 1.5rem 0 0; }
-  .tots-cap, .tots-cos { padding-inline: var(--e3); }
-  .tots-cap h2 { font-size: var(--t1); }
   .graella { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e3) var(--e3); }
   .marc { padding: 8.5%; }
   dialog.filtres { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; margin: 0; border-radius: 0; }
