@@ -3,7 +3,7 @@
   python scripts/check_micro_gir.py [--port 8035] [--chromium /path/to/chrome]
 
 Starts the backend on mock models, opens Llegir («El drac petit») in Chromium with its fake microphone (no device,
-nothing saved, no network), reads page 1 with the typed fallback, turns the page and taps ONCE where the mic was
+nothing saved, no network), reads page 1 by voice (each attempt replayed with the expected text), turns the page and taps ONCE where the mic was
 before the turn, at several delays (while the boy walks, while the leaf curls, after it lands). Checks:
   1. the mic never moves: the status line under it («Molt bé!» → «Toca o prem Espai» → «T'escolto…») used to
      resize its column and slide the button ~30 px away from the finger as the leaf landed;
@@ -13,9 +13,12 @@ Exits 1 with a FAIL line per regression. Needs the dev-only Playwright package a
 from __future__ import annotations
 
 import argparse
+import json
 import os
+import re
 import subprocess
 import sys
+import urllib.request
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -31,16 +34,33 @@ RECT = """(() => { const b = document.getElementById('llegeix'), t = b.style.css
   return [r.x, r.y, r.width, r.height]; })()"""
 
 
+def spoken_as(tale, request, url):
+    """Replay each recorded attempt with the expected sentence in the HTTP `text` field (the mock ASR always hears
+    sentence 1), so the fake microphone reads page 1 through the real endpoint (the reader is voice-only since #274)."""
+    def handler(route):
+        body = route.request.post_data_buffer or b""
+        field = lambda name: re.search(rb'name="%s"\r\n\r\n([^\r]*)' % name.encode(), body)
+        frase = int(field("frase").group(1))
+        form = {"conte": "drac-petit", "frase": str(frase), "text": tale["frases"][frase]["text"]}
+        if field("durada_ms"):
+            form["durada_ms"] = field("durada_ms").group(1).decode()
+        real = request.post(url + "/api/llegir/intent", multipart=form)
+        route.fulfill(status=real.status, content_type="application/json", body=real.body())
+    return handler
+
+
 def read_first_page(page) -> None:
-    page.locator("details summary").click()
     nav = page.locator(".llibre-nav .passa.endavant")
     for _ in range(12):
         if nav.is_enabled():
             return
-        text = " ".join(page.eval_on_selector_all("#frase span[data-fase=actual]", "els => els.map(e => e.textContent.trim())"))
-        page.locator("#text").fill(text)
+        page.locator("#llegeix[aria-pressed=false]:enabled").wait_for()
         with page.expect_response(lambda r: "/api/llegir/intent" in r.url and r.request.method == "POST"):
-            page.locator("#escrit button").click()
+            page.locator("#llegeix").click()
+            page.locator("#llegeix[aria-pressed=true]").wait_for()
+            page.wait_for_timeout(600)
+            page.locator("#llegeix").click()
+        page.locator("#llegeix[aria-pressed=false]").wait_for()
         page.wait_for_timeout(200)
     raise AssertionError("page 1 never unlocked the next-page arrow")
 
@@ -63,6 +83,7 @@ def main() -> int:
 
     try:
         wait_up(url)
+        tale = json.load(urllib.request.urlopen(url + "/api/llegir/contes/drac-petit"))
         with sync_playwright() as pw:
             br = pw.chromium.launch(executable_path=a.chromium, args=FAKE_MIC)
             for mobile in (False, True):
@@ -72,6 +93,7 @@ def main() -> int:
                     ctx = br.new_context(viewport=size, is_mobile=mobile, has_touch=mobile, permissions=["microphone"])
                     ctx.add_init_script("localStorage.setItem('alumne','Aya');localStorage.setItem('classe','4A');")
                     page = ctx.new_page()
+                    page.route("**/api/llegir/intent", spoken_as(tale, ctx.request, url))
                     errors: list[str] = []
                     page.on("pageerror", lambda e: errors.append(str(e)))
                     try:

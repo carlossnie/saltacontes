@@ -620,10 +620,14 @@ async function resultat(r) {
       if (fluida) { nen?.celebra(); so("musica"); } else nen?.reacciona("content");
     } else nen?.reacciona("content");
     permetGir();
-    await mostraEscenaOPortada(pagina().escena);
-    if (!girant && llegides.has(pg) && !alFinal()) {
-      $("missatge").textContent = ultima ? "Has acabat el conte! Passa la pàgina." : "Passa la pàgina quan vulguis.";
-    }
+    // not awaited: this runs inside the mic's onAudio, and holding it for the whole scene kept the recording session
+    // open after the arrow unlocked, so the first tap after a page turn only closed it (#350)
+    const llegida = pg;
+    mostraEscenaOPortada(pagina().escena).then(() => {
+      if (!girant && pg === llegida && llegides.has(pg) && !alFinal()) {
+        $("missatge").textContent = ultima ? "Has acabat el conte! Passa la pàgina." : "Passa la pàgina quan vulguis.";
+      }
+    }, () => {}); // a scene that fails to animate must not surface as a recording error
   } else {
     estatMicro("llest");
     const tePractica = pronunciacio && vista.some((w) => w.estat === "aprox" || w.estat === "incorrecta");
