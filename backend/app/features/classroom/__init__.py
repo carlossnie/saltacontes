@@ -10,10 +10,11 @@ from __future__ import annotations
 
 import secrets
 import time
+import urllib.parse
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ...core.classroom import ClassroomError, Sessio, client
 from ...core.context import Context
@@ -26,23 +27,31 @@ SESSIONS: dict[str, Sessio] = {}  # browser session id -> teacher's Google sign-
 ESTATS: dict[str, tuple[str, str, float]] = {}  # OAuth state -> (session id, class code, created)
 VINCLES: dict[str, dict] = {}  # class code -> {"curs_id", "nom"}
 HISTORIAL: dict[str, list[dict]] = {}  # class code -> what was sent to Classroom
+MAX_ESTATS = 500  # pending sign-ins: bounded so repeated /connecta calls cannot grow memory without limit
+MAX_SESSIONS = 200  # signed-in teachers on one server
+
+
+def _limita(d: dict, n: int) -> None:
+    """Drop the oldest entries (dicts keep insertion order) until `d` has room for one more."""
+    while len(d) >= n:
+        del d[next(iter(d))]
 
 
 class Vincle(BaseModel):
-    classe: str
-    curs_id: str
-    nom: str = ""
+    classe: str = Field(max_length=40)
+    curs_id: str = Field(min_length=1, max_length=100)
+    nom: str = Field("", max_length=200)
 
 
 class Tasca(BaseModel):
-    classe: str
-    conte: str = ""
-    titol: str = ""  # optional heading prefix, e.g. «Setmana 1»
-    tasca: str = ""  # a Saltacontes homework id (mestre): its tale, group and due date go to Classroom
+    classe: str = Field(max_length=40)
+    conte: str = Field("", max_length=200)
+    titol: str = Field("", max_length=200)  # optional heading prefix, e.g. «Setmana 1»
+    tasca: str = Field("", max_length=100)  # a Saltacontes homework id (mestre): its tale, group and due date go to Classroom
 
 
 class Informe(BaseModel):
-    classe: str
+    classe: str = Field(max_length=40)
 
 
 def _codi(classe: str) -> str:
@@ -91,6 +100,7 @@ def router(ctx: Context) -> APIRouter:
         ara = time.time()
         for k in [k for k, v in ESTATS.items() if ara - v[2] > 900]:
             del ESTATS[k]
+        _limita(ESTATS, MAX_ESTATS)
         ESTATS[state] = (sid, _codi(classe), ara)
         resp = RedirectResponse(crida(cr.url_autoritzacio, state, redirect_uri(req)), status_code=303)
         resp.set_cookie(COOKIE, sid, httponly=True, samesite="lax", secure=req.url.scheme == "https", max_age=8 * 3600)
@@ -102,10 +112,13 @@ def router(ctx: Context) -> APIRouter:
         if not dades or dades[0] != req.cookies.get(COOKIE):
             raise HTTPException(400, "Aquest inici de sessió no és vàlid o ha caducat. Torna-ho a provar.")
         sid, classe, _ = dades
-        desti = f"/static/mestre/index.html?classe={classe}&classroom=1"
+        desti = f"/static/mestre/index.html?classe={urllib.parse.quote(classe, safe='')}&classroom=1"
         if error or not code:
             return RedirectResponse(desti + "&classroom_error=1", status_code=303)
-        SESSIONS[sid] = crida(cr.intercanvia, code, redirect_uri(req))
+        nova = crida(cr.intercanvia, code, redirect_uri(req))
+        SESSIONS.pop(sid, None)
+        _limita(SESSIONS, MAX_SESSIONS)
+        SESSIONS[sid] = nova
         return RedirectResponse(desti, status_code=303)
 
     @r.post("/api/classroom/desconnecta")
@@ -120,7 +133,7 @@ def router(ctx: Context) -> APIRouter:
     @r.post("/api/classroom/vincula")
     def vincula(v: Vincle, req: Request):
         s = sessio(req)
-        curs = next((c for c in crida(cr.cursos, s) if c["id"] == v.curs_id), None)
+        curs = next((c for c in crida(cr.cursos, s) if c.get("id") == v.curs_id), None)
         if curs is None:
             raise HTTPException(404, "No trobo aquest curs entre els teus de Classroom.")
         VINCLES[_codi(v.classe)] = {"curs_id": curs["id"], "nom": curs["nom"]}
@@ -135,7 +148,7 @@ def router(ctx: Context) -> APIRouter:
     @r.post("/api/classroom/tasca")
     def tasca(t: Tasca, req: Request):
         s, classe = sessio(req), _codi(t.classe)
-        deure = next((x for x in PROGRES.tasques(classe) if x["id"] == t.tasca), None) if t.tasca else None
+        deure = next((x for x in PROGRES.tasques(classe) if x.get("id") == t.tasca), None) if t.tasca else None
         if t.tasca and deure is None:
             raise HTTPException(404, "Aquesta tasca ja no hi és.")
         c = contes.conte(deure["conte"] if deure else t.conte)

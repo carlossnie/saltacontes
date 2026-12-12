@@ -13,13 +13,16 @@ from pydantic import BaseModel
 
 from .audio_conv import normalitza_veu, transcriu_async
 from .context import Context
-from .models import MATXA_VOICES, ModelError
+from .models import MATXA_VOICES
 
 log = logging.getLogger("app")
 # What Matxa can read: letters, digits, spaces and punctuation; everything else (emoji, pictographs, marks) is dropped.
 _NO_PARLABLE = re.compile(r"[^\w\s.,;:!?¿¡'’\"«»()\-·…]")
 
 MAX_AUDIO = 10 * 1024 * 1024
+MAX_TEXT_TTS = 2000
+# A voice id is a short token (Matxa speaker name or a "0".."7" index); anything else falls back to the default voice.
+_VEU = re.compile(r"^[\w-]{1,32}$")
 
 
 class PeticioVeu(BaseModel):
@@ -61,7 +64,7 @@ def router(ctx: Context) -> APIRouter:
         try:
             t0 = time.perf_counter()
             text = await transcriu_async(models.asr, data, audio.content_type or "audio/webm")
-        except ModelError as e:
+        except Exception as e:  # ModelError, or a provider bug: the child gets the typed fallback, never a 500
             log.warning("ASR unavailable (%s)", type(e).__name__)
             return asr_unavailable()
         return {"text": text, "temps_asr_ms": round((time.perf_counter() - t0) * 1000)}
@@ -70,13 +73,14 @@ def router(ctx: Context) -> APIRouter:
     def tts(p: PeticioVeu):
         """Catalan text -> Matxa -> WAV."""
         # emoji and other symbols are not spoken (a child's «🐉🔥» made Matxa fail with a 503): drop them first
-        text = " ".join(_NO_PARLABLE.sub(" ", p.text[:2000]).split())
+        text = " ".join(_NO_PARLABLE.sub(" ", p.text[:MAX_TEXT_TTS]).split())
         if not any(c.isalnum() for c in text):
             raise HTTPException(400, "Escriu el text que vols escoltar.")
         accent = p.accent if p.accent in MATXA_VOICES else settings.default_accent
+        veu = p.veu if p.veu and _VEU.match(p.veu) else None
         try:
-            audio = models.tts.synthesize(text, accent=accent, voice=p.veu)
-        except ModelError as e:
+            audio = models.tts.synthesize(text, accent=accent, voice=veu)
+        except Exception as e:  # ModelError, or a provider bug: a clean 503, never a traceback
             log.warning("TTS unavailable (%s)", type(e).__name__)
             raise HTTPException(503, "La veu no està disponible ara mateix")
         # Matxa comes out quiet and uneven: one steady, bounded speech level for every sentence (#283)
