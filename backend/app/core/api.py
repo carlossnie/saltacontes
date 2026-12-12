@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
+import shutil
 import time
 from typing import Optional
 
@@ -11,6 +12,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
+from . import ocr
 from .audio_conv import normalitza_veu, transcriu_async
 from .context import Context
 from .models import MATXA_VOICES
@@ -50,9 +52,10 @@ def router(ctx: Context) -> APIRouter:
 
     @r.get("/api/estat")
     def estat():
-        """Which model answers each piece and which features are mounted."""
+        """Which model answers each piece, which features are mounted and which local tools the server has."""
         return {
             "models": models.describe(),
+            "eines": {"ffmpeg": bool(shutil.which("ffmpeg")), "ocr": ocr.disponible()},
             "accents": list(MATXA_VOICES),
             "features": list(settings.features),
         }

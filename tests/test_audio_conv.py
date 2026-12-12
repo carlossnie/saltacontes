@@ -54,3 +54,44 @@ def test_real_remux(tmp_path):
         pytest.skip("no libopus encoder")
     out = audio_conv.webm_a_ogg(src.read_bytes())
     assert out[:4] == b"OggS"
+
+
+def test_iphone_mp4_refused_is_decoded_to_wav(monkeypatch):
+    """iPhone Safari records audio/mp4 (AAC): when the ASR refuses it, decode to WAV in memory and retry once."""
+    monkeypatch.setattr(audio_conv, "a_wav", lambda d: b"RIFFwav")
+
+    class RefuseMp4:
+        calls: list = []
+
+        def transcribe(self, data, ctype):
+            self.calls.append((data, ctype))
+            if "mp4" in ctype:
+                raise ModelError("HTTP 415")
+            return "hola"
+
+    a = RefuseMp4()
+    assert audio_conv.transcriu(a, b"m4a", "audio/mp4") == "hola"
+    assert a.calls == [(b"m4a", "audio/mp4"), (b"RIFFwav", "audio/wav")]
+
+
+def test_native_formats_are_never_converted(monkeypatch):
+    monkeypatch.setattr(audio_conv, "a_wav", lambda d: pytest.fail("a native format must not be converted"))
+
+    class Refuse:
+        def transcribe(self, data, ctype):
+            raise ModelError("HTTP 400")
+
+    for ct in ("audio/wav", "audio/mpeg", "audio/ogg;codecs=opus"):
+        with pytest.raises(ModelError):
+            audio_conv.transcriu(Refuse(), b"x", ct)
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg missing")
+def test_real_mp4_to_wav(tmp_path):
+    src = tmp_path / "a.mp4"
+    r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=duration=1", "-c:a", "aac",
+                        "-movflags", "frag_keyframe+empty_moov", str(src)], capture_output=True)
+    if r.returncode != 0:
+        pytest.skip("no aac encoder")
+    out = audio_conv.a_wav(src.read_bytes())
+    assert out[:4] == b"RIFF"

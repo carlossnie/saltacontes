@@ -3,7 +3,8 @@
 // plays and the next sentence lights up. «Al meu aire»: no mic, each page plays its scene and can be heard.
 // Any word, any time: tap it to hear it and see it in the home language (product rule 6).
 import { desa, ajust, magatzem, qui } from "../nucli/ajustos.js";
-import { api, apiCau, digues, calla, grava, potGravar, prepara } from "../nucli/api.js";
+import { api, apiCau, avisaMicro, digues, calla, grava, motiuOida, potGravar, prepara } from "../nucli/api.js";
+import { avisa } from "../nucli/avis.js";
 import { nomLlengua } from "../nucli/llengues.js";
 import { posaNen } from "../nucli/nen.js";
 import { barra, full, guia, h, icona, rodo, vesA, vibra } from "../nucli/ui.js";
@@ -142,7 +143,8 @@ export async function munta(el, [id, modeRuta]) {
     vibra(20);
     try {
       gravant = await grava({ maxMs: 45000, onNivell: (v) => micro.style.setProperty("--nivell", v.toFixed(2)) });
-    } catch {
+    } catch (e) {
+      avisaMicro(e);
       return senseMicro();
     }
     micro.classList.add("grava");
@@ -168,6 +170,7 @@ export async function munta(el, [id, modeRuta]) {
     if (!res.ok) {
       fesAccions();
       etiqueta.textContent = res.status === 503 ? "Ara no et sento. Torna-ho a provar" : "Torna-ho a provar";
+      avisa(await motiuOida(res));
       return;
     }
     pintaParaules(i, res.data.paraules || []);
@@ -178,6 +181,7 @@ export async function munta(el, [id, modeRuta]) {
       if (actual < pagines[pag].frases.length - 1) actual++;
       marcaActual();
     } else {
+      avisa("Quasi! Escolta la frase i torna-ho a provar.");
       digues("Quasi! Escolta i torna-ho a provar.");
     }
     fesAccions();

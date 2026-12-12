@@ -1,7 +1,8 @@
 """Browser audio -> something the event Whisper accepts.
 
-Browsers record webm/Opus; the gateway documents WAV, MP3 and OGG/Opus. We first send what the browser gave us;
-only if the model refuses it do we remux webm -> ogg (`-c:a copy`, no re-encode) and try once more.
+Browsers record webm/Opus (iPhone Safari: mp4/AAC); the gateway documents WAV, MP3 and OGG/Opus. We first send what
+the browser gave us; only if the model refuses it do we remux webm -> ogg (`-c:a copy`, no re-encode), or decode any
+other container (mp4, m4a, 3gp…) to 16 kHz mono WAV, and try once more. Everything stays in memory (pipes).
 """
 
 from __future__ import annotations
@@ -42,6 +43,27 @@ def webm_a_ogg(data: bytes, timeout: float = 30) -> bytes:
     return p.stdout
 
 
+def a_wav(data: bytes, timeout: float = 30) -> bytes:
+    """Any container ffmpeg can read (iPhone mp4/AAC, 3gp…) -> 16 kHz mono 16-bit WAV, through pipes only."""
+    if not shutil.which("ffmpeg"):
+        raise ModelError("ffmpeg no disponible")
+    try:
+        with fase("audio_conv"):
+            p = subprocess.run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-vn", "-ac", "1", "-ar", "16000", "-f", "wav", "pipe:1"],
+                               input=data, capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired as e:
+        raise ModelError("ffmpeg: temps esgotat") from e
+    except OSError as e:
+        raise ModelError("ffmpeg no disponible") from e
+    if p.returncode != 0 or not p.stdout.startswith(b"RIFF"):
+        raise ModelError("ffmpeg: no he pogut convertir l'àudio")
+    return p.stdout
+
+
+# formats the gateway documents: sent as they are, never converted
+NATIUS = ("wav", "wave", "mpeg", "mp3", "ogg")
+
+
 def _remux_preferred(asr) -> bool:
     try:
         return asr in _prefer_ogg
@@ -78,18 +100,24 @@ def _transcriu(asr, data: bytes, content_type: str) -> str:
     Once an ASR client refuses webm with HTTP 400/415/422 and accepts the remuxed OGG,
     subsequent webm uploads to that same client remux directly to avoid a wasted round-trip.
     """
-    is_webm = "webm" in (content_type or "").lower()
+    ct = (content_type or "").lower()
+    is_webm = "webm" in ct
     if is_webm and _remux_preferred(asr):
         return asr.transcribe(webm_a_ogg(data), "audio/ogg")
     try:
         return asr.transcribe(data, content_type)
     except ModelError as e:
-        if not is_webm or not re.search(r"\bHTTP (400|415|422)\b", str(e)):
+        if not re.search(r"\bHTTP (400|415|422)\b", str(e)):
             raise
-        log.info("ASR ha refusat webm; provo amb ogg")
-        out = asr.transcribe(webm_a_ogg(data), "audio/ogg")
-        _mark_prefer_ogg(asr)
-        return out
+        if is_webm:
+            log.info("ASR ha refusat webm; provo amb ogg")
+            out = asr.transcribe(webm_a_ogg(data), "audio/ogg")
+            _mark_prefer_ogg(asr)
+            return out
+        if any(n in ct for n in NATIUS):
+            raise
+        log.info("ASR ha refusat %s; provo amb wav", ct.split(";")[0] or "l'àudio")
+        return asr.transcribe(a_wav(data), "audio/wav")
 
 
 async def transcriu_async(asr, data: bytes, content_type: str, *, preview: bool = False) -> str:
