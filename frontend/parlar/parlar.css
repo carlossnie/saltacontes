@@ -1,6 +1,7 @@
 /* Parlar on the Paper theme (comu/paper.css): one sheet of paper on the table, scene beside the talk on wide screens,
    above it on phones. Sizes are in em so the font-size setting scales everything; colours come from the theme tokens. */
 .parlar .logo, .parlar .salta { display: inline-flex; align-items: center; min-height: 3rem; }
+.parlar .logo { direction: ltr; }
 .parlar .llista, .parlar .salta, .full-parlar { --focus: var(--tinta); }
 
 .full-parlar { width: min(60rem, calc(100% - 2 * var(--e3))); margin: var(--e2) auto var(--e5, 3rem); padding: var(--e4);
@@ -50,6 +51,7 @@
 .full-parlar .boto-paper.principal { background: hsl(9.5 72% 44%); }
 [data-contrast="alt"] .full-parlar .boto-paper.principal { background: var(--tomaquet-fosc); }
 #parla[aria-pressed="true"] { background: var(--salvia-fosc); color: hsl(42 100% 97%); }
+[data-contrast="alt"] #parla[aria-pressed="true"] { background: hsl(179.5 42% 24%); }
 .full-parlar button:disabled { opacity: .5; cursor: default; transform: none; }
 .full-parlar button, .full-parlar a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 #classroom .boto { display: inline-flex; align-items: center; min-height: 3rem; padding: .55rem 1.3rem .65rem; border-radius: 1.1rem .9rem 1.2rem 1rem;
