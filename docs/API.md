@@ -43,14 +43,14 @@ transcription, 4 s for a live preview and 8 s for Parlar feedback before rule fa
 long, 503 `{"error"}` when the ASR is down (the page should offer to type).
 
 ### `POST /api/tts` (JSON `{ "text", "accent?", "veu?" }`) → `audio/wav`
-Text cut at 2,000 characters. Blank text returns 400. `accent` only matters with a local multi-accent Matxa
+Text cut at 2,000 characters; emoji and other symbols are dropped before synthesis. Blank text, or text with nothing speakable (only emoji or punctuation), returns 400. `accent` only matters with a local multi-accent Matxa
 (`TTS_PROVIDER=local`). The event voice is central and `veu` `"0"`–`"7"` picks its speaker. 503 `{"detail"}` when the
 voice is down (show the text anyway). The WAV is levelled to one speech level (16-bit PCM; same format, rate and
 length; silence untouched, #283).
 
 ## Saltacontes features
 `escena` = a scene script (`contracts/escena.md`). `alumne` (nickname, default `"anonim"`) and `classe` (class code,
-default `"DEMO"`) key the in-memory progress; nothing is stored. Children are never shown a score.
+default `"DEMO"`) key the in-memory progress (a nickname in another case or spacing is the same child); nothing is stored. Children are never shown a score.
 
 ### Llegir (`llegir`)
 #### `GET /api/llegir/contes` → `{ "contes": [{ "id", "titol", "autor", "nivell", "nivell_etiqueta", "edat_min", "edat_max", "tipus", "genere", "generes", "epoca", "font_nom", "portada", "resum", "paraules", "temps_lectura_min", "frases", "pagines", "escenes_detectades", "destacat" }], "llengues": { "es": "castellà", … }, "catalegs": { … }, "edats": [3..8] }`
@@ -87,7 +87,7 @@ Preview and final use the same ordered alignment including sound-like spellings 
 Only final requests record progress. `classificacio` provides conservative transcript-based reading observations
 (not clinical pronunciation assessment or acoustic confidence); uncertain words map to `estat_visual: "pendent"`.
 
-#### `POST /api/llegir/segueix` (multipart: `conte`, `frase`, `audio` **or** `text`, `fetes?` (optional comma-separated confirmed word indices for targeted retry))
+#### `POST /api/llegir/segueix` (multipart: `conte`, `frase`, `audio` **or** `text`, `alumne?`, `classe?`, `fetes?` (optional comma-separated confirmed word indices for targeted retry))
 Live follow-along: the page sends the audio recorded **so far** every ~1.5 s while the button is held. Stores nothing
 (no progress, audio dropped after transcribing).
 ```jsonc
@@ -99,7 +99,7 @@ Live follow-along: the page sends the audio recorded **so far** every ~1.5 s whi
 ```
 `escolta` = skipped/misread (amber underline, offer «Escolta»). Same errors as `intent`, plus **load signals (#218,
 previews only)**: `429` + `Retry-After: <s>` when the gateway answered 429 or this server's own preview limiter
-(token bucket, `LLEGIR_PREVIEWS_PER_MIN`, default 90, `0` = off; local to one process, not a team-wide guarantee) dropped
+(token bucket, `LLEGIR_PREVIEWS_PER_MIN`, default 40 of the team's 60/min gateway quota, `0` = off; shared fairly: with N readers active in the last 15 s each gets at most 1/N, keyed by `classe` + `alumne` (optional form fields), else the client address; local to one process, not a team-wide guarantee) dropped
 the request; `503` + `Retry-After` when the gateway answered 5xx. Both bodies are `{ "error", "ocupat": true, "retry_after": s }`;
 a plain `503` without them still means «ASR down». The page backs off previews (header, else 3 s doubling to 20 s, reset
 on success), keeps one preview in flight and never counts a refused preview as a mistake. The final `intent` on release
@@ -117,7 +117,7 @@ Audio is dropped after transcribing; only the expected-word outcome is recorded 
 
 #### `POST /api/llegir/pista` (JSON `{ "conte", "frase", "text", "llengua?", "alumne?", "classe?", "lliure?" }`)
 `lliure: true` (free reading mode «Lectura lliure») answers the hint but records nothing (no hint count, no looked-up word). Free mode never calls `intent`/`segueix`, so no accuracy, missed-word or pace metric exists for it.
-→ `{ "traduccio": "…|null", "via": "model|glossari|cap" }`. `text` = a word or phrase of that sentence (else 400);
+→ `{ "traduccio": "…|null", "via": "glossari|model|cap" }`: the pinned glossary (tale glossary, then the game vocabulary) first, else SalamandraTA, whose answer must be in the target language's script; Urdu and Amharic are never sent to it (it writes them in Hindi and Arabic script), so they come only from pinned translations. `text` = a word or phrase of that sentence (else 400);
 `llengua` optional (default: the profile's home language), must be in `llengues` (else 400). Any word, any time, no
 limit and no prior attempt needed.
 
@@ -129,7 +129,11 @@ Stores the child's home language (`es`, `ar`, `uk`, `ur`, `zh`, `ro`, `en`, `fr`
 #### `POST /api/escriure/escenes` (JSON `{ "text", "alumne?", "classe?", "pagina?", "context?" }`; with `alumne` + `pagina` the teacher report counts words and sentences of that page, never keeping the text; `context` = the earlier pages, ≤ 4,000 chars, read for this request only) → `{ "escenes": [ … ], "via": "model|regles", "no_entes": ["pintava"] }`
 One scene per sentence that names something drawable (≤ 12 sentences, 2,000 chars). With `context` the first sentence
 continues from where the story is (rules: `domain.escena.estat_de`; the model also reads the story so far), so an
-implicit subject or a pronoun keeps the same character and place across pages. Things beyond the catalogue come
+implicit subject or a pronoun keeps the same character and place across pages. Child spellings of catalogue words that
+are not real words are read as the word they mean («el dra bola per sobra del castel» → drac, castell; `escena.text`
+stays as written). ALIA only sees sentences it has not answered yet (≤ 4 per call, the sentences before as context) and
+gets 10 s, then the rules draw. In a sentence that hurts someone («mata», «fereix»…) no weapon sticker is drawn and
+those words are not in `no_entes`. Things beyond the catalogue come
 as `escena.extres` (emoji sticker or a sign, worn or on their own: `contracts/escena.md`). `no_entes` = content words
 the scene still does not show (mostly unknown verbs; drawn words, wearing verbs and adjectives are not listed).
 400 empty, 422 inappropriate words (`{"detail"}` to show as is). Scenes may carry the #132 fields (`mida`, `color`, `quants`, `no`,

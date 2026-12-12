@@ -302,8 +302,9 @@ async function processa() {
     const { alumne, classe } = perfil();
     pg.id ||= Math.random().toString(36).slice(2, 12);
     // the earlier pages travel along (never stored): the scenes keep the same characters and place across pages
+    // the server answers within ~10 s (ALIA, else the rules): past 20 s the network is gone, never an endless «Dibuixant…»
     const context = pagines.slice(0, actual).map((p) => p.text.trim()).filter(Boolean).join("\n").slice(-4000);
-    const r = await api("/api/escriure/escenes", { json: { text: fr.join("\n"), alumne, classe, pagina: pg.id, context } });
+    const r = await api("/api/escriure/escenes", { timeout: 20000, json: { text: fr.join("\n"), alumne, classe, pagina: pg.id, context } });
     if (gen !== generacio) return; // the child turned the page meanwhile
     if (!r.ok) {
       $("missatge").textContent = r.error;

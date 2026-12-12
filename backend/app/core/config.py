@@ -180,6 +180,8 @@ class Settings:
     # --- Altres ---
     request_timeout: float = field(default_factory=lambda: float(_env("REQUEST_TIMEOUT", "60")))
     default_accent: str = field(default_factory=lambda: _env("DEFAULT_ACCENT", "central"))
+    # Parallel LLM samples per child-facing call, voted in core.consens (1 = one sample, as before).
+    llm_consens: int = field(default_factory=lambda: int(_env("LLM_CONSENS", "3") or 3))
 
     # Page served at / (path under frontend/). Empty = the first mounted feature with a PAGE, else inici/index.html.
     home_page: str = field(default_factory=lambda: _env("HOME_PAGE"))

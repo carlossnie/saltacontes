@@ -2,14 +2,16 @@
 <html lang="ca">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Prova de veu · Saltacontes</title>
+  <script src="/static/comu/tema.js"></script>
   <link rel="stylesheet" href="/static/comu/comu.css">
+  <link rel="stylesheet" href="/static/galeria/galeria.css">
   <style>
     main { max-width: 43rem }
     select { font: inherit; max-width: 100%; padding: .35rem; margin-bottom: .6rem }
     article { margin-top: 1rem; overflow-wrap: anywhere }
-    #micro { min-width: 14rem; background: #993e24 }
+    #micro { min-width: min(14rem, 100%); background: #993e24 }
     #micro[aria-pressed=true] { background: #28643a }
   </style>
 </head>

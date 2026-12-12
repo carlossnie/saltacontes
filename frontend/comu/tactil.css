@@ -1,0 +1,48 @@
+/* Touch screens (Chromebooks, tablets) for children of 3 to 9: big targets, a clear press, no accidental
+   selection, callout, drag or pull-to-refresh. Imported by comu/marca.css and comu/comu.css (every page);
+   comu/tactil.js adds hold-to-hear and sets `html.tactil` while a finger (not a mouse) is in use, so touch laptops
+   (a Chromebook has a trackpad too) get the touch look only when touched. Mouse-only users see no change. */
+
+html { -webkit-text-size-adjust: 100%; overscroll-behavior-y: none; }
+button, a, [role="button"], [role="tab"], [role="option"], [role="link"], label, summary, select {
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+img, svg { -webkit-user-drag: none; }
+
+@media (any-pointer: coarse) {
+  /* Fingers, not cursors: every control at least 48 px (WCAG 2.5.5 asks 44; small fingers miss more). */
+  button, [role="button"], [role="tab"], select, summary, .boto, .boto-paper,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]) { min-height: 3rem; }
+  .boto-icona, .avatar { min-width: 3rem; min-height: 3rem; }
+  input[type="checkbox"], input[type="radio"] { width: 1.6rem; height: 1.6rem; }
+  input[type="range"] { min-height: 2.5rem; }
+  /* A long press must not select a button's text, open the callout or drag an image away. */
+  button, a, [role="button"], [role="tab"], [role="option"], label, summary, img {
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  /* Room between neighbouring controls, so a finger never lands on two at once. */
+  .fila { gap: .75rem; }
+}
+
+/* Fingers: no "stuck lifted" button after a tap (touch keeps :hover), a press is a clear squash instead. */
+html.tactil button:hover:not(:active), html.tactil .boto:hover:not(:active), html.tactil .boto-paper:hover:not(:active),
+html.tactil .avatar:hover:not(:active) { transform: none; filter: none; }
+html.tactil button:active:not(:disabled), html.tactil .boto:active, html.tactil .boto-paper:active,
+html.tactil [role="button"]:active { transform: scale(.95); transition: transform .06s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  html.tactil button:active:not(:disabled), html.tactil .boto:active, html.tactil .boto-paper:active,
+  html.tactil [role="button"]:active { transform: none; filter: brightness(.92); }
+}
+
+/* Keyboard users (and switch access) always see where they are. */
+:focus-visible { outline: 3px solid hsl(212 90% 45%); outline-offset: 3px; }
+
+/* Hold-to-hear (comu/tactil.js): the pressed control glows, and its name shows big near the finger. */
+.tactil-escoltant { box-shadow: 0 0 0 4px hsl(42 95% 60% / .85) !important; }
+.tactil-diu { position: fixed; z-index: 10000; max-width: min(22rem, 86vw); padding: .7rem 1.1rem;
+  font: 700 1.35rem/1.3 "Andika", system-ui, sans-serif; color: #231F1E; background: #FFFBEA;
+  border: 3px solid #231F1E; border-radius: 18px 22px 16px 20px; box-shadow: 4px 5px 0 rgba(35, 31, 30, .18);
+  pointer-events: none; transform: translate(-50%, calc(-100% - 1.2rem)); }
+.tactil-diu::before { content: "🔊 "; }
+@media (prefers-reduced-motion: no-preference) {
+  .tactil-diu { animation: tactil-apareix .18s ease-out; }
+  @keyframes tactil-apareix { from { opacity: 0; transform: translate(-50%, calc(-100% - .6rem)) scale(.9); } }
+}

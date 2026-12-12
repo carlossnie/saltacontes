@@ -56,7 +56,23 @@ def _mark_prefer_ogg(asr) -> None:
         pass
 
 
+# What Whisper writes over room noise or silence: subtitle credits and channel sign-offs from its training data, words
+# no tale contains («gràcies» or «música» alone are not here: a tale may say them; the alignment ignores them when
+# they are not in the sentence). A transcript with one of these means the child said nothing.
+_AL_LUCINACIO = re.compile(r"amara\.?\s*org|\bsubt[ií]tol|\bsubt[ií]tul|\bsubscriu|\bsuscr[ií]b", re.IGNORECASE)
+
+
+def sense_al_lucinacio(text: str) -> str:
+    """The transcript, or "" when it is one of Whisper's stock hallucinations."""
+    return "" if text and _AL_LUCINACIO.search(text) else text
+
+
 def transcriu(asr, data: bytes, content_type: str) -> str:
+    """`asr.transcribe` without stock hallucinations (`sense_al_lucinacio`)."""
+    return sense_al_lucinacio(_transcriu(asr, data, content_type))
+
+
+def _transcriu(asr, data: bytes, content_type: str) -> str:
     """`asr.transcribe`, retrying once as OGG when a webm upload is refused.
 
     Once an ASR client refuses webm with HTTP 400/415/422 and accepts the remuxed OGG,

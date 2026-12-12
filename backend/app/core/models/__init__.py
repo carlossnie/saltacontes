@@ -56,6 +56,13 @@ def _asr(s) -> ASR:
 
 
 def _llm(s) -> LLM:
+    llm = _llm_base(s)
+    if not isinstance(llm, MockLLM):
+        llm.consens = max(1, s.llm_consens)  # parallel samples per call, voted in core.consens (1 = off)
+    return llm
+
+
+def _llm_base(s) -> LLM:
     from .http_models import OpenAICompatLLM
 
     if s.llm_provider == "local":
