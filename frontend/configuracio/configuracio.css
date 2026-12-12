@@ -401,7 +401,7 @@ dialog.full p { margin: 0 0 var(--e4); max-width: 34rem; }
 .parts { display: grid; gap: var(--e2); margin: var(--e3) 0; }
 .grup-parts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e1) var(--e2); }
 .nom-grup { width: 100%; color: var(--tinta-suau); font-size: .85em; font-weight: 700; }
-.parts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.parts { grid-template-columns: 1fr; } /* one group per row: no empty cells when a group has more parts */
 .part { position: relative; min-height: 2.75rem; padding: .35rem .85rem .4rem; border: 0; border-radius: var(--r-xip); font: inherit; font-weight: 700;
   background: var(--full-2); color: var(--tinta); cursor: pointer; }
 .part[aria-selected="true"] { background: var(--c); box-shadow: var(--ombra-1); }
@@ -424,6 +424,10 @@ dialog.full p { margin: 0 0 var(--e4); max-width: 34rem; }
 .nom-peca { font-weight: 700; font-size: .9em; line-height: 1.2; }
 .preu { display: inline-flex; align-items: center; gap: .25rem; font-size: .85em; font-weight: 700; color: var(--tinta-suau); }
 .peca.botiga .preu { color: var(--tinta); }
+.peca.tancada .miniatura { filter: grayscale(.7); opacity: .7; }
+.peca.tancada .preu { color: var(--tinta-suau); font-weight: 600; }
+.preu .icona { width: 1em; height: 1em; }
+.conte-peca { font-size: .75em; line-height: 1.2; color: var(--tinta-suau); text-align: center; }
 [data-contrast="alt"] .peca { box-shadow: inset 0 0 0 2px var(--tinta); }
 
 .emprovador { margin-top: var(--e3); padding: var(--e3); border-radius: 1.1rem 1.3rem 1rem 1.2rem; background: color-mix(in srgb, var(--c) 45%, var(--full)); }

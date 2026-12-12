@@ -9,7 +9,8 @@
 //
 // Wardrobe ("vestit"): a plain object, one id per body part, any missing or unknown key = its default
 // (OPCIONS_VESTIT lists the ids, the first one is the default; VESTIT_PER_DEFECTE; normalitzaVestit(v)).
-// Keys: pell, cabell, colorCabell, barret, ulleres, estampat, pantalo, colorPantalo, sabates, complement.
+// Keys: pell, cabell, colorCabell, barret, ulleres, estampat, pantalo, colorPantalo, sabates, complement,
+// pigues (freckles / rosy cheeks), celles (eyebrows). New ids are only ever appended, so saved outfits stay valid.
 // API (on top of the actions listed in frontend/AGENTS.md):
 //   crearPersonatge(el, { mida, mirant, x, y, avatar, vestit, pausaFora })
 //     no avatar and no vestit → follows the child's settings (ajust "avatar" + "vestit", live through escolta);
@@ -84,15 +85,17 @@ const at = (e, k, v) => {
 // ── wardrobe ──
 export const OPCIONS_VESTIT = Object.freeze({
   pell: Object.freeze(["groc", "rosada", "torrada", "bruna", "fosca"]),
-  cabell: Object.freeze(["punxes", "arrissat", "llis", "cua", "rapat"]),
-  colorCabell: Object.freeze(["negre", "castany", "ros", "pelroig", "blau"]),
-  barret: Object.freeze(["cap", "gorra", "corona", "bruixa", "flor", "casc"]),
-  ulleres: Object.freeze(["cap", "rodones", "estrelles", "antifac"]),
-  estampat: Object.freeze(["llisa", "ratlles", "estrella", "cor", "llamp"]),
+  cabell: Object.freeze(["punxes", "arrissat", "llis", "cua", "rapat", "afro", "monyo", "cresta"]),
+  colorCabell: Object.freeze(["negre", "castany", "ros", "pelroig", "blau", "rosa", "lila", "verd", "platejat"]),
+  barret: Object.freeze(["cap", "gorra", "corona", "bruixa", "flor", "casc", "pirata", "conill", "drac", "copa"]),
+  ulleres: Object.freeze(["cap", "rodones", "estrelles", "antifac", "sol", "cors"]),
+  estampat: Object.freeze(["llisa", "ratlles", "estrella", "cor", "llamp", "lluna", "flor", "nota"]),
   pantalo: Object.freeze(["curt", "llarg", "faldilla"]),
-  colorPantalo: Object.freeze(["fosc", "texans", "vermell", "verd"]),
-  sabates: Object.freeze(["tomaquet", "blaves", "grogues", "verdes", "daurades"]),
-  complement: Object.freeze(["cap", "capa", "bufanda", "motxilla"]),
+  colorPantalo: Object.freeze(["fosc", "texans", "vermell", "verd", "groc", "lila"]),
+  sabates: Object.freeze(["tomaquet", "blaves", "grogues", "verdes", "daurades", "roses", "liles"]),
+  complement: Object.freeze(["cap", "capa", "bufanda", "motxilla", "ales", "llacet"]),
+  pigues: Object.freeze(["pigues", "galtes", "totes", "cap"]),
+  celles: Object.freeze(["cap", "fines", "gruixudes"]),
 });
 export const VESTIT_PER_DEFECTE = Object.freeze(Object.fromEntries(Object.entries(OPCIONS_VESTIT).map(([k, v]) => [k, v[0]])));
 
@@ -118,9 +121,12 @@ const PELLS = { // [--pell, --pell-fosca, --pigues]: freckles darker than the sk
   bruna: ["hsl(26 46% 50%)", "hsl(20 46% 38%)", "hsl(18 50% 28%)"],
   fosca: ["hsl(22 42% 34%)", "hsl(18 42% 24%)", "hsl(16 40% 17%)"],
 };
-const COLORS_CABELL = { negre: null, castany: "hsl(22 48% 30%)", ros: "hsl(44 82% 62%)", pelroig: "hsl(16 76% 46%)", blau: "hsl(212 72% 52%)" };
-const COLORS_PANTALO = { fosc: null, texans: "hsl(214 46% 42%)", vermell: "hsl(356 60% 44%)", verd: "hsl(140 36% 34%)" };
-const COLORS_SABATA = { tomaquet: null, blaves: "hsl(208 62% 48%)", grogues: "hsl(46 92% 58%)", verdes: "hsl(130 42% 40%)", daurades: "hsl(43 90% 54%)" };
+const COLORS_CABELL = { negre: null, castany: "hsl(22 48% 30%)", ros: "hsl(44 82% 62%)", pelroig: "hsl(16 76% 46%)", blau: "hsl(212 72% 52%)",
+  rosa: "hsl(330 68% 66%)", lila: "hsl(272 46% 58%)", verd: "hsl(150 48% 40%)", platejat: "hsl(210 12% 80%)" };
+const COLORS_PANTALO = { fosc: null, texans: "hsl(214 46% 42%)", vermell: "hsl(356 60% 44%)", verd: "hsl(140 36% 34%)", groc: "hsl(44 78% 50%)",
+  lila: "hsl(272 32% 46%)" };
+const COLORS_SABATA = { tomaquet: null, blaves: "hsl(208 62% 48%)", grogues: "hsl(46 92% 58%)", verdes: "hsl(130 42% 40%)", daurades: "hsl(43 90% 54%)",
+  roses: "hsl(335 70% 64%)", liles: "hsl(272 40% 52%)" };
 
 function estrella(cx, cy, r, ri) {
   const p = [];
@@ -147,6 +153,19 @@ const CABELLS = { // hair coordinates (head facing right, front = +x)
     ["circle", { cx: -14.8, cy: -8, r: 2.2, fill: "var(--tomaquet, hsl(6 72% 54%))", ...traç(1.1) }],
   ],
   rapat: [["path", { d: "M -14.6 0.5 C -16.4 -9 -10 -15.6 -1 -15.6 C 8 -15.6 13.8 -11.5 14.2 -7 C 10 -9.6 3 -10.4 -3 -9.4 C -8 -8.4 -12 -5 -14.6 0.5 Z", fill: CAB, ...traç(1.5) }]],
+  afro: [
+    ["path", { d: "M -16 6 Q -24 3 -21 -4 Q -26 -11 -19.5 -16 Q -20 -24 -11.5 -24.5 Q -7 -31 0.5 -28 Q 8 -31 11.5 -24 Q 19 -23 17.5 -15.5 Q 21 -10.5 15.5 -7 C 10 -10.5 3 -11 -3 -9.6 C -8 -8.4 -12 -3 -16 6 Z", fill: CAB, ...traç(1.5) }],
+    ["path", { d: "M -17 -9 q 2 -2.4 4.2 0 M -10 -20 q 2 -2.4 4.2 0 M 1 -23 q 2 -2.4 4.2 0 M 9 -17.5 q 2 -2.4 4.2 0 M -16 -1 q 1.8 -2.2 3.8 0", fill: "none", ...traç(1) }],
+  ],
+  monyo: [
+    ["circle", { cx: -8.5, cy: -18.5, r: 6, fill: CAB, ...traç(1.5) }],
+    ["path", { d: "M -15 1 C -17 -9 -10 -16.4 -1 -16.4 C 8.5 -16.4 14.3 -12 14.6 -6.5 C 10 -10 3 -11 -3 -10 C -8 -9 -12 -5 -15 1 Z", fill: CAB, ...traç(1.5) }],
+    ["path", { d: "M -13.4 -14.6 Q -8.5 -12.6 -4.2 -15", fill: "none", stroke: "var(--tomaquet, hsl(6 72% 54%))", "stroke-width": 2.2, "stroke-linecap": "round" }],
+  ],
+  cresta: [
+    ["path", { d: "M -14.6 0.5 C -16.4 -9 -10 -15.6 -1 -15.6 C 8 -15.6 13.8 -11.5 14.2 -7 C 10 -9.6 3 -10.4 -3 -9.4 C -8 -8.4 -12 -5 -14.6 0.5 Z", fill: CAB, ...traç(1.5) }],
+    ["path", { d: "M -9 -13.5 L -12 -22 L -5 -17 L -4 -27 L 1 -17.5 L 4.5 -26 L 6.5 -16 L 12 -21 L 10.5 -12.5 Q 0 -16.5 -9 -13.5 Z", fill: CAB, ...traç(1.5) }],
+  ],
 };
 // hats: head coordinates; the hair is clipped to this shape under a hat so spikes never poke through
 const CLIP_BARRET = {
@@ -154,8 +173,12 @@ const CLIP_BARRET = {
   corona: "M -40 -14 H 40 V 40 H -40 Z",
   bruixa: "M -40 -12 H 40 V 40 H -40 Z",
   casc: "M -20.5 -1 a 20.5 20.5 0 1 0 41 0 a 20.5 20.5 0 1 0 -41 0 Z",
+  pirata: "M -40 -6 H 40 V 40 H -40 Z",
+  drac: "M -40 -13 H 40 V 40 H -40 Z",
+  copa: "M -40 -13 H 40 V 40 H -40 Z",
 };
 const BLAU_GORRA = "hsl(205 64% 48%)", LILA_BRUIXA = "hsl(272 34% 40%)", OR = "hsl(45 92% 56%)";
+const VERMELL_PIRATA = "hsl(356 66% 50%)", VERD_DRAC = "hsl(150 46% 44%)", NEGRE_COPA = "hsl(250 18% 22%)", BLANC = "hsl(40 60% 97%)";
 const BANDA_FLOR = "M -14.6 -2.5 Q -13.6 -16.6 1 -16.9 Q 13.2 -16.6 14.7 -5";
 const BARRETS = {
   cap: [],
@@ -188,6 +211,30 @@ const BARRETS = {
     ["path", { d: "M -14 -12 Q -8 -19.5 1 -20 M 13.5 5.5 Q 15.6 2 16 -2.5", fill: "none", stroke: "hsl(0 0% 100% / .8)", "stroke-width": 2.2, "stroke-linecap": "round" }],
     ["path", { d: "M -14 16 Q 0 22 14 16 L 13 20.5 Q 0 26 -13 20.5 Z", fill: "hsl(210 12% 74%)", ...traç(1.4) }],
   ],
+  pirata: [
+    ["path", { d: "M -15 -7 L -21.5 -11 L -20.5 -3.4 Z M -15 -4.6 L -20 0.6 L -16 1.6 Z", fill: VERMELL_PIRATA, ...traç(1.2) }],
+    ["path", { d: "M -15.4 -3 C -16 -15 -8 -18 0.5 -18 C 9 -18 15.6 -13.5 15.7 -5 Q 0 -9.5 -15.4 -3 Z", fill: VERMELL_PIRATA, ...traç(1.5) }],
+    ...[[-8, -11.5], [-1, -14.5], [6, -13], [11.5, -9], [-3.5, -9.2], [3.5, -9.8]].map(([cx, cy]) => ["circle", { cx, cy, r: 1.15, fill: BLANC }]),
+  ],
+  conill: [
+    ...[[-6, -27, -14], [6, -28, 12]].flatMap(([cx, cy, a]) => [
+      ["ellipse", { cx, cy, rx: 3.8, ry: 9.5, fill: BLANC, ...traç(1.4), transform: `rotate(${a} ${cx} ${cy + 8})` }],
+      ["ellipse", { cx, cy: cy + 0.6, rx: 1.8, ry: 6.6, fill: "hsl(340 72% 80%)", transform: `rotate(${a} ${cx} ${cy + 8})` }]]),
+    ["path", { d: BANDA_FLOR, fill: "none", stroke: LINIA, "stroke-width": 4.6, "stroke-linecap": "round" }],
+    ["path", { d: BANDA_FLOR, fill: "none", stroke: BLANC, "stroke-width": 2.6, "stroke-linecap": "round" }],
+  ],
+  drac: [
+    ["path", { d: "M -7.5 -13.6 Q -11 -22 -6 -27.5 Q -5.6 -20.5 -2 -14.8 Z", fill: VERD_DRAC, ...traç(1.4) }],
+    ["path", { d: "M 4 -15 Q 6 -23.5 12.5 -26 Q 9.5 -19.6 9.8 -13 Z", fill: VERD_DRAC, ...traç(1.4) }],
+    ["path", { d: "M -14.8 -4 Q -14.6 -12.5 -9 -14.4 L -2 -15.4 L 5 -15.4 L 11.5 -13.4 Q 15 -10.5 15.3 -6.5 Q 0 -11 -14.8 -4 Z", fill: VERD_DRAC, ...traç(1.4) }],
+    ...[[-11, -9.5], [-4, -12], [3.5, -12.4], [10.5, -10]].map(([cx, cy]) => ["circle", { cx, cy, r: 1.1, fill: "hsl(48 90% 62%)" }]),
+  ],
+  copa: [
+    ["path", { d: "M -10 -13.5 L -11 -31 Q 0 -33 11 -31 L 10 -13.5 Q 0 -15.5 -10 -13.5 Z", fill: NEGRE_COPA, ...traç(1.5) }],
+    ["path", { d: "M -10.3 -17.5 Q 0 -19.5 10.3 -17.5 L 10.1 -14.8 Q 0 -16.8 -10.2 -14.8 Z", fill: VERMELL_PIRATA, ...traç(1) }],
+    ["path", { d: "M -18 -12.6 Q 0 -16.6 18 -12.6 Q 0 -9.6 -18 -12.6 Z", fill: NEGRE_COPA, ...traç(1.5) }],
+    ["path", { d: estrella(14, -28, 2.6, 1.1), fill: OR, ...traç(0.8) }],
+  ],
 };
 // the cap's visor turns with the head: front view (a brim over the forehead) ↔ profile (pointing forward)
 const VISERA_F = [-13, -7.5, 0, -2.5, 13, -7.5, 0, -5, -13, -7.5];
@@ -200,8 +247,13 @@ const visera = (p) => {
 const LENTS = {
   rodones: { r: 3.8, forma: ["circle", { r: 3.8, fill: "hsl(200 70% 92% / .3)", ...traç(1.3) }] },
   estrelles: { r: 4.2, forma: ["path", { d: estrella(0, 0.3, 5.2, 2.7), fill: "hsl(330 85% 72% / .42)", ...traç(1.2) }] },
+  sol: { r: 4.1, forma: ["path", { d: "M -4.1 -2.4 Q 0 -3.6 4.1 -2.4 Q 4.4 2.6 0 3.4 Q -4.4 2.6 -4.1 -2.4 Z", fill: "hsl(222 28% 16% / .9)", ...traç(1.3) }] },
+  cors: { r: 4, forma: ["path", { d: "M 0 3.8 C -6 0.4 -5.4 -4.4 -2.3 -4.4 C -1 -4.4 0 -3.5 0 -2.4 C 0 -3.5 1 -4.4 2.3 -4.4 C 5.4 -4.4 6 0.4 0 3.8 Z", fill: "hsl(350 85% 66% / .5)", ...traç(1.2) }] },
 };
 const COLOR_ANTIFAC = "hsl(222 55% 32%)";
+// eyebrows over each eye (eye coordinates), in the hair colour; rosy cheeks
+const CELLES = { fines: { d: "M -2.6 -3.9 Q 0 -5.4 2.7 -4", w: 1.1 }, gruixudes: { d: "M -2.8 -3.8 Q 0 -5.6 2.9 -4", w: 2 } };
+const GALTA = "hsl(350 82% 68% / .55)";
 const NUSOS_ANTIFAC = ["path", { d: "M -14.6 -4.2 L -20.5 -7.5 L -19.4 -2.6 Z M -14.6 -1.6 L -19.6 1.8 L -15.8 2.8 Z", fill: COLOR_ANTIFAC, ...traç(1.1) }];
 const antifac = (xs, dos) => {
   const forat = (x) => `M ${f1(x - 2.9)} -2.2 a 2.9 2.7 0 1 0 5.8 0 a 2.9 2.7 0 1 0 -5.8 0 Z`;
@@ -215,13 +267,20 @@ const ESTAMPATS = {
   estrella: [["path", { d: estrella(0.5, -15, 6, 2.6), fill: CREMA, ...traç(1.1) }]],
   cor: [["path", { d: "M 0.5 -9.6 C -6.5 -13.6 -6 -20.4 -2.2 -20.4 C -0.6 -20.4 0.5 -19 0.5 -17.8 C 0.5 -19 1.6 -20.4 3.2 -20.4 C 7 -20.4 7.5 -13.6 0.5 -9.6 Z", fill: CREMA, ...traç(1.1) }]],
   llamp: [["path", { d: "M 2.6 -23 L -4 -13.8 L 0.2 -13.8 L -2.2 -6.8 L 5.2 -16.6 L 1.2 -16.6 L 4 -23 Z", fill: CREMA, ...traç(1.1) }]],
+  lluna: [["path", { d: "M 3 -22 A 7 7 0 1 0 3.4 -8.4 A 5.4 5.4 0 1 1 3 -22 Z", fill: "hsl(48 92% 70%)", ...traç(1.1) }]],
+  flor: [...[0, 72, 144, 216, 288].map((a) => ["circle", { cx: f1(0.5 + Math.cos((a - 90) * RAD) * 3.6), cy: f1(-15 + Math.sin((a - 90) * RAD) * 3.6), r: 3, fill: CREMA, ...traç(1) }]),
+    ["circle", { cx: 0.5, cy: -15, r: 2.2, fill: "hsl(45 95% 55%)", ...traç(0.9) }]],
+  nota: [["path", { d: "M -2.6 -9.6 a 2.8 2.1 -20 1 0 5.4 -1.4 a 2.8 2.1 -20 1 0 -5.4 1.4 Z", fill: CREMA, ...traç(1.1) }],
+    ["path", { d: "M 2.7 -10.6 L 2.7 -22 Q 7 -20 6.6 -15.8", fill: "none", stroke: LINIA, "stroke-width": 3.2, "stroke-linecap": "round", "stroke-linejoin": "round" }],
+    ["path", { d: "M 2.7 -10.6 L 2.7 -22 Q 7 -20 6.6 -15.8", fill: "none", stroke: CREMA, "stroke-width": 1.6, "stroke-linecap": "round", "stroke-linejoin": "round" }]],
 };
 const PANTALONS = {
   curt: "M -8.5 -6 L 9 -6 L 10.4 5.5 Q 5 7.2 1 4.4 Q -4 7.2 -9.6 5.5 Z",
   llarg: "M -8.5 -6 L 9 -6 L 10 4 Q 5 5.6 1 3.6 Q -4 5.6 -9.2 4 Z",
   faldilla: "M -8.5 -6 L 9 -6 L 13.5 7.5 Q 7 9.6 0.5 8 Q -6 9.6 -12.5 7.5 Z",
 };
-const COLOR_CAPA = "hsl(352 64% 46%)", COLOR_BUFANDA = "hsl(354 62% 50%)";
+const COLOR_CAPA = "hsl(352 64% 46%)", COLOR_BUFANDA = "hsl(354 62% 50%)", COLOR_ALES = "hsl(186 70% 86% / .9)";
+const ALA = "M -3 -25 C -14 -36 -26 -28 -21 -18 C -27 -13 -20 -4 -12 -10 C -12 -4 -5 -6 -4 -12 Z";
 const COMPLEMENTS = { // behind the body (darrere) and over the T-shirt (davant); torso coordinates
   capa: {
     darrere: [["path", { d: "M -7.5 -27.5 Q 0 -29.5 8 -27.5 L 13.5 5.5 Q 7 7.5 0 6 Q -7 7.5 -13.5 5.5 Z", fill: COLOR_CAPA, ...traç(1.6) }],
@@ -233,6 +292,16 @@ const COMPLEMENTS = { // behind the body (darrere) and over the T-shirt (davant)
       ["path", { d: "M -5 -15 L 5 -15 L 5 -9.5 Q 5 -8.5 4 -8.5 L -4 -8.5 Q -5 -8.5 -5 -9.5 Z", fill: "hsl(38 70% 42%)", ...traç(1.2) }]],
     davant: [["path", { d: "M -5.5 -27.5 Q -6.5 -18 -5 -9 M 5.5 -27.5 Q 6.5 -18 5 -9", fill: "none", stroke: LINIA, "stroke-width": 3.6, "stroke-linecap": "round" }],
       ["path", { d: "M -5.5 -27.5 Q -6.5 -18 -5 -9 M 5.5 -27.5 Q 6.5 -18 5 -9", fill: "none", stroke: "hsl(38 70% 40%)", "stroke-width": 2.1, "stroke-linecap": "round" }]],
+  },
+  ales: { // a pair of wings behind the shoulders (fairy, bird or dragon): they flap with the cape's spring
+    darrere: [["path", { d: ALA, fill: COLOR_ALES, ...traç(1.4) }], ["path", { d: ALA, fill: COLOR_ALES, ...traç(1.4), transform: "scale(-1 1)" }],
+      ["path", { d: "M -5 -22 Q -14 -26 -18 -19 M 5 -22 Q 14 -26 18 -19", fill: "none", stroke: "hsl(190 50% 60%)", "stroke-width": 1, "stroke-linecap": "round" }]],
+    davant: [],
+  },
+  llacet: {
+    darrere: [],
+    davant: [["path", { d: "M 0.4 -26.4 L -5.4 -29.4 L -5.4 -23.6 Z M 0.4 -26.4 L 6.2 -29.4 L 6.2 -23.6 Z", fill: VERMELL_PIRATA, ...traç(1.2) }],
+      ["circle", { cx: 0.4, cy: -26.4, r: 1.6, fill: VERMELL_PIRATA, ...traç(1) }]],
   },
   bufanda: {
     darrere: [],
@@ -272,10 +341,12 @@ export function capSVG(avatar = ajust("avatar") || "taronja", vestit = ajust("ve
       ["path", { d: `M ${f1(ullX[0] + r)} -2.2 Q 0 -3.4 ${f1(ullX[1] - r)} -2.2 M ${f1(ullX[0] - r)} -2 L -14.6 -2.6 M ${f1(ullX[1] + r)} -2 L 14.6 -2.6`, fill: "none", ...traç(1.2) }]]);
   }
   const barret = v.barret === "gorra" ? marcatge([...BARRETS.gorra, ["path", { d: visera(0), fill: "hsl(205 60% 36%)", ...traç(1.4) }]]) : marcatge(BARRETS[v.barret]);
-  const capa = v.complement === "capa" ? marcatge([["path", { d: "M -25 18 Q -24 2 -10 3 L 10 3 Q 24 2 25 18 Z", fill: COLOR_CAPA, ...traç(2) }]]) : "";
+  const capa = v.complement === "capa" ? marcatge([["path", { d: "M -25 18 Q -24 2 -10 3 L 10 3 Q 24 2 25 18 Z", fill: COLOR_CAPA, ...traç(2) }]])
+    : v.complement === "ales" ? marcatge([["path", { d: "M -8 8 C -20 -4 -27 6 -23 14 L -12 12 Z M 8 8 C 20 -4 27 6 23 14 L 12 12 Z", fill: COLOR_ALES, ...traç(1.6) }]]) : "";
   const sobre = v.complement === "bufanda"
     ? marcatge([["path", { d: "M -11 5 Q 0 9.5 11 5 L 11.5 9.5 Q 0 14 -11.5 9.5 Z", fill: COLOR_BUFANDA, ...traç(1.8) }]])
-    : v.complement === "motxilla" ? marcatge(COMPLEMENTS.motxilla.davant.map(([t, a]) => [t, { ...a, d: "M -9 8 L -9.5 18 M 9 8 L 9.5 18" }])) : "";
+    : v.complement === "motxilla" ? marcatge(COMPLEMENTS.motxilla.davant.map(([t, a]) => [t, { ...a, d: "M -9 8 L -9.5 18 M 9 8 L 9.5 18" }]))
+    : v.complement === "llacet" ? marcatge([["path", { d: "M 0 7.5 L -7 4 L -7 11 Z M 0 7.5 L 7 4 L 7 11 Z", fill: VERMELL_PIRATA, ...traç(1.6) }], ["circle", { cx: 0, cy: 7.5, r: 2, fill: VERMELL_PIRATA, ...traç(1.3) }]]) : "";
   return `<svg viewBox="-25 -36 50 54" aria-hidden="true" style="${vars.join(";")}">${defs}${capa}
   <path d="M -22 18 Q -20 4 0 4 Q 20 4 22 18 Z" fill="${c.samarreta}" stroke="${LINIA}" stroke-width="2"/>${sobre}
   <g transform="translate(0 -10)">
@@ -285,7 +356,9 @@ export function capSVG(avatar = ajust("avatar") || "taronja", vestit = ajust("ve
   <circle cx="15.5" cy="1" r="3.6" fill="${PELL}" stroke="${LINIA}" stroke-width="1.8"/>
   <path d="M -8 -1 q 2.4 -3 4.8 0 M 3.2 -1 q 2.4 -3 4.8 0" fill="none" stroke="${LINIA}" stroke-width="1.9" stroke-linecap="round"/>
   <path d="M -5 6 q 5 4.8 10 0" fill="none" stroke="${LINIA}" stroke-width="1.9" stroke-linecap="round"/>
-  <g fill="${PIGUES}"><circle cx="-9" cy="4.5" r=".9"/><circle cx="-11" cy="6" r=".9"/><circle cx="9.5" cy="4.5" r=".9"/><circle cx="11.5" cy="6" r=".9"/></g>
+  ${v.pigues === "galtes" || v.pigues === "totes" ? `<g fill="${GALTA}"><ellipse cx="-10" cy="5.4" rx="3" ry="1.9"/><ellipse cx="10.5" cy="5.4" rx="3" ry="1.9"/></g>` : ""}
+  ${v.pigues === "pigues" || v.pigues === "totes" ? `<g fill="${PIGUES}"><circle cx="-9" cy="4.5" r=".9"/><circle cx="-11" cy="6" r=".9"/><circle cx="9.5" cy="4.5" r=".9"/><circle cx="11.5" cy="6" r=".9"/></g>` : ""}
+  ${CELLES[v.celles] ? `<path d="M -8.4 -5.2 Q -5.6 -7 -2.8 -5.4 M 2.8 -5.4 Q 5.6 -7 8.4 -5.2" fill="none" stroke="${CAB}" stroke-width="${CELLES[v.celles].w + 0.4}" stroke-linecap="round"/>` : ""}
   ${ulleres}${barret}
   </g>
 </svg>`;
@@ -457,9 +530,15 @@ class Personatge {
     const cap = this.cap = el("g", {}, cos);
     this.orellaDarrere = el("circle", { r: 3.6, fill: pell, stroke: linia, "stroke-width": 1.6 }, cap);
     el("circle", { cx: 0, cy: 0, r: 15, fill: pell, stroke: linia, "stroke-width": 1.8 }, cap);
-    this.pigues = el("g", { fill: PIGUES }, cap);
-    this.pigues2 = el("g", { fill: PIGUES }, cap);
-    for (const g of [this.pigues, this.pigues2]) for (const [px, py] of [[0, 0], [-2.2, 1.4], [0.4, 2.6]]) el("circle", { cx: px, cy: py, r: 0.85 }, g);
+    this.pigues = el("g", {}, cap);
+    this.pigues2 = el("g", {}, cap);
+    this.punts = [], this.galtes = []; // freckles and rosy cheeks share the cheek groups that follow the turn
+    for (const g of [this.pigues, this.pigues2]) {
+      this.galtes.push(el("ellipse", { cx: -0.6, cy: 1.6, rx: 2.9, ry: 1.8, fill: GALTA, display: "none" }, g));
+      const pu = el("g", { fill: PIGUES }, g);
+      for (const [px, py] of [[0, 0], [-2.2, 1.4], [0.4, 2.6]]) el("circle", { cx: px, cy: py, r: 0.85 }, pu);
+      this.punts.push(pu);
+    }
     this.orella = el("g", {}, cap);
     el("ellipse", { rx: 3.3, ry: 4.3, fill: "var(--pell-fosca, hsl(36 80% 62%))", stroke: linia, "stroke-width": 1.5 }, this.orella);
     el("path", { d: "M 1 -1.8 Q -1.4 -1 -0.6 1.6", fill: "none", stroke: linia, "stroke-width": 1.1, "stroke-linecap": "round" }, this.orella);
@@ -471,7 +550,8 @@ class Personatge {
       const nina = el("ellipse", { rx: 1.75, ry: 2.3, fill: linia }, obert);
       const brill = el("circle", { r: 0.6, fill: "#FFFDF6" }, obert);
       const feliç = el("path", { d: "M -2.4 0.8 Q 0 -2.6 2.4 0.8", fill: "none", stroke: linia, "stroke-width": 1.8, "stroke-linecap": "round" }, g);
-      return { g, obert, blanc, nina, brill, feliç };
+      const cella = el("path", { fill: "none", stroke: CAB, "stroke-linecap": "round", display: "none" }, g);
+      return { g, obert, blanc, nina, brill, feliç, cella };
     });
     this.boca = el("path", { fill: "none", stroke: linia, "stroke-width": 1.7, "stroke-linecap": "round", "stroke-linejoin": "round" }, cap);
     this.pelRetall = el("g", {}, cap); // not transformed: the clip stays on the head while the hair swings
@@ -504,6 +584,20 @@ class Personatge {
       color("--pell", p[0]); color("--pell-fosca", p[1]); color("--pigues", p[2]);
     }
     if (v.colorCabell !== ant.colorCabell) color("--cabell", COLORS_CABELL[v.colorCabell]);
+    if (v.pigues !== ant.pigues) {
+      const punts = v.pigues === "pigues" || v.pigues === "totes", galtes = v.pigues === "galtes" || v.pigues === "totes";
+      for (const g of this.punts) g.setAttribute("display", punts ? "inline" : "none");
+      for (const g of this.galtes) g.setAttribute("display", galtes ? "inline" : "none");
+    }
+    if (v.celles !== ant.celles) {
+      this.ulls.forEach((u, k) => {
+        const c = CELLES[v.celles];
+        if (!c) return u.cella.setAttribute("display", "none");
+        u.cella.setAttribute("display", "inline");
+        u.cella.setAttribute("d", c.d);
+        u.cella.setAttribute("stroke-width", c.w);
+      });
+    }
     if (v.colorPantalo !== ant.colorPantalo) color("--pantalo", COLORS_PANTALO[v.colorPantalo]);
     if (v.sabates !== ant.sabates) color("--sabata", COLORS_SABATA[v.sabates]);
     if (v.cabell !== ant.cabell) {
@@ -562,7 +656,7 @@ class Personatge {
       if (c) {
         const g = el("g", {}, this.darrere);
         dibuixa(c.darrere, g);
-        if (v.complement === "capa") this.capa = g; else this.motxilla = g;
+        if (v.complement === "capa" || v.complement === "ales") this.capa = g; else this.motxilla = g;
         if (c.cua) dibuixa(c.cua, this.cuaBufanda = el("g", {}, this.davant));
         const d = el("g", {}, this.davant);
         dibuixa(c.davant, d);
