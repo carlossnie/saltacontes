@@ -44,3 +44,42 @@ def test_ask_json_closes_brackets_the_model_left_open():
 def test_home_page_is_served():
     r = client.get("/")
     assert r.status_code == 200 and "<html" in r.text.lower()
+
+
+def test_tts_says_a_sentence_once_then_serves_it_from_memory(monkeypatch):
+    """The same sentence (a tale's, Salta's) costs one Matxa call; a failure is never kept; long texts are not kept."""
+    from app.core import api as core_api
+    from app.core.models import ModelError
+    from app.main import ctx
+
+    crides = []
+
+    def parla(text, accent="central", voice=None):
+        crides.append(text)
+        if text.startswith("Falla"):
+            raise ModelError("down")
+        return ctx_wav()
+
+    monkeypatch.setattr(ctx.models.tts, "synthesize", parla)
+    c = TestClient(app)
+    a = c.post("/api/tts", json={"text": "Hi havia una vegada un drac."})
+    b = c.post("/api/tts", json={"text": "Hi havia una vegada un drac."})
+    assert a.status_code == b.status_code == 200 and a.content == b.content and len(crides) == 1
+    assert c.post("/api/tts", json={"text": "Hi havia una vegada un drac.", "accent": "valencia"}).status_code == 200
+    assert len(crides) == 2  # another accent is another voice
+    assert c.post("/api/tts", json={"text": "Falla ara"}).status_code == 503
+    assert c.post("/api/tts", json={"text": "Falla ara"}).status_code == 503 and len(crides) == 4
+    llarg = "paraula " * 80
+    c.post("/api/tts", json={"text": llarg}); c.post("/api/tts", json={"text": llarg})
+    assert len(crides) == 6
+    core_api.buida_cau_veu()
+
+
+def ctx_wav():
+    import io
+    import wave
+    b = io.BytesIO()
+    with wave.open(b, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000)
+        w.writeframes(b"\x10\x00\xf0\xff" * 4000)
+    return b.getvalue()
