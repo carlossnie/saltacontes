@@ -1,12 +1,14 @@
 <!doctype html>
-<html lang="ca">
+<html lang="ca" data-sense-tactil>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <title>Espai del mestre · Saltacontes</title>
   <link rel="icon" href="data:,">
   <link rel="preload" href="/static/comu/fonts/bagel-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/comu/fonts/lato-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="/static/comu/tema.js"></script>
   <link rel="stylesheet" href="/static/comu/marca.css">
   <link rel="stylesheet" href="/static/mestre/mestre.css">
 </head>
@@ -16,7 +18,7 @@
       <span>S</span><span>a</span><span>l</span><span>t</span><span>a</span><span>c</span><span>o</span><span>n</span><span>t</span><span>e</span><span>s</span>
     </a>
     <div class="selector">
-      <button type="button" id="tria-classe" class="selector-boto" aria-haspopup="true" aria-expanded="false" aria-controls="menu-classes">
+      <button type="button" id="tria-classe" class="selector-boto" title="Canvia de classe" aria-haspopup="true" aria-expanded="false" aria-controls="menu-classes">
         <span id="selector-nom">Classe</span><span class="fletxa" aria-hidden="true">▾</span>
       </button>
       <div id="menu-classes" class="menu" hidden>
@@ -24,8 +26,8 @@
         <button type="button" class="menu-accio" id="nova-classe">+ Nova classe</button>
       </div>
     </div>
-    <button type="button" class="codi-boto" id="copia-codi" title="Copia el codi de la classe">
-      <span class="codi-etiqueta">Codi</span> <b id="codi" class="codi"></b>
+    <button type="button" class="codi-boto" id="copia-codi" title="Copia el codi de la classe: els infants l'escriuen per entrar">
+      <span class="codi-etiqueta">Codi de la classe</span> <b id="codi" class="codi"></b> <span class="codi-copia">Copia</span>
     </button>
     <span class="barra-fi">
       <span id="estat" class="estat"></span>
@@ -58,21 +60,31 @@
         </label>
         <button type="button" class="boto-icona" id="sentit" aria-label="Ordre descendent" title="Canvia l'ordre">↓</button>
         <span class="eines-fi">
-          <button type="button" class="boto-contorn" id="mostra-afegeix">+ Alumnes</button>
-          <button type="button" class="boto-contorn" id="csv">CSV</button>
+          <button type="button" class="boto-contorn" id="mostra-afegeix">+ Afegeix alumnes</button>
+          <button type="button" class="boto-contorn" id="csv" title="Baixa la taula per al full de càlcul">Baixa CSV</button>
           <button type="button" class="boto-contorn" id="imprimeix">Imprimeix</button>
         </span>
       </div>
 
       <form id="form-afegeix" class="afegeix no-imprimir" hidden>
-        <input id="nous" placeholder="Sobrenoms separats per comes" aria-label="Sobrenoms dels alumnes, separats per comes" autocomplete="off">
+        <input id="nous" placeholder="Sobrenoms separats per comes: Aya, Biel" aria-label="Sobrenoms dels alumnes, separats per comes" autocomplete="off">
         <button class="boto-contorn">Afegeix</button>
-        <p class="nota">Cada infant entra amb el seu sobrenom i el codi de la classe.</p>
+        <p class="nota">Fes servir sobrenoms, mai noms i cognoms. Cada infant entra amb el seu sobrenom i el codi de la classe.</p>
       </form>
 
-      <p id="buit" class="buit" hidden>Encara no hi ha alumnes en aquesta classe. Afegeix-los amb «+ Alumnes» o comparteix el codi perquè entrin.</p>
+      <div id="buit" class="buit" hidden>
+        <p><b>Encara no hi ha alumnes.</b> Per començar:</p>
+        <ol>
+          <li>Digues als infants el codi <b id="buit-codi" class="codi"></b>: entren amb el seu sobrenom i apareixen aquí quan llegeixen.</li>
+          <li>O afegeix-los tu amb «+ Afegeix alumnes».</li>
+        </ol>
+      </div>
       <div class="taula-caixa"><table id="informe" class="taula"></table></div>
-      <p class="nota llegenda"><span class="punt verd"></span>llegeix sol <span class="punt ambre"></span>amb suport <span class="punt"></span>sense dades · La coincidència inclou aproximacions: el reconeixement pot fallar i no avalua la pronunciació.</p>
+      <details class="nota llegenda no-imprimir" id="llegenda">
+        <summary>Què signifiquen les xifres i els colors?</summary>
+        <p><b>Coincidència</b>: paraules llegides bé sobre les que toca llegir. <span class="punt verd"></span>97 % o més: llegeix sol. <span class="punt ambre"></span>Menys de 97 %: llegeix amb suport. <span class="punt"></span>Gris: encara no hi ha dades.</p>
+        <p><b>Paraules/min</b>: paraules correctes per minut; orienta, no és una prova. El reconeixement de veu pot fallar i no avalua la pronunciació.</p>
+      </details>
     </section>
 
     <aside class="tasques" aria-labelledby="t-tasques">
@@ -80,10 +92,10 @@
         <h2 id="t-tasques">Tasques</h2>
         <button type="button" class="boto-nova no-imprimir" id="nova-tasca">+ Nova tasca</button>
       </div>
-      <p id="tasques-buit" class="buit">Encara no hi ha tasques. Crea'n una: tria un conte, per a qui és i per a quan.</p>
+      <p id="tasques-buit" class="buit">Encara no has creat cap tasca. Una tasca és un conte que els infants han de llegir abans d'una data. Prem «+ Nova tasca» per crear-ne una.</p>
       <div id="llista-tasques" class="llista-tasques"></div>
       <details id="tasques-passades" class="passades no-imprimir" hidden>
-        <summary>Data passada <span id="n-passades"></span></summary>
+        <summary>Tasques amb la data passada <span id="n-passades"></span></summary>
         <div id="llista-passades" class="llista-tasques"></div>
       </details>
     </aside>
@@ -107,7 +119,7 @@
       <p id="fitxa-recomanacio" class="recomanacio"></p>
       <div id="fitxa-kpis" class="kpis"></div>
       <div class="metode-fila no-imprimir">
-        <button type="button" class="ajuda" id="obre-metode" aria-expanded="false" aria-controls="metode" aria-label="Com es mesura">?</button>
+        <button type="button" class="ajuda" id="obre-metode" aria-expanded="false" aria-controls="metode"><span aria-hidden="true">?</span> Com es mesura</button>
       </div>
       <div id="metode" class="metode" hidden>
         <ul>
@@ -142,13 +154,22 @@
   <dialog id="d-tasca" class="finestra" aria-labelledby="d-tasca-t">
     <form id="form-tasca" method="dialog">
       <h2 id="d-tasca-t">Nova tasca</h2>
-      <label>Conte <select id="tasca-conte" required></select></label>
+      <div class="camp-conte">
+        <label for="tasca-conte-cerca">Conte</label>
+        <div class="combo">
+          <input id="tasca-conte-cerca" class="combo-entrada" type="text" role="combobox" aria-expanded="false" aria-controls="tasca-conte-llista"
+            aria-autocomplete="list" aria-haspopup="listbox" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Escriu el títol per cercar el conte…">
+          <ul id="tasca-conte-llista" class="combo-llista" role="listbox" aria-label="Contes" hidden></ul>
+        </div>
+        <input type="hidden" id="tasca-conte">
+      </div>
       <fieldset class="mode">
         <legend>Com es llegeix</legend>
-        <label><input type="radio" name="tasca-mode" value="veu" checked> 🎤 En veu alta</label>
-        <label><input type="radio" name="tasca-mode" value="lliure"> 📖 Al seu aire</label>
+        <label><input type="radio" name="tasca-mode" value="veu" checked> En veu alta</label>
+        <label><input type="radio" name="tasca-mode" value="lliure"> Al seu aire</label>
+        <p class="nota">En veu alta: l'infant llegeix amb el micròfon i veus com li ha anat. Al seu aire: llegeix sense micròfon.</p>
       </fieldset>
-      <label>Per a <select id="tasca-grup"><option value="">Tota la classe</option></select></label>
+      <label>Per a qui <select id="tasca-grup"><option value="">Tota la classe</option></select></label>
       <label>Data de lliurament <input id="tasca-data" type="date"></label>
       <label>Nota per als infants (opcional) <input id="tasca-nota" maxlength="300" placeholder="Fixa't en com acaba el conte"></label>
       <label class="interruptor" id="tasca-cr-caixa" hidden><input type="checkbox" id="tasca-cr" checked> Publica-la també a Classroom</label>
@@ -218,6 +239,12 @@
       <div class="fila"><button type="button" class="boto-contorn" id="actualitza">Actualitza ara</button></div>
     </section>
 
+    <section class="ajust">
+      <h3>Accessibilitat</h3>
+      <p class="nota">Mida del text, contrast, espais, lletra i moviment: les mateixes opcions que tenen els infants. Es guarden en aquest navegador.</p>
+      <div class="fila"><button type="button" class="boto-contorn" id="obre-acc" aria-haspopup="dialog">Obre les opcions d'accessibilitat</button></div>
+    </section>
+
     <section class="ajust" id="cr-api">
       <h3>Google Classroom</h3>
       <div class="fila" id="cr-connexio"></div>
@@ -227,6 +254,19 @@
       </div>
       <p id="cr-estat" class="nota" aria-live="polite"></p>
     </section>
+  </dialog>
+
+  <!-- accessibilitat: the children's `accessibilitat` settings (comu/ajustos.js), applied at once -->
+  <dialog id="d-acc" class="finestra ajustos" aria-labelledby="d-acc-t">
+    <div class="finestra-cap">
+      <h2 id="d-acc-t">Accessibilitat</h2>
+      <button type="button" class="boto-icona" data-tanca aria-label="Tanca">✕</button>
+    </div>
+    <div id="acc-controls" class="acc"></div>
+    <div class="finestra-peu">
+      <button type="button" class="boto-text" id="acc-restableix">Torna als valors normals</button>
+      <button type="button" class="boto-contorn" data-tanca>Fet</button>
+    </div>
   </dialog>
 
   <script type="module" src="/static/mestre/mestre.js"></script>

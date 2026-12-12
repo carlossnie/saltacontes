@@ -2,7 +2,7 @@
 
 Run: python scripts/check_paper_mestre_familia.py [--port 8296] [--out docs/captures/paper-mestre]
 For desktop (1280 px) and a 375 px touch phone, in light, dark, high contrast (light and dark), large text and
-simple mode, it opens the one-screen Mestres page (class, a child's side panel, settings and new-task dialogs) and
+simple mode, it opens the one-screen Mestres page (class, a child's side panel, settings, accessibility and new-task dialogs with the tale list open) and
 the Famílies report, then the print view of each. Checks: no horizontal overflow (page or any visible element),
 no JS console/page errors, and readable text (WCAG contrast >= 4.5 for small, 3 for large text on a flat
 background). Exits 1 on any failure. Needs the dev-only Playwright package and Chromium.
@@ -146,10 +146,18 @@ def sweep(browser, url, mobile, mode, ajustos, out):
         page.locator("#obre-ajustos").click()
         page.locator("#d-ajustos").wait_for(state="visible")
         audit("ajustos")
+        page.locator("#obre-acc").click()
+        page.locator("#d-acc").wait_for(state="visible")
+        audit("accessibilitat")
+        page.keyboard.press("Escape")
         page.keyboard.press("Escape")
         page.locator("#nova-tasca").click()
         page.locator("#d-tasca").wait_for(state="visible")
         audit("nova-tasca")
+        page.locator("#tasca-conte-cerca").fill("dra")  # open tale list
+        page.locator("#tasca-conte-llista [role=option]").first.wait_for()
+        audit("nova-tasca-llista")
+        page.keyboard.press("Escape")
         page.keyboard.press("Escape")
 
         page.goto(url + f"/static/familia/index.html?alumne=Aya&classe={classe}")
