@@ -272,7 +272,7 @@ const m = await import("data:text/javascript;base64,{mod}");
 if (store.get("classe") === "<img src=x>") throw Error("bad classe stored");
 const p = m.perfil();
 if (p.alumne.includes("<") || p.alumne.includes(">") || p.alumne.includes("\\x00")) throw Error("unsafe alumne: " + p.alumne);
-if (p.classe !== "DEMO" || p.llengua !== "es" || p.accent !== "central" || p.estil !== "drac_pintat") {{
+if (p.classe !== "DEMO" || p.llengua !== "es" || p.accent !== "central" || p.estil !== "vectorial") {{
   throw Error("unsafe profile fallback: " + JSON.stringify(p));
 }}
 // Query param sanitizer handles ?pagina=, ?classe=, ?conte=, ?estil=, ?nivell=

@@ -1,10 +1,10 @@
 // Review page (not a feature): every catalogue character and place, drawn still, in one style (?estil=, default
-// dibuixat). Characters the style does not draw show the borrowed «Conte dibuixat» drawing, as the engine does.
+// vectorial). Characters the style does not draw show the borrowed «Conte dibuixat» drawing, as the engine does.
 import { $ } from "/static/comu/api.js";
 import { ESTILS } from "/static/comu/escena.js";
 
 const NS = "http://www.w3.org/2000/svg";
-const estil = ESTILS[new URLSearchParams(location.search).get("estil")] ?? ESTILS.drac_pintat;
+const estil = ESTILS[new URLSearchParams(location.search).get("estil")] ?? ESTILS.vectorial;
 const base = ESTILS.dibuixat;
 const EMOCIONS = ["neutre", "content", "trist", "sorpres"];
 

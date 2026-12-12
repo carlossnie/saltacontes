@@ -24,7 +24,7 @@ const desat = (() => {
     return null;
   }
 })();
-let estilId = ESTILS[params.get("estil")] ? params.get("estil") : ESTILS[desat] ? desat : "drac_pintat";
+let estilId = ESTILS[params.get("estil")] ? params.get("estil") : ESTILS[desat] ? desat : "vectorial";
 /** Style for stages created from now on (a stage keeps its style until the page empties it). */
 export function triaEstil(id) {
   if (ESTILS[id]) estilId = id;

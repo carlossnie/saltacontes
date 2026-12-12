@@ -14,7 +14,7 @@ export const PER_DEFECTE = {
     micro: "toca" },
   so: { volumVeu: 1, volumEfectes: 1 },
   idioma: { direccio: "auto" },
-  aparenca: { tema: "auto", midaInterficie: "normal" },
+  aparenca: { tema: "clar", midaInterficie: "normal" }, // light unless the child picks dark or "auto" (follow the device)
   accessibilitat: { midaText: 3, interlineat: 1.7, espaiLletres: 0, espaiParaules: 0, lletra: "andika",
     contrast: false, regla: false, cursorGran: false, textures: true, moviment: "auto", velocitat: 1,
     celebracions: true, personatge: true, modeSimple: false },
@@ -22,7 +22,7 @@ export const PER_DEFECTE = {
 
 // keys stored outside the JSON (older pages read them directly)
 const SOLTES = { alumne: "alumne", classe: "classe", llengua: "llengua", accent: "accent", estil: "estil" };
-const DEFECTE_SOLTES = { alumne: "", classe: "DEMO", llengua: "es", accent: "central", estil: "drac_pintat" };
+const DEFECTE_SOLTES = { alumne: "", classe: "DEMO", llengua: "es", accent: "central", estil: "vectorial" };
 
 const pla = Object.assign({}, ...Object.values(PER_DEFECTE));
 const oients = new Set();

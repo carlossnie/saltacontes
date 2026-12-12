@@ -34,7 +34,7 @@ export function perfil() {
   const accentBrut = llegeixLS("accent").trim();
   const accent = /^[a-z-]{2,20}$/i.test(accentBrut) ? accentBrut : "central";
   const estilBrut = llegeixLS("estil").trim();
-  const estil = /^[a-z0-9_-]{1,30}$/i.test(estilBrut) ? estilBrut : "drac_pintat";
+  const estil = /^[a-z0-9_-]{1,30}$/i.test(estilBrut) ? estilBrut : "vectorial";
   return {
     alumne,
     classe,

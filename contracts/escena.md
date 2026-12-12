@@ -90,8 +90,8 @@ stays when `lloc` is null or unchanged, characters already there stay; a new pla
 characters. Emptying the element starts a new stage. Consecutive actions with the same verb and no target play
 together. `pinta(el, escena, {dibuixa})`: `dibuixa(paraula)` → Promise of an SVG fragment or null, asked for an extra with no emoji
 (the sign is swapped for it, rebuilt from shapes only). Engine: `frontend/comu/motor/`; styles in
-`frontend/comu/motor/estils/`: `drac_pintat` (default), `dibuixat` (full catalogue fallback borrowed by other styles),
-`paper`, `plastilina`, `ombres`, `vectorial` (`?estil=<id>` wins over `localStorage.estil`; `triaEstil(id)` switches
+`frontend/comu/motor/estils/`: `vectorial` («Món vectorial», default), `drac_pintat`, `dibuixat` (full catalogue fallback borrowed by other styles),
+`paper`, `plastilina`, `ombres` (`?estil=<id>` wins over `localStorage.estil`; `triaEstil(id)` switches
 for subsequent stages). `?moviment=auto|reduit|ple` controls reduced motion (`auto` follows
 `prefers-reduced-motion: reduce`), and `frontend/comu/so.js` plays procedural sound effects for actions and scenes.
 A camera frames each beat (establishing shot of everyone named, closer on the actor of an in-place action, wider
