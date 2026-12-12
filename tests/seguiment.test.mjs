@@ -1,7 +1,7 @@
 // node --test tests/seguiment.test.mjs (offline unit tests for per-recording live reading state).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { aplicaParcial, creaSeguiment, vistaSeguiment } from "../frontend/llegir/seguiment.js";
+import { aplicaParcial, creaSeguiment, vistaFinalPronunciacio, vistaSeguiment } from "../frontend/llegir/seguiment.js";
 
 const FRASE =
   "Una vegada era un príncep. Volia casar-se amb una princesa, però tenia de ser una princesa perfecta i veritable.".split(" ");
@@ -106,4 +106,73 @@ test("maps backend word indices cleanly onto sentences with standalone punctuati
   assert.equal(s.paraules[1].estat, "ok");
   assert.equal(s.paraules[2].estat, "ok");
   assert.equal(s.actual, 3); // "aclucat"
+});
+
+test("pronunciation mode: stability, 5 visual states, self-correction and invisible uncertainty", () => {
+  const words = "El gat juga amb la pilota.".split(" ");
+  let s = creaSeguiment(words, { pronunciacio: true });
+  assert.equal(vistaSeguiment(s).filter((w) => w.actual).length, 1);
+  assert.equal(vistaSeguiment(s)[0].actual, true);
+
+  // Single unstable partial with incorrecta must NOT flash red immediately
+  const p1 = {
+    paraules: words.map((text, k) => ({ text, estat: k === 0 || k === 2 ? "ok" : k === 1 ? "escolta" : "pendent" })),
+    classificacio: [
+      { text: "El", categoria: "correcta", estat_visual: "ok", incert: false },
+      { text: "gat", categoria: "substituida", estat_visual: "incorrecta", incert: false },
+      { text: "juga", categoria: "correcta", estat_visual: "ok", incert: false },
+      { text: "amb", categoria: "incerta", estat_visual: "pendent", incert: true },
+      { text: "la", categoria: "pendent", estat_visual: "pendent", incert: false },
+      { text: "pilota.", categoria: "pendent", estat_visual: "pendent", incert: false },
+    ],
+    actual: 3,
+    acabada: false,
+  };
+  s = aplicaParcial(s, p1);
+  assert.equal(s.paraules[0].estat, "ok");
+  assert.equal(s.paraules[1].estat, ""); // not red after 1 unstable partial
+  assert.equal(s.paraules[2].estat, "ok");
+  // Uncertain word internally retains incert=true but renders identically to pending ("")
+  assert.equal(s.paraules[3].incert, true);
+  assert.equal(s.paraules[3].estat, "");
+  assert.equal(vistaSeguiment(s).filter((w) => w.actual).length, 1);
+
+  // Second consecutive partial confirming incorrecta stabilizes soft red
+  s = aplicaParcial(s, p1);
+  assert.equal(s.paraules[1].estat, "incorrecta");
+
+  // Self-correction promotes red incorrecta (and orange aprox) to green ok
+  s = aplicaParcial(s, {
+    ...p1,
+    classificacio: p1.classificacio.map((c, k) =>
+      k === 1 ? { ...c, categoria: "autocorregida", estat_visual: "ok" }
+      : k === 3 ? { ...c, categoria: "pronunciacio_possible", estat_visual: "aprox", incert: false }
+      : c
+    ),
+    actual: 4,
+  });
+  assert.equal(s.paraules[1].estat, "ok");
+  assert.equal(s.paraules[3].estat, "aprox");
+
+  // Truncated/empty partial never loses confirmed greens or orange
+  s = aplicaParcial(s, { paraules: words.map((text) => ({ text, estat: "pendent" })), actual: 0, acabada: false });
+  assert.equal(s.paraules[0].estat, "ok");
+  assert.equal(s.paraules[1].estat, "ok");
+  assert.equal(s.paraules[3].estat, "aprox");
+
+  // Final pronunciation view maps uncertain identically to pending ("")
+  const fin = vistaFinalPronunciacio(
+    words.map((text) => ({ text, estat: "falta" })),
+    [
+      { text: "El", categoria: "correcta", estat_visual: "ok", incert: false },
+      { text: "gat", categoria: "pronunciacio_possible", estat_visual: "aprox", incert: false },
+      { text: "juga", categoria: "substituida", estat_visual: "incorrecta", incert: false },
+      { text: "amb", categoria: "incerta", estat_visual: "pendent", incert: true },
+      { text: "la", categoria: "pendent", estat_visual: "pendent", incert: false },
+      { text: "pilota.", categoria: "pendent", estat_visual: "pendent", incert: false },
+    ],
+  );
+  assert.deepEqual(fin.map((w) => w.estat), ["ok", "aprox", "incorrecta", "", "", ""]);
+  assert.equal(fin[3].incert, true);
+  assert.equal(fin[3].estat, fin[4].estat);
 });

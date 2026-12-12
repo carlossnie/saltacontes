@@ -41,6 +41,20 @@ input, select, textarea { font: inherit; padding: .55rem .8rem; border: 2px soli
   .frase.veu-activa .actual { animation: escoltant-pols 1.1s ease-in-out infinite; }
 }
 .frase .falta, .frase .escolta { text-decoration: underline wavy var(--girasol); text-underline-offset: .3em; }
+/* Optional Pronunciation Practice mode: exactly 5 visual states (pending/uncertain, blue target, green ok, orange aprox, soft red incorrecta). */
+.frase.mode-pronunciacio span { color: var(--ink); background: transparent; text-decoration: none;
+                                transition: color 120ms ease, background-color 120ms ease, text-decoration-color 120ms ease; }
+.frase.mode-pronunciacio .ok { color: #15803D; background: transparent; text-decoration: none; }
+.frase.mode-pronunciacio .aprox { color: #B45309; background: transparent; text-decoration: underline dotted #B45309;
+                                  text-underline-offset: .25em; text-decoration-thickness: 2px; }
+.frase.mode-pronunciacio .incorrecta { color: #C24141; background: transparent; text-decoration: underline wavy #C24141;
+                                       text-underline-offset: .25em; text-decoration-thickness: 1.5px; }
+.frase.mode-pronunciacio .actual { color: #1D4ED8; background: #DBEAFE; text-decoration: underline solid #1D4ED8;
+                                   text-underline-offset: .25em; text-decoration-thickness: 2px; }
+.practica-caixa { margin-top: .75rem; padding: .85rem 1rem; }
+.practica-cap { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.practica-paraula-titol { font-size: 1.25rem; color: #1D4ED8; }
+.practica-tanca { padding: .2rem .6rem; font-size: .9rem; }
 .bombolla { background: #fff; border: 2px solid var(--ink); border-radius: 14px 18px 12px 16px;
             box-shadow: 3px 3px 0 var(--cel); padding: .45rem .85rem; display: inline-block; }
 

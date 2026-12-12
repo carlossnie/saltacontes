@@ -23,76 +23,124 @@ def _so(w: str) -> str:
     return w.replace("tx", "ch").replace("v", "b").replace("rr", "r").removeprefix("h")
 
 
-def _alineats(exp: list[str], heard: list[str]) -> list[str]:
-    """Ordered matches. Consume each token once, favour early matches for live previews."""
-    n, m = len(exp), len(heard)
-    sounds = [_so(h) for h in heard]
-    steps = [bytearray(m) for _ in exp]
-    nxt = after = [0] * (m + 1)
-    for i in reversed(range(n)):
-        w = exp[i]
-        key = _so(w)
-        row = [0] * (m + 1)
-        for j in reversed(range(m)):
-            h = heard[j]
-            # Skip a missing expected word (0) or an extra heard token (1).
-            best, op = (row[j + 1], 1) if row[j + 1] >= nxt[j] else (nxt[j], 0)
-            score = 0
-            if w == h:
-                score = 5
-            elif min(len(w), len(h)) >= 3 and max(len(w), len(h)) <= 48 and (
-                key == sounds[j] or (abs(len(w) - len(h)) <= 2 and SequenceMatcher(None, w, h).ratio() >= 0.75)
-            ):
-                score = 2
-            if score and score + nxt[j + 1] >= best:
-                best, op = score + nxt[j + 1], 2
-            # A split or joined spelling must account for every letter.
-            if j + 1 < m and w == h + heard[j + 1] and 4 + nxt[j + 2] > best:
-                best, op = 4 + nxt[j + 2], 3
-            if i + 1 < n and h == w + exp[i + 1] and 8 + after[j + 1] > best:
-                best, op = 8 + after[j + 1], 4
-            row[j], steps[i][j] = best, op
-        after, nxt = nxt, row
-    marks = ["falta"] * n
-    i = j = 0
-    while i < n and j < m:
-        op = steps[i][j]
-        if op >= 2:
-            marks[i] = "ok" if exp[i] == heard[j] else "aprox"
-            if op == 4:
-                marks[i + 1] = "aprox"
-        i += (1, 0, 1, 1, 2)[op]
-        j += (0, 1, 1, 2, 1)[op]
-    return marks
+def _so_catala(w: str) -> str:
+    """Conservative Catalan orthographic and dialectal normaliser (never a clinical pronunciation score).
+
+    Covers documented Catalan phenomena:
+    - b/v betacism (viu ~ biu)
+    - ll/y ieisme (lluna ~ yuna)
+    - tx/ig/ch palatal affricate (cotxe ~ coche, passeig ~ passetx)
+    - r/rr tap/trill and silent word-final -r in polysyllables (cantar ~ canta)
+    - silent h (havia ~ avia)
+    - silent word-final -t after n/l (molt ~ mol, pont ~ pon), -p/-b after m (camp ~ cam), -c after n (blanc ~ blan)
+    - word-final obstruent devoicing (drac ~ drag, fred ~ fret, verd ~ vert, corb ~ corp)
+    """
+    if len(w) < 3:
+        return w
+    s = w.replace("h", "")
+    s = re.sub(r"ig$", "ch", s)
+    s = re.sub("qu(?=[ei])|c(?=[aou])", "k", s)
+    s = re.sub("c(?=[ei])|ss|z", "s", s)
+    s = s.replace("tx", "ch").replace("v", "b").replace("rr", "r").replace("ll", "y")
+    if len(s) >= 4:
+        # Silent final -r in infinitives and -er/-or/-ar/-ir words; silent final -t/-p/-b/-k in -nt/-lt/-mp/-nc
+        if s.endswith(("ar", "er", "ir", "or")):
+            s = s[:-1]
+        elif s.endswith(("nt", "lt", "mp", "mb", "nk")):
+            s = s[:-1]
+    # Word-final obstruent devoicing (Catalan neutralises voiced/voiceless stops word-finally)
+    if s.endswith(("g", "c")):
+        s = s[:-1] + "k"
+    elif s.endswith("d"):
+        s = s[:-1] + "t"
+    elif s.endswith("b"):
+        s = s[:-1] + "p"
+    return s
 
 
-def alinea(esperat: str, sentit: str, tolerancia: float = TOLERANCIA, suport: str = "estandard") -> dict:
-    words = [w for w in esperat.split() if normalitza(w)]
-    exp = [normalitza(w) for w in words]
-    heard = [n for w in sentit.split() if (n := normalitza(w))][:3 * len(exp) + 12]
-    estat = _alineats(exp, heard)
-    encerts = sum(e != "falta" for e in estat)
-    total = len(exp)
-    ratio = encerts / total if total else 0
-    llegida = total > 0 and ratio >= tolerancia
-    limit = {"flexible": 2 / 3, "acompanyat": 0.5}.get(suport, 1)
-    anchor = any(e == "ok" and len(w) >= 3 for w, e in zip(exp, estat))
-    assistida = not llegida and encerts >= 2 and anchor and ratio >= limit
-    return {
-        "paraules": [{"text": w, "estat": e} for w, e in zip(words, estat)],
-        "encerts": encerts,
-        "total": total,
-        "llegida": llegida, "assistida": assistida,
-    }
+def _es_variant_dialectal(w: str, h: str) -> bool:
+    """True when `h` is a legitimate Catalan dialectal or orthographic variant of `w`."""
+    if w == h or min(len(w), len(h)) < 3:
+        return w == h
+    if _so(w) == _so(h) or _so_catala(w) == _so_catala(h):
+        return True
+    # Eastern vs Western Catalan unstressed vowel neutralisation (a<->e, o<->u)
+    if len(w) == len(h) >= 4:
+        diffs = [(a, b) for a, b in zip(w, h) if a != b]
+        if len(diffs) == 1 and set(diffs[0]) in ({"a", "e"}, {"o", "u"}):
+            return True
+    # Palatal nasal ny <-> n / ni (NFD strips tilde on ñ -> n)
+    if min(len(w), len(h)) >= 4 and (
+        w.replace("ny", "n") == h.replace("ny", "n")
+        or w.replace("ny", "ni") == h.replace("ny", "ni")
+    ):
+        return True
+    return False
 
 
-def _alineats_viu(exp: list[str], heard: list[str]) -> list[str]:
-    """Ordered live alignment: same word matching as `_alineats` with a contiguity bonus so nearby runs win."""
+def _es_incompleta(w: str, h: str) -> bool:
+    """True when `h` is a clear truncated prefix of `w` (not a silent Catalan final consonant)."""
+    if len(h) < 2 or len(w) < 4 or not w.startswith(h):
+        return False
+    if _es_variant_dialectal(w, h):
+        return False
+    return len(w) - len(h) >= 2
+
+
+def _alinea_detall(exp: list[str], heard: list[str], *, viu: bool = False) -> tuple[list[str], list[Optional[tuple[int, int]]]]:
+    """Ordered DP returning per-word marks and the consumed `(j_start, j_end)` slice in `heard`."""
     n, m = len(exp), len(heard)
     if not n or not m:
-        return ["falta"] * n
+        return ["falta"] * n, [None] * n
     sounds = [_so(h) for h in heard]
-    steps = ([bytearray(m) for _ in exp], [bytearray(m) for _ in exp])
+    if not viu:
+        steps = [bytearray(m) for _ in exp]
+        nxt = after = [0] * (m + 1)
+        for i in reversed(range(n)):
+            w = exp[i]
+            key = _so(w)
+            row = [0] * (m + 1)
+            for j in reversed(range(m)):
+                h = heard[j]
+                best, op = (row[j + 1], 1) if row[j + 1] >= nxt[j] else (nxt[j], 0)
+                score = 0
+                if w == h:
+                    score = 5
+                elif min(len(w), len(h)) >= 3 and max(len(w), len(h)) <= 48 and (
+                    key == sounds[j]
+                    or _es_variant_dialectal(w, h)
+                    or (abs(len(w) - len(h)) <= 2 and SequenceMatcher(None, w, h).ratio() >= 0.75)
+                ):
+                    score = 2
+                if score and score + nxt[j + 1] >= best:
+                    best, op = score + nxt[j + 1], 2
+                if j + 1 < m and w == h + heard[j + 1] and 4 + nxt[j + 2] > best:
+                    best, op = 4 + nxt[j + 2], 3
+                if i + 1 < n and h == w + exp[i + 1] and 8 + after[j + 1] > best:
+                    best, op = 8 + after[j + 1], 4
+                row[j], steps[i][j] = best, op
+            after, nxt = nxt, row
+        marks = ["falta"] * n
+        spans: list[Optional[tuple[int, int]]] = [None] * n
+        i = j = 0
+        while i < n and j < m:
+            op = steps[i][j]
+            if op == 2:
+                marks[i] = "ok" if exp[i] == heard[j] else "aprox"
+                spans[i] = (j, j + 1)
+            elif op == 3:
+                marks[i] = "aprox"
+                spans[i] = (j, j + 2)
+            elif op == 4:
+                marks[i] = "aprox"
+                marks[i + 1] = "aprox"
+                spans[i] = (j, j + 1)
+                spans[i + 1] = (j, j + 1)
+            i += (1, 0, 1, 1, 2)[op]
+            j += (0, 1, 1, 2, 1)[op]
+        return marks, spans
+
+    steps2 = ([bytearray(m) for _ in exp], [bytearray(m) for _ in exp])
     nxt_g = nxt_c = after_c = [0] * (m + 1)
     for i in reversed(range(n)):
         w = exp[i]
@@ -104,7 +152,9 @@ def _alineats_viu(exp: list[str], heard: list[str]) -> list[str]:
             if w == h:
                 score = 10
             elif min(len(w), len(h)) >= 3 and max(len(w), len(h)) <= 48 and (
-                key == sounds[j] or (abs(len(w) - len(h)) <= 2 and SequenceMatcher(None, w, h).ratio() >= 0.75)
+                key == sounds[j]
+                or _es_variant_dialectal(w, h)
+                or (abs(len(w) - len(h)) <= 2 and SequenceMatcher(None, w, h).ratio() >= 0.75)
             ):
                 score = 4
             can_split = j + 1 < m and w == h + heard[j + 1]
@@ -118,22 +168,250 @@ def _alineats_viu(exp: list[str], heard: list[str]) -> list[str]:
                     best, op = 8 + bonus + nxt_c[j + 2], 3
                 if can_join and 16 + bonus + after_c[j + 1] > best:
                     best, op = 16 + bonus + after_c[j + 1], 4
-                row[j], steps[cont][i][j] = best, op
+                row[j], steps2[cont][i][j] = best, op
         after_c, nxt_g, nxt_c = nxt_c, row_g, row_c
     marks = ["falta"] * n
+    spans = [None] * n
     i = j = cont = 0
     while i < n and j < m:
-        op = steps[cont][i][j]
-        if op >= 2:
+        op = steps2[cont][i][j]
+        if op == 2:
             marks[i] = "ok" if exp[i] == heard[j] else "aprox"
-            if op == 4:
-                marks[i + 1] = "aprox"
+            spans[i] = (j, j + 1)
+            cont = 1
+        elif op == 3:
+            marks[i] = "aprox"
+            spans[i] = (j, j + 2)
+            cont = 1
+        elif op == 4:
+            marks[i] = "aprox"
+            marks[i + 1] = "aprox"
+            spans[i] = (j, j + 1)
+            spans[i + 1] = (j, j + 1)
             cont = 1
         elif op == 0:
             cont = 0
         i += (1, 0, 1, 1, 2)[op]
         j += (0, 1, 1, 2, 1)[op]
-    return marks
+    return marks, spans
+
+
+def _classifica(
+    words: list[str],
+    exp: list[str],
+    heard: list[str],
+    marks: list[str],
+    spans: list[Optional[tuple[int, int]]],
+    *,
+    viu: bool = False,
+    acceptats: Optional[list[str]] = None,
+) -> list[dict]:
+    """Conservative transcript-based word classification for inclusive pronunciation practice.
+
+    Maps each word to an internal `categoria` and one of four per-word visual states (`pendent`, `ok`, `aprox`,
+    `incorrecta`; the fifth visual state is the single `actual` cursor). Uncertain words always map to `pendent`
+    visually (`incert=True`) so ASR uncertainty is never shown as a user mistake.
+    """
+    n = len(exp)
+    active_marks = acceptats if acceptats is not None else marks
+    eff_spans: list[Optional[tuple[int, int]]] = [
+        spans[k] if active_marks[k] in ("ok", "aprox") else None for k in range(n)
+    ]
+    confirmed = [k for k in range(n) if eff_spans[k] is not None]
+    weak_hallucination = (
+        n >= 3
+        and len(confirmed) == 1
+        and len(exp[confirmed[0]]) <= 2
+        and len(heard) >= 3
+    )
+
+    if not confirmed or weak_hallucination:
+        # Empty/silent or completely unaligned (hallucination/noise): never mark as incorrect.
+        incert = bool(heard) or not viu
+        cat = "incerta" if incert else "pendent"
+        return [
+            {"text": w, "categoria": cat, "estat_visual": "pendent", "incert": incert,
+             "autocorregida": False, "repetida": False}
+            for w in words
+        ]
+
+    out: list[dict] = []
+    for i in range(n):
+        w = exp[i]
+        m = active_marks[i]
+        sp = eff_spans[i]
+        prev_m = max((k for k in confirmed if k < i), default=None)
+        next_m = min((k for k in confirmed if k > i), default=None)
+
+        if sp is not None:
+            j0, j1 = sp
+            # Check unused heard tokens immediately before/after this match for repetition or self-correction.
+            prev_end = eff_spans[prev_m][1] if prev_m is not None and eff_spans[prev_m] is not None else 0
+            next_start = eff_spans[next_m][0] if next_m is not None and eff_spans[next_m] is not None else len(heard)
+            # Only attribute preceding unused tokens to word `i` when there is no unmatched expected word between prev_m and i.
+            contiguous_prev = (prev_m == i - 1) or (prev_m is None and i == 0)
+            contiguous_next = (next_m == i + 1) or (next_m is None and i == n - 1)
+            preceding = heard[prev_end:j0][-2:] if contiguous_prev and j0 > prev_end else []
+            following = heard[j1:next_start][:2] if contiguous_next and next_start > j1 else []
+            # Drop tokens in `preceding` that are actually a repetition of the previous expected word.
+            if prev_m == i - 1 and preceding:
+                prev_w = exp[prev_m]
+                preceding = [u for u in preceding if not (u == prev_w or _es_variant_dialectal(prev_w, u))]
+            repetida = any(u == w or _es_variant_dialectal(w, u) for u in preceding + following)
+            autocorregida = False
+            if not repetida and preceding:
+                for u in preceding:
+                    if (
+                        (len(u) >= 2 and w.startswith(u) and len(u) < len(w))
+                        or (len(u) >= 2 and SequenceMatcher(None, w, u).ratio() >= 0.45)
+                        or (len(preceding) == 1 and m == "ok")
+                    ):
+                        autocorregida = True
+                        break
+
+            if m == "ok":
+                cat = "autocorregida" if autocorregida else ("repetida" if repetida else "correcta")
+                out.append({"text": words[i], "categoria": cat, "estat_visual": "ok", "incert": False,
+                            "autocorregida": autocorregida, "repetida": repetida})
+                continue
+
+            # Approximate match: check if it is actually an incomplete word (e.g. "caste" for "castell").
+            h_single = heard[j0] if j1 - j0 == 1 else None
+            if h_single is not None and _es_incompleta(w, h_single):
+                bounded = prev_m is not None and next_m is not None
+                trailing_final = (not viu) and next_m is None and prev_m is not None and i == n - 1 and len(confirmed) >= 2
+                if bounded or trailing_final:
+                    out.append({"text": words[i], "categoria": "incompleta", "estat_visual": "incorrecta",
+                                "incert": False, "autocorregida": False, "repetida": False})
+                else:
+                    out.append({"text": words[i], "categoria": "incerta", "estat_visual": "pendent",
+                                "incert": True, "autocorregida": False, "repetida": False})
+                continue
+
+            if autocorregida:
+                cat = "autocorregida"
+            elif repetida:
+                cat = "repetida"
+            elif h_single is None or _es_variant_dialectal(w, h_single):
+                cat = "aproximada"
+            else:
+                cat = "pronunciacio_possible"
+            out.append({"text": words[i], "categoria": cat, "estat_visual": "aprox", "incert": False,
+                        "autocorregida": autocorregida, "repetida": repetida})
+            continue
+
+        # Unmatched word: require reliable contextual evidence before marking incorrect.
+        if prev_m is not None and next_m is not None:
+            gap_len = next_m - prev_m - 1
+            u_start = eff_spans[prev_m][1]
+            u_end = eff_spans[next_m][0]
+            unused = heard[u_start:u_end] if u_end >= u_start else []
+            if gap_len <= 2:
+                if unused:
+                    u = unused[min(i - prev_m - 1, len(unused) - 1)]
+                    cat = "incompleta" if _es_incompleta(w, u) else "substituida"
+                else:
+                    cat = "omesa"
+                out.append({"text": words[i], "categoria": cat, "estat_visual": "incorrecta",
+                            "incert": False, "autocorregida": False, "repetida": False})
+            else:
+                out.append({"text": words[i], "categoria": "incerta", "estat_visual": "pendent",
+                            "incert": True, "autocorregida": False, "repetida": False})
+        elif prev_m is None and next_m is not None:
+            if next_m == 1 and len(confirmed) >= 2:
+                unused = heard[:eff_spans[next_m][0]]
+                if unused:
+                    u = unused[-1]
+                    cat = "incompleta" if _es_incompleta(w, u) else "substituida"
+                else:
+                    cat = "omesa"
+                out.append({"text": words[i], "categoria": cat, "estat_visual": "incorrecta",
+                            "incert": False, "autocorregida": False, "repetida": False})
+            else:
+                out.append({"text": words[i], "categoria": "incerta", "estat_visual": "pendent",
+                            "incert": True, "autocorregida": False, "repetida": False})
+        else:
+            # Trailing word after last confirmed match.
+            if viu:
+                out.append({"text": words[i], "categoria": "pendent", "estat_visual": "pendent",
+                            "incert": False, "autocorregida": False, "repetida": False})
+            else:
+                rem_exp = n - 1 - prev_m
+                unused = heard[eff_spans[prev_m][1]:]
+                if not unused:
+                    # Reader paused or stopped early: never mark remaining words as incorrect.
+                    out.append({"text": words[i], "categoria": "pendent", "estat_visual": "pendent",
+                                "incert": False, "autocorregida": False, "repetida": False})
+                elif rem_exp == 1 and len(confirmed) >= 2 and 1 <= len(unused) <= 2:
+                    u = unused[0]
+                    cat = "incompleta" if _es_incompleta(w, u) else "substituida"
+                    out.append({"text": words[i], "categoria": cat, "estat_visual": "incorrecta",
+                                "incert": False, "autocorregida": False, "repetida": False})
+                else:
+                    out.append({"text": words[i], "categoria": "incerta", "estat_visual": "pendent",
+                                "incert": True, "autocorregida": False, "repetida": False})
+    return out
+
+
+def avalua_paraula(esperada: str, sentit: str) -> dict:
+    """Evaluate a single-word practice retry (voluntary repetition after listening)."""
+    exp = normalitza(esperada)
+    heard = [n for w in sentit.split() if (n := normalitza(w))][:6]
+    if not exp or not heard:
+        return {"paraula": esperada, "categoria": "incerta", "estat_visual": "pendent",
+                "incert": True, "corregida": False}
+    if exp in heard:
+        cat = "autocorregida" if len(heard) > 1 else "correcta"
+        return {"paraula": esperada, "categoria": cat, "estat_visual": "ok",
+                "incert": False, "corregida": True}
+    joined = "".join(heard)
+    if joined == exp or any(_es_variant_dialectal(exp, h) for h in heard):
+        return {"paraula": esperada, "categoria": "aproximada", "estat_visual": "aprox",
+                "incert": False, "corregida": True}
+    if any(_es_incompleta(exp, h) for h in heard):
+        return {"paraula": esperada, "categoria": "incompleta", "estat_visual": "incorrecta",
+                "incert": False, "corregida": False}
+    if any(min(len(exp), len(h)) >= 3 and abs(len(exp) - len(h)) <= 2
+           and SequenceMatcher(None, exp, h).ratio() >= 0.75 for h in heard):
+        return {"paraula": esperada, "categoria": "pronunciacio_possible", "estat_visual": "aprox",
+                "incert": False, "corregida": False}
+    if len(heard) <= 2:
+        return {"paraula": esperada, "categoria": "substituida", "estat_visual": "incorrecta",
+                "incert": False, "corregida": False}
+    return {"paraula": esperada, "categoria": "incerta", "estat_visual": "pendent",
+            "incert": True, "corregida": False}
+
+
+def _alineats(exp: list[str], heard: list[str]) -> list[str]:
+    """Ordered matches. Consume each token once, favour early matches for live previews."""
+    return _alinea_detall(exp, heard, viu=False)[0]
+
+
+def alinea(esperat: str, sentit: str, tolerancia: float = TOLERANCIA, suport: str = "estandard") -> dict:
+    words = [w for w in esperat.split() if normalitza(w)]
+    exp = [normalitza(w) for w in words]
+    heard = [n for w in sentit.split() if (n := normalitza(w))][:3 * len(exp) + 12]
+    estat, spans = _alinea_detall(exp, heard, viu=False)
+    encerts = sum(e != "falta" for e in estat)
+    total = len(exp)
+    ratio = encerts / total if total else 0
+    llegida = total > 0 and ratio >= tolerancia
+    limit = {"flexible": 2 / 3, "acompanyat": 0.5}.get(suport, 1)
+    anchor = any(e == "ok" and len(w) >= 3 for w, e in zip(exp, estat))
+    assistida = not llegida and encerts >= 2 and anchor and ratio >= limit
+    classificacio = _classifica(words, exp, heard, estat, spans, viu=False)
+    return {
+        "paraules": [{"text": w, "estat": e} for w, e in zip(words, estat)],
+        "classificacio": classificacio,
+        "encerts": encerts,
+        "total": total,
+        "llegida": llegida, "assistida": assistida,
+    }
+
+
+def _alineats_viu(exp: list[str], heard: list[str]) -> list[str]:
+    """Ordered live alignment: same word matching as `_alineats` with a contiguity bonus so nearby runs win."""
+    return _alinea_detall(exp, heard, viu=True)[0]
 
 
 def _accepta_runs(exp: list[str], marks: list[str]) -> tuple[list[str], int]:
@@ -187,13 +465,15 @@ def segueix(esperat: str, sentit: str) -> dict:
     words = [w for w in esperat.split() if normalitza(w)]
     exp = [normalitza(w) for w in words]
     heard = [n for w in sentit.split() if (n := normalitza(w))][:3 * len(exp) + 12]
-    marks = _alineats_viu(exp, heard)
+    marks, spans = _alinea_detall(exp, heard, viu=True)
     estat, last = _accepta_runs(exp, marks)
     encerts = sum(e in ("ok", "aprox") for e in estat)
     total = len(exp)
     llegida = total > 0 and (encerts / total) >= TOLERANCIA
+    classificacio = _classifica(words, exp, heard, marks, spans, viu=True, acceptats=estat)
     return {
         "paraules": [{"text": w, "estat": e} for w, e in zip(words, estat)],
+        "classificacio": classificacio,
         "encerts": encerts,
         "total": total,
         "llegida": llegida,

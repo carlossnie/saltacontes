@@ -13,17 +13,20 @@ function indexosParaules(paraules) {
   return idx;
 }
 
-export function creaSeguiment(paraules) {
+export function creaSeguiment(paraules, { pronunciacio = false } = {}) {
   const llista = paraules.map((w) => ({
     text: typeof w === "string" ? w : w.text,
     frase: typeof w === "string" ? undefined : w.frase,
     estat: "",
+    incert: false,
+    incorrectaVistes: 0,
   }));
   const idx = indexosParaules(llista);
   return {
     paraules: llista,
     actual: idx.length ? idx[0] : 0,
     acabada: false,
+    pronunciacio: Boolean(pronunciacio),
   };
 }
 
@@ -40,22 +43,62 @@ export function aplicaParcial(estat, resposta) {
     return estat;
   }
 
+  const cls = Array.isArray(resposta.classificacio) && resposta.classificacio.length === mapa.length
+    ? resposta.classificacio
+    : null;
   const paraules = estat.paraules.slice();
   for (let b = 0; b < mapa.length; b++) {
     const d = mapa[b];
     const prev = paraules[d];
     const inc = resposta.paraules[b]?.estat;
+    const c = cls ? cls[b] : null;
+    if (!estat.pronunciacio) {
+      let nou = prev.estat;
+      if (prev.estat === "ok") {
+        nou = "ok";
+      } else if (prev.estat === "aprox") {
+        nou = inc === "ok" ? "ok" : "aprox";
+      } else if (inc === "ok" || inc === "aprox") {
+        nou = inc;
+      } else {
+        nou = "";
+      }
+      if (nou !== prev.estat) paraules[d] = { ...prev, estat: nou };
+      continue;
+    }
+
+    // Pronunciation practice mode: 5 visual states (pending/uncertain, blue actual, green ok, orange aprox, soft red incorrecta).
+    // Uncertain words always render as "" (visually identical to pending) while retaining `incert` internally.
+    const vis = c ? c.estat_visual : (inc === "ok" || inc === "aprox" ? inc : "pendent");
+    const esIncert = Boolean(c?.incert);
     let nou = prev.estat;
+    let vistes = prev.incorrectaVistes || 0;
+
     if (prev.estat === "ok") {
       nou = "ok";
+      vistes = 0;
+    } else if (vis === "ok") {
+      // Self-correction promotes aprox/incorrecta directly to green ok.
+      nou = "ok";
+      vistes = 0;
     } else if (prev.estat === "aprox") {
-      nou = inc === "ok" ? "ok" : "aprox";
-    } else if (inc === "ok" || inc === "aprox") {
-      nou = inc;
+      nou = "aprox";
+      vistes = 0;
+    } else if (vis === "aprox") {
+      nou = "aprox";
+      vistes = 0;
+    } else if (vis === "incorrecta") {
+      // Require 2 consecutive partials agreeing before showing soft red live (prevents flicker on unstable partials).
+      vistes += 1;
+      nou = prev.estat === "incorrecta" || vistes >= 2 ? "incorrecta" : "";
     } else {
-      nou = "";
+      vistes = 0;
+      if (prev.estat !== "incorrecta") nou = "";
     }
-    if (nou !== prev.estat) paraules[d] = { ...prev, estat: nou };
+
+    if (nou !== prev.estat || esIncert !== prev.incert || vistes !== (prev.incorrectaVistes || 0)) {
+      paraules[d] = { ...prev, estat: nou, incert: esIncert, incorrectaVistes: vistes };
+    }
   }
 
   const m = mapa.length;
@@ -66,14 +109,38 @@ export function aplicaParcial(estat, resposta) {
   const acabada = Boolean(estat.acabada || resposta.acabada || (n > 0 && actual >= n));
   if (acabada) actual = n;
 
-  return { paraules, actual, acabada };
+  return { ...estat, paraules, actual, acabada };
 }
 
 export function vistaSeguiment(estat) {
-  return estat.paraules.map((w, k) => ({
-    text: w.text,
-    estat: w.estat,
-    actual: k === estat.actual && !estat.acabada,
-    frase: w.frase,
-  }));
+  return estat.paraules.map((w, k) => {
+    const esActual = k === estat.actual && !estat.acabada;
+    return {
+      text: w.text,
+      estat: esActual ? "" : w.estat,
+      actual: esActual,
+      frase: w.frase,
+    };
+  });
+}
+
+export function vistaFinalPronunciacio(paraules, classificacio) {
+  const cls = Array.isArray(classificacio) && classificacio.length === paraules.length ? classificacio : null;
+  return paraules.map((w, k) => {
+    const c = cls ? cls[k] : null;
+    let vis = "";
+    if (c) {
+      vis = c.incert || c.estat_visual === "pendent" ? "" : c.estat_visual;
+    } else if (w.estat === "ok" || w.estat === "aprox") {
+      vis = w.estat;
+    }
+    return {
+      text: w.text,
+      estat: vis,
+      actual: false,
+      frase: w.frase,
+      categoria: c?.categoria || "",
+      incert: Boolean(c?.incert),
+    };
+  });
 }

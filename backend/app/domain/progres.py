@@ -26,6 +26,16 @@ class Alumne:
     consultades: list[str] = field(default_factory=list)  # words looked up, first time order
     respostes: list[bool] = field(default_factory=list)  # comprehension answers
     encallades: Counter = field(default_factory=Counter)  # words missed while reading
+    # Educational observations (never clinical diagnosis; uncertain events kept separate from discrepancies).
+    obs_directes: int = 0
+    obs_aproximades: int = 0
+    obs_substitucions: int = 0
+    obs_omissions: int = 0
+    obs_incompletes: int = 0
+    obs_autocorreccions: int = 0
+    obs_incerts: int = 0
+    practicar: Counter = field(default_factory=Counter)  # expected words frequently needing practice (never raw transcripts)
+    corregides_escoltant: list[str] = field(default_factory=list)  # expected words corrected after listening
 
     def registra_lectura(self, conte: str, frase: int, res: dict, durada_s: Optional[float]) -> Optional[float]:
         v = ppm(res["encerts"], durada_s)
@@ -34,7 +44,45 @@ class Alumne:
                               "aprox": sum(p["estat"] == "aprox" for p in res["paraules"]), "ppm": v, "durada": durada_s or 0.0})
         self.intents.add((conte, frase))
         self.encallades.update(p["text"].strip(".,;:!?«»").lower() for p in res["paraules"] if p["estat"] == "falta")
+        for c in res.get("classificacio", []):
+            cat = c.get("categoria")
+            w = c.get("text", "").strip(".,;:!?«»").lower()
+            if c.get("incert"):
+                self.obs_incerts += 1
+            elif cat in ("correcta", "repetida", "autocorregida"):
+                self.obs_directes += 1
+                if c.get("autocorregida") or cat == "autocorregida":
+                    self.obs_autocorreccions += 1
+            elif cat in ("aproximada", "pronunciacio_possible"):
+                self.obs_aproximades += 1
+                if cat == "pronunciacio_possible" and w:
+                    self.practicar[w] += 1
+            elif cat == "substituida":
+                self.obs_substitucions += 1
+                if w:
+                    self.practicar[w] += 1
+            elif cat == "omesa":
+                self.obs_omissions += 1
+                if w:
+                    self.practicar[w] += 1
+            elif cat == "incompleta":
+                self.obs_incompletes += 1
+                if w:
+                    self.practicar[w] += 1
         return v
+
+    def registra_practica(self, paraula: str, *, corregida: bool, escoltada: bool, incert: bool) -> None:
+        """Record voluntary single-word practice outcome (expected word only, memory only)."""
+        w = paraula.strip(".,;:!?«»").lower()
+        if incert:
+            self.obs_incerts += 1
+            return
+        if corregida:
+            self.obs_autocorreccions += 1
+            if escoltada and w and w not in self.corregides_escoltant:
+                self.corregides_escoltant.append(w)
+        elif w:
+            self.practicar[w] += 1
 
     def consulta(self, paraula: str) -> None:
         if paraula not in self.consultades:
@@ -72,6 +120,18 @@ class Alumne:
             "comprensio": round(sum(self.respostes) / len(self.respostes), 2) if self.respostes else None,
             "paraules_consultades": list(self.consultades),
             "encallades": [w for w, _ in self.encallades.most_common(5)],
+            "observacions": {
+                "coincidencies_directes": self.obs_directes,
+                "coincidencies_aproximades": self.obs_aproximades,
+                "possibles_substitucions": self.obs_substitucions,
+                "possibles_omissions": self.obs_omissions,
+                "paraules_incompletes": self.obs_incompletes,
+                "autocorreccions": self.obs_autocorreccions,
+                "paraules_a_practicar": [w for w, _ in self.practicar.most_common(5)],
+                "corregides_despres_escoltar": list(self.corregides_escoltant),
+                "reconeixements_incerts": self.obs_incerts,
+                "avancos_assistits": sum(x["assistida"] for x in self.lectures),
+            },
         }
 
 

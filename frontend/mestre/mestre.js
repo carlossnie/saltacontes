@@ -41,7 +41,14 @@ function detall(a) {
   const aprox = a.paraules_aproximades;
   ul.append(el("li", `Coincidències directes: ${a.paraules_encertades - aprox} · Aproximades: ${aprox}`));
   ul.append(el("li", `Avanços amb ajuda: ${a.avancos_assistits} (no compten com a frases llegides)`));
-  d.append(ul, el("p", "Les coincidències inclouen aproximacions. El reconeixement pot fallar i no avalua la pronunciació.", "nota"));
+  const obs = a.observacions;
+  if (obs) {
+    ul.append(el("li", `Possibles substitucions: ${obs.possibles_substitucions} · Possibles omissions: ${obs.possibles_omissions} · Paraules incompletes: ${obs.paraules_incompletes}`));
+    ul.append(el("li", `Autocorreccions: ${obs.autocorreccions} · Paraules a practicar: ${llista(obs.paraules_a_practicar)}`));
+    ul.append(el("li", `Corregides després d'escoltar: ${llista(obs.corregides_despres_escoltar)}`));
+    ul.append(el("li", `Reconeixements incerts (separats de les observacions confirmades): ${obs.reconeixements_incerts}`));
+  }
+  d.append(ul, el("p", "Les coincidències inclouen aproximacions. Observacions basades en la transcripció automàtica: no són un diagnòstic clínic ni una puntuació validada de pronunciació.", "nota"));
   d.hidden = false;
 }
 

@@ -3,13 +3,18 @@
 // Touching a word asks for a translation, any time, in the child's language (SalamandraTA).
 import { $, api, digues, estat, mantenPerGravar, perfil, veu } from "/static/comu/api.js";
 import { pinta } from "/static/comu/escena.js";
-import { aplicaParcial, creaSeguiment, esParaula, vistaSeguiment } from "/static/llegir/seguiment.js";
+import { aplicaParcial, creaSeguiment, esParaula, vistaFinalPronunciacio, vistaSeguiment } from "/static/llegir/seguiment.js";
 
 const p = perfil();
 const params = new URLSearchParams(location.search);
 // Free reading («Lectura lliure»): no microphone check, no marks, nothing recorded; the child just turns pages.
 let lliure = params.get("lliure") === "1";
+// Optional Pronunciation Practice mode: 5-state colour feedback + single-word practice. Default OFF.
+let pronunciacio = params.get("pronunciacio") === "1"
+  || (params.get("pronunciacio") !== "0" && localStorage.getItem("practica_pronunciacio") === "1");
 let conte = null, pg = 0, i = 0;
+let practicaActiva = null; // { idx, text, frase, escoltada, span }
+let audioParaula = null;
 const pagina = () => conte.pagines[pg];
 
 function paraulesFrase(j) {
@@ -18,6 +23,7 @@ function paraulesFrase(j) {
 
 function mostraFrase(paraules) {
   const cont = $("frase");
+  cont.classList.toggle("mode-pronunciacio", pronunciacio && !lliure);
   $("progres").textContent = `Pàgina ${pg + 1} de ${conte.pagines.length}`;
   const ws = paraules || (lliure ? pagina().frases : [i]).flatMap((j) => {
     const parts = conte.frases[j].text.split(" ");
@@ -37,16 +43,24 @@ function mostraFrase(paraules) {
     }
     return;
   }
+  let wordIdx = 0;
   const nodes = ws.map((w) => {
     const s = document.createElement("span"), estatW = w.estat || "";
+    const idxReal = esParaula(w.text) ? wordIdx++ : -1;
     s.textContent = w.text + " ";
     s.className = w.actual ? (estatW ? `${estatW} actual` : "actual") : estatW;
     s.dataset.text = w.text;
     s.dataset.frase = String(w.frase ?? i);
     s.dataset.estat = estatW;
+    s.dataset.idx = String(idxReal);
     s.onclick = () => {
       if ($("text").disabled) return;
-      if (s.dataset.estat === "escolta") digues(s.dataset.text.replace(/[.,;:!?«»]/g, ""));
+      const estatActual = s.dataset.estat;
+      if (pronunciacio && !lliure && idxReal >= 0 && (estatActual === "aprox" || estatActual === "incorrecta")) {
+        obrePractica(s, idxReal, Number(s.dataset.frase));
+        return;
+      }
+      if (estatActual === "escolta") digues(s.dataset.text.replace(/[.,;:!?«»]/g, ""));
       demanaPista(s.dataset.text, Number(s.dataset.frase));
     };
     return s;
@@ -89,6 +103,7 @@ async function obre(id) {
 function posa() {
   reiniciaSeguiment();
   paraEscolta();
+  tancaPractica();
   $("seguent").disabled = true;
   $("missatge").textContent = "";
   mostraFrase();
@@ -106,14 +121,80 @@ async function paginaLliure() {
 function posaLliure(on) {
   lliure = on;
   $("suport-label").hidden = on;
+  $("pronunciacio-label").hidden = on;
   $("lliure").checked = on;
   $("llegeix").hidden = $("escrit").closest("details").hidden = on;
+  if (on) tancaPractica();
   if (conte) { i = pagina().frases[0]; posa(); }
+}
+
+function posaPronunciacio(on) {
+  pronunciacio = Boolean(on);
+  localStorage.setItem("practica_pronunciacio", pronunciacio ? "1" : "0");
+  $("pronunciacio").checked = pronunciacio;
+  $("frase").classList.toggle("mode-pronunciacio", pronunciacio && !lliure);
+  if (!pronunciacio) tancaPractica();
+}
+
+function paraAudioParaula() {
+  if (audioParaula) { audioParaula.pause(); audioParaula = null; }
+  $("practica-grava").disabled = !practicaActiva;
+}
+
+function tancaPractica() {
+  practicaActiva = null;
+  paraAudioParaula();
+  $("practica-paraula").hidden = true;
+}
+
+async function escoltaParaulaPractica() {
+  if (!practicaActiva) return;
+  paraEscolta();
+  paraAudioParaula();
+  practicaActiva.escoltada = true;
+  $("practica-msg").textContent = "Escolta com sona aquesta paraula.";
+  // Disable recording while reference TTS plays so Matxa audio is never recorded as user speech.
+  $("practica-grava").disabled = true;
+  const a = await veu(practicaActiva.text);
+  if (!practicaActiva) { $("practica-grava").disabled = false; return; }
+  if (!a) { $("practica-grava").disabled = false; return; }
+  audioParaula = a;
+  const acaba = () => {
+    if (audioParaula === a) audioParaula = null;
+    $("practica-grava").disabled = false;
+  };
+  a.addEventListener("ended", acaba, { once: true });
+  a.addEventListener("error", acaba, { once: true });
+  const ok = await a.play().then(() => true, () => false);
+  if (!ok) acaba();
+}
+
+async function obrePractica(span, idx, frase) {
+  const net = span.dataset.text.replace(/[.,;:!?«»]/g, "").trim();
+  if (!net) return;
+  paraAudioParaula();
+  practicaActiva = { idx, text: net, frase, escoltada: false, span };
+  $("practica-grava").disabled = false;
+  $("practica-titol").textContent = net;
+  $("practica-msg").textContent = "Escolta com sona aquesta paraula.";
+  $("practica-pista").textContent = "";
+  $("practica-paraula").hidden = false;
+  // Preserve home-language vocabulary assistance alongside pronunciation practice.
+  const r = await api("/api/llegir/pista", {
+    json: { conte: conte.id, frase, text: net, llengua: p.llengua, alumne: p.alumne, classe: p.classe, lliure },
+  });
+  if (practicaActiva && practicaActiva.text === net && r.ok && r.data.traduccio) {
+    $("practica-pista").textContent = `${net} → ${r.data.traduccio}`;
+  }
 }
 
 async function resultat(r) {
   if (!r.ok) { $("missatge").textContent = r.error; return; }
-  mostraFrase(r.data.paraules);
+  tancaPractica();
+  const vista = pronunciacio && !lliure
+    ? vistaFinalPronunciacio(r.data.paraules, r.data.classificacio)
+    : r.data.paraules;
+  mostraFrase(vista);
   if (r.data.llegida || r.data.assistida) {
     const fs = pagina().frases, k = fs.indexOf(i);
     if (k < fs.length - 1) { // more sentences on this page: read the next one before the scene moves
@@ -127,7 +208,10 @@ async function resultat(r) {
     await mostraEscenaOPortada(pagina().escena);
     $("seguent").disabled = ultima;
   } else {
-    $("missatge").textContent = "Gairebé! Escolta-la i torna-ho a provar.";
+    const tePractica = pronunciacio && vista.some((w) => w.estat === "aprox" || w.estat === "incorrecta");
+    $("missatge").textContent = tePractica
+      ? "Vols tornar-ho a provar? Toca una paraula per escoltar-la."
+      : "Gairebé! Escolta-la i torna-ho a provar.";
   }
 }
 
@@ -241,6 +325,37 @@ async function escoltaPagina() {
 
 $("escolta").onclick = escoltaPagina;
 $("lliure").onchange = () => posaLliure($("lliure").checked);
+$("pronunciacio").onchange = () => posaPronunciacio($("pronunciacio").checked);
+$("practica-tanca").onclick = tancaPractica;
+$("practica-escolta").onclick = escoltaParaulaPractica;
+
+mantenPerGravar($("practica-grava"), async (blob) => {
+  if (!practicaActiva) return;
+  const act = practicaActiva;
+  $("practica-msg").textContent = "Escoltant…";
+  const f = new FormData();
+  f.append("conte", conte.id);
+  f.append("frase", act.frase);
+  f.append("paraula_idx", act.idx);
+  f.append("escoltada", act.escoltada ? "true" : "false");
+  f.append("alumne", p.alumne);
+  f.append("classe", p.classe);
+  f.append("audio", new File([blob], nomAudio(blob), { type: blob.type }));
+  const r = await api("/api/llegir/practica", { timeout: 12000, form: f });
+  if (!r.ok) { $("practica-msg").textContent = r.error; return; }
+  $("practica-msg").textContent = r.data.missatge || "Anem a poc a poc.";
+  if (r.data.corregida && act.span) {
+    // Promote the corrected word directly to green without restarting the sentence.
+    act.span.className = "ok";
+    act.span.dataset.estat = "ok";
+  }
+}, (msg) => { $("practica-msg").textContent = msg; }, null, {
+  ocupat(on) {
+    if (on) { paraEscolta(); paraAudioParaula(); }
+    $("llegeix").disabled = on;
+    $("practica-escolta").disabled = on;
+  },
+});
 
 $("seguent").onclick = () => { if ($("text").disabled) return; pg++; i = pagina().frases[0]; posa(); };
 $("escrit").onsubmit = async (e) => {
@@ -258,13 +373,14 @@ mantenPerGravar($("llegeix"), async (blob, ms) => {
   alterna: true,
   onVeu: posaVeuActiva,
   ocupat(on) {
-    if (on) paraEscolta();
-    for (const id of ["conte", "lliure", "suport", "escolta", "text"]) $(id).disabled = on;
+    if (on) { paraEscolta(); paraAudioParaula(); }
+    for (const id of ["conte", "lliure", "pronunciacio", "suport", "escolta", "text"]) $(id).disabled = on;
     $("escrit").querySelector("button").disabled = on;
   },
   inici() {
     reiniciaSeguiment();
-    seguiment = creaSeguiment(paraulesFrase(i));
+    tancaPractica();
+    seguiment = creaSeguiment(paraulesFrase(i), { pronunciacio: pronunciacio && !lliure });
     $("missatge").textContent = "Espai o un toc per acabar. Esc per cancel·lar.";
     mostraFrase(vistaSeguiment(seguiment));
   },
@@ -276,5 +392,6 @@ $("conte").onchange = () => obre($("conte").value);
 estat($("estat"));
 const triat = params.get("conte"); // opened from the library
 const primer = data.contes.some((c) => c.id === triat) ? triat : data.contes[0]?.id;
+$("pronunciacio").checked = pronunciacio;
 if (lliure) posaLliure(true); // before obre(): no double render
 if (primer) { $("conte").value = primer; await obre(primer); }
