@@ -114,22 +114,38 @@ export class Escena {
   enfoca(fn) {
     this.focus = this.reduit ? null : fn;
   }
-  /** A framing that keeps `actors` (and an optional box {x, cim, amplada}) in view, zoomed in at most `zmax`. */
+  /**
+   * A framing that keeps `actors` (and an optional box {x, cim, amplada}) in view, zoomed in at most `zmax`.
+   * Anyone else on stage is either wholly in the frame or wholly out of it: a frame edge that would cut a
+   * character in half widens to take it in (never half a cat at the border).
+   */
   enquadra(actors, {caixa = null, zmax = 1.4} = {}) {
     return () => {
       const vius = actors.filter((a) => a && !a.amagat);
       if (!vius.length && !caixa) return null;
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity;
-      for (const a of vius) {
-        const h = a.alcada * a.s;
-        x0 = Math.min(x0, a.x - 0.55 * h);
-        x1 = Math.max(x1, a.x + 0.55 * h);
+      const pren = (a) => {
+        const h = a.alcada * a.s, w = Math.max(a.ample, 0.3 * h);
+        x0 = Math.min(x0, a.x - w);
+        x1 = Math.max(x1, a.x + w);
         y0 = Math.min(y0, a.y + a.alt - h);
-      }
+      };
+      vius.forEach(pren);
       if (caixa) {
         x0 = Math.min(x0, caixa.x - caixa.amplada / 2);
         x1 = Math.max(x1, caixa.x + caixa.amplada / 2);
         y0 = Math.min(y0, caixa.cim);
+      }
+      const marc = () => {
+        const z = Math.max(1, Math.min(zmax, (W * 0.8) / Math.max(x1 - x0, 260), (H * 0.78) / Math.max(TERRA + 40 - (y0 - 50), 200)));
+        const x = clamp((x0 + x1) / 2, W / (2 * z), W - W / (2 * z));
+        return {x, z, a: x - W / (2 * z), b: x + W / (2 * z)};
+      };
+      for (let i = 0, m = marc(); i < 3; i++, m = marc()) { // widen for whoever the frame edge would cut
+        const tallats = this.actors.filter((a) => !vius.includes(a) && !a.amagat && a.opacitat > 0.5 &&
+          ((a.x - a.ample < m.a && a.x + a.ample > m.a) || (a.x - a.ample < m.b && a.x + a.ample > m.b)));
+        if (!tallats.length) break;
+        tallats.forEach(pren);
       }
       y0 -= 50; // headroom: a jump or a flight never touches the top of the frame
       const y1 = TERRA + 40;
@@ -615,6 +631,17 @@ export class Actor {
     this.vy = 0;
     this.centre = est.centre ?? 85; // body centre height, pivot of the lean
     this.adorns = []; // things it wears or holds (escena.extres): {paraula, el, on, k}
+    this.mig0 = 0.4 * alcada; // half footprint at scale 1 (escena.js sets the measured one: motor/escenografia.js)
+    this.fins = null; // where a move under way ends: staging reserves that spot, not the one it is passing
+  }
+
+  /** Half the ground this actor covers now (its size follows «gegant» / «petit»). */
+  get mig() {
+    return this.mig0 * this.s;
+  }
+  /** Half the whole drawing's width (wings, tail): what a camera frame must not cut. */
+  get ample() {
+    return (this.mig0 * this.s) / 0.8 + 10;
   }
 
   /** Wear or hold something (an SVG element drawn at 100 units, centred on 0 0): pops onto the head, body or hand. */
@@ -829,9 +856,11 @@ export class Actor {
     if (Math.abs(x - this.x) < 2) return;
     this.camina = true;
     this.corre = corre;
+    this.fins = x;
     const x0 = this.x;
     await this.e.anima(Math.abs(x - x0) / vel + 0.3, (e) => (this.x = lerp(x0, x, e)));
     this.camina = this.corre = false;
+    this.fins = null;
     if (corre) {
       this.inclina = -8; // skid: lean back, then settle
       this.sy.v -= 4;
@@ -851,11 +880,13 @@ export class Actor {
     this.e.pols(this.x, this.y, 3);
     const x0 = this.x;
     if (dx) this.dir = Math.sign(dx);
+    if (dx) this.fins = x0 + dx;
     await this.e.anima(0.35 + h / 500, (e, k) => {
       this.alt = -h * 4 * k * (1 - k);
       this.x = x0 + dx * k;
     }, ease.lineal);
     this.alt = 0;
+    this.fins = null;
     this.sy.v -= 7; // squash on landing, the spring wobbles it back
     this.sx.v += 5;
     this.e.pols(this.x, this.y, 4);
@@ -871,6 +902,7 @@ export class Actor {
     this.sy.v += 4.5;
     if (this.y >= TERRA - 10) this.e.pols(this.x, this.y, 4);
     this.vola = true;
+    this.fins = fins[0];
     const p0 = [this.x, this.y];
     this.dir = Math.sign(fins[0] - this.x) || this.dir;
     await this.e.anima(dur, (e) => {
@@ -879,6 +911,7 @@ export class Actor {
       this.y = p.y;
     });
     this.vola = false;
+    this.fins = null;
     if (this.y >= TERRA - 1) {
       this.sy.v -= 6;
       this.sx.v += 4;
@@ -898,11 +931,13 @@ export class Actor {
     this.dir = Math.sign(x - this.x) || this.dir;
     const cim = Math.min(p0[1], y) - amunt;
     const control = [(p0[0] + x) / 2, 2 * cim - (p0[1] + y) / 2];
+    this.fins = x;
     await this.e.anima(0.45 + Math.abs(x - p0[0]) / 900, (e) => {
       const p = bez(p0, control, [x, y], e);
       this.x = p.x;
       this.y = p.y;
     });
+    this.fins = null;
     this.sy.v -= 6;
     this.sx.v += 4;
     this.e.pols?.(this.x, this.y, 3);
@@ -1009,6 +1044,7 @@ export class Actor {
     this.dir = Math.sign(x - this.x) || this.dir;
     const x0 = this.x;
     const d = Math.abs(x - x0) || 200;
+    this.fins = x;
     await this.e.anima(d / 140 + 0.4, (e, k) => {
       this.x = lerp(x0, x, e);
       this.alt = 8 * Math.sin(k * Math.PI * 2 * (d / 120));
@@ -1017,6 +1053,7 @@ export class Actor {
     });
     this.alt = this.inclina = 0;
     this.base("cua", 0);
+    this.fins = null;
   }
 
   // ── catalogue verbs without travel (animacio-escenes/references/accions.md) ──

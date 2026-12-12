@@ -697,7 +697,7 @@ const fonsLloc = (lloc) => {
     : lloc === "castell" || lloc === "casa" ? capa(0.7, arbre(80, 494, 0.85, "turq") + pi(160, 494, 0.8) + arbre(1150, 494, 0.9, "turq") + pi(1060, 496, 0.7))
     : "";
   return capa(0.08, cel(lloc)) + nuvolsLluny() + paisatge(lloc) + prop + terra(ground) + (lloc === "riu" ? riuAigua() : "") +
-    `<g class="heroi">${OBJECTES[lloc]?.() ?? ""}</g>` + (ground === "prat" ? gespaDetall(lloc.length) : ground === "gris" ? pla(rr(-320, 524, 1840, 10, 5), "#fff", 0.35) + pedra(90, 560, 1, "gris") : pedra(120, 556, 1.2) + pedra(1090, 548));
+    `<g class="heroi">${OBJECTES[lloc]?.() ?? ""}</g>` + (ground === "prat" ? gespaDetall((lloc ?? "").length) : ground === "gris" ? pla(rr(-320, 524, 1840, 10, 5), "#fff", 0.35) + pedra(90, 560, 1, "gris") : pedra(120, 556, 1.2) + pedra(1090, 548));
 };
 /** Dark foreground framing (big leaves and bushes at the corners): the depth cue of the style, never over the action. */
 const fulla = (x, y, s, a, c = "#0E4656", v = "#1D6C78") => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})">${pla("M 0 0 C -34 -40 -24 -120 0 -160 C 24 -120 34 -40 0 0 Z", c)}${pla("M 0 0 C 6 -40 5 -110 0 -154 C 2 -110 -2 -40 0 0 Z", v, 0.9)}</g>`;
