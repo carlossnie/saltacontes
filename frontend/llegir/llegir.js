@@ -93,7 +93,10 @@ function mostraFrase(paraules, opcions) {
 // guide) stays in view with some upcoming text. Nothing moves when the text fits, and a manual scroll is respected.
 let manualFins = 0;
 for (const ev of ["wheel", "touchmove", "pointerdown"]) {
-  $("text-pagina").addEventListener(ev, () => { manualFins = performance.now() + 2500; }, { passive: true });
+  $("text-pagina").addEventListener(ev, (e) => {
+    if (e.target.closest?.("button")) return; // tapping the listen button is not a manual scroll
+    manualFins = performance.now() + 2500;
+  }, { passive: true });
 }
 function seguiActual() {
   const zona = $("text-pagina");
