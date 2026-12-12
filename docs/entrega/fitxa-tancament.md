@@ -30,11 +30,11 @@ enllaços a presentació, codi, vídeo de demo i models).
 
 > **Saltacontes · Contes que es mouen amb la teva veu.** Molts infants —sobretot a les aules d'acollida— tenen dificultats lectores en català i el professorat té poc temps per escoltar-los.
 >
-> **Què fa.** Des de dues portes (*Llegir* i *Escriure*) i *Configuració* (perfil, *Armari*, llengua, accent, 3 estils natius i accessibilitat), la biblioteca per nivells (226 contes actius) ofereix lectura guiada per veu amb aturada automàtica (halo immediat, guia dins la paraula i paraules confirmades): l'escena 2D s'anima sense creus vermelles, amb «Escolta el conte», «Al meu aire», «Pràctica de pronunciació» opcional i pistes en llengua materna. A *Escriure*, l'infant crea històries animades amb catàleg 2D, adhesius emoji, dibuixos SVG, narració i vídeo. *Parlar* reexplica per veu, *Jocs* ofereix 4 jocs de vocabulari (40 paraules), i *Mestres* (tasques, grups, Classroom, CSV i PDF) i *Famílies* mostren informes en directe sense IA.
+> **Què fa.** Des de dues portes (*Llegir* i *Escriure*), tema clar/fosc i *Configuració* (perfil, *Armari* giratori, llengua, accent, 3 estils natius i accessibilitat), la biblioteca (226 contes actius) ofereix lectura guiada per veu amb aturada automàtica i repàs dirigit (halo immediat, guia dins la paraula i paraules confirmades): l'escena 2D s'anima sense creus vermelles, amb «Escolta el conte», «Al meu aire», «Pràctica de pronunciació» opcional i pistes en llengua materna. A *Escriure*, l'infant crea històries animades amb continuïtat entre pàgines, revisió amable d'escriptura, adhesius emoji, dibuixos SVG, narració i vídeo. *Parlar* reexplica per veu, *Jocs* té 4 jocs de vocabulari (40 paraules), i *Mestres* (tasques, grups, Classroom, CSV/PDF) i *Famílies* mostren informes en directe sense IA.
 >
-> **Per a qui i privacitat.** Infants de 3 a 12 anys, mestres i famílies; sobrenom i codi de classe en memòria, ajustos locals i sense comptes ni àudio desat.
+> **Per a qui i privacitat.** Infants de 3 a 12 anys, mestres i famílies; sobrenom i codi de classe en memòria, ajustos locals, sense comptes ni àudio desat.
 >
-> **Models d'Aina.** Whisper, ALIA, SalamandraTA i Matxa (API d'Aina) escolten, interpreten, tradueixen i parlen en català; el codi valida i ancora cada escena amb alternativa per regles.
+> **Models d'Aina.** Whisper, ALIA, SalamandraTA i Matxa (API d'Aina) escolten, interpreten, tradueixen i parlen en català; el codi valida cada sortida amb alternativa per regles.
 
 ## Eines d’IA utilitzades en el vídeo de reserva
 
