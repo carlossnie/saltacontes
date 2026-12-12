@@ -82,14 +82,16 @@ def main() -> int:
             check(no_hscroll(page), "home: no horizontal scroll")
 
             page.goto(url + "/static/llegir/biblioteca.html")
-            page.wait_for_selector("#pista .quadre.actiu a.tapa img.carregada")
+            page.locator("[data-obre-tots]").tap()  # «Per a tu» is empty with nothing assigned: open every tale
+            page.wait_for_selector("#graella .quadre a.tapa img.carregada")
             page.screenshot(path=str(out / "2-biblioteca.png"), full_page=True)
             check(no_hscroll(page), "library: no horizontal scroll")
             check(page.evaluate("document.documentElement.scrollHeight <= innerHeight + 1"), "library: no vertical scroll")
-            page.locator("#seguent").tap()
-            page.wait_for_timeout(600)
-            check(page.locator("#comptador").text_content().startswith("2 de"), "library: the arrow moves the carousel")
-            page.locator("#pista .quadre.actiu a.tapa").tap()
+            n0 = page.locator("#graella .quadre").count()
+            page.locator("#tots-cos").evaluate("e => e.scrollTo(0, e.scrollHeight)")
+            page.wait_for_timeout(800)
+            check(n0 == 20 and page.locator("#graella .quadre").count() > n0, "library: every tale, 20 more on scrolling down")
+            page.locator("#graella .quadre a.tapa").first.tap()
             page.wait_for_url("**/llegir/index.html?conte=*")
             # the team's demo tale (hidden from the library unless assigned, #289) is the one the reader checks use
             page.goto(url + "/static/llegir/index.html?conte=drac-petit")

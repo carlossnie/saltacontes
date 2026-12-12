@@ -7,7 +7,7 @@
 html:has(> body.biblioteca) { overflow: hidden; }
 body.biblioteca { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 main { flex: 1 1 auto; min-height: 0; width: min(100%, 86rem); margin: 0 auto; position: relative;
-  display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-areas: "barra" "sala" "comptador" "terra";
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; grid-template-areas: "barra" "sala" "comptador" "terra" "peu";
   padding: var(--e2) max(var(--e4), env(safe-area-inset-right)) 0 max(var(--e4), env(safe-area-inset-left)); }
 .avis { position: absolute; z-index: 5; top: var(--e6); left: 50%; translate: -50% 0; display: flex; flex-wrap: wrap; align-items: center;
   gap: var(--e3); margin: 0; padding: var(--e3) var(--e4); border-radius: var(--r-tall); background: var(--full); color: var(--tinta);
@@ -49,7 +49,7 @@ main { flex: 1 1 auto; min-height: 0; width: min(100%, 86rem); margin: 0 auto; p
   .capcalera .centre .modes { width: min(100%, 26rem); }
   .modes .consell { top: auto; bottom: calc(100% + .7rem); }
   .modes .consell::before { top: auto; bottom: -.45rem; box-shadow: 2px 2px 0 0 var(--tinta); }
-  main { padding-bottom: calc(3.9rem + env(safe-area-inset-bottom)); }
+  main { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 22rem) { .modes [role="radio"] { padding-inline: .5rem; gap: .3rem; font-size: .95em; } }
 
@@ -204,6 +204,51 @@ main { flex: 1 1 auto; min-height: 0; width: min(100%, 86rem); margin: 0 auto; p
 .terra .personatge { z-index: 2; }
 [data-personatge="amagat"] .terra { height: var(--e3); }
 
+/* ── «Per a tu» with nothing assigned: a note, and the boy's thought bubble over his head ── */
+.sense-assignats .suau { font-size: var(--t0); font-weight: 400; color: var(--tinta-suau); }
+.bombolla-espera { position: absolute; z-index: 3; left: 50%; display: grid; place-items: center; width: 2.6rem; height: 2.6rem;
+  margin-left: .6rem; border-radius: 50% 46% 52% 48%; background: var(--full); color: var(--tinta); box-shadow: var(--ombra-1), inset 0 0 0 2px var(--tinta);
+  font: 1.5rem/1 var(--titol); animation: pensa 2.6s ease-in-out infinite; }
+.bombolla-espera::after { content: ""; position: absolute; left: .1rem; bottom: -.45rem; width: .6rem; height: .6rem; border-radius: 50%;
+  background: var(--full); box-shadow: inset 0 0 0 2px var(--tinta); }
+.bombolla-espera[data-fase="avorrit"] { color: var(--tinta-suau); }
+.bombolla-espera[hidden] { display: none; }
+@keyframes pensa { 0% { transform: translateY(.4rem) scale(.6); opacity: 0; } 15%, 85% { transform: none; opacity: 1; } 100% { transform: translateY(-.3rem); opacity: 0; } }
+[data-moviment="redueix"] .bombolla-espera { animation: none; }
+
+/* ── the line at the bottom and the sheet with every tale on shelves ── */
+.obre-tots { grid-area: peu; justify-self: center; display: grid; justify-items: center; width: min(26rem, 80%); padding: .35rem 0 .2rem; border: 0;
+  background: transparent; color: var(--text-suau); cursor: pointer; touch-action: none; transition: color .2s, transform .25s var(--ease-salt); }
+.obre-tots .ratlla { display: block; width: 100%; height: 3px; border-radius: 2px; background: currentColor; opacity: .55; }
+.obre-tots svg { width: 1.7rem; height: 1.7rem; margin-top: .1rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
+  animation: avall 2.2s ease-in-out infinite; }
+.obre-tots:hover { color: var(--text); transform: translateY(-2px); }
+.obre-tots:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: .6rem; }
+@keyframes avall { 0%, 100% { transform: none; } 50% { transform: translateY(.22rem); } }
+[data-moviment="redueix"] .obre-tots svg { animation: none; }
+
+dialog.tots { width: min(70rem, 100vw); max-width: 100vw; height: min(92dvh, 60rem); max-height: 100dvh; margin: auto auto 0; padding: 0; overflow: hidden;
+  border-radius: 1.6rem 1.9rem 0 0; display: none; }
+dialog.tots[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); animation: puja .38s var(--ease-salt); }
+@keyframes puja { from { transform: translateY(40%); opacity: 0; } }
+.tots-cap { display: flex; align-items: center; gap: var(--e3); padding: var(--e3) var(--e4) var(--e2); box-shadow: 0 .8rem 1rem -1rem hsl(var(--ombra-color) / .6); }
+.tots-cap h2 { margin: 0; font: var(--t2)/1.05 var(--titol); color: var(--tomaquet-fosc); }
+.n-tots { flex: 1; font-weight: 700; color: var(--tinta-suau); }
+.tots-cap .tanca { color: var(--tinta); }
+.tots-cos { overflow-y: auto; overscroll-behavior: contain; padding: var(--e3) var(--e4) max(var(--e4), env(safe-area-inset-bottom)); }
+.graella { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: var(--e4) var(--e3); margin: 0; padding: .8rem .4rem 0; list-style: none;
+  color: var(--tinta); }
+.graella .quadre { position: relative; top: auto; left: auto; width: auto; margin: 0; transform: none; will-change: auto; animation: entra .35s var(--ease-salt) both;
+  animation-delay: calc(var(--n, 0) * 22ms); }
+.graella .quadre .text-tapa { color: var(--tinta); height: auto; opacity: 1; }
+.graella .autor-tapa { color: var(--tinta-suau); }
+.graella .cor { top: -.6rem; right: -.6rem; width: 2.6rem; height: 2.6rem; }
+.graella .cor svg { width: 1.3rem; height: 1.3rem; }
+.graella .marc { box-shadow: inset 0 0 0 1px var(--m3), inset .18rem .18rem 0 hsl(0 0% 100% / .32), inset -.2rem -.2rem 0 hsl(0 0% 0% / .22), var(--ombra-1); }
+@keyframes entra { from { opacity: 0; transform: translateY(.8rem) scale(.96); } }
+[data-moviment="redueix"] .graella .quadre { animation: none; }
+.tots-mes { margin: var(--e4) 0 var(--e2); text-align: center; font-weight: 700; color: var(--tinta-suau); }
+
 /* ── the filter sheet: everything in view at once ── */
 dialog.filtres { width: min(46rem, calc(100vw - 1.5rem)); padding: 0; overflow: hidden; }
 .filtres-cos { display: grid; gap: var(--e3); max-height: calc(100dvh - 2rem); overflow: auto; padding: var(--e4) var(--e4) 0; overscroll-behavior: contain; }
@@ -234,8 +279,8 @@ dialog.filtres { width: min(46rem, calc(100vw - 1.5rem)); padding: 0; overflow: 
 
 /* ── phones: chips on top (names only on the chosen one), tools beside the counter, the sheet full screen ── */
 @media (max-width: 40rem) {
-  main { grid-template-columns: 1fr auto; grid-template-rows: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: "col col" "sala sala" "comptador eines" "terra terra"; padding-inline: max(var(--e3), env(safe-area-inset-left)); }
+  main { grid-template-columns: 1fr auto; grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "col col" "sala sala" "comptador eines" "terra terra" "peu peu"; padding-inline: max(var(--e3), env(safe-area-inset-left)); }
   .barra { display: contents; }
   .coleccions { grid-area: col; justify-content: space-between; gap: .2rem; padding-top: .2rem; }
   .coleccio { padding: .3rem .55rem; min-height: 2.75rem; }
@@ -249,7 +294,11 @@ dialog.filtres { width: min(46rem, calc(100vw - 1.5rem)); padding: 0; overflow: 
   .vora.anterior { left: -.2rem; } .vora.seguent { right: -.2rem; }
   .cor { width: 2.75rem; height: 2.75rem; top: -.6rem; right: -.6rem; }
   .segell { width: 2.4rem; height: 2.4rem; font-size: 1.1rem; top: -.55rem; left: -.55rem; }
-  .terra { height: clamp(4.8rem, 14dvh, 7.5rem); }
+  .terra { height: clamp(4.4rem, 12dvh, 7rem); }
+  dialog.tots { height: 94dvh; border-radius: 1.3rem 1.5rem 0 0; }
+  .tots-cap, .tots-cos { padding-inline: var(--e3); }
+  .tots-cap h2 { font-size: var(--t1); }
+  .graella { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e3) var(--e3); }
   .marc { padding: 8.5%; }
   dialog.filtres { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; margin: 0; border-radius: 0; }
   .filtres-cos { max-height: 100dvh; height: 100%; gap: var(--e2); padding: max(var(--e3), env(safe-area-inset-top)) var(--e3) 0; align-content: start; }

@@ -45,7 +45,7 @@ let nivellRecomanat = 1;
 const buits = () => ({ nivells: new Set(), generes: new Set(), durades: new Set(), ordre: "tu" });
 let filtres = buits();
 let esborrany = buits(); // what the filter sheet shows until «Mostra'ls»
-let coleccio = "tots";
+let coleccio = "mestra"; // «Per a tu»: what the teacher assigned
 let cercaText = "";
 let index = 0; // the tale in the centre
 let pos = 0; // where the carousel is drawn (index while settled, fractional while it moves)
@@ -177,16 +177,14 @@ enllacos();
 
 // ── which tales: the quick chips ──
 const COLECCIONS = [
-  ["tots", "Per a tu", "✨"],
+  ["mestra", "Per a tu", "✨"], // the tales the teacher assigned; the whole library is under the line at the bottom
   ["nous", "Nous", "🌱"],
   ["practicats", "Practicats", "🔖"],
   ["preferits", "Preferits", "💛"],
-  ["mestra", "De la mestra", "🍎"],
 ];
 const xipsColeccio = $("coleccions");
 function muntaColeccions() {
-  const hiHaMestra = tots.some((c) => c.assignat);
-  xipsColeccio.replaceChildren(...COLECCIONS.filter(([k]) => k !== "mestra" || hiHaMestra).map(([k, text, ico]) => {
+  xipsColeccio.replaceChildren(...COLECCIONS.map(([k, text, ico]) => {
     const b = nou("button", "coleccio");
     b.type = "button";
     b.setAttribute("role", "radio");
@@ -197,7 +195,7 @@ function muntaColeccions() {
     if (k === "mestra") {
       const n = tots.filter((c) => c.assignat && !acabat(c)).length;
       if (n) { const t = nou("span", "compte", String(n)); t.setAttribute("aria-hidden", "true"); b.append(t); }
-      b.setAttribute("aria-label", n ? `De la mestra, ${n} per llegir` : "De la mestra");
+      b.setAttribute("aria-label", n ? `Per a tu, ${n} de la mestra per llegir` : "Per a tu: els contes de la mestra");
     }
     b.addEventListener("click", () => triaColeccio(k));
     return b;
@@ -231,7 +229,7 @@ xipsColeccio.addEventListener("keydown", (e) => {
 // ── the filter sheet: level, theme, length, order; sized to fit without scrolling ──
 const GENERES = { animals: ["🐾", "Animals"], fantasia: ["✨", "Fantasia"], aventura: ["🧭", "Aventura"], emocions_valors: ["💛", "Emocions"],
   humor: ["😄", "Humor"], natura: ["🍂", "Natura"], quotidia: ["🏠", "Dia a dia"], festes: ["🎄", "Festes"] };
-const NIVELLS_CURTS = { 0: "P3–P5", 1: "1r–2n", 3: "3r–4t", 4: "5è–6è" };
+const NIVELLS_CURTS = { 0: "P3–P5", 1: "1r–2n", 3: "3r–4t" }; // no 5è–6è in the child's library (#289)
 const DURADES = [["curt", "Curt", 1], ["mitja", "Mitjà", 2], ["llarg", "Llarg", 3]];
 const ORDRES = [["tu", "Per a tu", "✨"], ["az", "A–Z", "🔤"], ["curts", "Curts primer", "⏱️"]];
 
@@ -294,7 +292,7 @@ function xip(grup, valor, text, ico) {
 
 function muntaFiltres() {
   const presents = new Set(tots.map((c) => String(c.nivell)));
-  $("nivells-botons").replaceChildren(...Object.keys(catalegs.nivells || NIVELLS_CURTS).filter((k) => presents.has(k))
+  $("nivells-botons").replaceChildren(...Object.keys(NIVELLS_CURTS).filter((k) => presents.has(k))
     .map((k) => {
       const b = xip("nivells", k, NIVELLS_CURTS[k] || catalegs.nivells[k], "🏫");
       b.setAttribute("aria-label", catalegs.nivells?.[k] || NIVELLS_CURTS[k]);
@@ -352,8 +350,6 @@ $("mostra").addEventListener("click", () => {
 for (const b of document.querySelectorAll("#buit .treu-filtres")) {
   b.addEventListener("click", () => {
     filtres = buits();
-    coleccio = "tots";
-    pintaColeccions();
     tancaCerca(false);
     aplica({ anuncia: true, torna: true });
     $("sala").focus();
@@ -399,10 +395,14 @@ function aplica({ anuncia: diu = false, torna = false } = {}) {
   index = pos = clamp(i, 0, Math.max(0, filtrats.length - 1));
   for (const li of vius.values()) li.remove();
   vius.clear();
-  $("buit").hidden = filtrats.length > 0 || !tots.length;
+  // «Per a tu» with nothing assigned is its own empty state: the boy wonders, then gets bored
+  const senseAssignats = coleccio === "mestra" && !tots.some((c) => c.assignat);
+  $("sense-assignats").hidden = !senseAssignats || !tots.length;
+  $("buit").hidden = filtrats.length > 0 || !tots.length || senseAssignats;
+  esperant(senseAssignats && tots.length > 0);
   pinta();
   const n = filtrats.length;
-  if (diu) anuncia(n ? (n === 1 ? "1 conte" : `${n} contes`) : "No trobo cap conte així.");
+  if (diu) anuncia(n ? (n === 1 ? "1 conte" : `${n} contes`) : senseAssignats ? "Encara no tens contes assignats." : "No trobo cap conte així.");
 }
 
 // ── the carousel: only the paintings near the centre exist in the page ──
@@ -575,7 +575,7 @@ $("seguent").addEventListener("click", () => va(index + 1));
 // keys: ←/→ anywhere (not while typing or inside a menu), Home/End, Enter opens the centre one
 const escrivint = (el) => el?.matches?.("input, textarea, select, [contenteditable], [role=menu] *, [role=menu]");
 addEventListener("keydown", (e) => {
-  if (triant || dialeg.open || e.altKey || e.ctrlKey || e.metaKey || escrivint(e.target)) return;
+  if (triant || dialeg.open || calaix.open || e.altKey || e.ctrlKey || e.metaKey || escrivint(e.target)) return;
   const j = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: filtrats.length - 1 }[e.key];
   if (j != null) {
     if ((e.key === "Home" || e.key === "End") && !sala.contains(e.target)) return;
@@ -674,6 +674,43 @@ pista.addEventListener("pointerleave", () => miraCentre());
 
 new ResizeObserver(() => { mesura(); pinta(); colocaPersonatge(); }).observe(sala);
 new ResizeObserver(() => colocaPersonatge()).observe(terra);
+
+// ── nothing assigned yet: the boy wonders (a question mark, hand on his chin), then gets bored (slumps, sighs) ──
+let rellotgeEspera = null, fase = 0;
+const bombolla = nou("span", "bombolla-espera");
+bombolla.setAttribute("aria-hidden", "true");
+bombolla.hidden = true;
+terra.append(bombolla);
+function poseEspera() {
+  if (!personatge || triant) return;
+  const dubte = fase % 2 === 0;
+  bombolla.textContent = dubte ? "?" : "…";
+  bombolla.dataset.fase = dubte ? "dubte" : "avorrit";
+  bombolla.hidden = false;
+  bombolla.style.bottom = `${Math.round(personatge.mida * 1.02)}px`;
+  if (dubte) { // head tilted, hand to the chin, looking up and around
+    personatge.cara = "sorpres";
+    personatge.objectiu({ cap: -14, incl: -3, sy: 1, bN: personatge.objecte ? [52, 82] : [118, 138], bL: [-12, 16], cN: [3, 4], cL: [-3, 4] }, { freq: 5, zeta: 0.6 });
+    personatge.mira(terra.getBoundingClientRect().left + terra.clientWidth * (fase % 4 === 0 ? 0.2 : 0.8), 0);
+  } else { // bored: slumps, arms hang, head drops, a slow sway
+    personatge.cara = "neutre";
+    personatge.miraEndavant?.();
+    personatge.objectiu({ cap: 16, incl: 7, sy: 0.94, bN: personatge.objecte ? [40, 60] : [4, 6], bL: [-4, 6], cN: [5, 4], cL: [-5, 4] }, { freq: 3, zeta: 0.5 });
+  }
+  fase++;
+}
+function esperant(si) {
+  clearInterval(rellotgeEspera);
+  rellotgeEspera = null;
+  if (!si) {
+    bombolla.hidden = true;
+    if (personatge && !triant) { personatge.cara = "neutre"; personatge.repos?.(); }
+    return;
+  }
+  fase = 0;
+  poseEspera();
+  if (!movimentReduit()) rellotgeEspera = setInterval(poseEspera, 2600); // reduced motion: one still pose
+}
 
 // ── choosing a tale: the dive, the ripple, the painting swallows him and fills the screen, iris ──
 function onada(img, ms = 900) {
@@ -778,6 +815,70 @@ async function obre(a) {
   surt(url, centre);
 }
 
+// ── the line at the bottom: the whole library on shelves, 20 at a time, more as you scroll (only inside the sheet) ──
+const calaix = $("tots"), graella = $("graella"), sentinella = $("tots-mes");
+let llistaTots = [], mostrats = 0;
+const PAS_TOTS = 20;
+function mesTots() {
+  const fins = Math.min(llistaTots.length, mostrats + PAS_TOTS);
+  const nous = [];
+  for (let i = mostrats; i < fins; i++) {
+    const li = marc(llistaTots[i], i);
+    li.classList.add("actiu");
+    const a = li.querySelector("a.tapa");
+    a.tabIndex = 0;
+    li.querySelector(".cor").tabIndex = 0;
+    li.querySelector("img")?.setAttribute("loading", "lazy");
+    li.style.setProperty("--n", String(i - mostrats));
+    nous.push(li);
+  }
+  graella.append(...nous);
+  mostrats = fins;
+  const acabat = mostrats >= llistaTots.length;
+  sentinella.textContent = acabat ? (llistaTots.length ? "Ja els has vist tots! 📚" : "") : "Carregant més contes…";
+  sentinella.classList.toggle("final", acabat);
+  $("n-tots").textContent = `${llistaTots.length} contes`;
+}
+const observa = new IntersectionObserver((es) => {
+  if (es.some((e) => e.isIntersecting) && calaix.open && mostrats < llistaTots.length) mesTots();
+}, { root: $("tots-cos"), rootMargin: "0px 0px 300px 0px" });
+observa.observe(sentinella);
+function obreTots() {
+  llistaTots = ordena(tots.filter((c) => passa(c, filtres, termes(), "tots")), filtres.ordre);
+  mostrats = 0;
+  graella.replaceChildren();
+  $("tots-cos").scrollTop = 0;
+  mesTots();
+  calaix.showModal();
+  calaix.querySelector(".tanca").focus();
+  anuncia(`Tots els contes: ${llistaTots.length}`);
+}
+$("obre-tots").addEventListener("click", obreTots);
+for (const b of document.querySelectorAll("[data-obre-tots]")) b.addEventListener("click", obreTots);
+$("tanca-tots").addEventListener("click", () => calaix.close());
+calaix.addEventListener("click", (e) => { if (e.target === calaix) calaix.close(); });
+calaix.addEventListener("close", () => $("obre-tots").focus());
+// a swipe up from the line opens it too
+let iniciLinia = null;
+$("obre-tots").addEventListener("pointerdown", (e) => { iniciLinia = e.clientY; });
+addEventListener("pointerup", (e) => { if (iniciLinia != null && iniciLinia - e.clientY > 40 && !calaix.open) obreTots(); iniciLinia = null; });
+graella.addEventListener("click", (e) => {
+  const a = e.target.closest("a.tapa");
+  if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  const c = perId.get(a.dataset.id);
+  if (!c) return;
+  vistos[c.id] = Date.now();
+  desaLS(CLAUS.vistos, vistos);
+  const r = a.querySelector(".llenc").getBoundingClientRect();
+  const img = a.querySelector("img");
+  try {
+    sessionStorage.setItem("saltacontes.portada", JSON.stringify({ id: c.id, src: img?.currentSrc || img?.src || "",
+      rect: { x: r.left, y: r.top, w: r.width, h: r.height }, vw: innerWidth, vh: innerHeight, t: Date.now() }));
+  } catch { /* private mode */ }
+  surt(enllac(c), { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+});
+
 // back from the reader with the browser's back button: the page is restored mid-show, so start again clean
 addEventListener("pageshow", (e) => { if (e.persisted && document.documentElement.classList.contains("triant")) location.reload(); });
 
@@ -832,7 +933,7 @@ async function carrega() {
     || Number(!!b.destacat) - Number(!!a.destacat) || ordre.get(a.id) - ordre.get(b.id));
   // a level group's link from Classroom (`?nivell=`) opens the library on that level
   const nivellURL = new URLSearchParams(location.search).get("nivell");
-  if (nivellURL && catalegs.nivells && nivellURL in catalegs.nivells) filtres.nivells.add(nivellURL);
+  if (nivellURL && nivellURL in NIVELLS_CURTS) { filtres.nivells.add(nivellURL); coleccio = "nous"; }
   muntaColeccions();
   muntaFiltres();
   pista.replaceChildren();

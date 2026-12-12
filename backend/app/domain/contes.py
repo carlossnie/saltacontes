@@ -150,7 +150,8 @@ def llista_tots() -> list[dict]:
 
 
 EQUIP = "MondongoTV"  # tales the team wrote for the demo: hidden from the child's library unless assigned (#289)
-_NIVELL_CURS = {"1r": 1, "2n": 1, "3r": 3, "4t": 3, "5è": 4, "6è": 4}
+# no 5è-6è level in the child's library (#289): those years start with 3r-4t
+_NIVELL_CURS = {"1r": 1, "2n": 1, "3r": 3, "4t": 3, "5è": 3, "6è": 3}
 
 
 def es_de_l_equip(c: dict) -> bool:

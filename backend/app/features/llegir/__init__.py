@@ -99,7 +99,7 @@ def router(ctx: Context) -> APIRouter:
         cs = [{**c, "pagines_llegides": llegides.get(c["id"], 0), "assignat": c["id"] in assignats,
                "mode_assignat": modes.get(c["id"], "veu") if c["id"] in assignats else None,
                "data_lliurament": dates.get(c["id"])} for c in contes.llista_tots()
-              if c["id"] in assignats or not contes.es_de_l_equip(c)]
+              if c["id"] in assignats or (not contes.es_de_l_equip(c) and c.get("nivell", 1) < 4)]
         cs.sort(key=lambda c: (not c["assignat"], assignats.index(c["id"]) if c["assignat"] else 0,
                                abs(c["nivell"] - nivell), not c.get("destacat", False), c["nivell"]))
         return {"contes": cs, "catalegs": contes.catalegs(), "edats": [3, 4, 5, 6, 7, 8],
