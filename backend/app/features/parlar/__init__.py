@@ -18,12 +18,12 @@ from ...core.api import read_audio
 from ...core.audio_conv import transcriu_async
 from ...core.context import Context
 from ...core.interactive import interactiu
-from ...core.llm import ask_json
+from ...core.consens import ask_json_consens
 from ...core.models import ModelBusy, ModelError
 from ...core.security import heavy
 from ...domain import contes
 from ...domain.cataleg import formes, ids
-from ...domain.text import parells, tokens
+from ...domain.text import parells, per_al_model, tokens
 
 log = logging.getLogger(__name__)
 
@@ -111,6 +111,12 @@ def _text_model(d: Optional[dict], clau: str) -> Optional[str]:
     return v
 
 
+def _tria(d: Optional[dict], n: int) -> list[int]:
+    """The model's valid question numbers, in its order, without repeats."""
+    tria = d.get("preguntes") if d and isinstance(d.get("preguntes"), list) else []
+    return list(dict.fromkeys(i for i in tria if isinstance(i, int) and not isinstance(i, bool) and 0 <= i < n))
+
+
 def explica(llm, c: dict, sentit: str) -> dict:
     """React to a retelling and choose the questions: ALIA when its reply is valid, rules otherwise."""
     qs = c["preguntes"]
@@ -119,12 +125,15 @@ def explica(llm, c: dict, sentit: str) -> dict:
     recordats = sorted(dit & _claus(" ".join(f["text"] for f in c["frases"])))
     coses = [w for w in recordats if w in ids("personatges") | ids("llocs")]
     peticio = (f"Ets {nom}.\nConte:\n" + "\n".join(f["text"] for f in c["frases"])
-               + f"\n\nEl que ha explicat l'infant:\n{sentit}\n\nPreguntes:\n"
+               + f"\n\nEl que ha explicat l'infant:\n{per_al_model(sentit)}\n\nPreguntes:\n"
                + "\n".join(f"{i}. {q['pregunta']} (resposta: {q['opcions'][q['correcta']]})" for i, q in enumerate(qs)))
-    d = None if llm is None else ask_json(llm, "parlar_explica", peticio, required=("resposta", "preguntes"), max_tokens=300)
+    # Parallel samples vote on the questions to ask; only kind, valid replies vote (core.consens).
+    d = None if llm is None else ask_json_consens(
+        llm, "parlar_explica", peticio, required=("resposta", "preguntes"), max_tokens=300,
+        valid=lambda x: _text_model(x, "resposta") is not None,
+        clau=lambda x: tuple(sorted(_tria(x, len(qs)))))
     resposta = _text_model(d, "resposta")
-    tria = d.get("preguntes") if d and isinstance(d.get("preguntes"), list) else []
-    tria = list(dict.fromkeys(i for i in tria if isinstance(i, int) and not isinstance(i, bool) and 0 <= i < len(qs)))
+    tria = _tria(d, len(qs))
     via = "model" if resposta else "regles"
     if not 2 <= len(tria) <= MAX_PREGUNTES:
         # Rules: first the questions whose answer the child did not say, literal before inference, in tale order.
@@ -156,8 +165,14 @@ def respon(llm, c: dict, n: int, sentit: str) -> dict:
     q = c["preguntes"][n]
     bona = q["opcions"][q["correcta"]]
     peticio = (f"Ets {personatge(c)['nom']}.\nConte:\n" + "\n".join(f["text"] for f in c["frases"])
-               + f"\n\nPregunta: {q['pregunta']}\nResposta del conte: {bona}\nResposta de l'infant: {sentit}")
-    d = None if llm is None else ask_json(llm, "parlar_respon", peticio, required=("encert", "resposta"), max_tokens=200)
+               + f"\n\nPregunta: {q['pregunta']}\nResposta del conte: {bona}\nResposta de l'infant: {per_al_model(sentit)}")
+    # Parallel samples vote on `encert`: one sample misjudging a child's odd wording is outvoted. A tie goes to what
+    # the rules found in the child's words (core.consens).
+    per_regles = _encert_regles(q, sentit)
+    d = None if llm is None else ask_json_consens(
+        llm, "parlar_respon", peticio, required=("encert", "resposta"), max_tokens=200,
+        valid=lambda x: isinstance(x["encert"], bool) and _text_model(x, "resposta") is not None,
+        clau=lambda x: x["encert"], desempat=lambda k: float(k == per_regles))
     resposta = _text_model(d, "resposta")
     if resposta and isinstance(d["encert"], bool):
         encert, via = d["encert"], "model"
