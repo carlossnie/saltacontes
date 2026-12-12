@@ -29,7 +29,7 @@ const ICONES = {
   micro: P('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'),
   atura: P('<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/>'),
   altaveu: P('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'),
-  ajustos: P('<path d="M10.3 3h3.4l.5 2.4 1.7.9 2.2-1 2.4 2.4-1 2.2.9 1.7 2.4.5v3.4l-2.4.5-.9 1.7 1 2.2-2.4 2.4-2.2-1-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.2 1-2.4-2.4 1-2.2-.9-1.7L3 13.7v-3.4l2.4-.5.9-1.7-1-2.2 2.4-2.4 2.2 1 1.7-.9z" stroke-width="2"/><circle cx="12" cy="12" r="3"/>'),
+  ajustos: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M9.32 4.89L9.38 2.14A10.2 10.2 0 0 1 14.62 2.14L14.68 4.89A7.6 7.6 0 0 1 15.14 5.08L17.12 3.18A10.2 10.2 0 0 1 20.82 6.88L18.92 8.86A7.6 7.6 0 0 1 19.11 9.32L21.86 9.38A10.2 10.2 0 0 1 21.86 14.62L19.11 14.68A7.6 7.6 0 0 1 18.92 15.14L20.82 17.12A10.2 10.2 0 0 1 17.12 20.82L15.14 18.92A7.6 7.6 0 0 1 14.68 19.11L14.62 21.86A10.2 10.2 0 0 1 9.38 21.86L9.32 19.11A7.6 7.6 0 0 1 8.86 18.92L6.88 20.82A10.2 10.2 0 0 1 3.18 17.12L5.08 15.14A7.6 7.6 0 0 1 4.89 14.68L2.14 14.62A10.2 10.2 0 0 1 2.14 9.38L4.89 9.32A7.6 7.6 0 0 1 5.08 8.86L3.18 6.88A10.2 10.2 0 0 1 6.88 3.18L8.86 5.08A7.6 7.6 0 0 1 9.32 4.89ZM12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8Z"/></svg>',
   camera: P('<path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.6"/>'),
   llapis: P('<path d="M4 20l1-4.5L16 4.5l3.5 3.5-11 11z"/><path d="M13.5 7l3.5 3.5"/>'),
   estrella: P('<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z" fill="currentColor"/>'),
@@ -63,7 +63,7 @@ export const vesA = (ruta) => { if (location.hash !== ruta) location.hash = ruta
 
 /** A bottom sheet (<dialog>). Returns { dialog, dins, obre(), tanca() }; closes on backdrop tap. */
 export function full(...contingut) {
-  const dins = h("div.dins", h("div.nansa", { "aria-hidden": "true" }), ...contingut);
+  const dins = h("div.dins", { tabindex: "-1", autofocus: true }, h("div.nansa", { "aria-hidden": "true" }), ...contingut);
   const dialog = h("dialog.full", dins);
   dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
   dialog.addEventListener("close", () => setTimeout(() => dialog.remove(), 300));

@@ -30,8 +30,24 @@ PANTALLES = [
     ("1-inici", "#/", PERFIL, None),
     ("2-biblioteca", "#/biblioteca", PERFIL, None),
     ("3-lectura", "#/llegir/drac-petit", PERFIL, None),
+    ("3a-lectura-llegida", "#/llegir/drac-petit", PERFIL, "async () => { const w = (ms) => new Promise(r => setTimeout(r, ms));"
+     " document.querySelector('.micro').click(); await w(1500); document.querySelector('.micro').click(); await w(5000); }"),
+    ("3b-lectura-paraula", "#/llegir/drac-petit", PERFIL, "async () => { document.querySelectorAll('.lectura .p')[5].click();"
+     " await new Promise(r => setTimeout(r, 1500)); }"),
     ("4-lectura-lliure", "#/llegir/drac-petit/lliure", PERFIL, None),
     ("5-escriure", "#/escriure", PERFIL, None),
+    ("5a-escriure-mou", "#/escriure", PERFIL, "async () => { const t = document.querySelector('.full-ratllat textarea');"
+     " t.value = 'El drac vola sobre el castel. la nena riu al bosc.'; t.dispatchEvent(new Event('input'));"
+     " document.querySelector('.accions .boto.principal').click(); await new Promise(r => setTimeout(r, 6000)); }"),
+    # a photo of a lined page written in pencil (drawn here: the fixture never leaves the test browser)
+    ("5b-escriure-foto", "#/escriure", PERFIL, "async () => { const c = document.createElement('canvas'); c.width = 1200; c.height = 900;"
+     " const g = c.getContext('2d'); g.fillStyle = '#e9e3d2'; g.fillRect(0, 0, 1200, 900);"
+     " g.strokeStyle = '#9ab8d8'; g.lineWidth = 3; for (let y = 160; y < 900; y += 110) { g.beginPath(); g.moveTo(0, y); g.lineTo(1200, y); g.stroke(); }"
+     " const gr = g.createLinearGradient(0, 0, 1200, 900); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.25)'); g.fillStyle = gr; g.fillRect(0, 0, 1200, 900);"
+     " g.fillStyle = '#4a4a55'; g.font = '86px Andika'; g.rotate(-0.03); g.fillText('EL DRAC VOLA', 90, 250); g.fillText('SOBRE EL CASTELL.', 90, 360);"
+     " const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)); const dt = new DataTransfer();"
+     " dt.items.add(new File([b], 'foto.jpg', { type: 'image/jpeg' })); const i = document.querySelector('input[type=file]');"
+     " i.files = dt.files; i.dispatchEvent(new Event('change')); await new Promise(r => setTimeout(r, 2500)); }"),
     ("6-jocs", "#/jocs", PERFIL, None),
     ("7-parlar", "#/parlar", PERFIL, None),
     ("8-ajustos", "#/ajustos", PERFIL, None),

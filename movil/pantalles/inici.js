@@ -9,11 +9,10 @@ function salutacio(nom) {
   return nom ? `${hola}, ${nom}! Què vols fer?` : `${hola}! Què vols fer?`;
 }
 
+// two doors only (Carlos, 12 Dec): Jocs and Parlar are reached from the end of a tale
 const PORTES = [
-  { ruta: "#/biblioteca", nom: "Llegir", icona: "📖", cls: "r-llegir.gran", diu: "Llegir un conte" },
+  { ruta: "#/biblioteca", nom: "Llegir", icona: "📖", cls: "r-llegir", diu: "Llegir un conte" },
   { ruta: "#/escriure", nom: "Escriure", icona: "✏️", cls: "r-escriure", diu: "Escriure el teu conte" },
-  { ruta: "#/jocs", nom: "Jugar", icona: "🧩", cls: "r-jocs", diu: "Jugar amb paraules" },
-  { ruta: "#/parlar", nom: "Parlar", icona: "💬", cls: "r-parlar.gran", diu: "Parlar amb un personatge" },
 ];
 
 export function munta(el) {
