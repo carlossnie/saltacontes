@@ -71,6 +71,7 @@ export class Escena {
     this.el = el;
     this.estil = estil;
     // prefers-reduced-motion: travel becomes a short move, holds stay. "ple" forces full motion (review tools only)
+    this.presa = 1; // holds scale: the scene player shortens them on a sentence that already ran long
     this.reduit = moviment === "reduit" || (moviment === "auto" && matchMedia("(prefers-reduced-motion: reduce)").matches);
     if (estil.css && !document.querySelector(`style[data-estil="${estil.id}"]`)) {
       const st = document.createElement("style"); // style-src allows inline <style>; scripts stay in files
@@ -370,9 +371,9 @@ export class Escena {
     if (this.reduit) dur = Math.min(dur, 0.15);
     return new Promise((ok) => this.tweens.push({t0: this.t, dur, fn, e, ok}));
   }
-  /** A hold: kept even with reduced motion (the eye still needs time to read the pose). */
+  /** A hold: kept even with reduced motion (the eye still needs time to read the pose), scaled by `presa`. */
   espera(s) {
-    return new Promise((ok) => this.tweens.push({t0: this.t, dur: s, fn: () => {}, e: ease.lineal, ok}));
+    return new Promise((ok) => this.tweens.push({t0: this.t, dur: s * this.presa, fn: () => {}, e: ease.lineal, ok}));
   }
 
   // fixed-step simulation, then one render per animation frame

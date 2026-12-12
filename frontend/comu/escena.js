@@ -222,6 +222,8 @@ async function juga(e, escena, { text = true, dibuixa = null, veu = null } = {})
   e.actiu = new Set(); // who acted in this sentence (the others give way when two need to step apart)
   e.junts = []; // pairs this sentence puts on top of each other on purpose (in front of, behind, a hug, a ride)
   e.parelles = []; // who did something to whom: they end the sentence facing each other
+  e.presa = 1; // pacing: once a sentence has played this long, the holds between moves get short
+  const t0 = e.t, LLARG = 4.5;
   let t = e.el.querySelector(":scope > .text");
   if (text && escena.text) {
     if (!t) {
@@ -305,6 +307,7 @@ async function juga(e, escena, { text = true, dibuixa = null, veu = null } = {})
   }
   // one action failing must never stop the tale: log it and go on
   for (const g of grups) {
+    if (e.t - t0 > LLARG) e.presa = 0.35;
     enfocaAccio(e, g);
     // copies («tres gats») do what the first one does, a beat apart
     const tots = g.flatMap((ac) => [ac, ...e.actors.filter((x) => x.id.startsWith(ac.qui + "#")).map((x) => ({ ...ac, qui: x.id }))]);
@@ -323,7 +326,9 @@ async function juga(e, escena, { text = true, dibuixa = null, veu = null } = {})
   for (const a of e.actors) if (!a.dormint && !encarats.has(a)) encara(a, veiNet(e, a));
   e.estil.remat?.(e, nomenats.filter(Boolean)); // the style's payoff for the sentence (a pulse, a glow)
   e.enfoca(e.enquadra(nomenats, {zmax: 1.25})); // settle on the characters for the last beat
+  if (e.t - t0 > LLARG) e.presa = 0.35;
   await e.espera(escena.accions.length ? 0.6 : 1.2);
+  e.presa = 1;
   if (parla) await parla;
 }
 
