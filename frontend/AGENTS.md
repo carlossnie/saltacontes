@@ -26,6 +26,7 @@ vendor any library into the folder that uses it (the demo must work without CDNs
 | `entrar/` | Login: night side with fanned covers, paper side with nickname + class code (Google for teachers/families, not wired yet), MGTV footer |
 | `galeria/` | Review pages (not a feature): `index.html` plays the demo tale and every action in any style; `cataleg.html` shows every character and place still |
 | `llegir/` `escriure/` `jocs/` `mestre/` `parlar/` `familia/` | One page per feature: `index.html` + `<feature>.js` |
+| `llegir/seguiment.js`, `llegir/guia.js` | Live reading: confirmed state (colours, cursor, from ASR only) and the provisional blue guide (fill + next-word hint, never a classification) |
 | `llegir/biblioteca.*` | Library (home's Llegir door): tales with level and pages read, assigned first; opens `llegir/index.html?conte=<id>` |
 | `mestre/` | Espai del mestre (brand of `entrar/`): classes in `localStorage.mestre_classes`, tabs Resum / Tasques (homework: tale + group + due date, done child by child, published to Classroom with its due date or shared) / Alumnes (roster, groups with a by-level suggestion, alerts, sortable table, CSV) / Contes assignats / Classroom, and a child's file (evolution chart, tales, words, next step, NA/AS/AN/AE assessment). Cards stack under 900 px; print CSS prints the open panel |
 

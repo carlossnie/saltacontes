@@ -17,13 +17,14 @@ repo root: `python -m pytest -q tests`. Endpoint shapes: `docs/API.md` (read it 
 | `domain/rica.py` | `enriqueix(escena, frase, anterior, conte=False)`: the full scene (stickers, sticker actions, attributes) for Escriure and every tale | Scene richness |
 | `domain/atributs.py` | Escriure's look/number/negation/sky words: `atributs(frase, escena)` (`mida`, `color`, `quants`, `no`, `ambient`), `entesos(words)` | Describing words |
 | `domain/metriques.py` | Classic literacy metrics (#181): `BAREMS` (XTEC orientative WCPM 1r-6è), `banda`, `nivell_precisio`, `pendent_setmanal`, `mesures_escrit`/`resum_escriptura` | Teacher report metric |
+| `domain/vocabulari.py` | `data/vocabulari.json`: 40 everyday words with emoji and pinned translations for the games | Game words |
 | `domain/informe.py` | `text_informe(classe)`: the follow-up report as plain text (Classroom draft) | Report wording |
 | `domain/alineacio.py` | `alinea(expected, heard)` → per-word ok/aprox/falta, `llegida`; `ppm` | Reading tolerance |
 | `domain/contes.py` | Tales from `data/contes/*.json` (scenes filled by rules), `llista`, `conte`, `LLENGUES` | Tale format |
 | `domain/progres.py` | `PROGRES.alumne(classe, nom)`: readings, hints, looked-up words, answers, `resum()`; memory only | New metric |
 | `features/llegir/` | Tales, reading attempt (audio or typed), hints (SalamandraTA → glossary) | Reading flow |
 | `features/escriure/` | Story → scenes (`escriure_escenes` + `valida`, rules fallback), word filter | Writing flow |
-| `features/jocs/` | Pinned questions, answers, review words | Games |
+| `features/jocs/` | General vocabulary games (#203): `/api/jocs/vocabulari`, `/api/jocs/partida`; per-tale questions (API only), review words | Games |
 | `features/mestre/` | Class report, roster, groups, homework with due dates (tracked per child), rule-based alerts and next step, teacher's assessment | Teacher view |
 | `features/classroom/` | Google Classroom link: sign-in, link class ↔ course, publish tale, teacher-only report draft (`docs/classroom.md`) | Classroom |
 | `features/familia/` | One child's read-only report (nickname + class code) | Family view |

@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { mantenPerGravar } from "../frontend/comu/micro.js";
 import { aplicaParcial, creaSeguiment, vistaSeguiment } from "../frontend/llegir/seguiment.js";
+import { creaGuia, estatGuia, fotogramesRevelat, notaResposta, notaVeu, veuTotal } from "../frontend/llegir/guia.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PY = process.env.SALTACONTES_PYTHON || "python3";
@@ -18,6 +19,25 @@ const PRINCESS = "Una vegada era un príncep. Volia casar-se amb una princesa, p
 const DRAC = "Hi havia una vegada un drac petit que vivia al bosc.";
 const CURTA = "El drac vola.";
 const REPETIDA = "Una princesa i una princesa volien una princesa.";
+const GAT = "El gat camina al bosc. Un ocell canta al bosc.";
+
+// Syllable-by-syllable reader: each word is spoken as ~2-letter-pair chunks with 220 ms gaps; the ground-truth word
+// span covers all its chunks. Returns { events (VAD/transcript), truth (word spans) }.
+function syllableTimeline(words, { onsetMs = 300, sylMs = 260, sylGapMs = 220, wordGapMs = 450 } = {}) {
+  const events = [], truth = [];
+  let t = onsetMs;
+  for (const w of words) {
+    const n = Math.max(1, Math.round(w.replace(/[^\p{L}]/gu, "").length / 3));
+    const start = t;
+    for (let k = 0; k < n; k++) {
+      events.push({ startMs: t, endMs: t + sylMs, rms: 0.05, peak: 0.08, text: k === n - 1 ? w : null });
+      t += sylMs + (k < n - 1 ? sylGapMs : 0);
+    }
+    truth.push({ startMs: start, endMs: t, text: w });
+    t += wordGapMs;
+  }
+  return { events, truth };
+}
 
 // Batch-evaluate alignment in Python via the real `app.domain.alineacio.segueix` so every
 // partial uses the exact production Catalan alignment rules without duplicating logic.
@@ -65,7 +85,7 @@ function wordsOf(sentence) {
 }
 
 // Deterministic virtual clock + simulated MediaRecorder + AudioContext/AnalyserNode.
-async function runScenario(sc, { delayMs = 400, vadAvailable = true, failReqNums = new Set(), timeoutReqNums = new Set() } = {}) {
+async function runScenario(sc, { delayMs = 400, vadAvailable = true, failReqNums = new Set(), timeoutReqNums = new Set(), cadenciaMs } = {}) {
   let now = 0;
   let nextTimerId = 1;
   const timers = new Map(); // id -> { at, fn, interval }
@@ -120,7 +140,7 @@ async function runScenario(sc, { delayMs = 400, vadAvailable = true, failReqNums
     for (const ev of speechEvents) {
       const spoken = Math.max(0, Math.min(audioEndMs, ev.endMs) - ev.startMs);
       const frac = spoken / Math.max(1, ev.endMs - ev.startMs);
-      if (frac >= 0.65) heard.push(ev.text);
+      if (frac >= 0.65 && ev.text) heard.push(ev.text);
     }
     return heard.join(" ");
   }
@@ -252,6 +272,59 @@ async function runScenario(sc, { delayMs = 400, vadAvailable = true, failReqNums
   let seguiment = creaSeguiment(sc.expected.split(" ").map((text) => ({ text })), { pronunciacio: Boolean(sc.pronunciacio) });
   let seq = 0;
 
+  // #202 visual synchronization: provisional guide (guia.js) + staggered reveal, sampled every 40 ms against the
+  // scripted word timing (synthetic ground truth). `baseline` = confirmed target shown immediately (pre-#202).
+  const textos = sc.expected.split(" ");
+  const guia = creaGuia();
+  let mostrat = vistaSeguiment(seguiment); // what the page shows (after staggered reveal frames)
+  let revelTok = 0;
+  const sync = { samples: 0, lagBase: 0, lagGuia: 0, aheadMax: 0, aheadSamples: 0, behindBase: 0, behindGuia: 0,
+    hintShown: 0, hintWrong: 0, hintDropped: 0, visUpdates: [], confUpdates: [] };
+  const firstTouchBase = new Map(), firstTouchGuia = new Map();
+  let prevHint = -1, prevVisKey = "";
+  const truthAt = (t) => {
+    let pos = 0;
+    for (let k = 0; k < sc.truth.length; k++) {
+      const ev = sc.truth[k];
+      if (t >= ev.endMs) pos = k + 1;
+      else if (t > ev.startMs) { pos = k + (t - ev.startMs) / (ev.endMs - ev.startMs); break; }
+      else break;
+    }
+    return pos;
+  };
+  const shownTarget = () => {
+    const k = mostrat.findIndex((w) => w.actual);
+    return k < 0 ? mostrat.length : k;
+  };
+  function sample() {
+    if (!sc.truth || now > stopMs) return;
+    const truth = truthAt(now);
+    const base = seguiment.actual;
+    const target = shownTarget();
+    const e = estatGuia(guia, now, textos, seguiment.actual);
+    if (process.env.BENCH_NO_HINT) e.propera = -1; // ablation: within-word fill only
+    const frac = e.idx === target ? e.fraccio : 0;
+    const vis = target + frac;
+    sync.samples++;
+    sync.lagBase += Math.max(0, truth - base);
+    sync.lagGuia += Math.max(0, truth - vis);
+    if (truth - base > 0.5) sync.behindBase++;
+    if (truth - vis > 0.5) sync.behindGuia++;
+    if (vis > truth + 1e-9) { sync.aheadSamples++; sync.aheadMax = Math.max(sync.aheadMax, vis - truth); }
+    // A word is "reached" once it is the blue target or confirmed behind it (guided: or carries the hint).
+    for (let k = 0; k <= base; k++) if (!firstTouchBase.has(k)) firstTouchBase.set(k, now);
+    for (let k = 0; k <= Math.max(target, e.propera); k++) if (!firstTouchGuia.has(k)) firstTouchGuia.set(k, now);
+    if (e.propera >= 0) {
+      sync.hintShown++;
+      if (truth < e.propera) sync.hintWrong++; // hint on a word the reader has not started yet
+    }
+    if (prevHint >= 0 && e.propera !== prevHint && seguiment.actual < prevHint) sync.hintDropped++;
+    prevHint = e.propera;
+    const key = `${target}:${Math.floor(frac * 10)}:${e.propera}`;
+    if (key !== prevVisKey) { sync.visUpdates.push(now); prevVisKey = key; }
+  }
+  schedule(function tick() { sample(); }, 40, 40);
+
   const button = new EventTarget();
   button.classList = { add() {} };
   button.setAttribute = () => {};
@@ -264,6 +337,7 @@ async function runScenario(sc, { delayMs = 400, vadAvailable = true, failReqNums
     if (!heard.trim()) emptyReqCount++;
     const mySeq = ++seq;
     const reqDelay = timeoutReqNums.has(reqNum) ? 5000 : delayMs;
+    const veuEnviada = veuTotal(guia, now);
 
     return new Promise((resolve) => {
       if (signal.aborted) return resolve();
@@ -289,7 +363,14 @@ async function runScenario(sc, { delayMs = 400, vadAvailable = true, failReqNums
         const spokenCount = heard ? wordsOf(heard).length : 0;
         if (okAfter > spokenCount) falsePositives += (okAfter - spokenCount);
 
+        notaResposta(guia, { abans: seguiment.actual, actual: nextSeg.actual, paraules: textos, veuEnviada });
         seguiment = nextSeg;
+        if (nextSeg.actual > before.findIndex((w) => w.actual) || okAfter > okBefore) sync.confUpdates.push(now);
+        const tok = ++revelTok;
+        for (const f of (process.env.BENCH_STAGGER ? fotogramesRevelat(before, after) : [{ ms: 0, vista: after }])) {
+          if (f.ms === 0) mostrat = f.vista;
+          else schedule(() => { if (tok === revelTok) mostrat = f.vista; }, f.ms);
+        }
         if (okAfter > prevOk || nextSeg.actual > prevActual) {
           if (firstGreenAt === null && okAfter > 0) firstGreenAt = now;
           if (sc.resumeAtMs != null && resumedGreenAt === null && now > sc.resumeAtMs && okAfter > prevOk) {
@@ -312,7 +393,9 @@ async function runScenario(sc, { delayMs = 400, vadAvailable = true, failReqNums
 
   mantenPerGravar(button, onAudio, () => {}, onProgres, {
     alterna: true,
+    cadenciaMs,
     onVeu(v) {
+      notaVeu(guia, v, now);
       if (v && localFeedbackAt === null && firstOnsetMs !== null && now >= firstOnsetMs) {
         localFeedbackAt = now;
       }
@@ -390,6 +473,47 @@ async function runScenario(sc, { delayMs = 400, vadAvailable = true, failReqNums
     cursorJumps,
     lostGreens,
     offlineDecodeCalls,
+    reqPerMin: Number((reqCount / Math.max(1, stopMs) * 60000).toFixed(1)),
+    sync: sc.truth ? summarizeSync(sync, firstTouchBase, firstTouchGuia, sc.truth) : null,
+  };
+}
+
+function pct(xs, q) {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  return Math.round(s[Math.min(s.length - 1, Math.floor(s.length * q))]);
+}
+function gapsOf(ts) {
+  const g = [];
+  for (let i = 1; i < ts.length; i++) g.push(ts[i] - ts[i - 1]);
+  return g;
+}
+// Per word k: when the display first "touched" k (became the blue target, or carried the hint), minus when the
+// reader actually started saying k. Baseline touches only via the confirmed target.
+function summarizeSync(sync, ftBase, ftGuia, truth) {
+  const lagsBase = [], lagsGuia = [];
+  for (let k = 1; k < truth.length; k++) {
+    if (ftBase.has(k)) lagsBase.push(ftBase.get(k) - truth[k].startMs);
+    if (ftGuia.has(k)) lagsGuia.push(ftGuia.get(k) - truth[k].startMs);
+  }
+  const mean = (xs) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
+  const n = Math.max(1, sync.samples);
+  return {
+    meanLagWordsBase: Number((sync.lagBase / n).toFixed(2)),
+    meanLagWordsGuia: Number((sync.lagGuia / n).toFixed(2)),
+    behindPctBase: Math.round((100 * sync.behindBase) / n),
+    behindPctGuia: Math.round((100 * sync.behindGuia) / n),
+    aheadPct: Math.round((100 * sync.aheadSamples) / n),
+    aheadMaxWords: Number(sync.aheadMax.toFixed(2)),
+    touchLagMeanBase: mean(lagsBase),
+    touchLagMeanGuia: mean(lagsGuia),
+    touchLagP95Base: pct(lagsBase, 0.95),
+    touchLagP95Guia: pct(lagsGuia, 0.95),
+    hintSamples: sync.hintShown,
+    hintWrongSamples: sync.hintWrong,
+    hintDropped: sync.hintDropped,
+    confGapMed: pct(gapsOf(sync.confUpdates), 0.5),
+    visGapMed: pct(gapsOf(sync.visUpdates), 0.5),
   };
 }
 
@@ -411,6 +535,30 @@ const SCENARIOS = [
   { name: "background_noise", expected: DRAC, events: buildTimeline(wordsOf(DRAC), { onsetMs: 1200, rms: 0.055, peak: 0.09 }), noiseRms: 0.015, noisePeak: 0.02 },
 ];
 
+for (const sc of SCENARIOS) {
+  if (!sc.truth && sc.events.length === sc.expected.split(" ").length) sc.truth = sc.events;
+}
+const SYL = syllableTimeline(wordsOf(DRAC));
+SCENARIOS.push(
+  { name: "syllable_by_syllable", expected: DRAC, events: SYL.events, truth: SYL.truth },
+  { name: "punctuation_pauses", expected: PRINCESS, events: buildTimeline(wordsOf(PRINCESS), { onsetMs: 200, pauseAfter: { 4: 600, 9: 350 } }) },
+  { name: "gat_al_bosc_normal", expected: GAT, events: buildTimeline(wordsOf(GAT), { onsetMs: 300, pauseAfter: { 4: 500 } }) },
+  { name: "long_pause_4s", expected: DRAC, events: buildTimeline(wordsOf(DRAC), { onsetMs: 200, pauseAfter: { 4: 4000 } }) },
+  { name: "skipped_word", expected: DRAC, events: buildTimeline(wordsOf(DRAC).filter((_, k) => k !== 5), { onsetMs: 200 }) },
+);
+for (const sc of SCENARIOS.slice(-4)) {
+  if (!sc.truth && sc.events.length === sc.expected.split(" ").length) sc.truth = sc.events;
+}
+
+function printSync(rows) {
+  console.log("scenario                 | delay | lagW base->guia | behind% base->guia | ahead% max | touch mean base->guia (p95) | hint wrong/shown drop | gap conf/vis");
+  for (const r of rows) {
+    const y = r.sync;
+    if (!y) continue;
+    console.log(`${r.name.padEnd(24)} | ${String(r.delayMs).padStart(5)} | ${String(y.meanLagWordsBase).padStart(5)} -> ${String(y.meanLagWordsGuia).padEnd(5)} | ${String(y.behindPctBase).padStart(6)} -> ${String(y.behindPctGuia).padEnd(6)} | ${String(y.aheadPct).padStart(3)} ${String(y.aheadMaxWords).padStart(5)} | ${String(y.touchLagMeanBase).padStart(5)} -> ${String(y.touchLagMeanGuia).padStart(5)} (${y.touchLagP95Base} -> ${y.touchLagP95Guia}) | ${y.hintWrongSamples}/${y.hintSamples} ${y.hintDropped} | ${y.confGapMed}/${y.visGapMed}`);
+  }
+}
+
 async function main() {
   const jsonMode = process.argv.includes("--json");
   const rows = [];
@@ -431,8 +579,24 @@ async function main() {
     latencySweep.push(await runScenario(SCENARIOS[2], { delayMs: d }));
   }
 
+  // Visual sync across gateway delays on representative tales
+  const syncSweep = [];
+  for (const name of ["immediate_0ms", "gat_al_bosc_normal", "slow_reading", "fast_reading", "syllable_by_syllable"]) {
+    const sc = SCENARIOS.find((x) => x.name === name);
+    for (const d of [0, 200, 400, 800, 1500, 3000]) syncSweep.push(await runScenario(sc, { delayMs: d }));
+  }
+
+  // Experimental request spacing (offline only; production stays 1500 ms): latency vs request budget
+  const cadSweep = [];
+  for (const name of ["immediate_0ms", "slow_reading", "fast_reading"]) {
+    const sc = SCENARIOS.find((x) => x.name === name);
+    for (const c of [1500, 1250, 1100, 1000, 900, 750]) {
+      for (const d of [400, 800]) cadSweep.push({ ...(await runScenario(sc, { delayMs: d, cadenciaMs: c })), cadenciaMs: c });
+    }
+  }
+
   if (jsonMode) {
-    console.log(JSON.stringify({ rows, latencySweep }, null, 2));
+    console.log(JSON.stringify({ rows, latencySweep, syncSweep, cadSweep }, null, 2));
     return;
   }
 
@@ -450,6 +614,15 @@ async function main() {
     console.log(
       `${String(r.delayMs).padStart(7)} | ${String(r.onsetToFirstGreenMs ?? "-").padStart(10)} | ${String(r.startToFirstGreenMs ?? "-").padStart(10)} | ${String(r.medGapMs ?? "-").padStart(6)} | ${String(r.reqCount).padStart(3)}(${String(r.emptyReqCount).padStart(2)})    | ${String(r.confirmedWords).padStart(2)} | ${r.falsePositives}/${r.cursorJumps}/${r.lostGreens}`
     );
+  }
+  console.log("\n=== Visual synchronization vs scripted word timing (synthetic ground truth) ===");
+  printSync(rows);
+  console.log("\n--- delay sweep ---");
+  printSync(syncSweep);
+  console.log("\n=== Experimental request spacing (offline; production = 1500 ms) ===");
+  console.log("scenario                 | cad  | delay | onset->1st | medGap | req/min | 3 readers | ok | fp/jmp/lost | lagW guia");
+  for (const r of cadSweep) {
+    console.log(`${r.name.padEnd(24)} | ${String(r.cadenciaMs).padStart(4)} | ${String(r.delayMs).padStart(5)} | ${String(r.onsetToFirstGreenMs ?? "-").padStart(10)} | ${String(r.medGapMs ?? "-").padStart(6)} | ${String(r.reqPerMin).padStart(7)} | ${String(Math.round(r.reqPerMin * 3)).padStart(9)} | ${String(r.confirmedWords).padStart(2)} | ${r.falsePositives}/${r.cursorJumps}/${r.lostGreens} | ${r.sync?.meanLagWordsGuia ?? "-"}`);
   }
 }
 
