@@ -29,21 +29,21 @@
 .joc-cap h2 { margin: 0; }
 .consigna { font-size: var(--lectura); font-weight: 700; display: flex; align-items: center; gap: var(--e2); flex-wrap: wrap; margin: var(--e2) 0; }
 .joc-escena .actor { cursor: pointer; }
-.avis-joc { min-height: 1.6em; font-size: var(--t0); font-weight: 700; margin: var(--e2) 0; }
+.avis-joc { min-height: 1.6em; font-size: var(--cos); font-weight: 700; margin: var(--e2) 0; }
 .avis-joc:not(:empty) { display: inline-block; padding: .3rem 1rem; background: var(--full); border-radius: var(--r-xip); box-shadow: var(--ombra-1); }
 .avis-joc.be { color: var(--ok); }
 .avis-joc.quasi { color: var(--repassa); }
 .pont { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e2) var(--e4); max-width: 40rem; }
 .cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: var(--e2); max-width: 46rem; }
-.jocs .pont button, .jocs .cartes button { font-size: var(--t0); padding: .8rem; }
+.jocs .pont button, .jocs .cartes button { font-size: var(--cos); padding: .8rem; }
 .jocs .pont button[aria-pressed="true"] { background: var(--llum); }
 .jocs .pont button.fet, .jocs .cartes button.fet { background: hsl(94.5 46% 85%); box-shadow: inset 0 0 0 3px var(--ok); cursor: default; }
 .jocs .pont button.no { animation: tremola .35s; background: hsl(36 80% 88%); }
 .jocs .cartes button { aspect-ratio: 1; display: grid; place-items: center; }
 .jocs .cartes button.tapada { background: repeating-linear-gradient(45deg, var(--plec) 0 10px, var(--full-2) 10px 20px); color: transparent; }
-.cartes button .gran { font-size: 2.8rem; }
+.cartes button .gran { font-size: calc(2.8rem * var(--escala-text, 1)); }
 .frase-joc { font-size: var(--lectura); line-height: 1.6; margin: var(--e2) 0; }
-.frase-joc input { font-size: var(--t0); width: 9em; border-style: dashed; }
+.frase-joc input { font-size: var(--cos); width: 9em; border-style: dashed; }
 .pistes { display: flex; gap: var(--e2); flex-wrap: wrap; margin: var(--e1) 0 var(--e3); }
 @keyframes tremola { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-6px); } 70% { transform: translateX(6px); } }
 [data-moviment="redueix"] .jocs .pont button.no { animation: none; }
