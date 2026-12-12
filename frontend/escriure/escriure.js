@@ -61,6 +61,12 @@ muntaCapcalera(document.querySelector(".capcalera"), { tornar: "/", etiquetaTorn
 enllacos();
 const taula = $("taula");
 let nen = null, llibre = null;
+let reaccionant = false;
+function reaccionaNen(tipus) {
+  if (!nen || reaccionant) return;
+  reaccionant = true;
+  Promise.resolve(nen.reacciona(tipus)).finally(() => { reaccionant = false; });
+}
 
 function colocaNen(geo) {
   if (!nen || !geo) return;
@@ -264,9 +270,16 @@ async function processa() {
     nouEscenari();
     pg.jugades = [];
     pg.escenes = [];
+    pg.noEntes = [];
+    mostraNoEntes();
   }
   const noves = fr.slice(pg.jugades.length);
-  if (!noves.length) return;
+  if (!noves.length) {
+    $("video").disabled = gravant || !pagines.some((p) => p.escenes.length);
+    lliura();
+    permetGir();
+    return;
+  }
   ocupat = true;
   const gen = generacio;
   $("pensant").textContent = "Dibuixant la teva frase…";
@@ -280,7 +293,7 @@ async function processa() {
     if (gen !== generacio) return; // the child turned the page meanwhile
     if (!r.ok) {
       $("missatge").textContent = r.error;
-      nen.reacciona("anima");
+      reaccionaNen("anima");
       return;
     }
     $("missatge").textContent = "";
@@ -299,13 +312,13 @@ async function processa() {
       // the Matxa voice reads it as it plays (asked now, so it is ready when its turn comes)
       pintaAqui(escena, { text: false, dibuixa, veu: soActiu() ? veu(escena.text) : null });
     }
-    $("video").disabled = gravant;
+    $("video").disabled = gravant || !pagines.some((p) => p.escenes.length);
     const nova = pg.noEntes.find((w) => !abans.has(normal(w)));
     if (mogudes.length) {
-      nen.reacciona("content");
+      reaccionaNen("content");
       anuncia(`Ja es mou: ${mogudes.join(" ")}`);
     } else {
-      nen.reacciona("anima");
+      reaccionaNen("anima");
       if (!nova) $("missatge").textContent = "Aquesta frase no té ningú per dibuixar. Qui hi surt? Un drac, una nena, un gat…";
     }
     if (nova) obreSuggeriment(nova);
@@ -328,7 +341,7 @@ function fesMoure() {
   const net = text.value.replace(/\s+$/, "");
   if (!net) {
     $("missatge").textContent = "Escriu una frase i la farem moure.";
-    nen.reacciona("anima");
+    reaccionaNen("anima");
     text.focus();
     return;
   }
@@ -345,7 +358,7 @@ function fesMoure() {
     // nothing new: the page's scene plays again from the start
     nouEscenari();
     for (const e of pg.escenes) pintaAqui(e, { text: false, dibuixa });
-    if (pg.escenes.length) nen.reacciona("content");
+    if (pg.escenes.length) reaccionaNen("content");
     return;
   }
   processa();
@@ -416,14 +429,19 @@ async function passaPagina(dir) {
       actual += dir;
       mostra();
     };
-    let fet;
-    const gir = new Promise((r) => { fet = r; });
-    // facing the book from its right: the left hand pushes the next page over, the right one brings it back
-    // (the hidden boy's stub calls onContacte at once, so the page always turns)
-    const empeny = nen.empeny(dir > 0 ? "ma-esquerra" : "ma-dreta", { cap: "esquerra",
-      onContacte: () => llibre.passa(dir, canvia).then(fet) });
-    await gir;
-    await empeny;
+    if (reaccionant) {
+      // the boy is still reacting to the sentence just typed: turn the page immediately instead of queueing behind him
+      await llibre.passa(dir, canvia);
+    } else {
+      let fet;
+      const gir = new Promise((r) => { fet = r; });
+      // facing the book from its right: the left hand pushes the next page over, the right one brings it back
+      // (the hidden boy's stub calls onContacte at once, so the page always turns)
+      const empeny = nen.empeny(dir > 0 ? "ma-esquerra" : "ma-dreta", { cap: "esquerra",
+        onContacte: () => llibre.passa(dir, canvia).then(fet) });
+      await gir;
+      await empeny;
+    }
     const nova = !pagines[actual].text;
     anuncia(nova ? `Pàgina nova, la ${actual + 1}. Escriu què passa ara.` : `Pàgina ${actual + 1} de ${pagines.length}.`);
     // the push ends a few seconds later: by then the child may be in «He acabat», which must stay open
