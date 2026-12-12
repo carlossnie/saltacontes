@@ -146,6 +146,8 @@ body > .capcalera { position: sticky; top: 0; z-index: 8; background: var(--fons
 .xip .codi { font-size: .78em; font-weight: 700; letter-spacing: .02em; }
 [data-contrast="alt"] .xip { box-shadow: inset 0 0 0 2px var(--tinta); }
 [data-contrast="alt"] .xip:has(input:checked) { box-shadow: inset 0 0 0 4px var(--tinta); }
+[data-tema="fosc"][data-contrast="alt"] .xip:has(input:checked) { color: hsl(28 40% 6%); }
+[data-tema="fosc"][data-contrast="alt"] .xip:has(input:checked) .xip-sub { color: inherit; }
 
 /* avatars: the head of each colour */
 /* languages: endonyms in a grid */

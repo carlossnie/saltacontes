@@ -136,6 +136,17 @@ def missing_urdu(monkeypatch):
 
 
 @pytest.mark.parametrize("kind", FAILURES)
+def test_jocs_pinned_urdu_needs_no_model_during_outage(client, broken, kind):
+    mt = broken(FAILURES[kind], pieces=("mt",))
+    r = client.get("/api/jocs/vocabulari", params={"llengua": "ur"})
+    assert r.status_code == 200
+    words = {w["paraula"]: w["traduccio"] for w in r.json()["paraules"]}
+    assert words["drac"] == "\u0688\u0631\u06cc\u06af\u0646"
+    assert words["gat"] == "\u0628\u0644\u06cc"
+    assert all(words.values()) and mt.calls == 0
+
+
+@pytest.mark.parametrize("kind", FAILURES)
 @pytest.mark.usefixtures("missing_urdu")
 def test_jocs_translation_survives(client, broken, kind):
     mt = broken(FAILURES[kind], pieces=("mt",))

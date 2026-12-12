@@ -41,6 +41,6 @@ vendor any library into the folder that uses it (the demo must work without CDNs
 - **No inline scripts** (CSP in `backend/app/core/security.py`): JS in `.js` files; inline `style` is fine. A page that
   needs an external host adds it to `CSP` in the same PR.
 - All UI text in Catalan, for children: short, warm, never a red ✗ or a score shown to the child. Missed words are amber.
-- Usable without sound and without microphone (typed mode in Llegir). Set text with `textContent`, never `innerHTML`
+- Usable without sound and without microphone (Llegir: listen mode and Al meu aire; typed answers only in Parlar/Escriure). Set text with `textContent`, never `innerHTML`
   with data.
 - The AINA key never reaches the browser: pages only call our `/api/*`. No analytics, no third-party requests.

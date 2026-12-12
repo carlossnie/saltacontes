@@ -29,13 +29,6 @@
     </div>
     <div class="peu-pagina">
       <p id="missatge" class="missatge" aria-live="polite"></p>
-      <details class="sense-micro" id="sense-micro">
-        <summary>Sense micròfon</summary>
-        <form id="escrit" class="escrit">
-          <input id="text" placeholder="Escriu el que has llegit" autocomplete="off" aria-label="Escriu la frase que has llegit">
-          <button class="boto-paper">Comprova</button>
-        </form>
-      </details>
       <div class="micro-zona" id="micro-zona">
         <button type="button" id="llegeix" class="micro" aria-pressed="false" aria-keyshortcuts="Space" data-estat="llest">Llegeix en veu alta</button>
         <p id="estat-micro" class="estat-micro" aria-hidden="true">Toca i llegeix</p>
@@ -64,13 +57,6 @@
     <div id="panell-opcions" class="panell-opcions" role="dialog" aria-label="Opcions de lectura" hidden>
       <label class="opcio"><input type="checkbox" id="lliure"> <span>Al meu aire, sense micròfon</span></label>
       <label class="opcio" id="pronunciacio-label"><input type="checkbox" id="pronunciacio"> <span>Pràctica de pronunciació</span></label>
-      <label class="opcio opcio-select" id="suport-label"><span>Ajuda per avançar</span>
-        <select id="suport">
-          <option value="estandard">Estàndard</option>
-          <option value="flexible">Flexible</option>
-          <option value="acompanyat">Acompanyat</option>
-        </select>
-      </label>
     </div>
   </div>
 

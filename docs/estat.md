@@ -31,14 +31,17 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   `Ja l'has llegit?`, and header mode toggle **«🎤 En veu alta»** / **«📖 Al meu aire»**; two-page book reader
   `/static/llegir/index.html`, e.g. «El drac petit»): tap the cover to open, then toggle recording with the round mic
   button **«Llegeix en veu alta»** (`Toca o prem Espai` / `Toca i llegeix` on touch to start, `T'escolto. Toca per acabar`
-  to stop; mock ASR always "hears" sentence 1) or type what was read (**«Sense micròfon»** → **«Comprova»**); words
-  marked ok/aprox/falta (gentle amber, never red ✗); a read sentence plays its scene on the left page; the speaker button
+  to stop; mock ASR always "hears" sentence 1; no typed answer since #274, guided attempts are voice only); words
+  marked ok/aprox/falta (gentle amber, never red ✗); a read sentence plays its scene on the left page (the whole 2:1
+  stage fits inside a 3:2 box via `meet` so feet and low props are never cropped); on long pages (e.g. mobile or large
+  font), only the text pane auto-scrolls smoothly to keep the current word (confirmed reading or narration, never the
+  provisional guide) in view while respecting manual scrolling (`python scripts/check_reader_layout.py`); the speaker button
   **«Escolta el conte»** has Matxa read the whole page and highlights each word (timing shared out of the audio length by
   letters, no timestamps; with no voice or the mock's silence the same highlight runs silently at ~0.5 s per word);
   tapping **any word at any time** (no attempt needed first) gives a home-language hint (mock MT answers `[<lang>] word`;
   pinned glossary on MT outage), with unlimited hints. The **«Opcions de lectura»** popover between the page arrows
   (`Pàgina anterior` / `Pàgina següent`) holds **«Al meu aire, sense micròfon»** (free reading without checks or
-  metrics), **«Ajuda per avançar»** (`Estàndard` / `Flexible` / `Acompanyat`), and the optional
+  metrics) and the optional
   **«Pràctica de pronunciació»** mode (off by default: 5 visual states on the transcription + per-word practice box with
   **«Escolta la paraula»** and **«Mantén i repeteix»**; conservative Catalan rules on transcription, never acoustic
   phoneme scoring or clinical diagnosis; see `docs/pronunciacio.md`).
@@ -191,7 +194,8 @@ steps 5–6 if time is tight).
      Click the mic button again (`T'escolto. Toca per acabar`, or press `Space`) to finish.
    - *Expected:* immediate sky-blue VAD halo on the active word while speaking, provisional blue progress bar filling
      under the word at the reader's pace (never turns words green on its own), words turning green as Whisper confirms
-     them, and once read the small dragon animates in the forest matching the text.
+     them, and once read the small dragon animates in the forest matching the text (on long/mobile pages, the text pane
+     auto-scrolls to follow the current confirmed or narrated word while keeping the full scene fitted on the page).
    - Tap **«trist»** in the text.
    - *Expected:* Ukrainian hint appears (`trist → сумний` via SalamandraTA; unlimited, no attempt required first;
      language switchable any time from the header globe selector).
@@ -199,13 +203,13 @@ steps 5–6 if time is tight).
    - *Expected:* Matxa reads the page aloud while highlighting each word in sync. Optionally click the right arrow
      (**«Pàgina següent»**) to show page 2 (*«Un dia, una nena va arribar al bosc.»*).
    - *(Optional / if asked)* Open **«Opcions de lectura»** (sliders icon between the page arrows) to show
-     **«Al meu aire, sense micròfon»**, **«Ajuda per avançar»** (`Estàndard` / `Flexible` / `Acompanyat`), or check
+     **«Al meu aire, sense micròfon»**, or check
      **«Pràctica de pronunciació»** (off by default: 5-state transcription feedback and per-word practice box with
      **«Escolta la paraula»** + **«Mantén i repeteix»**, noting it uses Catalan transcription rules rather than acoustic
      phoneme scoring).
-   - *Plan B:* if the microphone or Whisper lags/fails, open **«Sense micròfon»**, type
-     `Hi havia una vegada un drac petit que vivia al bosc. El drac estava trist perquè no tenia amics.` and click
-     **«Comprova»** (runs alignment and animates the scene identically). If Matxa TTS fails, **«Escolta el conte»** still
+   - *Plan B:* if the microphone or Whisper lags/fails, use **«Escolta el conte»** or **«Al meu aire»** (#274: the
+     reader has no typed answer; guided attempts are voice only, the HTTP `text` field stays for tests). If Matxa TTS
+     fails, **«Escolta el conte»** still
      highlights each word silently (~0.5 s/word). If SalamandraTA fails, the pinned glossary still returns `сумний` for
      `trist`. If venue Wi-Fi/gateway drops completely, switch to `video/out/demo.mp4` (or `video/out/pla-b.mp4`).
 
@@ -250,8 +254,8 @@ steps 5–6 if time is tight).
      click **«Mira l'informe»**.
    - *Expected:* read-only family summary (tales read + words) with the in-memory privacy notice.
    - *Plan B:* Mestres and Famílies use **no AI** (in-memory server state only), so they keep working even during a
-     gateway outage. If the server restarted and `3A` is empty, either submit one typed sentence in Llegir («Sense
-     micròfon») to populate `Nur`, or play the teacher-report segment of `video/out/demo.mp4` (~86 s).
+     gateway outage. If the server restarted and `3A` is empty, either read one sentence aloud in Llegir
+     to populate `Nur`, or play the teacher-report segment of `video/out/demo.mp4` (~86 s).
 
 ### Global Plan B (venue Wi-Fi / AINA gateway outage)
 - **First choice:** switch to the pre-rendered **`video/out/demo.mp4`** (≈ 106 s, silent with Catalan captions so the

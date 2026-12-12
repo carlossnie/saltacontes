@@ -293,13 +293,12 @@ As built (`llegir/index.html` + `llegir.js` + `llegir.css` on the shared book `c
   Escape, outside tap, resize or scroll). Double tap an amber word → the practice slip (listen + repeat).
 - Mic: round tomàquet button; its states are read from the text `mantenPerGravar` writes (no change to that flow);
   the ring follows the voice level through the new optional `onNivell(rms)` of `comu/micro.js`. Microphone denied
-  or no AINA (503): a kind line and the «Sense micròfon» typed mode opens.
+  or no AINA (503): a kind line points to the speaker («Escolta el conte»); there is no typed answer (#274).
 - Rewards: all green → hop wave + sparkles + `reacciona("content")`; first-try fluent page (≥ 35 words/min) →
   `celebra()` + `so("musica")`. Not read → amber words and «Gairebé! Tornem-hi amb les paraules ambre?».
 - Bookmark: the page is saved in `localStorage["saltacontes.marcador"]` (`{id: pàgina}`) and on return a slip asks
   «Seguim on ho havíem deixat?» (kept until answered or a page is turned).
-- Options (sliders icon under the book, `.no-essencial`): Al meu aire, pronunciation practice, «Ajuda per avançar»
-  (tolerance). `?lliure=1` and `?pronunciacio=1` still work.
+- Options (sliders icon under the book, `.no-essencial`): Al meu aire, pronunciation practice (the «Ajuda per avançar» selector was removed in #274: standard progression only). `?lliure=1` and `?pronunciacio=1` still work.
 
 ### Writer (`escriure/`)
 
@@ -399,7 +398,6 @@ Values the settings page writes (pages read them with `ajust(k)` or the `<html>`
 | `velocitatEscolta` | 0.6–1.4 | `audio.playbackRate` of «Escolta» (reader) |
 | `marques` | `tot` (colour + underline + tick) \| `ratlla` (underline only) \| `cap` | `data-marques` (reader) |
 | `traduccio` | `toc` \| `mante` (long press) | reader word hint |
-| `tolerancia` | `estandard` \| `flexible` \| `acompanyat` | reader `suport` |
 | `micro` | `toca` (toggle) \| `mante` (hold to talk) | reader mic |
 | `volumVeu`, `volumEfectes` | 0–1 | `so.js` (two gains under the master one) |
 | `so` | boolean (`saltacontes.so`) | `so.js` mute |
@@ -439,7 +437,7 @@ Values the settings page writes (pages read them with `ajust(k)` or the `<html>`
 | Cognition | Syllable split for the youngest | ○ needs a Catalan syllabifier; deferred |
 | Cognition | Same navigation on every screen; confirm before leaving a half-read tale; no time pressure | ✔ |
 | Screen readers | Landmarks, one h1, skip link, live regions for words and page turns, scene alt text from the script, lang/dir on translations, ARIA dialog and menu patterns, focus after transitions | ✔ |
-| Speech | Typed alternative to the mic; adjustable tolerance (maps to `suport`); never penalise accents | ✔ |
+| Speech | Listen mode and Al meu aire instead of a typed answer (#274); no assisted-advance setting; never penalise accents | ✔ |
 | Checks | axe-core in tests/dev only, keyboard and screen reader pass | ◐ axe-core is not vendored (no CDN): manual pass on `configuracio/` (labels, fieldset/legend, describedby, focus order, Escape, live announcements) and a scripted keyboard pass of the profile and language menus |
 
 ## 7. Words
@@ -476,7 +474,7 @@ Kept here and updated as each PR lands.
   (`galeria/personatge.html`).
 - OpenDyslexic font files, colour-blind filters, syllable split, single-switch scanning, configurable shortcuts: see §6.
 - Settings that only the reader/library can honour (`midaLlibre`, `velocitatEscolta`, `marques`, `traduccio`,
-  `tolerancia`, `micro`, `mode`) are stored and previewed in `configuracio/`; each page reads them (table in §5).
+  `micro`, `mode`) are stored and previewed in `configuracio/`; each page reads them (table in §5).
 - Reader: the cover grows from `sessionStorage["saltacontes.portada"]`, which the library page writes when its
   cover is tapped (library PR); without it the closed book simply appears. During a page turn the leaf shows a
   still copy of both pages (the scene's animation resumes when it lands).

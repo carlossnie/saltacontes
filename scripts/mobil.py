@@ -142,15 +142,9 @@ def main() -> int:
                 cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
             check(attempt.value.ok and attempt.value.json()["llegida"], "hold to read: mock reading accepted on release")
             check(page.get_attribute("#llegeix", "aria-pressed") == "false", "hold to read: button released")
-            page.locator("#sense-micro summary").tap()
-            page.locator("#text").fill(page.locator("#frase").text_content().strip())
-            with page.expect_response("**/api/llegir/intent") as typed:
-                page.locator("#escrit button").tap()
-            if not (typed.value.ok and typed.value.json()["llegida"]):
-                raise RuntimeError(f"typed reading failed: {typed.value.text()}")
             page.locator(".llibre-nav .passa.endavant:enabled").wait_for(state="visible")
             page.screenshot(path=str(out / "6-lector-resultat.png"), full_page=True)
-            check(no_hscroll(page), "reader with typed input and a completed page: no horizontal scroll")
+            check(no_hscroll(page), "reader with a completed page: no horizontal scroll")
 
             page.goto(url + "/static/familia/index.html")
             page.locator("#llista-contes li").filter(has_text="El drac petit: 1 de").wait_for()
