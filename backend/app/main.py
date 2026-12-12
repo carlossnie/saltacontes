@@ -5,9 +5,11 @@ Only wiring lives here: core endpoints plus every feature listed in FEATURES.
 
 from __future__ import annotations
 
+import atexit
 import importlib
 import logging
 import time
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -16,11 +18,13 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from .core import api as core_api
-from .core import perf
-from .core.config import FRONTEND_DIR, MOVIL_DIR
+from .core import perf, persist
+from .core.config import FRONTEND_DIR, MOVIL_DIR, ROOT_DIR
 from .core.context import get_context
 from .core.security import install as install_security
 from .core.security import protect_routes
+from .domain import demo
+from .domain.progres import PROGRES
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("app")
@@ -62,6 +66,21 @@ def salut():
     return {"ok": True}
 
 
+def _ruta_estat(valor: str) -> Path:
+    """PERSIST_PATH: relative to the repo root, and never inside the served frontend/ folder."""
+    p = (ROOT_DIR / valor).resolve()
+    if p.is_relative_to(FRONTEND_DIR.resolve()):
+        log.warning("PERSIST_PATH is inside frontend/ (served): using estat-demo.json at the repo root instead")
+        p = ROOT_DIR / "estat-demo.json"
+    return p
+
+
+_persist = None
+if ctx.settings.persist:  # demo server: teacher data survives restarts (core/persist.py); children's progress only on request
+    _persist = persist.activa(_ruta_estat(ctx.settings.persist_path))
+    _persist.registra("progres", lambda: PROGRES.instantania(ctx.settings.persist_progres),
+                      lambda d: PROGRES.restaura(d if ctx.settings.persist_progres else {k: v for k, v in d.items() if k != "alumnes"}))
+
 core_router = core_api.router(ctx)
 protect_routes(core_router)
 app.include_router(core_router)
@@ -73,6 +92,15 @@ for name in ctx.settings.features:
     app.include_router(feature_router)
     home = home or getattr(feature, "PAGE", None)
     log.info("Feature mounted: %s", name)
+
+if _persist is not None:
+    _persist.carrega()
+if ctx.settings.demo_seed:
+    demo.sembra()  # after loading the saved state: it only fills class DEMO when it is empty
+if _persist is not None:
+    _persist.inicia()
+    app.router.on_shutdown.append(_persist.atura)  # uvicorn re-raises SIGTERM after this, so atexit alone is not enough
+    atexit.register(_persist.atura)
 
 
 if MOVIL_DIR.exists():

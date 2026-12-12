@@ -6,10 +6,11 @@ report.
 
 from __future__ import annotations
 
+import json
 import time
 import uuid
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from statistics import median
 from threading import Lock
 from typing import Optional
@@ -215,6 +216,36 @@ class Alumne:
                 "encerts_comprensio": sum(self.respostes)}
 
 
+def _alumne_a_json(a: Alumne) -> dict:
+    out = {}
+    for f in fields(a):
+        v = getattr(a, f.name)
+        if isinstance(v, Counter):
+            v = dict(v)
+        elif isinstance(v, set):
+            v = sorted([list(x) for x in v])
+        elif isinstance(v, list):
+            v = [list(x) if isinstance(x, tuple) else x for x in v]
+        out[f.name] = v
+    return out
+
+
+def _alumne_de_json(d: dict) -> Alumne:
+    a = Alumne()
+    for f in fields(a):
+        if f.name not in d:
+            continue
+        v, base = d[f.name], getattr(a, f.name)
+        if isinstance(base, Counter):
+            v = Counter(v)
+        elif isinstance(base, set):
+            v = {tuple(x) for x in v}
+        elif f.name == "respostes_tipus":
+            v = [tuple(x) for x in v]
+        setattr(a, f.name, v)
+    return a
+
+
 MODES = ("veu", "lliure")  # reading modes a teacher can set per assigned tale: aloud / on their own
 MAX_CLASSES = 500  # teacher settings kept per class code; the oldest class is forgotten past this (memory bound)
 MAX_VALORACIONS = 5000  # teacher assessments kept, all classes together
@@ -386,6 +417,43 @@ class Progres:
             n = len(ll)
             self._tasques[c] = [t for t in ll if t["id"] != id_]
             return len(self._tasques[c]) < n
+
+    def codis(self) -> set[str]:
+        """Every class code that already holds teacher data or children's records (to avoid reusing one)."""
+        with self._lock:
+            tots = {c for c, _ in self._d} | {c for c, _ in self._valoracions}
+            for d in (self._assignats, self._llistes, self._cursos, self._grups, self._tasques):
+                tots |= set(d)
+            return tots
+
+    # ---- optional demo persistence (core/persist.py): plain JSON, never audio or raw text ----
+    def instantania(self, progres: bool = False) -> dict:
+        """Teacher data as JSON-able data; the children's own records only when `progres` is True."""
+        with self._lock:
+            out = {"assignats": {k: list(v) for k, v in self._assignats.items()},
+                   "modes": {k: dict(v) for k, v in self._modes.items()},
+                   "llistes": {k: list(v) for k, v in self._llistes.items()},
+                   "valoracions": [[c, n, dict(v)] for (c, n), v in self._valoracions.items()],
+                   "cursos": dict(self._cursos),
+                   "grups": {k: {"grups": list(v["grups"]), "alumnes": dict(v["alumnes"])} for k, v in self._grups.items()},
+                   "tasques": {k: [dict(t) for t in v] for k, v in self._tasques.items()}}
+            if progres:
+                out["alumnes"] = [[c, n, _alumne_a_json(a)] for (c, n), a in self._d.items()]
+            return json.loads(json.dumps(out))
+
+    def restaura(self, dades: dict) -> None:
+        """Load what `instantania` produced (merging over what is there); malformed parts are skipped."""
+        if not isinstance(dades, dict):
+            return
+        with self._lock:
+            for nom, desti in (("assignats", self._assignats), ("modes", self._modes), ("llistes", self._llistes),
+                               ("cursos", self._cursos), ("grups", self._grups), ("tasques", self._tasques)):
+                if isinstance(dades.get(nom), dict):
+                    desti.update(dades[nom])
+            for c, n, v in dades.get("valoracions") or []:
+                self._valoracions[(c, n)] = v
+            for c, n, a in dades.get("alumnes") or []:
+                self._d[(c, n)] = _alumne_de_json(a)
 
     def esborra(self) -> None:
         with self._lock:

@@ -23,7 +23,9 @@ import httpx
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 API = "https://classroom.googleapis.com/v1"
+USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
 SCOPES = (
+    "openid", "email", "profile",  # who the teacher is: name and e-mail only (one-click sign-in)
     "https://www.googleapis.com/auth/classroom.courses.readonly",
     "https://www.googleapis.com/auth/classroom.coursework.students",
 )
@@ -45,6 +47,7 @@ class Sessio:
     refresh_token: str = ""
     caduca: float = 0.0
     nom: str = ""
+    correu: str = ""
 
 
 @dataclass
@@ -63,7 +66,8 @@ class MockClassroom:
     def intercanvia(self, code: str, redirect_uri: str) -> Sessio:
         if code != "mock-code":
             raise ClassroomError("Codi d'autorització no vàlid.", 400)
-        return Sessio(access_token="mock-token", caduca=time.time() + 3600, nom="Mestra de prova")
+        return Sessio(access_token="mock-token", caduca=time.time() + 3600, nom="Mestra de prova",
+                      correu="mestra@prova.cat")
 
     def cursos(self, s: Sessio) -> list[dict]:
         return [{"id": "mock-5a", "nom": "5è A · Llengua (prova)", "seccio": "Curs de prova"},
@@ -115,8 +119,21 @@ class GoogleClassroom:
 
     def intercanvia(self, code: str, redirect_uri: str) -> Sessio:
         t = self._token({"code": code, "redirect_uri": redirect_uri, "grant_type": "authorization_code"})
-        return Sessio(access_token=t["access_token"], refresh_token=str(t.get("refresh_token") or ""),
-                      caduca=time.time() + t["expires_in"] - 60)
+        s = Sessio(access_token=t["access_token"], refresh_token=str(t.get("refresh_token") or ""),
+                   caduca=time.time() + t["expires_in"] - 60)
+        s.nom, s.correu = self._qui(s.access_token)
+        return s
+
+    def _qui(self, token: str) -> tuple[str, str]:
+        """The teacher's display name and e-mail from Google's userinfo; empty when unavailable (never fatal)."""
+        try:
+            r = httpx.get(USERINFO_URL, headers={"Authorization": f"Bearer {token}"}, timeout=self.timeout)
+            d = r.json() if r.status_code == 200 else {}
+        except (httpx.HTTPError, ValueError):
+            return "", ""
+        if not isinstance(d, dict):
+            return "", ""
+        return str(d.get("name") or d.get("given_name") or "")[:100], str(d.get("email") or "")[:200]
 
     def _vigent(self, s: Sessio) -> str:
         if s.access_token and time.time() < s.caduca:
