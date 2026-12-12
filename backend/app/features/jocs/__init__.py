@@ -41,7 +41,7 @@ def router(ctx: Context) -> APIRouter:
         if not 0 <= p.pregunta < len(qs):
             raise HTTPException(404, "Aquesta pregunta no existeix.")
         ok = p.opcio == qs[p.pregunta]["correcta"]
-        PROGRES.alumne(p.classe, p.alumne).respostes.append(ok)
+        PROGRES.alumne(p.classe, p.alumne).registra_resposta(qs[p.pregunta].get("tipus", "literal"), ok)
         return {"correcta": ok, "solucio": qs[p.pregunta]["correcta"]}
 
     @r.get("/api/jocs/repas")
