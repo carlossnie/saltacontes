@@ -6,7 +6,7 @@ Starts the backend on mock models (unless --url is given), opens Chromium as a 3
 fake microphone (no real device, no audio saved, no gateway) and answers `/api/llegir/segueix` and `/intent` with
 deterministic replies built from the words on screen. Checks, holding «Mantén premut i llegeix» with a finger:
   1. a held press moves the highlighted word (`.actual`) BEFORE release;
-  2. a final misread shows the amber mark (wavy underline) and the «Escolta» prompt;
+  2. a final misread shows the amber mark (wavy underline) and the «paraules ambre» prompt;
   3. a preview answer arriving late cannot overwrite that final feedback.
 Exits 1 with a FAIL line per regression. Does not replace the team trials (#16).
 Needs `pip install playwright && python -m playwright install chromium` (dev only, not in requirements.txt).
@@ -30,7 +30,7 @@ FAKE_MIC = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-strea
 
 
 def words(page) -> list[str]:
-    return page.evaluate("[...document.querySelectorAll('#frase span')].map(s => s.textContent.trim())")
+    return page.evaluate("[...document.querySelectorAll('#frase span[data-fase=actual]')].map(s => s.textContent.trim())")
 
 
 def reply(route, body: dict) -> None:
@@ -99,9 +99,10 @@ def main() -> int:
             page.route("**/api/llegir/segueix", preview)
             page.route("**/api/llegir/intent", final)
             page.goto(url + "/static/llegir/biblioteca.html")
-            page.wait_for_selector(".llibre")
+            page.wait_for_selector("#graella a.tapa")
             page.get_by_role("link", name="El drac petit", exact=False).tap()
             page.wait_for_selector("#frase span")
+            page.wait_for_selector(".llibre-cos[data-estat=obert]", timeout=8000)
             page.wait_for_timeout(600)
             ws = words(page)
             check(len(ws) >= 3, f"reader: sentence has enough words to follow ({len(ws)})")
@@ -128,7 +129,7 @@ def main() -> int:
                   "held press: highlighted word advanced to word 2 before release")
             shot(page, "capture-1-live.png")
 
-            # 2) release -> final misread: amber mark + «Escolta»
+            # 2) release -> final misread: amber mark + «paraules ambre»
             state["mode"] = "late"
             with page.expect_response("**/api/llegir/intent", timeout=10000):
                 touch("touchEnd")
@@ -136,7 +137,7 @@ def main() -> int:
             amber = page.evaluate("""() => { const s = document.querySelector('#frase span.falta');
                 return s ? getComputedStyle(s).textDecorationLine + ' ' + getComputedStyle(s).textDecorationStyle : ''; }""")
             check("underline" in amber and "wavy" in amber, f"final misread: amber wavy mark on missed words ({amber.strip()})")
-            check("Escolta" in page.locator("#missatge").inner_text(), "final misread: «Escolta» prompt shown")
+            check("paraules ambre" in page.locator("#missatge").inner_text(), "final misread: «paraules ambre» prompt shown")
             shot(page, "capture-2-final.png")
 
             # 3) a delayed preview must not overwrite the final feedback
@@ -156,8 +157,8 @@ def main() -> int:
                     pass  # the browser already dropped the request: also fine
             page.wait_for_timeout(700)
             still = page.evaluate("document.querySelectorAll('#frase span.falta').length")
-            check(still > 0 and "Escolta" in page.locator("#missatge").inner_text(),
-                  "late preview: final amber mark and «Escolta» survive")
+            check(still > 0 and "paraules ambre" in page.locator("#missatge").inner_text(),
+                  "late preview: final amber mark and «paraules ambre» survive")
             shot(page, "capture-3-after-late-preview.png")
             br.close()
     finally:

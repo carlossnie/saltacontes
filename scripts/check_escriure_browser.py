@@ -200,7 +200,7 @@ def main() -> int:
             petits = page.evaluate("""() => ['.llibre-nav .passa.enrere', '.llibre-nav .passa.endavant', '#obre-eines', '#so', '#video'].map((s) => [s, document.querySelector(s)])
               .filter(([, e]) => e && e.offsetParent).map(([s, e]) => [s, e.getBoundingClientRect()])
               .filter(([, r]) => r.height < 44 || r.width < 44).map(([s, r]) => `${s} ${Math.round(r.width)}x${Math.round(r.height)}`)""")
-            check(not petits, f"6b. 375 px: touch targets ≥ 44 px {petits}")
+            check(not petits, f"6b. 375 px: touch targets >= 44 px {petits}")
             shot(page, "6-mobil.png")
             ctx.close()
             br.close()
