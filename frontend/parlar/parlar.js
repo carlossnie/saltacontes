@@ -2,7 +2,9 @@
 // Audio goes to our backend (Whisper) and is never stored; typed mode for children without a microphone.
 import { $, api, veu, estat, mantenPerGravar } from "/static/comu/api.js";
 import { pinta } from "/static/comu/escena.js";
+import { botoLliura, demanaNom, enllacSaltacontes } from "/static/comu/classroom.js";
 
+demanaNom();
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const params = new URLSearchParams(location.search);
 
@@ -54,6 +56,7 @@ async function obre(id) {
   preguntes = []; k = -1;
   $("sentit").textContent = ""; $("missatge").textContent = ""; $("torna").hidden = true;
   $("parla").disabled = false;
+  $("classroom").hidden = true;
   $("escenari").replaceChildren();
   if (!r.ok) { $("diu").textContent = r.error; $("parla").disabled = true; return; }
   conte = id;
@@ -82,7 +85,16 @@ async function enviaAra(extra) {
   k++;
   const seguent = k < preguntes.length ? ` ${preguntes[k].pregunta}` : " Gràcies per parlar amb mi!";
   await diu(r.data.resposta + seguent, r.data.escena);
-  if (k >= preguntes.length) { $("parla").disabled = true; $("torna").hidden = false; }
+  if (k >= preguntes.length) { $("parla").disabled = true; $("torna").hidden = false; lliura(); }
+}
+
+// The talk is over: «Lliura a Classroom» (a link to talk about that tale; what the child said is never sent).
+function lliura() {
+  const c = totsContes.find((x) => x.id === conte);
+  const titol = c ? c.titol : conte;
+  $("classroom").replaceChildren(botoLliura({ url: enllacSaltacontes("/static/parlar/index.html", { conte, classe: localStorage.classe || "" }),
+    titol: `He parlat de «${titol}»`, text: `He explicat «${titol}» al seu personatge a Saltacontes.` }));
+  $("classroom").hidden = false;
 }
 
 $("escolta").onclick = () => darrer && digues(darrer);

@@ -1,6 +1,9 @@
 // Library: all Saltacontes books (curated + corpus) with uniform covers, filters, teacher assignments and progress.
 // Every card opens directly into the full Saltacontes reader (`/static/llegir/index.html?conte=<id>`).
 import { $, api, estat, perfil } from "/static/comu/api.js";
+import { demanaNom } from "/static/comu/classroom.js";
+
+demanaNom();
 
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
@@ -173,6 +176,9 @@ catalegs = r.data?.catalegs || catalegs;
 const edats = r.data?.edats || [3, 4, 5, 6, 7, 8];
 
 ompleSelect($("nivell"), Object.entries(catalegs.nivells || {}), "Tots els nivells");
+// a level group's link from Classroom (`?nivell=`) opens the library on that level
+const nivellURL = new URLSearchParams(location.search).get("nivell");
+if (nivellURL && catalegs.nivells && nivellURL in catalegs.nivells) { filtres.nivell = nivellURL; $("nivell").value = nivellURL; }
 ompleSelect($("tipus"), Object.entries(catalegs.tipus || {}), "Tots els tipus");
 ompleSelect($("genere"), Object.entries(catalegs.generes || {}), "Tots els gèneres");
 ompleSelect($("epoca"), Object.entries(catalegs.epoques || {}), "Totes les èpoques");
