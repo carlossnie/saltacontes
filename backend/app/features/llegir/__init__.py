@@ -6,6 +6,9 @@ Whisper hears, `domain.alineacio` compares with the expected sentence (tolerant)
 
 from __future__ import annotations
 
+import logging
+import re
+import threading
 from typing import Optional
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
@@ -23,6 +26,46 @@ from ...domain.alineacio import alinea, avalua_paraula, segueix
 from ...domain.progres import PROGRES
 from ...domain.text import normalitza, tokens
 from .limiter import desde_entorn
+
+log = logging.getLogger(__name__)
+
+# One lock for every progress write made by Llegir (#420): the async endpoints run on the event loop, the sync ones
+# (hints, profile) in FastAPI's thread pool, and a child's preview, final reading and hint can overlap.
+_ESCRIU = threading.Lock()
+_ID_CONTE = re.compile(r"[A-Za-z0-9_.-]{1,80}")
+MAX_DURADA_MS = 10 * 60 * 1000  # longer than any sentence; above it the client sent garbage, not a reading
+
+
+def _durada_s(durada_ms: int) -> Optional[float]:
+    """Reading duration in seconds; None when missing or negative (no speed, the reading still counts); 400 when
+    absurdly long, before any ASR quota is spent."""
+    if durada_ms > MAX_DURADA_MS:
+        raise HTTPException(400, "La durada de la lectura és massa llarga.")
+    return durada_ms / 1000 if durada_ms > 0 else None
+
+
+def _lector(classe: str, alumne: str) -> str:
+    """Preview-limiter key: class + nickname (any case, bounded like the progress keys); "" for anonymous readers."""
+    nom = " ".join((alumne or "").split())[:40].casefold()
+    return f"{(classe or '').strip().upper()[:20]}\x00{nom}" if nom and nom != "anonim" else ""
+
+
+async def _escolta(asr, audio: UploadFile, *, preview: bool = False):
+    """Upload -> transcript, or a clean response: 400/413 from `read_audio`, 429/503 when the ASR is busy or down.
+    Whatever the bytes are (empty, truncated, corrupt, not 16-bit, any type), the child never meets a 500 and the
+    audio stays in memory only."""
+    data = await read_audio(audio)
+    try:
+        return await transcriu_async(asr, data, audio.content_type or "audio/webm", preview=preview)
+    except ModelBusy as e:
+        if preview:
+            return ocupat(e.retry_after or 3, 429 if e.status == 429 else 503)
+        return asr_unavailable()
+    except ModelError:
+        return asr_unavailable()
+    except Exception as e:  # noqa: BLE001 - an unexpected decoder/transport failure is still «ASR unavailable»
+        log.warning("ASR failed unexpectedly (%s)", type(e).__name__)
+        return asr_unavailable()
 
 class Pista(BaseModel):
     conte: str
@@ -54,7 +97,7 @@ def _parse_fetes(raw: str) -> set[int]:
 
 
 def _frase(conte_id: str, i: int) -> tuple[dict, dict]:
-    c = contes.conte(conte_id)
+    c = contes.conte(conte_id) if _ID_CONTE.fullmatch(conte_id or "") else None
     if not c:
         raise HTTPException(404, "No trobo aquest conte.")
     if not 0 <= i < len(c["frases"]):
@@ -144,23 +187,19 @@ def router(ctx: Context) -> APIRouter:
                      text: str = Form(""), durada_ms: int = Form(0), alumne: str = Form("anonim"),
                      classe: str = Form("DEMO"), suport: str = Form("estandard"), fetes: str = Form("")):
         _, f = _frase(conte, frase)
-        try:
-            durada_s = durada_ms / 1000 or None
-        except OverflowError:
-            raise HTTPException(400, "La durada de la lectura és massa llarga.") from None
+        durada_s = _durada_s(durada_ms)
         if audio is not None:
-            data = await read_audio(audio)
-            try:
-                sentit = await transcriu_async(ctx.models.asr, data, audio.content_type or "audio/webm")
-            except ModelError:
-                return asr_unavailable()
+            sentit = await _escolta(ctx.models.asr, audio)
+            if isinstance(sentit, JSONResponse):
+                return sentit
         elif text.strip():
             sentit = text.strip()[:500]  # typed reading: tests and the no-microphone mode
         else:
             raise HTTPException(400, "Llegeix la frase en veu alta.")
         with fase("alineacio"):
             res = alinea(f["text"], sentit, suport=suport, fetes=_parse_fetes(fetes))
-        ppm = PROGRES.alumne(classe, alumne).registra_lectura(conte, frase, res, durada_s)
+        with _ESCRIU:
+            ppm = PROGRES.alumne(classe, alumne).registra_lectura(conte, frase, res, durada_s)
         return {**res, "sentit": sentit, "ppm": ppm, "escena": f["escena"] if res["llegida"] or res["assistida"] else None}
 
     @r.post("/api/llegir/segueix")
@@ -172,17 +211,11 @@ def router(ctx: Context) -> APIRouter:
         if audio is not None:
             # fair share per named reader (nickname + class, any case); children without a nickname only meet the
             # shared bucket: one address is often a whole class behind the school router
-            nom = " ".join(alumne.split()).casefold()
-            lector = f"{classe.strip().upper()}\x00{nom}" if nom and nom != "anonim" else ""
-            if espera := limitador.take(lector):  # drop the preview before spending any gateway quota
+            if espera := limitador.take(_lector(classe, alumne)):  # drop the preview before spending gateway quota
                 return ocupat(espera)
-            data = await read_audio(audio)
-            try:
-                sentit = await transcriu_async(ctx.models.asr, data, audio.content_type or "audio/webm", preview=True)
-            except ModelBusy as e:
-                return ocupat(e.retry_after or 3, 429 if e.status == 429 else 503)
-            except ModelError:
-                return asr_unavailable()
+            sentit = await _escolta(ctx.models.asr, audio, preview=True)
+            if isinstance(sentit, JSONResponse):
+                return sentit
         elif text.strip():
             sentit = text.strip()[:500]
         else:
@@ -202,19 +235,18 @@ def router(ctx: Context) -> APIRouter:
         if not 0 <= paraula_idx < len(words):
             raise HTTPException(400, "Aquesta paraula no existeix a la frase.")
         if audio is not None:
-            data = await read_audio(audio)
-            try:
-                sentit = await transcriu_async(ctx.models.asr, data, audio.content_type or "audio/webm")
-            except ModelError:
-                return asr_unavailable()
+            sentit = await _escolta(ctx.models.asr, audio)
+            if isinstance(sentit, JSONResponse):
+                return sentit
         elif text.strip():
             sentit = text.strip()[:120]
         else:
             raise HTTPException(400, "Digues la paraula en veu alta.")
         res = avalua_paraula(words[paraula_idx], sentit)
-        PROGRES.alumne(classe, alumne).registra_practica(
-            words[paraula_idx], corregida=res["corregida"], escoltada=escoltada, incert=res["incert"]
-        )
+        with _ESCRIU:
+            PROGRES.alumne(classe, alumne).registra_practica(
+                words[paraula_idx], corregida=res["corregida"], escoltada=escoltada, incert=res["incert"]
+            )
         missatge = (
             "Molt bé, ho has aconseguit!" if res["corregida"]
             else "Anem a poc a poc." if res["incert"]
@@ -229,12 +261,14 @@ def router(ctx: Context) -> APIRouter:
         llengua = p.llengua or a.llengua
         if llengua not in contes.LLENGUES:
             raise HTTPException(400, "Aquesta llengua no hi és.")
-        if not tokens(p.text) or " ".join(tokens(p.text)) not in " ".join(tokens(f["text"])):
+        text = p.text.strip()[:120]
+        if not tokens(text) or " ".join(tokens(text)) not in " ".join(tokens(f["text"])):
             raise HTTPException(400, "Toca una paraula de la frase.")
-        res = pista(ctx.models.mt, c, p.text.strip()[:120], llengua)
+        res = pista(ctx.models.mt, c, text, llengua)
         if res["traduccio"] and not p.lliure:
-            a.pistes[p.conte] += 1
-            a.consulta(p.text.strip().lower())
+            with _ESCRIU:
+                a.pistes[p.conte] += 1
+                a.consulta(text.lower())
         return res
 
     @r.post("/api/llegir/perfil")
@@ -244,10 +278,11 @@ def router(ctx: Context) -> APIRouter:
         if p.accent is not None and p.accent not in MATXA_VOICES:
             raise HTTPException(400, "Aquest accent no hi és.")
         a = PROGRES.alumne(p.classe, p.alumne)
-        if p.llengua is not None:
-            a.llengua = p.llengua
-        if p.accent is not None:
-            a.accent = p.accent
+        with _ESCRIU:
+            if p.llengua is not None:
+                a.llengua = p.llengua
+            if p.accent is not None:
+                a.accent = p.accent
         return {"llengua": a.llengua, "accent": a.accent}
 
     return r

@@ -78,8 +78,10 @@ Questions and glossary are not sent.
   "sentit": "what Whisper heard", "ppm": 110.0,    // words correct per minute, null without durada_ms
   "escena": { … } }            // null unless llegida or assistida
 ```
-`text` is the no-microphone mode (and tests). 400 neither audio nor text, empty audio or a duration beyond the
-server's numeric range. 404 unknown tale/sentence, 413 audio > 10 MB, 503 `{"error"}` ASR down (offer the typed mode).
+`text` is the no-microphone mode (and tests). 400 neither audio nor text, empty audio or `durada_ms` > 600000 (a
+negative or zero duration is ignored: `ppm` null). 404 unknown tale/sentence (also any id outside `[A-Za-z0-9_.-]{1,80}`),
+413 audio > 10 MB, 503 `{"error"}` ASR down or the audio could not be decoded (offer the typed mode). All Llegir audio
+endpoints (`intent`, `segueix`, `practica`) answer corrupt, truncated or non-16-bit audio this way, never 500.
 
 Support defaults to estandard. Flexible (flexible, at least 2/3) and accompanied (acompanyat, at least 1/2)
 allow assisted advancement with two matches including one direct match of at least three letters.
