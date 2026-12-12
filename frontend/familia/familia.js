@@ -1,5 +1,6 @@
 // Famílies: read-only reading report of one child (nickname + class code), same numbers as the teacher's view.
 import { $, api, estat, perfil } from "/static/comu/api.js";
+import { anuncia } from "/static/comu/anuncia.js";
 
 const pct = (v) => (v == null ? "—" : `${Math.round(v * 100)} %`);
 const num = (v) => (v == null ? "—" : String(Math.round(v * 10) / 10));
@@ -35,6 +36,7 @@ function pinta(a) {
   if (a.paraules_consultades.length) p.append(el("li", `Ha buscat a la seva llengua: ${a.paraules_consultades.join(", ")}`));
   if (a.encallades.length) p.append(el("li", `Podeu practicar a casa: ${a.encallades.join(", ")}`));
   $("paraules").hidden = !p.children.length;
+  anuncia(`Informe de lectura de ${a.alumne}`);
 }
 
 async function informe() {
