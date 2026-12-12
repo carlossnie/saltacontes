@@ -20,8 +20,13 @@ def cataleg() -> dict[str, dict[str, list[str]]]:
     return {t: data[t] for t in TIPUS}
 
 
+@lru_cache(maxsize=None)
+def _ids_frozen(tipus: str) -> frozenset[str]:
+    return frozenset(cataleg()[tipus])
+
+
 def ids(tipus: str) -> set[str]:
-    return set(cataleg()[tipus])
+    return set(_ids_frozen(tipus))
 
 
 @lru_cache(maxsize=1)
@@ -39,6 +44,7 @@ def formes() -> dict[tuple[str, ...], list[tuple[str, str]]]:
     return idx
 
 
+@lru_cache(maxsize=1)
 def resum() -> str:
     """The catalogue as short lines for an LLM prompt."""
     return "\n".join(f"{t}: {', '.join(cataleg()[t])}" for t in TIPUS)

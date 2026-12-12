@@ -9,20 +9,27 @@ from __future__ import annotations
 
 import re
 from difflib import SequenceMatcher
+from functools import lru_cache
 from typing import Optional
 
 from .text import normalitza
 
 TOLERANCIA = 0.7
 
+_RE_K = re.compile(r"qu(?=[ei])|c(?=[aou])")
+_RE_S = re.compile(r"c(?=[ei])|ss|z")
+_RE_IG = re.compile(r"ig$")
 
+
+@lru_cache(maxsize=4096)
 def _so(w: str) -> str:
     """Approximate spelling variants, never a pronunciation assessment."""
-    w = re.sub("qu(?=[ei])|c(?=[aou])", "k", w)
-    w = re.sub("c(?=[ei])|ss|z", "s", w)
+    w = _RE_K.sub("k", w)
+    w = _RE_S.sub("s", w)
     return w.replace("tx", "ch").replace("v", "b").replace("rr", "r").removeprefix("h")
 
 
+@lru_cache(maxsize=4096)
 def _so_catala(w: str) -> str:
     """Conservative Catalan orthographic and dialectal normaliser (never a clinical pronunciation score).
 
@@ -38,9 +45,9 @@ def _so_catala(w: str) -> str:
     if len(w) < 3:
         return w
     s = w.replace("h", "")
-    s = re.sub(r"ig$", "ch", s)
-    s = re.sub("qu(?=[ei])|c(?=[aou])", "k", s)
-    s = re.sub("c(?=[ei])|ss|z", "s", s)
+    s = _RE_IG.sub("ch", s)
+    s = _RE_K.sub("k", s)
+    s = _RE_S.sub("s", s)
     s = s.replace("tx", "ch").replace("v", "b").replace("rr", "r").replace("ll", "y")
     if len(s) >= 4:
         # Silent final -r in infinitives and -er/-or/-ar/-ir words; silent final -t/-p/-b/-k in -nt/-lt/-mp/-nc
@@ -58,24 +65,38 @@ def _so_catala(w: str) -> str:
     return s
 
 
+def _es_variant_vocal_o_ny(w: str, h: str) -> bool:
+    """Fast checks for Eastern/Western unstressed vowel neutralisation and palatal nasal ny <-> n/ni."""
+    lw, lh = len(w), len(h)
+    # Eastern vs Western Catalan unstressed vowel neutralisation (a<->e, o<->u)
+    if lw == lh >= 4:
+        diff: Optional[tuple[str, str]] = None
+        for a, b in zip(w, h):
+            if a != b:
+                if diff is not None:
+                    diff = None
+                    break
+                diff = (a, b)
+        if diff is not None and (
+            diff == ("a", "e") or diff == ("e", "a") or diff == ("o", "u") or diff == ("u", "o")
+        ):
+            return True
+    # Palatal nasal ny <-> n / ni (NFD strips tilde on ñ -> n)
+    if lw >= 4 and lh >= 4 and ("ny" in w or "ny" in h) and (
+        w.replace("ny", "n") == h.replace("ny", "n")
+        or w.replace("ny", "ni") == h.replace("ny", "ni")
+    ):
+        return True
+    return False
+
+
 def _es_variant_dialectal(w: str, h: str) -> bool:
     """True when `h` is a legitimate Catalan dialectal or orthographic variant of `w`."""
     if w == h or min(len(w), len(h)) < 3:
         return w == h
     if _so(w) == _so(h) or _so_catala(w) == _so_catala(h):
         return True
-    # Eastern vs Western Catalan unstressed vowel neutralisation (a<->e, o<->u)
-    if len(w) == len(h) >= 4:
-        diffs = [(a, b) for a, b in zip(w, h) if a != b]
-        if len(diffs) == 1 and set(diffs[0]) in ({"a", "e"}, {"o", "u"}):
-            return True
-    # Palatal nasal ny <-> n / ni (NFD strips tilde on ñ -> n)
-    if min(len(w), len(h)) >= 4 and (
-        w.replace("ny", "n") == h.replace("ny", "n")
-        or w.replace("ny", "ni") == h.replace("ny", "ni")
-    ):
-        return True
-    return False
+    return _es_variant_vocal_o_ny(w, h)
 
 
 def _es_incompleta(w: str, h: str) -> bool:
@@ -93,12 +114,17 @@ def _alinea_detall(exp: list[str], heard: list[str], *, viu: bool = False) -> tu
     if not n or not m:
         return ["falta"] * n, [None] * n
     sounds = [_so(h) for h in heard]
+    sounds_ca = [_so_catala(h) for h in heard]
+    h_lens = [len(h) for h in heard]
+    h_sets = [frozenset(h) for h in heard]
     if not viu:
         steps = [bytearray(m) for _ in exp]
         nxt = after = [0] * (m + 1)
         for i in reversed(range(n)):
             w = exp[i]
+            lw = len(w)
             key = _so(w)
+            key_ca = _so_catala(w)
             row = [0] * (m + 1)
             for j in reversed(range(m)):
                 h = heard[j]
@@ -106,12 +132,20 @@ def _alinea_detall(exp: list[str], heard: list[str], *, viu: bool = False) -> tu
                 score = 0
                 if w == h:
                     score = 5
-                elif min(len(w), len(h)) >= 3 and max(len(w), len(h)) <= 48 and (
-                    key == sounds[j]
-                    or _es_variant_dialectal(w, h)
-                    or (abs(len(w) - len(h)) <= 2 and SequenceMatcher(None, w, h).ratio() >= 0.75)
-                ):
-                    score = 2
+                else:
+                    lh = h_lens[j]
+                    if lw >= 3 and lh >= 3 and lw <= 48 and lh <= 48:
+                        if (
+                            key == sounds[j]
+                            or key_ca == sounds_ca[j]
+                            or _es_variant_vocal_o_ny(w, h)
+                            or (
+                                -2 <= lw - lh <= 2
+                                and 8 * sum(1 for ch in w if ch in h_sets[j]) >= 3 * (lw + lh)
+                                and SequenceMatcher(None, w, h).ratio() >= 0.75
+                            )
+                        ):
+                            score = 2
                 if score and score + nxt[j + 1] >= best:
                     best, op = score + nxt[j + 1], 2
                 if j + 1 < m and w == h + heard[j + 1] and 4 + nxt[j + 2] > best:
@@ -144,19 +178,29 @@ def _alinea_detall(exp: list[str], heard: list[str], *, viu: bool = False) -> tu
     nxt_g = nxt_c = after_c = [0] * (m + 1)
     for i in reversed(range(n)):
         w = exp[i]
+        lw = len(w)
         key = _so(w)
+        key_ca = _so_catala(w)
         row_g, row_c = [0] * (m + 1), [0] * (m + 1)
         for j in reversed(range(m)):
             h = heard[j]
             score = 0
             if w == h:
                 score = 10
-            elif min(len(w), len(h)) >= 3 and max(len(w), len(h)) <= 48 and (
-                key == sounds[j]
-                or _es_variant_dialectal(w, h)
-                or (abs(len(w) - len(h)) <= 2 and SequenceMatcher(None, w, h).ratio() >= 0.75)
-            ):
-                score = 4
+            else:
+                lh = h_lens[j]
+                if lw >= 3 and lh >= 3 and lw <= 48 and lh <= 48:
+                    if (
+                        key == sounds[j]
+                        or key_ca == sounds_ca[j]
+                        or _es_variant_vocal_o_ny(w, h)
+                        or (
+                            -2 <= lw - lh <= 2
+                            and 8 * sum(1 for ch in w if ch in h_sets[j]) >= 3 * (lw + lh)
+                            and SequenceMatcher(None, w, h).ratio() >= 0.75
+                        )
+                    ):
+                        score = 4
             can_split = j + 1 < m and w == h + heard[j + 1]
             can_join = i + 1 < n and h == w + exp[i + 1]
             for cont, row in ((0, row_g), (1, row_c)):
@@ -236,12 +280,17 @@ def _classifica(
         ]
 
     out: list[dict] = []
+    ci = 0
+    n_conf = len(confirmed)
     for i in range(n):
         w = exp[i]
         m = active_marks[i]
         sp = eff_spans[i]
-        prev_m = max((k for k in confirmed if k < i), default=None)
-        next_m = min((k for k in confirmed if k > i), default=None)
+        while ci < n_conf and confirmed[ci] < i:
+            ci += 1
+        prev_m = confirmed[ci - 1] if ci > 0 else None
+        next_ci = ci + 1 if ci < n_conf and confirmed[ci] == i else ci
+        next_m = confirmed[next_ci] if next_ci < n_conf else None
 
         if sp is not None:
             j0, j1 = sp
@@ -388,8 +437,9 @@ def _alineats(exp: list[str], heard: list[str]) -> list[str]:
 
 
 def alinea(esperat: str, sentit: str, tolerancia: float = TOLERANCIA, suport: str = "estandard") -> dict:
-    words = [w for w in esperat.split() if normalitza(w)]
-    exp = [normalitza(w) for w in words]
+    pairs = [(w, n) for w in esperat.split() if (n := normalitza(w))]
+    words = [w for w, _ in pairs]
+    exp = [n for _, n in pairs]
     heard = [n for w in sentit.split() if (n := normalitza(w))][:3 * len(exp) + 12]
     estat, spans = _alinea_detall(exp, heard, viu=False)
     encerts = sum(e != "falta" for e in estat)
@@ -462,8 +512,9 @@ def segueix(esperat: str, sentit: str) -> dict:
     matches), recovers larger gaps only on convincing consecutive runs, and keeps uncertain/unmatched words `pendent`.
     `actual` is the index of the word to read next (== total when the sentence is finished).
     """
-    words = [w for w in esperat.split() if normalitza(w)]
-    exp = [normalitza(w) for w in words]
+    pairs = [(w, n) for w in esperat.split() if (n := normalitza(w))]
+    words = [w for w, _ in pairs]
+    exp = [n for _, n in pairs]
     heard = [n for w in sentit.split() if (n := normalitza(w))][:3 * len(exp) + 12]
     marks, spans = _alinea_detall(exp, heard, viu=True)
     estat, last = _accepta_runs(exp, marks)
