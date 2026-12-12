@@ -10,6 +10,7 @@ const SHARE = "https://classroom.google.com/share";
 // class (comu/api.js stores `?classe=`). Array values become repeated params.
 export function enllacSaltacontes(path, params = {}) {
   const u = new URL(path, location.origin);
+  if (u.origin !== location.origin || !["http:", "https:"].includes(u.protocol)) throw new TypeError("Enllaç no vàlid");
   for (const [k, v] of Object.entries(params)) {
     for (const x of Array.isArray(v) ? v : [v]) if (x != null && x !== "") u.searchParams.append(k, x);
   }
@@ -45,7 +46,8 @@ export const botoLliura = (opts) => botoClassroom(opts, "🎓 Lliura a Classroom
 // A child who arrives from a Classroom link (`?classe=`) without a nickname is asked for one first, so the teacher's
 // report shows them instead of «anonim». Nickname only, stored in this browser (like the home page).
 export function demanaNom() {
-  if (!new URLSearchParams(location.search).get("classe") || (localStorage.alumne || "").trim()) return;
+  const classe = new URLSearchParams(location.search).get("classe")?.trim() || "";
+  if (!/^[\p{L}\p{N}_-]{1,20}$/u.test(classe) || (localStorage.alumne || "").trim()) return;
   const f = document.createElement("form");
   f.className = "targeta fila nom-classroom";
   const l = document.createElement("label");
@@ -61,7 +63,7 @@ export function demanaNom() {
   f.onsubmit = (e) => {
     e.preventDefault();
     const nom = i.value.trim().slice(0, 30);
-    if (!nom) return;
+    if (!nom || /[\x00-\x1f\x7f<>]/.test(nom)) return;
     localStorage.alumne = nom;
     location.reload(); // the page reads the profile once, at start
   };
