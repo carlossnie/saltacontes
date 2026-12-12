@@ -19,7 +19,8 @@ Markdown report with:
 - every row that was rejected and why.
 
 Only valid trials count. A row is ignored when blank, and rejected (never counted)
-when it is a duplicate tale/trial key, has an unknown tale or trial number, has
+when it is a duplicate valid tale/trial key (failed or malformed attempts leave the
+trial number open for a valid repeat), has an unknown tale or trial number, has
 missing/non-integer/negative counts (including timing-only rows without recognition
 counts), covers more pages than the tale has, reports more recognised + missed words
 than the tale's expected words, or is flagged as a capture or ASR failure. Missing
@@ -245,7 +246,6 @@ def summarise(
         raise ValueError("trials_per_tale must be >= 1")
     tales = {t["id"]: t for t in inventory}
     summary = Summary(trials_per_tale, inventory)
-    seen: set[tuple[str, int]] = set()
 
     for source, text in worksheets:
         for row in parse_worksheet(text, source):
@@ -279,10 +279,6 @@ def summarise(
                 reject(f"timing-only entry without recognition counts (trial {trial})")
                 continue
             key = (row.tale_id, trial)
-            if key in seen:
-                reject(f"duplicate tale/trial key (trial {trial})")
-                continue
-            seen.add(key)
             cap_fail, asr_fail = _failed(cap), _failed(asr)
             if cap_fail or asr_fail:
                 summary.capture_fails += cap_fail
@@ -303,6 +299,9 @@ def summarise(
                 continue
             if values["assisted"] > tale["paraules"]:
                 reject(f"assisted advances > {tale['paraules']} expected words (trial {trial})")
+                continue
+            if key in summary.valid:
+                reject(f"duplicate tale/trial key (trial {trial})")
                 continue
             fg_ms, fg_invalid = _parse_first_green(fg_cell)
             gaps_ms, gaps_invalid = _parse_advance_gaps(gaps_cell)

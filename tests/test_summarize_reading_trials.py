@@ -315,3 +315,104 @@ def test_timing_only_entry_is_rejected_and_cannot_count_toward_three_readings():
     report = SUM.render_report(summary, ["x.md"])
     assert "SHORT (2/3)" in report
     assert "timing only" not in report
+
+
+def test_valid_repeat_in_second_worksheet_counts_after_capture_and_asr_failures():
+    lot1 = _blank_batches(1)[0]
+    lot1 = _fill(lot1, "conte-0", 1, "accented-L2 | 1 | 5 | 0 | 2 | yes | no | 900 | 800 | mic denied Aya")
+    lot1 = _fill(lot1, "conte-0", 2, "child-like | 2 | 10 | 1 | 4 | no | 503 | 950 | 850 | gateway timeout")
+
+    lot2 = _blank_batches(1)[0]
+    lot2 = _fill(lot2, "conte-0", 1, "accented-L2 | 3 | 30 | 1 | 5 | no | no | 1500 | 1400, 1600 | clean repeat 1")
+    lot2 = _fill(lot2, "conte-0", 2, "child-like | 2 | 24 | 0 | 3 | no | no | 1800 | 1700 | clean repeat 2")
+
+    for order in ([("lot1.md", lot1), ("lot2.md", lot2)], [("lot2.md", lot2), ("lot1.md", lot1)]):
+        summary = SUM.summarise(order, INVENTORY)
+        assert sorted(summary.valid) == [("conte-0", 1), ("conte-0", 2)]
+        assert summary.totals() == {"pages": 5, "recognised": 54, "assisted": 1, "missed": 8}
+        cov0 = next(c for c in summary.coverage() if c["id"] == "conte-0")
+        assert cov0["valid"] == 2 and cov0["missing"] == [3]
+        assert summary.capture_fails == 1 and summary.asr_fails == 1
+        assert len(summary.rejected) == 2
+        reasons = {r[3] for r in summary.rejected}
+        assert reasons == {"capture failure (trial 1)", "ASR failure (trial 2)"}
+        timing = summary.timing_summary()
+        assert timing["measured_trials"] == 2
+        assert timing["first_green"] == {"trials": 2, "min": 1500, "median": 1650.0, "mean": 1650.0, "max": 1800}
+        assert timing["advance_gaps"] == {"trials": 2, "intervals": 3, "min": 1400, "median": 1600, "mean": 1566.6666666666667, "max": 1700}
+
+        report = SUM.render_report(summary, [name for name, _ in order])
+        assert "Rejected rows: 2 (capture fails: 1, ASR fails: 1)" in report
+        assert "| `conte-0` | 1 | 2/3 | 3 | SHORT (2/3) |" in report
+        for private in ("Aya", "mic denied", "gateway timeout", "clean repeat", "accented-L2", "child-like"):
+            assert private not in report
+
+
+def test_valid_repeat_counts_after_malformed_first_attempt_and_preserves_legacy_format():
+    bad_sheet = _blank_batches(1)[0]
+    bad_sheet = _fill(bad_sheet, "conte-0", 1, "s | three | 20 | 0 | 2 | no | no | 900 | 800 | bad count Aya")
+    bad_sheet = _fill(bad_sheet, "conte-0", 2, "s | 5 | 20 | 0 | 2 | no | no | 910 | 810 | too many pages")
+    bad_sheet = _fill(bad_sheet, "conte-0", 3, "s | | | | | | | 920 | 820 | timing only")
+    bad_sheet = _fill(bad_sheet, "conte-1", 1, "s | 3 | 20 | 0 | 2 | no | no | | | extra | col")
+
+    repeat_sheet = _blank_batches(1)[0]
+    repeat_sheet = _fill(repeat_sheet, "conte-0", 1, "s | 3 | 30 | 1 | 4 | no | no | 1600 | 1500 | ok 1")
+    repeat_sheet = _fill(repeat_sheet, "conte-0", 2, "s | 3 | 28 | 0 | 3 | no | no | | | optional blank timing")
+    repeat_sheet = _fill(repeat_sheet, "conte-0", 3, "s | 2 | 22 | 2 | 1 | no | no | bad-val | - | invalid timing ok")
+
+    # Legacy 9-column worksheet repeats conte-1 trial 1.
+    legacy_repeat = _legacy_worksheet([INVENTORY[1]])
+
+    summary = SUM.summarise(
+        [("bad.md", bad_sheet), ("repeat.md", repeat_sheet), ("legacy.md", legacy_repeat)],
+        INVENTORY,
+    )
+    assert sorted(summary.valid) == [
+        ("conte-0", 1), ("conte-0", 2), ("conte-0", 3),
+        ("conte-1", 1), ("conte-1", 2), ("conte-1", 3),
+    ]
+    cov = {c["id"]: c for c in summary.coverage()}
+    assert cov["conte-0"]["missing"] == [] and cov["conte-1"]["missing"] == []
+    assert len(summary.rejected) == 4
+    reasons = " | ".join(r[3] for r in summary.rejected)
+    assert "non-integer pages" in reasons
+    assert "pages covered 5 > 3" in reasons
+    assert "timing-only" in reasons
+    assert "expected 11 columns" in reasons
+    # Totals = conte-0 (8, 80, 3, 8) + legacy conte-1 (8, 87, 3, 12)
+    assert summary.totals() == {"pages": 16, "recognised": 167, "assisted": 6, "missed": 20}
+    timing = summary.timing_summary()
+    assert timing["measured_trials"] == 1
+    assert timing["first_green"] == {"trials": 1, "min": 1600, "median": 1600, "mean": 1600, "max": 1600}
+    assert timing["advance_gaps"] == {"trials": 1, "intervals": 1, "min": 1500, "median": 1500, "mean": 1500, "max": 1500}
+    assert timing["invalid_cells"] == 1
+    report = SUM.render_report(summary, ["bad.md", "repeat.md", "legacy.md"])
+    for private in ("Aya", "bad count", "too many pages", "timing only", "optional blank timing", "bad-val"):
+        assert private not in report
+
+
+def test_two_valid_rows_same_key_keep_only_first_valid_even_after_rejected_attempt():
+    failed = _fill(_blank_batches(1)[0], "conte-0", 1, "s | 1 | 10 | 0 | 5 | yes | no | 999 | 999 | failed first")
+    first_valid = _fill(_blank_batches(1)[0], "conte-0", 1, "s | 2 | 25 | 1 | 3 | no | no | 1500 | 1400 | first valid")
+    second_valid = _fill(_blank_batches(1)[0], "conte-0", 1, "s | 3 | 35 | 0 | 1 | no | no | bad-ms | nope | second valid")
+
+    summary = SUM.summarise(
+        [("fail.md", failed), ("ok1.md", first_valid), ("ok2.md", second_valid)],
+        INVENTORY,
+    )
+    assert list(summary.valid) == [("conte-0", 1)]
+    assert summary.totals() == {"pages": 2, "recognised": 25, "assisted": 1, "missed": 3}
+    assert summary.capture_fails == 1 and summary.asr_fails == 0
+    assert len(summary.rejected) == 2
+    assert summary.rejected[0][0] == "fail.md" and "capture failure (trial 1)" in summary.rejected[0][3]
+    assert summary.rejected[1][0] == "ok2.md" and "duplicate tale/trial key (trial 1)" in summary.rejected[1][3]
+    timing = summary.timing_summary()
+    assert timing["measured_trials"] == 1
+    assert timing["first_green"] == {"trials": 1, "min": 1500, "median": 1500, "mean": 1500, "max": 1500}
+    assert timing["advance_gaps"] == {"trials": 1, "intervals": 1, "min": 1400, "median": 1400, "mean": 1400, "max": 1400}
+    assert timing["invalid_cells"] == 0
+    cov0 = next(c for c in summary.coverage() if c["id"] == "conte-0")
+    assert cov0["valid"] == 1 and cov0["missing"] == [2, 3]
+    report = SUM.render_report(summary, ["fail.md", "ok1.md", "ok2.md"])
+    for private in ("failed first", "first valid", "second valid", "bad-ms", "nope"):
+        assert private not in report
