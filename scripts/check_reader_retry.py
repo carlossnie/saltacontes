@@ -10,7 +10,7 @@ deterministic replies built from the words on screen. Holding «Mantén premut i
   3. the stale A preview (claiming «everything read») is released AFTER B began: cursor and greens do not change
      (the browser may also have cancelled it: accepted);
   4. a fresh B preview advances normally (word 1 green, cursor on word 2);
-  5. B's final answer wins (amber mark on missed words, «Escolta»).
+  5. B's final answer wins (amber mark on missed words, «paraules ambre»).
 Exits 1 with a FAIL line per regression. Does not replace the team trials (#16).
 Needs `pip install playwright && python -m playwright install chromium` (dev only, not in requirements.txt).
 """
@@ -37,7 +37,7 @@ SNAP = """() => { const s = [...document.querySelectorAll('#frase span')];
 
 
 def words(page) -> list[str]:
-    return page.evaluate("[...document.querySelectorAll('#frase span')].map(s => s.textContent.trim())")
+    return page.evaluate("[...document.querySelectorAll('#frase span[data-fase=actual]')].map(s => s.textContent.trim())")
 
 
 def reply(route, body: dict) -> None:
@@ -104,9 +104,10 @@ def main() -> int:
             page.route("**/api/llegir/segueix", preview)
             page.route("**/api/llegir/intent", final)
             page.goto(url + "/static/llegir/biblioteca.html")
-            page.wait_for_selector(".llibre")
+            page.wait_for_selector("#graella a.tapa")
             page.get_by_role("link", name="El drac petit", exact=False).tap()
             page.wait_for_selector("#frase span")
+            page.wait_for_selector(".llibre-cos[data-estat=obert]", timeout=8000)
             page.wait_for_timeout(600)
             check(len(words(page)) >= 3, f"reader: sentence has enough words to follow ({len(words(page))})")
             box = page.locator("#llegeix").bounding_box()
@@ -174,8 +175,8 @@ def main() -> int:
             with page.expect_response("**/api/llegir/intent", timeout=10000):
                 touch("touchEnd")
             page.wait_for_function("document.querySelector('#frase span.falta')", timeout=5000)
-            check("Escolta" in page.locator("#missatge").inner_text() and page.evaluate(SNAP)["amber"] > 0,
-                  "B final: amber mark and «Escolta» win over the previews")
+            check("paraules ambre" in page.locator("#missatge").inner_text() and page.evaluate(SNAP)["amber"] > 0,
+                  "B final: amber mark and «paraules ambre» win over the previews")
             shot(page, "retry-5-B-final.png")
             br.close()
     finally:
