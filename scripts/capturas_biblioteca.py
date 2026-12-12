@@ -45,10 +45,25 @@ def ajustos(tema: str) -> str:
 IDS: list[str] = []  # the first six tales as the page orders them, filled on the first load
 
 
+def assigna(data: dict, n: int = 14) -> None:
+    """«Per a tu» shows the teacher's tales: the first `n` count as assigned (in the browser only)."""
+    for c in data.get("contes", [])[:n]:
+        c["assignat"] = True
+        c["mode_assignat"] = c.get("mode_assignat") or "veu"
+
+
+def amb_mestra(route) -> None:
+    r = route.fetch()
+    data = r.json()
+    assigna(data)
+    route.fulfill(response=r, body=json.dumps(data), headers={**r.headers, "content-type": "application/json"})
+
+
 def mestria(route) -> None:
     """The first six tales get levels 0-5: pages read edited into the API reply (games go in localStorage)."""
     r = route.fetch()
     data = r.json()
+    assigna(data)
     for c in data.get("contes", []):
         if c["id"] in IDS:
             k = IDS.index(c["id"])
@@ -63,7 +78,7 @@ def main() -> int:
     ap.add_argument("--url")
     ap.add_argument("--port", type=int, default=8019)
     ap.add_argument("--chromium")
-    ap.add_argument("--nomes", choices=["tot", "salts"], default="tot", help="only the jumps (slowed down 3x)")
+    ap.add_argument("--nomes", choices=["tot", "salts", "tots"], default="tot", help="only the jumps (slowed down 3x)")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -79,14 +94,16 @@ def main() -> int:
         with sync_playwright() as pw:
             br = pw.chromium.launch(executable_path=a.chromium, args=["--use-fake-ui-for-media-stream"])
 
-            def obre(nom_disp: str, tema: str, extra: str = "", mestres: bool = False):
+            def obre(nom_disp: str, tema: str, extra: str = "", mestres: bool = False, mestra: bool = True):
                 ctx = br.new_context(**(ESCRIPTORI if nom_disp == "escriptori" else MOBIL), color_scheme="dark" if tema == "fosc" else "light")
                 ctx.add_init_script(PERFIL + ajustos(tema) + "sessionStorage.removeItem('saltacontes.biblioteca.on');" + extra)
                 page = ctx.new_page()
                 if mestres:
                     page.route("**/api/llegir/biblioteca*", mestria)
+                elif mestra:
+                    page.route("**/api/llegir/biblioteca*", amb_mestra)
                 page.goto(url + "/static/llegir/biblioteca.html")
-                page.wait_for_selector(".quadre.actiu img.carregada", timeout=15000)
+                page.wait_for_selector(".quadre.actiu img.carregada" if mestra or mestres else "#sense-assignats:not([hidden])", timeout=15000)
                 page.wait_for_timeout(700)
                 return ctx, page
 
@@ -129,6 +146,26 @@ def main() -> int:
                     foto(page, f"{disp}-{tema}-mode-explicat")
                     ctx.close()
 
+            # «Per a tu» with nothing assigned (the boy wonders, then gets bored), the line at the bottom, every tale
+            for disp in ("escriptori", "mobil") if a.nomes in ("tot", "tots") else ():
+                for tema in ("clar", "fosc"):
+                    ctx, page = obre(disp, tema, mestra=False)
+                    page.wait_for_timeout(500)
+                    foto(page, f"{disp}-{tema}-sense-assignats-dubte")
+                    page.wait_for_timeout(2600)
+                    foto(page, f"{disp}-{tema}-sense-assignats-avorrit")
+                    page.click("#obre-tots")
+                    page.wait_for_timeout(900)
+                    foto(page, f"{disp}-{tema}-tots-els-contes")
+                    n0 = page.locator("#graella .quadre").count()
+                    for _ in range(3):
+                        page.locator("#tots-cos").evaluate("e => e.scrollTo(0, e.scrollHeight)")
+                        page.wait_for_timeout(700)
+                    n1 = page.locator("#graella .quadre").count()
+                    print(disp, tema, "all tales: shown", n0, "then", n1)
+                    foto(page, f"{disp}-{tema}-tots-els-contes-mes")
+                    ctx.close()
+
             # mastery frames 0-5 (the boy at the start, six frames side by side as the carousel moves)
             for disp in ("escriptori", "mobil") if a.nomes == "tot" else ():
                 for tema in ("clar", "fosc"):
@@ -154,7 +191,7 @@ def main() -> int:
                     ctx.close()
 
             # the jumps: each type forced, frames every ~120 ms
-            for disp in ("escriptori", "mobil"):
+            for disp in ("escriptori", "mobil") if a.nomes in ("tot", "salts") else ():
                 for tipus in SALTS:
                     seq = [0.01] if tipus == "llegendari" else [0.5, (SALTS.index(tipus) + 0.5) / 4]
                     ctx, page = obre(disp, "clar")
