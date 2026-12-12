@@ -6,7 +6,7 @@
 import { $, api, perfil, veu, mantenPerGravar } from "/static/comu/api.js";
 import { pinta } from "/static/comu/escena.js";
 import { botoLliura, demanaNom, enllacSaltacontes } from "/static/comu/classroom.js";
-import { aplicaParcial, creaSeguiment, esParaula, vistaFinalPronunciacio, vistaSeguiment } from "/static/llegir/seguiment.js";
+import { aplicaParcial, creaSeguiment, esParaula, lecturaCompleta, vistaFinalPronunciacio, vistaSeguiment } from "/static/llegir/seguiment.js";
 import { muntaLlibre } from "/static/comu/llibre.js";
 import { muntaCapcalera, LLENGUES } from "/static/comu/capcalera.js";
 import { crearPersonatge } from "/static/comu/personatge.js";
@@ -14,6 +14,7 @@ import { arriba, enllacos, nota } from "/static/comu/transicio.js";
 import { ajust, movimentReduit } from "/static/comu/ajustos.js";
 import { anuncia } from "/static/comu/anuncia.js";
 import { so, reprodueix, encamina } from "/static/comu/so.js";
+import { creaAutoAtura } from "/static/llegir/autoatura.js";
 import { creaGuia, estatGuia, notaResposta, notaVeu, veuTotal } from "/static/llegir/guia.js";
 
 demanaNom();
@@ -689,7 +690,12 @@ function pintaGuia() {
   }
   if (guia.parlant) rafGuia = requestAnimationFrame(pintaGuia); // silence: freeze the fill, drop the hint, stop
 }
+// Auto-stop (#277): once fresh recognition shows the sentence fully read, the recording ends by itself after a short
+// grace, through the same stop path as a manual stop (so the last chunk is included). `micro` handle = mantenPerGravar.
+let microCtl = null, tokenAuto = null;
+const autoAtura = creaAutoAtura(() => { if (microCtl && tokenAuto) microCtl.acaba(tokenAuto); });
 function posaVeuActiva(activa) {
+  autoAtura.veu(activa);
   const on = Boolean(activa && seguiment && !seguiment.acabada);
   $("frase").classList.toggle("veu-activa", on);
   $("llegeix").classList.toggle("sent-veu", Boolean(activa));
@@ -697,6 +703,8 @@ function posaVeuActiva(activa) {
   if (!rafGuia) rafGuia = requestAnimationFrame(pintaGuia);
 }
 function reiniciaSeguiment() {
+  autoAtura.cancela();
+  tokenAuto = null;
   aturaGuia();
   seguiment = null;
   sessio++;
@@ -716,6 +724,7 @@ async function segueix(blob, signal) {
   seguiment = aplicaParcial(seguiment, r.data);
   notaResposta(guia, { abans: actualAbans, actual: seguiment.actual, paraules: seguiment.paraules.map((w) => w.text), veuEnviada });
   if (seguiment.acabada) posaVeuActiva(false);
+  if (lecturaCompleta(seguiment) && microCtl) { tokenAuto = microCtl.activa(); autoAtura.completa(Boolean(tokenAuto)); }
   // Confirmed words render at once (CSS colour fades soften batches); a staggered reveal was measured slower (#202).
   mostraFrase(ambEnganxats(vistaSeguiment(seguiment), i));
   // the book updates its spans in place: move the guide now, so the old fill never lingers on a confirmed word
@@ -853,7 +862,8 @@ new MutationObserver(() => {
 }).observe(micro, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["aria-pressed"] });
 
 let nivell = 0;
-mantenPerGravar(micro, async (blob, ms) => {
+microCtl = mantenPerGravar(micro, async (blob, ms) => {
+  autoAtura.cancela(); // final attempt is on its way: no timer may fire a second one
   $("missatge").textContent = "Un moment, que t'escolto…";
   reiniciaSeguiment(); // drop live answers still in flight; final intent is always authoritative
   const audio = new File([blob], nomAudio(blob), { type: blob.type });

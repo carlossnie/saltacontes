@@ -17,7 +17,7 @@ export const COPY = {
     right: 'Persona',
   },
   title: {
-    name: "Acompanya'm",
+    name: "Saltacontes",
     sub: 'Radar de drets',
     tagline: 'Trobem on es perden els drets i acompanyem cada persona a recuperar-los.',
   },
@@ -110,7 +110,7 @@ export const COPY = {
     line: 'La IA entén i redacta. Les regles decideixen.',
   },
   close: {
-    name: "Acompanya'm",
+    name: "Saltacontes",
     sub: 'Radar de drets',
     motto: 'Cap dret sense reclamar.',
     footer: 'AinaHack 2026 · Repte 4 · Equip 15',

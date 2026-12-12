@@ -360,4 +360,10 @@ export function mantenPerGravar(boto, onAudio, onError, onProgres, opcions = {})
   boto.addEventListener("pointerleave", e => { if (!boto.hasPointerCapture?.(e.pointerId)) para(e); });
   boto.addEventListener("contextmenu", e => e.preventDefault());
   window.addEventListener("pagehide", () => { if (actual) allibera(actual); });
+  // Programmatic end of the running recording through the normal stop path (last chunk included). `token` is the
+  // object `actual` held when the caller decided; a newer or already-finished recording is never touched.
+  return {
+    activa: () => (actual && !actual.final ? actual : null),
+    acaba: (token) => { if (token && token === actual && !actual.final) { acaba(actual); return true; } return false; },
+  };
 }
