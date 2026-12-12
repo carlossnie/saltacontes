@@ -1,6 +1,6 @@
 """Phone check (375 px, touch): screenshots of home, library, reader and the family report.
 
-  python scripts/mobil.py [--out docs/captures/mobil] [--url http://127.0.0.1:8018]
+  python scripts/mobil.py [--out docs/captures/mobil] [--url http://127.0.0.1:8018] [--chromium /path/to/chrome]
 
 Starts the backend on mock models (unless --url is given), opens Chromium as a 375x812 touch phone with a fake
 microphone, saves screenshots and checks: no horizontal scroll, tapping a word asks for a hint, holding
