@@ -96,9 +96,9 @@ def test_library_sorts_by_the_class_school_year():
     from app.domain.progres import PROGRES
     PROGRES.posa_curs("CURS5", "5è")
     r = client.get("/api/llegir/biblioteca", params={"classe": "CURS5"}).json()
-    assert r["curs"] == "5è" and r["nivell_recomanat"] == 4
+    assert r["curs"] == "5è" and r["nivell_recomanat"] == 3  # no 5è-6è level in the library: 3r-4t first
     nivells = [c["nivell"] for c in r["contes"]]
-    assert nivells[0] == 3 and nivells == sorted(nivells, key=lambda n: abs(n - 4))  # no 5è-6è tale but the team's
+    assert 4 not in nivells and nivells[0] == 3 and nivells == sorted(nivells, key=lambda n: abs(n - 3))
     PROGRES.posa_curs("CURS5", "")
 
 

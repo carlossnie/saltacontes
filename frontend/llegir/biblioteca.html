@@ -51,12 +51,38 @@
         <p>No trobo cap conte així. Provem amb uns altres?</p>
         <button type="button" class="boto-paper treu-filtres">Treu els filtres</button>
       </div>
+      <div id="sense-assignats" class="buit sense-assignats" hidden>
+        <p>Encara no tens contes assignats.</p>
+        <p class="suau">Quan la mestra te'n doni un, el trobaràs aquí. Mentrestant, pots triar-ne un tu.</p>
+        <button type="button" class="boto-paper principal" data-obre-tots>📚 Mira tots els contes</button>
+      </div>
     </section>
     <p id="comptador" class="comptador" aria-live="polite"></p>
 
     <!-- the floor where the boy stands, always in view -->
     <div id="terra" class="terra" aria-hidden="true"></div>
+
+    <!-- the line at the bottom: opens the whole library on shelves -->
+    <button type="button" id="obre-tots" class="obre-tots" aria-haspopup="dialog" aria-controls="tots">
+      <span class="ratlla" aria-hidden="true"></span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9 L12 15 L18 9"/></svg>
+      <span class="visualment-amagat">Mira tots els contes</span>
+    </button>
   </main>
+
+  <dialog id="tots" class="full tots" aria-labelledby="t-tots">
+    <div class="tots-cap">
+      <h2 id="t-tots">Tots els contes</h2>
+      <span id="n-tots" class="n-tots"></span>
+      <button type="button" class="boto-icona tanca" id="tanca-tots" aria-label="Tanca la biblioteca">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9 L12 15 L18 9"/></svg>
+      </button>
+    </div>
+    <div class="tots-cos" id="tots-cos">
+      <ul class="graella" id="graella" aria-label="Tots els contes"></ul>
+      <p class="tots-mes" id="tots-mes" aria-live="polite"></p>
+    </div>
+  </dialog>
 
   <dialog id="filtres" class="full filtres" aria-labelledby="t-filtres">
     <form method="dialog" class="filtres-cos">

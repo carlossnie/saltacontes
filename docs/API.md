@@ -41,10 +41,10 @@ default `"DEMO"`) key the in-memory progress; nothing is stored. Children are ne
 ### Llegir (`llegir`)
 #### `GET /api/llegir/contes` → `{ "contes": [{ "id", "titol", "autor", "nivell", "nivell_etiqueta", "edat_min", "edat_max", "tipus", "genere", "generes", "epoca", "portada", "resum", "frases", "pagines", "destacat" }], "llengues": { "es": "castellà", … }, "catalegs": { … }, "edats": [3..8] }`
 Returns the full unified library (curated Saltacontes originals + all scraped corpus books), all with uniform `/static/comu/portades/<id>.webp` covers and ready for `llegir`, `jocs`, `parlar` and `mestre`. `nivell_etiqueta` = school years (`"P3-P5"`, `"1r-2n"`, `"3r-4t"`, `"5è-6è"`).
-#### `GET /api/llegir/biblioteca?alumne=&classe=` → `{ "contes": [{ …as above, "pagines_llegides", "assignat", "mode_assignat", "data_lliurament" }], "catalegs": { … }, "edats": [3..8], "curs": "2n"|null, "nivell_recomanat": 0|1|3|4 }`
+#### `GET /api/llegir/biblioteca?alumne=&classe=` → `{ "contes": [{ …as above, "pagines_llegides", "assignat", "mode_assignat", "data_lliurament" }], "catalegs": { … }, "edats": [3..8], "curs": "2n"|null, "nivell_recomanat": 0|1|3 }`
 `curs`: the class school year the teacher set (`/api/mestre/curs`); `nivell_recomanat`: the library level it maps to
-(1r-2n → 1, 3r-4t → 3, 5è-6è → 4; no school year → 1, newcomer classes). Tales by «Equip MondongoTV» (the team's demo
-tales) are left out unless the teacher assigned them (#289).
+(1r-2n → 1, 3r-4t and 5è-6è → 3; no school year → 1, newcomer classes). Tales by «Equip MondongoTV» (the team's demo
+tales) and 5è-6è tales (level 4) are left out unless the teacher assigned them (#289).
 `mode_assignat`: the teacher's reading mode for an assigned tale, `"veu"` (aloud, word by word) or `"lliure"` (on
 their own, `llegir/index.html?lliure=1`); `null` when the tale is not assigned. The library opens assigned tales in
 that mode whatever the child's own toggle says.
