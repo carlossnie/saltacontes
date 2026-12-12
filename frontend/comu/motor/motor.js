@@ -272,23 +272,52 @@ export class Escena {
 
   /** Draw a place; `extra` is SVG the caller adds (a fallback prop for places the style does not draw). */
   lloc(id, extra = "") {
-    this.capa("fons").innerHTML = this.fonsCau(this.estil.fons(id)) + extra;
+    const fons = this.estil.fons(id);
+    this.capa("fons").innerHTML = `<g class="fons-viu">${fons}</g>` + extra;
+    this.fonsCau(fons);
     this.capa("davant").innerHTML = this.estil.davant?.(id) ?? "";
     this.fullesAmbient(id === "bosc");
   }
 
   /**
-   * A background drawn through an SVG filter (the boiling-ink feDisplacementMap) is baked once into an <image>:
-   * the browser rasterises it a single time and camera pans/zooms only move a cached bitmap instead of re-running
-   * the filter every frame. Same pixels, same look; unfiltered backgrounds stay live DOM.
+   * A background drawn through an SVG filter (the boiling-ink feDisplacementMap) is rasterised once into a bitmap
+   * <image>: camera pans/zooms then move cached pixels instead of re-running the filter every frame. The live SVG
+   * shows until the bitmap is ready (and stays if the browser cannot rasterise it). Unfiltered backgrounds stay live.
    */
   fonsCau(svg) {
-    if (!/filter="url\(#/.test(svg)) return svg;
-    const m = 40; // margin: backgrounds overdraw the viewBox a little
-    const doc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-m} ${-m} ${W + 2 * m} ${H + 2 * m}" ` +
-      `width="${(W + 2 * m) * 2}" height="${(H + 2 * m) * 2}"><defs>${this.estil.defs ?? ""}</defs>${svg}</svg>`;
-    return `<image href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(doc)}" x="${-m}" y="${-m}" ` +
-      `width="${W + 2 * m}" height="${H + 2 * m}" preserveAspectRatio="none"/>`;
+    const capa = this.capa("fons");
+    if (!/filter="url\(#/.test(svg) || typeof document === "undefined") return;
+    const m = 40, k = 2; // margin: backgrounds overdraw the viewBox; k: pixel density so zooms stay sharp
+    const w = W + 2 * m, h = H + 2 * m;
+    const doc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-m} ${-m} ${w} ${h}" width="${w * k}" height="${h * k}">` +
+      `<defs>${this.estil.defs ?? ""}</defs>${svg}</svg>`;
+    const torn = (this._fonsTorn = (this._fonsTorn ?? 0) + 1);
+    const img = new Image();
+    img.onload = () => {
+      if (torn !== this._fonsTorn) return; // a newer place was drawn meanwhile
+      try {
+        const cv = document.createElement("canvas");
+        cv.width = w * k; cv.height = h * k;
+        cv.getContext("2d").drawImage(img, 0, 0);
+        cv.toBlob((blob) => {
+          if (!blob || torn !== this._fonsTorn) return;
+          const url = URL.createObjectURL(blob);
+          const el = document.createElementNS(NS, "image");
+          for (const [a, v] of [["x", -m], ["y", -m], ["width", w], ["height", h], ["preserveAspectRatio", "none"], ["href", url]]) el.setAttribute(a, v);
+          const posa = () => {
+            if (torn !== this._fonsTorn) return URL.revokeObjectURL(url);
+            const viu = capa.querySelector(":scope > .fons-viu");
+            if (viu) viu.replaceWith(el);
+            if (this._fonsUrl) URL.revokeObjectURL(this._fonsUrl);
+            this._fonsUrl = url;
+          };
+          const pre = new Image(); // decode the bitmap off-DOM first so the swap is seamless
+          pre.onload = posa;
+          pre.src = url;
+        });
+      } catch { /* tainted canvas: keep the live SVG */ }
+    };
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(doc)}`;
   }
 
   /** Subtle drifting leaves in forest scenes (ambient life only, paused under reduced motion). */
