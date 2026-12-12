@@ -61,7 +61,8 @@ Set on the actor (`data-emocio`) so every style can show its face; the body lang
 Each place is a background (far, middle, ground layers) plus anchors and, if needed, a `davant` layer that can hide
 actors (door frame, cave mouth, waves). Places: `castell`, `bosc`, `mar`, `platja`, `muntanya`, `casa`, `escola`,
 `ciutat`, `riu`, `cova`, `cel` (no ground: everyone flies or floats). When `lloc` is `null`, keep the previous one.
-Changing place = a transition (cross-fade, a page-turn in the drawn style, a curtain in the shadow theatre).
+Changing place = a transition (cross-fade, a page-turn in the drawn style, a curtain in the shadow theatre). A pack that defines `transicio`
+owns it ([estils.md](estils.md)); otherwise the engine cross-fades.
 
 ## Characters (`personatges`): rig archetypes
 
@@ -70,8 +71,8 @@ Share rigs so every action works for every character; styles draw them different
 | Archetype | Characters | Parts |
 | --- | --- | --- |
 | Biped child/adult | `nena`, `nen`, `princesa`, `cavaller`, `bruixa` | cos, cap, braç-e, braç-d, cama-e, cama-d (+ cabell, capa, barret with trailing springs) |
-| Quadruped | `gat`, `gos`, `llop`, `conill` | cos, cap, cua, pota-e, pota-d (front/back pairs), orelles |
-| Winged | `drac`, `ocell` | cos, cap, cua, ala, pota-e, pota-d (as in the prototype) |
+| Quadruped | `gat`, `gos`, `llop`, `conill` | cos, cap, cua, pota-e, pota-d (front/back pairs), orelles; optional far legs pota-e2, pota-d2 and knees `*-baix` |
+| Winged | `drac`, `ocell` | cos, cap, cua, ala, pota-e, pota-d (as in the prototype); optional far legs and knees as quadrupeds |
 | Swimmer | `peix` | cos, cap, cua, aleta (no legs; `caminar` becomes swimming in air or a hop) |
 
 Pivots, eye centres (`data-ull`) and the body centre (`centre`) are fixed per archetype so the same action code
