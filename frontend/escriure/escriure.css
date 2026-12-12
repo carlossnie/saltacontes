@@ -194,6 +194,45 @@ body.gravant .quadern, body.gravant .mou-zona { opacity: .45; pointer-events: no
 @media (min-width: 120rem) and (min-height: 70rem) { :root { font-size: calc(125% * var(--escala-ui, 1)); } }
 @media (min-width: 200rem) and (min-height: 112rem) { :root { font-size: calc(175% * var(--escala-ui, 1)); } }
 
+/* ── the boy's kind notes after «Fes-ho moure»: one at a time (before, after, why), never a scroll ── */
+.bombolla-paper.revisio { z-index: 30; pointer-events: auto; width: min(23rem, 92vw); max-width: none;
+  display: grid; grid-template-columns: 1fr auto; align-items: start; gap: .45rem .5rem; padding: .6rem .7rem .85rem 1.05rem; font-weight: 400; }
+.revisio-titol { grid-column: 1; grid-row: 1; margin: .5rem 0 0; font-weight: 700; line-height: 1.3; }
+.revisio-tanca { grid-column: 2; grid-row: 1; min-width: 2.75rem; min-height: 2.75rem; margin: -.2rem -.2rem 0 0; color: var(--tinta); }
+.revisio-passos { grid-column: 1 / -1; display: flex; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.revisio-passos li { width: .7rem; height: .7rem; border-radius: 50% 45% 52% 48%; background: var(--full-2); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tinta) 25%, transparent);
+  transition: background-color .3s, transform .3s var(--ease-salt); }
+.revisio-passos li.ara { background: var(--girasol, hsl(45 90% 55%)); transform: scale(1.3); box-shadow: none; }
+.revisio-passos li.fet { background: hsl(150 45% 40%); box-shadow: none; }
+.revisio-passos li.deixat { background: color-mix(in srgb, var(--tinta) 30%, var(--full)); box-shadow: none; }
+.revisio-pas { grid-column: 1 / -1; display: grid; gap: .35rem; }
+.revisio-frase { display: grid; gap: .1rem; margin: 0; padding: .4rem .65rem .45rem; border-radius: .8rem .95rem .75rem 1rem; line-height: 1.35; }
+.revisio-frase.abans { background: color-mix(in srgb, var(--girasol, hsl(45 90% 55%)) 14%, var(--full)); }
+.revisio-frase.ara { background: color-mix(in srgb, hsl(150 45% 45%) 15%, var(--full)); }
+.revisio-etiqueta { font-size: .78em; font-weight: 700; letter-spacing: .02em; color: var(--tinta-suau); }
+.revisio-text { font-size: 1.1em; overflow-wrap: anywhere; }
+.revisio-frase s { padding: 0 .12em; border-radius: .25em; color: hsl(34 70% 30%); text-decoration-color: hsl(34 80% 45%); text-decoration-thickness: 2px;
+  background: color-mix(in srgb, var(--girasol, hsl(45 90% 55%)) 30%, transparent); } /* amber, never red */
+.revisio-frase strong { padding: 0 .12em; border-radius: .25em; color: hsl(150 55% 22%); background: color-mix(in srgb, hsl(150 50% 45%) 25%, transparent); }
+[data-contrast="alt"] .revisio-frase s, [data-contrast="alt"] .revisio-frase strong { color: var(--tinta); }
+.revisio-perque { margin: .1rem 0 0; padding-left: 1.6rem; font-size: .95em; line-height: 1.4; color: var(--tinta); position: relative; }
+.revisio-perque::before { content: "💡"; position: absolute; left: 0; top: -.05em; }
+.revisio-botons { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .5rem; margin-top: .15rem; }
+.revisio-botons .boto-paper { min-height: 2.75rem; padding-inline: 1rem; }
+.revisio-totes { flex-basis: 100%; justify-self: start; padding: .3rem 0; border: 0; background: none; color: var(--tinta-suau); font: inherit; font-size: .9em;
+  text-decoration: underline dotted; text-underline-offset: .2em; cursor: pointer; min-height: 2.25rem; text-align: left; }
+.revisio-totes:hover { color: var(--tinta); }
+.bombolla-paper.revisio.acaba { width: auto; min-width: 12rem; }
+.bombolla-paper.revisio.acaba .revisio-titol { font-size: 1.1em; }
+[data-moviment="ple"] .bombolla-paper.revisio.canvi .revisio-pas { animation: revisio-pas .32s var(--ease-salt); }
+@keyframes revisio-pas { from { opacity: 0; translate: 1.2rem 0; } }
+/* the word under review, lit on the sheet (mirror layer) */
+.mirall .revisant { border-radius: .3em .35em .28em .32em; background: color-mix(in srgb, var(--girasol, hsl(45 90% 55%)) 45%, transparent);
+  box-shadow: 0 0 0 .15em color-mix(in srgb, var(--girasol, hsl(45 90% 55%)) 45%, transparent); }
+[data-moviment="ple"] .mirall .revisant { animation: ambre-entra .5s var(--ease-salt) both; }
+/* on a phone: a slip over the bottom of the screen, no tail */
+.bombolla-paper.revisio.fixa { position: fixed; left: 50%; bottom: max(.8rem, env(safe-area-inset-bottom)); translate: -50% 0; }
+.bombolla-paper.revisio.fixa::after { display: none; }
 /* the page-turn corners keep their size on hover (only the peel's opacity and the cursor answer the pointer) */
 @media (hover: hover) {
   .escriptor .cantonada:hover { width: 3.2rem; height: 3.2rem; top: calc(var(--ph) - 3.2rem); }

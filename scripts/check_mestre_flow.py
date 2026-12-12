@@ -153,7 +153,7 @@ def run(page, context, url, classe, progress, classroom_create, mobile):
     expect(mestra_chip).to_be_visible()
     press(mestra_chip, mobile)
     expect(mestra_chip).to_have_attribute("aria-checked", "true")
-    expect(page.locator("#comptador")).to_have_text("1 de 1")
+    expect(page.locator("#pista > li.quadre")).to_have_count(1)  # one assigned tale (no counter since the library redesign)
     active_link = page.locator("#pista .quadre.actiu a.tapa")
     expect(active_link).to_have_attribute("data-id", "drac-petit")
     expect(page.locator("#pista .quadre.actiu .segell")).to_be_visible()

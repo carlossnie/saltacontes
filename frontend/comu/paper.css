@@ -112,6 +112,9 @@ h1, h2, h3 { margin: 0; font-weight: 700; }
 .boto-icona:hover { background: hsl(var(--ombra-color) / .08); }
 [data-tema="fosc"] .boto-icona:hover { background: hsl(42 80% 80% / .12); }
 .boto-icona:active { transform: scale(.92); }
+/* sun/moon (comu/boto-tema.js): a small spin when it switches */
+.boto-tema.gira svg { animation: gira-tema .5s var(--ease-salt); }
+@keyframes gira-tema { from { rotate: -100deg; scale: .4; opacity: 0; } to { rotate: 0deg; scale: 1; opacity: 1; } }
 
 /* paper button: a cut-out strip of paper */
 .boto-paper { display: inline-flex; align-items: center; justify-content: center; gap: var(--e2); min-height: 3rem;

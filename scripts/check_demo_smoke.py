@@ -484,9 +484,11 @@ def _check_biblioteca_ui(page) -> list[str]:
     tales_count = page.locator("#pista > li").count()
     if tales_count < 1:
         issues.append("carousel #pista has no tales")
-    counter_before = (page.locator("#comptador").text_content() or "").strip()
-    if not counter_before:
-        issues.append("#comptador is empty")
+    for sel in ("#sala", "#coleccions", "#obre-filtres", "#terra"):
+        if not page.locator(sel).is_visible():
+            issues.append(f"{sel} not visible")
+    if page.locator("#graella .quadre").count() < 1:
+        issues.append("the whole library under the carousel (#graella) is empty")
     if tales_count > 1 and page.locator("#seguent").is_visible():
         page.locator("#seguent").click()
         page.wait_for_timeout(150)
@@ -497,14 +499,13 @@ def _check_biblioteca_ui(page) -> list[str]:
     else:
         page.locator("#tanca-filtres").click()
 
+    # «Mira tots els contes» scrolls down to the whole library under the carousel (a section, not a dialog)
     page.locator("#obre-tots").click()
-    if not page.locator("#tots[open]").is_visible():
-        issues.append("all-tales dialog #tots did not open")
-    else:
-        page.wait_for_selector("#graella > li", timeout=5000)
-        if page.locator("#graella > li").count() < 1:
-            issues.append("all-tales grid #graella is empty")
-        page.locator("#tanca-tots").click()
+    page.wait_for_timeout(900)
+    if not page.locator("#t-tots").is_visible() or page.evaluate("document.querySelector('#t-tots').getBoundingClientRect().top > innerHeight"):
+        issues.append("«Mira tots els contes» did not scroll down to #tots")
+    elif page.locator("#graella > li").count() < 1:
+        issues.append("all-tales grid #graella is empty")
     return issues
 
 

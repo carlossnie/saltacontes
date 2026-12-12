@@ -82,13 +82,14 @@ def main() -> int:
             check(no_hscroll(page), "home: no horizontal scroll")
 
             page.goto(url + "/static/llegir/biblioteca.html")
-            page.locator("[data-obre-tots]").tap()  # «Per a tu» is empty with nothing assigned: open every tale
+            page.locator("[data-obre-tots]").tap()  # «Per a tu» is empty with nothing assigned: glide down to every tale
             page.wait_for_selector("#graella .quadre a.tapa img.carregada")
+            page.wait_for_timeout(700)
             page.screenshot(path=str(out / "2-biblioteca.png"), full_page=True)
             check(no_hscroll(page), "library: no horizontal scroll")
-            check(page.evaluate("document.documentElement.scrollHeight <= innerHeight + 1"), "library: no vertical scroll")
+            check(page.evaluate("document.getElementById('tots').getBoundingClientRect().top < innerHeight / 2"), "library: the button glides down to every tale")
             n0 = page.locator("#graella .quadre").count()
-            page.locator("#tots-cos").evaluate("e => e.scrollTo(0, e.scrollHeight)")
+            page.evaluate("scrollTo(0, document.documentElement.scrollHeight)")
             page.wait_for_timeout(800)
             check(n0 == 20 and page.locator("#graella .quadre").count() > n0, "library: every tale, 20 more on scrolling down")
             page.locator("#graella .quadre a.tapa").first.tap()
