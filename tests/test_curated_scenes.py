@@ -20,11 +20,10 @@ EXPECTED_STICKERS: dict[str, set[tuple[str, str]]] = {
     "gat-de-la-platja": {("galleda", "🪣"), ("sol", "☀"), ("poma", "🍎")},
     "la-princesa-i-el-pesol": {
         ("príncep", "🤴"),
-        ("món", "🗺"),
-        ("rei", "🤴"),
+        ("rei", "👑"),
         ("vestits", "👗"),
-        ("sabates", "👢"),
-        ("reina", "👸"),
+        ("sabates", "👞"),
+        ("reina", "👑"),
         ("llit", "🛏"),
         ("pèsol", "🫛"),
     },
@@ -113,10 +112,27 @@ def test_princess_page_6_keeps_reina_llit_and_pesol():
     tale = contes.conte("la-princesa-i-el-pesol")
     page6 = tale["pagines"][6]
     stickers = [(x["paraula"].lower(), x["emoji"]) for x in page6["escena"].get("extres", [])]
-    assert stickers == [("reina", "👸"), ("llit", "🛏"), ("pèsol", "🫛")]
+    assert stickers == [("reina", "👑"), ("llit", "🛏"), ("pèsol", "🫛")]
 
 
 def test_no_extra_words_are_not_treated_as_adjectives():
     # «cor» is in NO_EXTRA (not NO_DIBUIX), so «generós» after «un cor» must not become a noun sticker.
     ex = extres("La bruixa té un cor generós.", ["cor", "generós"], ["bruixa"], {"bruixa": "bruixa"})
     assert ex == []
+
+
+def test_off_topic_words_are_filtered_and_corrected_stickers(monkeypatch):
+    """#373: «el món» draws no map; rei/reina wear a crown, not a prince/princess face; concrete nouns still work."""
+    e = enriqueix(None, "Va fer un gran viatge pel món.", None, conte=True)
+    assert not e or all(x["paraula"] != "món" for x in e.get("extres", []))
+    e = enriqueix(None, "El rei i la reina portaven sabates.", None, conte=True)
+    got = {x["paraula"]: x["emoji"] for x in e["extres"]}
+    assert got.get("rei") == "👑" and got.get("reina") == "👑"
+
+
+def test_escriure_concrete_nouns_still_become_stickers():
+    for frase, emoji in [("Hi havia un unicorn.", "🦄"), ("La nena portava un barret.", "👒")]:
+        e = enriqueix(escena_de(frase, None)[0], frase, None)
+        assert emoji in {x.get("emoji") for x in e["extres"]}, frase
+    e = enriqueix(None, "La bruixa portava una corona.", None)
+    assert e and any(x["paraula"] == "corona" for x in e["extres"])
