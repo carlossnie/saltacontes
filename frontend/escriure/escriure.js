@@ -494,9 +494,6 @@ function mostraRevisio({ correccions, missatge }) {
     pintaMirall();
     const valor = text.value;
     const vora = entorn(valor, i, c.original.length);
-    const num = document.createElement("p");
-    num.className = "revisio-num";
-    num.textContent = notes.length > 1 ? `${pas + 1} de ${notes.length}` : "";
     const perque = document.createElement("p");
     perque.className = "revisio-perque";
     perque.textContent = c.per_que;

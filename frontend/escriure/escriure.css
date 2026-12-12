@@ -209,18 +209,19 @@ body.gravant .quadern, body.gravant .mou-zona { opacity: .45; pointer-events: no
 .revisio-frase { display: grid; gap: .1rem; margin: 0; padding: .4rem .65rem .45rem; border-radius: .8rem .95rem .75rem 1rem; line-height: 1.35; }
 .revisio-frase.abans { background: color-mix(in srgb, var(--girasol, hsl(45 90% 55%)) 14%, var(--full)); }
 .revisio-frase.ara { background: color-mix(in srgb, hsl(150 45% 45%) 15%, var(--full)); }
-.revisio-etiqueta { font-size: .78em; font-weight: 700; letter-spacing: .02em; color: var(--tinta-suau); }
+.revisio-etiqueta { font-size: .78em; font-weight: 700; letter-spacing: .02em; color: var(--tinta); }
 .revisio-text { font-size: 1.1em; overflow-wrap: anywhere; }
-.revisio-frase s { padding: 0 .12em; border-radius: .25em; color: hsl(34 70% 30%); text-decoration-color: hsl(34 80% 45%); text-decoration-thickness: 2px;
+.revisio-frase s { padding: 0 .12em; border-radius: .25em; color: hsl(34 80% 21%); text-decoration-color: hsl(34 80% 45%); text-decoration-thickness: 2px;
   background: color-mix(in srgb, var(--girasol, hsl(45 90% 55%)) 30%, transparent); } /* amber, never red */
-.revisio-frase strong { padding: 0 .12em; border-radius: .25em; color: hsl(150 55% 22%); background: color-mix(in srgb, hsl(150 50% 45%) 25%, transparent); }
+.revisio-frase strong { padding: 0 .12em; border-radius: .25em; color: hsl(150 60% 16%); background: color-mix(in srgb, hsl(150 50% 45%) 25%, transparent); }
 [data-contrast="alt"] .revisio-frase s, [data-contrast="alt"] .revisio-frase strong { color: var(--tinta); }
 .revisio-perque { margin: .1rem 0 0; padding-left: 1.6rem; font-size: .95em; line-height: 1.4; color: var(--tinta); position: relative; }
 .revisio-perque::before { content: "💡"; position: absolute; left: 0; top: -.05em; }
 .revisio-botons { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .5rem; margin-top: .15rem; }
 .revisio-botons .boto-paper { min-height: 2.75rem; padding-inline: 1rem; }
+.revisio-botons .principal { background: color-mix(in srgb, var(--accio) 80%, black); } /* white text keeps 4.5:1 in both themes */
 .revisio-totes { flex-basis: 100%; justify-self: start; padding: .3rem 0; border: 0; background: none; color: var(--tinta-suau); font: inherit; font-size: .9em;
-  text-decoration: underline dotted; text-underline-offset: .2em; cursor: pointer; min-height: 2.25rem; text-align: left; }
+  text-decoration: underline dotted; text-underline-offset: .2em; cursor: pointer; min-height: 2.75rem; text-align: left; }
 .revisio-totes:hover { color: var(--tinta); }
 .bombolla-paper.revisio.acaba { width: auto; min-width: 12rem; }
 .bombolla-paper.revisio.acaba .revisio-titol { font-size: 1.1em; }
