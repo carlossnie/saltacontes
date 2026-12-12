@@ -7,7 +7,9 @@ const CLAU = "saltacontes.ajustos";
 
 /** Defaults, grouped by the sections of the settings page (configuracio/). */
 export const PER_DEFECTE = {
-  perfil: { avatar: "taronja" },
+  perfil: {},
+  // what the boy wears (comu/armari.js: wardrobe and coins; comu/personatge.js draws it)
+  armari: { avatar: "taronja", vestit: {} },
   lectura: { mode: "veu", midaLlibre: "normal", velocitatEscolta: 1, marques: "tot", traduccio: "toc",
     tolerancia: "estandard", micro: "toca" },
   so: { volumVeu: 1, volumEfectes: 1 },

@@ -37,14 +37,50 @@
         <p>Prova amb una d'aquestes paraules:</p>
         <div class="suggeriments" id="suggeriments"></div>
       </div>
+      <div class="familia" data-familia="jo" role="group" aria-labelledby="f-jo">
+      <p class="titol-familia" id="f-jo">Jo i el meu Saltacontes</p>
       <section id="perfil" class="seccio" data-color="girasol" aria-labelledby="t-perfil">
         <div class="cap-seccio"><h2 id="t-perfil">Perfil</h2></div>
         <div class="perfil-graella">
-          <div class="mirall" id="mirall" aria-hidden="true"><span class="cap-gran" id="cap-gran"></span></div>
+          <div class="retrat" id="retrat" aria-hidden="true"></div>
           <div class="ajustos" data-ajustos="perfil"></div>
         </div>
       </section>
 
+      <section id="armari" class="seccio" data-color="malva" aria-labelledby="t-armari">
+        <div class="cap-seccio"><h2 id="t-armari">Armari</h2></div>
+        <div class="armari" data-cerca="armari roba vestir personatge barret ulleres pentinat cabells pell samarreta pantalons sabates capa monedes botiga comprar">
+          <div class="aparador">
+            <div class="escenari" id="escenari" role="img" aria-label="El teu Saltacontes"><span class="focus-llum" aria-hidden="true"></span></div>
+            <div class="poses" role="group" aria-label="Mou el Saltacontes">
+              <button type="button" class="boto-rodo" data-gir="esquerra" aria-label="Gira'l a l'esquerra"></button>
+              <button type="button" class="boto-paper petit" data-pose="saluda">Saluda</button>
+              <button type="button" class="boto-paper petit" data-pose="salta">Salta</button>
+              <button type="button" class="boto-paper petit" data-pose="balla">Balla</button>
+              <button type="button" class="boto-rodo" data-gir="dreta" aria-label="Gira'l a la dreta"></button>
+            </div>
+            <div class="emprovador" id="emprovador" role="status" hidden></div>
+          </div>
+          <div class="botiga">
+            <div class="moneder">
+              <span class="moneda gran" aria-hidden="true"></span>
+              <p class="saldo"><span id="saldo" class="xifra">0</span> <span id="saldo-nom">monedes</span></p>
+              <span class="noves" id="noves" aria-hidden="true" hidden></span>
+              <details class="com-guanyar">
+                <summary>Com en guanyo?</summary>
+                <ul id="com-guanyar"></ul>
+                <p id="desglos" class="nota"></p>
+              </details>
+            </div>
+            <div class="parts" id="parts" role="tablist" aria-label="Parts del Saltacontes"></div>
+            <div class="peces" id="peces" role="radiogroup"></div>
+          </div>
+        </div>
+      </section>
+      </div>
+
+      <div class="familia" data-familia="llegir" role="group" aria-labelledby="f-llegir">
+      <p class="titol-familia" id="f-llegir">Llegir i escoltar</p>
       <section id="lectura" class="seccio" data-color="salvia" aria-labelledby="t-lectura">
         <div class="cap-seccio"><h2 id="t-lectura">Lectura</h2></div>
         <figure class="mostra-llibre" id="mostra-lectura">
@@ -64,9 +100,20 @@
         <div class="ajustos" data-ajustos="idioma"></div>
       </section>
 
+      </div>
+
+      <div class="familia" data-familia="veure" role="group" aria-labelledby="f-veure">
+      <p class="titol-familia" id="f-veure">Com es veu</p>
       <section id="aparenca" class="seccio" data-color="girasol" aria-labelledby="t-aparenca">
         <div class="cap-seccio"><h2 id="t-aparenca">Aparença</h2></div>
-        <div class="ajustos" data-ajustos="aparenca"></div>
+        <div class="amb-mostra">
+          <figure class="mostra-pagina" id="mostra-pagina" aria-hidden="true">
+            <div class="mini-cap"><span class="mini-fletxa"></span><span class="mini-logo"></span><span class="mini-cara"></span></div>
+            <div class="mini-cos"><span class="mini-portada"></span><span class="mini-text"></span><span class="mini-text curt"></span><span class="mini-boto">Llegeix</span></div>
+            <figcaption>Així es veuen les pàgines</figcaption>
+          </figure>
+          <div class="ajustos" data-ajustos="aparenca"></div>
+        </div>
       </section>
 
       <section id="accessibilitat" class="seccio" data-color="salvia" aria-labelledby="t-accessibilitat">
@@ -74,10 +121,15 @@
         <figure class="mostra-llibre" id="mostra-accessibilitat">
           <p class="text-mostra" lang="ca"></p>
           <figcaption class="no-essencial">Prova-ho aquí: el text canvia mentre tries.</figcaption>
+          <span class="bola-moviment" aria-hidden="true"></span>
         </figure>
         <div class="ajustos" data-ajustos="accessibilitat"></div>
       </section>
 
+      </div>
+
+      <div class="familia" data-familia="info" role="group" aria-labelledby="f-info">
+      <p class="titol-familia" id="f-info">Informació</p>
       <section id="privacitat" class="seccio" data-color="malva" aria-labelledby="t-privacitat">
         <div class="cap-seccio"><h2 id="t-privacitat">Privacitat</h2></div>
         <div class="ajustos text-llarg">
@@ -161,6 +213,7 @@
           </div>
         </div>
       </section>
+      </div>
     </div>
   </main>
 
