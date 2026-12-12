@@ -18,10 +18,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
+import struct
 import subprocess
 import sys
+import tempfile
+import wave
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -159,8 +163,8 @@ def run_stale_preview_check(br, url: str, check, shot) -> None:
                 held[who["now"]].append((route, ws))
                 return
             n = len(ws)
-            reply(route, {"paraules": [{"text": w, "estat": "ok" if k < 1 else "pendent"} for k, w in enumerate(ws)],
-                          "actual": 1 if n > 1 else 0, "acabada": False, "encerts": 1, "total": n,
+            reply(route, {"paraules": [{"text": w, "estat": "ok" if k < 2 else "pendent"} for k, w in enumerate(ws)],
+                          "actual": 2 if n > 2 else n, "acabada": False, "encerts": min(2, n), "total": n,
                           "llegida": False, "sentit": ""})
 
         def final(route):
@@ -697,6 +701,158 @@ def run_stalls_and_asr_failures(br, url: str, mobile: bool, check, shot) -> None
         ctx.close()
 
 
+def _make_speech_silence_wav() -> str:
+    """Create a 3.5 s 16 kHz mono WAV: 0.9 s 440 Hz tone (speech) + 2.6 s silence (end-of-speech grace)."""
+    tmp = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
+    tmp.close()
+    sr = 16000
+    tone = [int(0.25 * 32767 * math.sin(2 * math.pi * 440 * i / sr)) for i in range(int(sr * 0.9))]
+    silence = [0] * int(sr * 2.6)
+    with wave.open(tmp.name, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(struct.pack(f"<{len(tone) + len(silence)}h", *(tone + silence)))
+    return tmp.name
+
+
+def run_autostop_retry_check(pw, chromium: str | None, url: str, check, shot) -> None:
+    """#487: completing a missed-word retry (middle word) or a full-sentence retry (0 confirmed words) automatically
+    stops the mic after the end-of-speech grace without any manual tap, while incomplete previews never auto-stop."""
+    wav_path = _make_speech_silence_wav()
+    br = pw.chromium.launch(
+        executable_path=chromium,
+        args=FAKE_MIC + [f"--use-file-for-fake-audio-capture={wav_path}"],
+    )
+    ctx, page, errors = open_reader(br, url, mobile=False)
+    try:
+        state = {
+            "phase": "s0_miss",
+            "s0_previews": 0,
+            "s1_previews": 0,
+            "intents": [],
+        }
+
+        def forward(endpoint: str):
+            def handler(route):
+                body = route.request.post_data_buffer or b""
+                fetes = parse_field(body, "fetes")
+                frase = parse_field(body, "frase") or "0"
+                phase = state["phase"]
+                if endpoint == "segueix":
+                    if phase == "s0_miss":
+                        text = "Hi havia"
+                    elif phase == "s0_retry":
+                        state["s0_previews"] += 1
+                        # First preview is unrelated/incomplete (must NOT auto-stop); second confirms "drac"
+                        text = "bosc" if state["s0_previews"] == 1 else "drac"
+                    elif phase == "s1_zero":
+                        text = "zzz"
+                    else:  # s1_full_retry
+                        state["s1_previews"] += 1
+                        # First preview skips middle word "estava" (must NOT auto-stop); second rescues it at tail
+                        text = (
+                            "El drac trist perquè no tenia amics."
+                            if state["s1_previews"] == 1
+                            else "El drac trist perquè no tenia amics estava"
+                        )
+                else:
+                    state["intents"].append((phase, frase, fetes))
+                    if phase == "s0_miss":
+                        text = "Hi havia una vegada un petit que vivia al bosc."
+                    elif phase == "s0_retry":
+                        text = "drac"
+                    elif phase == "s1_zero":
+                        text = "zzz"
+                    else:
+                        text = "El drac trist perquè no tenia amics estava"
+                form = {"conte": parse_field(body, "conte") or "drac-petit", "frase": frase, "text": text}
+                if fetes:
+                    form["fetes"] = fetes
+                real = ctx.request.post(f"{url}/api/llegir/{endpoint}", multipart=form)
+                route.fulfill(status=real.status, content_type="application/json", body=real.body())
+            return handler
+
+        page.route("**/api/llegir/segueix", forward("segueix"))
+        page.route("**/api/llegir/intent", forward("intent"))
+        goto_drac_petit(page, url)
+
+        # 1) Sentence 0: miss middle word "drac" (index 5) -> enters missed-word retry
+        toggle_mic(page, False)
+        wait_recording(page, True)
+        page.wait_for_timeout(800)
+        with page.expect_response("**/api/llegir/intent", timeout=10000):
+            toggle_mic(page, False)
+        wait_recording(page, False)
+        page.wait_for_function("document.querySelectorAll('#frase span[data-frase=\"0\"].pendent').length === 1", timeout=5000)
+
+        # 2) Missed-word retry: DO NOT tap mic to stop! First preview is incomplete, second completes -> auto-stop!
+        state["phase"] = "s0_retry"
+        toggle_mic(page, False)
+        wait_recording(page, True)
+        # Wait for the 1st (incomplete) preview and verify mic is still recording after grace
+        deadline = 6000
+        while state["s0_previews"] < 1 and deadline > 0:
+            page.wait_for_timeout(150)
+            deadline -= 150
+        page.wait_for_timeout(800)
+        check(
+            page.get_attribute("#llegeix", "aria-pressed") == "true" and len(state["intents"]) == 1,
+            f"autostop-retry: incomplete middle-word preview does not prematurely auto-stop (previews={state['s0_previews']}, intents={len(state['intents'])})",
+        )
+        # Wait for the 2nd preview ("drac") + end-of-speech grace to auto-stop the mic on its own
+        page.wait_for_function("document.querySelector('#frase span[data-frase=\"1\"][data-fase=\"actual\"]')", timeout=12000)
+        wait_recording(page, False, timeout=5000)
+        check(
+            len(state["intents"]) == 2 and state["intents"][1][0] == "s0_retry",
+            f"autostop-retry: middle-word retry auto-stopped mic and completed sentence 0 ({state['intents']})",
+        )
+        shot(page, "autostop-1-middle-retry.png")
+
+        # 3) Sentence 1: 0 confirmed words -> full-sentence retry (all 8 words pending)
+        page.wait_for_timeout(700)
+        state["phase"] = "s1_zero"
+        toggle_mic(page, False)
+        wait_recording(page, True)
+        page.wait_for_timeout(800)
+        with page.expect_response("**/api/llegir/intent", timeout=10000):
+            toggle_mic(page, False)
+        wait_recording(page, False)
+        page.wait_for_function("document.querySelectorAll('#frase span[data-frase=\"1\"].pendent').length === 8", timeout=5000)
+
+        # 4) Full-sentence retry: DO NOT tap mic to stop! 1st preview skips "estava", 2nd rescues it -> auto-stop!
+        state["phase"] = "s1_full_retry"
+        toggle_mic(page, False)
+        wait_recording(page, True)
+        deadline = 6000
+        while state["s1_previews"] < 1 and deadline > 0:
+            page.wait_for_timeout(150)
+            deadline -= 150
+        page.wait_for_timeout(800)
+        check(
+            page.get_attribute("#llegeix", "aria-pressed") == "true" and len(state["intents"]) == 3,
+            f"autostop-retry: full-sentence retry with skipped middle word does not prematurely auto-stop (previews={state['s1_previews']}, intents={len(state['intents'])})",
+        )
+        page.wait_for_function(
+            "(b => !b.disabled && b.getAttribute('aria-disabled') !== 'true')(document.querySelector('button.passa.endavant'))",
+            timeout=12000,
+        )
+        wait_recording(page, False, timeout=5000)
+        check(
+            len(state["intents"]) == 4 and state["intents"][3][0] == "s1_full_retry",
+            f"autostop-retry: full-sentence retry auto-stopped mic and unlocked page ({state['intents']})",
+        )
+        check(not errors, f"autostop-retry: zero console/JS errors ({errors[:3]})")
+        shot(page, "autostop-2-full-retry.png")
+    finally:
+        ctx.close()
+        br.close()
+        try:
+            os.unlink(wav_path)
+        except OSError:
+            pass
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--url")
@@ -738,6 +894,7 @@ def main() -> int:
                 run_live_kept_retry(br, url, mobile, check, shot)
                 run_stalls_and_asr_failures(br, url, mobile, check, shot)
             br.close()
+            run_autostop_retry_check(pw, a.chromium, url, check, shot)
     finally:
         if srv:
             srv.terminate()

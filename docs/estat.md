@@ -328,12 +328,26 @@ steps 5–6 if time is tight).
     recovery dropped **1920 ms → 870 ms (-54.7%)**; steady background noise (0.015 RMS) onset → first green dropped
     **1450 ms → 1150 ms (-20.7%)**; quiet voice (0.008 RMS) gained 20 ms local feedback; stop → final submission dropped
     **45 ms → 0 ms**; zero false positives, cursor jumps or lost greens.
-  - *Synthetic page timing (`dev` revision `bd7fe49`, `python scripts/check_reader_timing.py`, 375 px touch, fake mic,
-    mock providers, real `segueix` alignment on scripted transcripts):* ready target is word 0 in both runs; with `0 ms`
-    simulated delay the first confirmed green appears at **1282 ms** after capture start and subsequent visible advances
-    occur at **[1282, 2782, 5810] ms** (intervals **1500 ms** and **3028 ms**); with `400 ms` simulated delay the first
-    confirmed green appears at **1686 ms** and visible advances occur at **[1686, 3185, 6204] ms** (intervals
-    **1500 ms** and **3018 ms**).
+  - *Synthetic browser timing (`dev` revision `730f681`, `python scripts/check_reader_timing.py`, 375×812 touch phone,
+    fake mic, mock providers, real `segueix` alignment on scripted transcripts for «La princesa i el pèsol», measured
+    from capture start `aria-pressed="true"` on `#llegeix`):* ready target is **word 0** in both runs; all assertions
+    pass. With `0 ms` simulated request delay, the first confirmed green (`.ok`) appears at **1258 ms** and confirmed
+    advances occur at **[1258, 2756, 5759] ms** (`words=[[0], [0..3], [0..9]]`, subsequent gaps **[1498, 3003] ms**,
+    preview 3 unchanged). With `400 ms` simulated delay, the first confirmed green appears at **1708 ms** and confirmed
+    advances occur at **[1708, 3231, 6212] ms** (`words=[[0], [0..3], [0..9]]`, subsequent gaps **[1523, 2980] ms**,
+    preview 3 unchanged). In both runs, «Una i» confirms only word 0 (`ok=[0]`, `aprox=[]`, `amber=[]`, cursor at word
+    1) with no amber cue at any point, and the shorter «Una vegada» preview preserves every confirmed word identity and
+    the cursor (`ok [0, 1, 2, 3] → [0, 1, 2, 3]`, `actual 4 → 4`, `dropped=[]`).
+  - *Synthetic delayed-preview check (`dev` revision `730f681`, `python scripts/check_reader_slow_preview.py`, 375×812
+    touch phone, fake mic, mock providers, deterministic replies on «El drac petit», measured from capture start on
+    `#llegeix`):* first preview sent at **1195 ms** and held **4200 ms** (2.8 capture intervals) while capture keeps
+    running with **1** request in flight and nothing confirmed or pending (`actual=0`); its late provisional `aprox`
+    reply keeps `ok=0`; preview 2 follows **28 ms** after release with more audio (**4041 → 21485 bytes**) and confirms
+    words `[0, 1]` (`actual=2`); stopping while preview 3 is parked delivers final scoring in **137 ms** (`9/11`
+    confirmed `okIdx=[0..8]`, `actual=9`, `falta=2`/`pendent=2` at `[9, 10]`, `pressed="false"`), and the subsequent
+    late full-sentence answer to abandoned preview 3 changes nothing (`before == after`; 3 preview requests, 1 final
+    request, 0 page errors, 0 off-localhost requests). The script exited 1 only on its stale `#missatge` assertion
+    expecting `"Digues només …"` (removed in `#479` so the highlighted text itself cues retries; tracked in `#505`).
   - *Controlled live AINA gateway probe (12 Dec, 1 Matxa TTS utterance of «La princesa i el pèsol», 7.48 s, `whisper-large-v3-ca`):*
     gateway accepts `audio/webm` directly (**605 ms**, 30.4 KB), comparable to `audio/ogg` (**638 ms**, 28.4 KB), while
     16 kHz mono WAV is **1503 ms** (233.7 KB, 2.3× slower — rejected). Cumulative OGG/Opus scales sub-linearly
