@@ -257,8 +257,10 @@ async function juga(e, escena, { text = true, dibuixa = null, veu = null } = {})
   // stay (continuity), the oldest leave so the stage never fills up with things the text stopped talking about
   const nomenades = new Set([...(escena.extres ?? []).map((x) => `extra:${x.paraula.toLowerCase()}`),
     ...escena.accions.flatMap((x) => [x.qui, x.desti])]);
-  const velles = e.actors.filter((a) => esExtra(a) && !nomenades.has(a.id));
-  await Promise.all(velles.slice(0, Math.max(0, velles.length - RESTES)).map(async (a) => {
+  // a fish the sentence stopped naming swims off: left on the shore it reads as stranded on dry land
+  const varats = e.actors.filter((a) => !canvi && baseId(a.id) === "peix" && !ids.includes(a.id) && !nomenades.has(a.id));
+  const velles = [...varats, ...e.actors.filter((a) => esExtra(a) && !nomenades.has(a.id))];
+  await Promise.all(velles.slice(0, Math.max(varats.length, velles.length - RESTES)).map(async (a) => {
     await a.desapareix();
     e.treu(a);
   }));

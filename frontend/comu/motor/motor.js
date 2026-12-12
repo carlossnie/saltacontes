@@ -861,7 +861,8 @@ export class Actor {
     this.corre = corre;
     this.fins = x;
     const x0 = this.x;
-    await this.e.anima(Math.abs(x - x0) / vel + 0.3, (e) => (this.x = lerp(x0, x, e)));
+    const v = this.e.presa < 1 ? vel * 1.5 : vel; // a sentence that already ran long walks briskly
+    await this.e.anima(Math.abs(x - x0) / v + 0.3, (e) => (this.x = lerp(x0, x, e)));
     this.camina = this.corre = false;
     this.fins = null;
     if (corre) {
