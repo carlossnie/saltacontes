@@ -86,3 +86,21 @@ def test_ocr_module_without_tesseract(monkeypatch):
             raise AssertionError("expected OcrError")
     finally:
         ocr._binari.cache_clear(); ocr.llengues.cache_clear()
+
+
+def test_reads_a_page_the_phone_cleaned():
+    """Pages photographed at an angle, in uneven light, with a drawing or ruled lines, after the phone's cleanup
+    (tests/fixtures/ocr): the server's reader gets the sentences back."""
+    from difflib import SequenceMatcher
+    from pathlib import Path
+
+    import pytest
+
+    ocr._binari.cache_clear(); ocr.llengues.cache_clear()
+    if not ocr.disponible():
+        pytest.skip("Tesseract is not installed here")
+    dir_ = Path(__file__).parent / "fixtures" / "ocr"
+    norm = lambda s: " ".join("".join(c.lower() if c.isalnum() else " " for c in s).split())
+    for nom, text in json.loads((dir_ / "textos.json").read_text(encoding="utf-8")).items():
+        llegit = neteja(ocr.llegeix((dir_ / f"{nom}.png").read_bytes()))
+        assert SequenceMatcher(None, norm(text), norm(llegit)).ratio() >= 0.9, (nom, llegit)
