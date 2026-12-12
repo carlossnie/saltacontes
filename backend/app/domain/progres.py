@@ -41,6 +41,16 @@ class Alumne:
     corregides_escoltant: list[str] = field(default_factory=list)  # expected words corrected after listening
     respostes_tipus: list[tuple[str, bool]] = field(default_factory=list)  # (literal|inferencia, correct)
     escrits: dict[str, dict] = field(default_factory=dict)  # Escriure page id -> counts (never the text), #181
+    jocs: dict[str, dict] = field(default_factory=dict)  # game -> {partides, encerts, intents}, #203
+    practicades: Counter = field(default_factory=Counter)  # game-vocabulary words practised
+
+    def registra_joc(self, joc: str, encerts: int, intents: int, paraules: list[str]) -> None:
+        j = self.jocs.setdefault(joc, {"partides": 0, "encerts": 0, "intents": 0})
+        j["partides"] += 1
+        j["encerts"] += encerts
+        j["intents"] += intents
+        self.practicades.update(paraules)
+        self.darrera = time.time()
 
     def registra_resposta(self, tipus: str, ok: bool) -> None:
         self.respostes.append(ok)
@@ -152,6 +162,8 @@ class Alumne:
             "nivell_precisio": nivell_precisio(round(encerts / total, 2) if total else None),
             "creixement_setmanal": self.creixement(),
             "escriptura": resum_escriptura(list(self.escrits.values())),
+            "jocs": {k: dict(v) for k, v in self.jocs.items()},
+            "paraules_practicades": [w for w, _ in self.practicades.most_common(10)],
             "paraules_consultades": list(self.consultades),
             "encallades": [w for w, _ in self.encallades.most_common(5)],
             "pistes": sum(self.pistes.values()),
