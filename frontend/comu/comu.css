@@ -51,6 +51,12 @@ input, select, textarea { font: inherit; padding: .55rem .8rem; border: 2px soli
                                        text-underline-offset: .25em; text-decoration-thickness: 1.5px; }
 .frase.mode-pronunciacio .actual { color: #1D4ED8; background: #DBEAFE; text-decoration: underline solid #1D4ED8;
                                    text-underline-offset: .25em; text-decoration-thickness: 2px; }
+/* #202 provisional guide (never a classification): a blue bar fills the current target word while speech is heard
+   (--guia 0..0.9, set from llegir/guia.js) and a faint dotted blue hint may mark the next word. Same blue as the target. */
+.frase.veu-activa .actual { background-image: linear-gradient(#1D4ED8, #1D4ED8); background-repeat: no-repeat;
+                            background-position: left bottom; background-size: calc(var(--guia, 0) * 100%) 3px; }
+.frase.veu-activa span[data-guia="propera"]:not(.actual) { text-decoration: underline dotted rgba(29, 78, 216, .45);
+                                                          text-underline-offset: .3em; text-decoration-thickness: 2px; }
 .practica-caixa { margin-top: .75rem; padding: .85rem 1rem; }
 .practica-cap { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .practica-paraula-titol { font-size: 1.25rem; color: #1D4ED8; }
