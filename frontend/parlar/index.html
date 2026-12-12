@@ -21,14 +21,14 @@
         <p id="diu" class="bombolla" aria-live="polite"></p>
         <p id="sentit" class="nota" aria-live="polite"></p>
         <div class="fila botons">
+          <button type="button" id="parla" class="boto-paper principal" aria-pressed="false" aria-keyshortcuts="Space" title="Espai o un toc per començar i acabar" disabled>🎙 Parla · Espai o un toc</button>
           <button type="button" id="escolta" class="boto-paper">🔊 Escolta</button>
-          <button type="button" id="parla" class="boto-paper principal" aria-pressed="false" aria-keyshortcuts="Space" title="Espai o un toc per començar i acabar">🎙 Parla · Espai o un toc</button>
           <button type="button" id="torna" class="boto-paper" hidden>↺ Torna a començar</button>
         </div>
         <p id="missatge" class="nota" aria-live="polite"></p>
         <p id="classroom" class="fila" hidden></p>
         <details id="sense-micro" class="nota"><summary>⌨️ Sense micròfon</summary>
-          <form id="escrit" class="fila"><input id="text" placeholder="Escriu-ho aquí" aria-label="Escriu-ho aquí" autocomplete="off" maxlength="1000" enterkeyhint="send"><button class="boto-paper principal">Envia</button></form>
+          <form id="escrit" class="fila"><input id="text" dir="auto" placeholder="Escriu-ho aquí" aria-label="Escriu-ho aquí" autocomplete="off" maxlength="1000" enterkeyhint="send" disabled><button id="envia" class="boto-paper principal" disabled>Envia</button></form>
         </details>
       </div>
     </div>

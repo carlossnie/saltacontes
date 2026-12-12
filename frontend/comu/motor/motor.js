@@ -590,6 +590,7 @@ export class Actor {
       this.parts[el.dataset.part] = {el, px, py, rot: new Molla(0, cfg.f, cfg.z), base: 0};
     }
     this.ulls = [...this.g.querySelectorAll("[data-ull]")].map((el) => ({el, c: el.dataset.ull.split(" ").map(Number)}));
+    this.nines = [...this.g.querySelectorAll(".nina")]; // optional pupils that follow the gaze
     const cos = est.molles?.cos ?? {f: 3, z: 0.35};
     this.sx = new Molla(1, cos.f, cos.z);
     this.sy = new Molla(1, cos.f, cos.z);
@@ -650,20 +651,84 @@ export class Actor {
     this.py = this.y + this.alt;
     const P = this.parts;
     const fwd = this.vx * this.dir;
-    if (this.camina) this.fase += ((Math.abs(ax) * dt) / (this.corre ? 140 : 95)) * Math.PI; // a step every ~95 px
-    const sw = Math.sin(this.fase);
-    const pas = this.corre ? 40 : 28;
+    // ── gait: a real step cycle, not a sine. Each leg has its own phase u (0…1): a stance, where the hip sweeps
+    // back at ground speed so the foot stays planted, then a quicker swing forward with the knee folded.
+    // Bipeds alternate (0, ½); quadrupeds that draw far legs walk the four-beat lateral sequence
+    // (hind, fore, other hind, other fore) and trot on diagonals when running.
+    const cicle = this.cicle ??= this.mesuraPassa();
+    if (this.camina) this.fase += ((Math.abs(ax) * dt) / (this.corre ? cicle.passa * 1.5 : cicle.passa)) * 2 * Math.PI;
+    const u0 = ((this.fase / (2 * Math.PI)) % 1 + 1) % 1;
+    const A = this.corre ? cicle.A * 1.35 : cicle.A, S = this.corre ? 0.42 : 0.62, B = this.corre ? 70 : 48;
+    const pas = (desfase) => {
+      const u = (u0 + desfase) % 1;
+      if (u < S) { // stance: planted foot, a small give of the knee as the weight lands
+        const k = u / S;
+        return { cuixa: lerp(-A, A, k), genoll: 0.18 * B * Math.sin(Math.PI * k) };
+      }
+      const k = (u - S) / (1 - S), e = k * k * (3 - 2 * k); // swing: lift, carry forward, reach
+      return { cuixa: lerp(A, -A * 1.05, e), genoll: B * Math.sin(Math.PI * Math.min(1, k * 1.15)) };
+    };
     const set = (nom, v) => P[nom] && (P[nom].rot.t = P[nom].base + v);
-    set("cua", clamp(-fwd * 0.05 + this.vy * 0.03, -35, 35) + 7 * soroll(t * 0.45, this.seed));
-    set("ala", this.vola ? 38 * Math.sin(t * 2 * Math.PI * 3.2) - 10 : 5 * soroll(t * 0.35, this.seed + 2));
-    set("ala-d", this.vola ? 34 * Math.sin(t * 2 * Math.PI * 3.2 - 0.7) - 8 : 4 * soroll(t * 0.35, this.seed + 3));
-    set("cap", this.mira.x * 6 + clamp(this.vy * 0.015, -14, 14) + (this.camina ? 3 * Math.sin(this.fase * 2) : 0));
-    set("pota-e", this.camina ? pas * sw : this.vola ? -25 : 0);
-    set("pota-d", this.camina ? -pas * sw : this.vola ? -15 : 0);
-    set("braç-e", this.camina ? -22 * sw : 3 * soroll(t * 0.3, this.seed + 4));
-    set("braç-d", this.camina ? 22 * sw : -3 * soroll(t * 0.3, this.seed + 5));
+    const fixa = (nom, v) => { // kinematic while walking: the leg must follow the cycle exactly, or the foot slides
+      const p = P[nom];
+      if (!p) return;
+      p.rot.t = p.base + v;
+      p.rot.x = p.rot.t;
+      p.rot.v = 0;
+    };
+    const salta = !this.vola && this.alt < -6; // airborne in a hop: legs tuck, arms rise
+    const quad = !!P["pota-e2"];
+    const DESFASE = quad ? (this.corre ? { "pota-e": 0, "pota-d2": 0, "pota-d": 0.5, "pota-e2": 0.5 } : { "pota-e": 0, "pota-d": 0.25, "pota-e2": 0.5, "pota-d2": 0.75 })
+      : { "pota-e": 0, "pota-d": 0.5 };
+    for (const [cama, d] of Object.entries(DESFASE)) {
+      if (!P[cama]) continue;
+      if (this.camina) {
+        const g = pas(d);
+        fixa(cama, g.cuixa);
+        fixa(`${cama}-baix`, g.genoll);
+      } else if (this.vola) { // flying: legs trail back and hang, knees folded
+        set(cama, cama.includes("e") ? -24 : -14);
+        set(`${cama}-baix`, 34);
+      } else if (salta) {
+        set(cama, -22);
+        set(`${cama}-baix`, 50);
+      } else {
+        set(cama, 1.5 * soroll(t * 0.25, this.seed + cama.length)); // weight shifting while standing
+        set(`${cama}-baix`, 0);
+      }
+    }
+    // arms swing against the legs (left arm with the right leg), elbows of a run held higher; up in a hop
+    const gE = pas(DESFASE["pota-d"] ?? 0.5), gD = pas(DESFASE["pota-e"] ?? 0);
+    const bracos = this.corre ? 1.2 : 0.75;
+    set("braç-e", this.camina ? -gE.cuixa * bracos : salta ? -55 : 3 * soroll(t * 0.3, this.seed + 4));
+    set("braç-d", this.camina ? -gD.cuixa * bracos : salta ? -65 : -3 * soroll(t * 0.3, this.seed + 5));
+    // wings: a fast power downstroke and a slower recovery; held open to glide when coming down
+    this.batec = (this.batec ?? 0) + dt * (this.vola ? (this.vy < -40 ? 3.6 : 2.8) : 0);
+    const w = this.batec % 1, glide = this.vola && this.vy > 60;
+    const ala = w < 0.38 ? lerp(32, -48, ease.inOut(w / 0.38)) : lerp(-48, 32, ease.inOut((w - 0.38) / 0.62));
+    set("ala", this.vola ? (glide ? -8 + 4 * Math.sin(t * 3) : ala) : 4 * soroll(t * 0.35, this.seed + 2) + (this.camina ? 3 * Math.sin(this.fase) : 0));
+    // far wing (styles that draw it): the same beat a touch later, so the pair never moves as one flat piece
+    const w2 = (this.batec + 0.06) % 1, ala2 = w2 < 0.38 ? lerp(28, -42, ease.inOut(w2 / 0.38)) : lerp(-42, 28, ease.inOut((w2 - 0.38) / 0.62));
+    set("ala-d", this.vola ? (glide ? -6 + 3 * Math.sin(t * 3 - 0.7) : ala2) : 4 * soroll(t * 0.35, this.seed + 3));
+    // tail: lags behind motion, wags with the stride (twice per cycle), lifts in a hop, streams out in flight
+    set("cua", clamp(-fwd * 0.05 + this.vy * 0.03, -35, 35) + 7 * soroll(t * 0.45, this.seed) +
+      (this.camina ? (this.corre ? 9 : 6) * Math.sin(this.fase * 2 + 1) : 0) + (salta ? -12 : 0) + (this.vola ? 4 * Math.sin(this.batec * 2 * Math.PI + 2) : 0));
+    // body: leans into the walk, pitches with the flight path; the head counters the body so the eyes stay level,
+    // nods with each step and looks where it goes
     const marxa = this.camina ? (this.corre ? 10 : 4) * this.dir : 0;
     this.rot.t = (this.vola ? clamp((Math.atan2(this.vy, Math.abs(this.vx) + 1) * 180) / Math.PI, -40, 40) * 0.45 : marxa) + this.inclina;
+    set("cap", this.mira.x * 6 - this.rot.x * this.dir * 0.55 + clamp(this.vy * 0.012, -10, 10) +
+      (this.camina ? (this.corre ? 4 : 2.5) * Math.sin(this.fase * 2) : 0) + (this.vola ? 3 * Math.sin(this.batec * 2 * Math.PI + 1) : 0));
+    // secondary parts (optional, styles that draw them): they react to their parent's motion through their own
+    // springs, which gives overlap and follow-through instead of rigid pieces
+    const vel = (nom) => P[nom]?.rot.v ?? 0;
+    const cos = clamp(-this.vy * 0.04, -12, 12) - fwd * 0.015; // body drag: up/down and forward speed
+    for (const [b, g] of [["braç-e-baix", gE], ["braç-d-baix", gD]]) // elbows bend more as the arm swings forward
+      set(b, this.camina ? -(this.corre ? 70 : 12 + 0.7 * Math.max(0, g.cuixa * bracos)) : salta ? -25 : -6 + 2 * soroll(t * 0.3, this.seed + b.length));
+    set("testa", P.cap ? -(P.cap.rot.x - P.cap.base) * 0.7 + (this.camina ? 2 * Math.sin(this.fase * 2 + 0.6) : 0) + 2 * soroll(t * 0.4, this.seed + 7) : 0);
+    set("cua-punta", clamp(-vel("cua") * 0.14, -32, 32) + 6 * soroll(t * 0.6, this.seed + 3));
+    set("cabell", clamp(-vel("cap") * 0.18 + cos * 1.4, -28, 28));
+    set("cabell2", clamp(-vel("cap") * 0.15 + cos * 1.2, -24, 24));
     for (const p of Object.values(P)) p.rot.pas(dt);
     this.sx.pas(dt);
     this.sy.pas(dt);
@@ -682,10 +747,18 @@ export class Actor {
     }
   }
 
+  /** Stride for feet that do not slide: chord of the hip swing (2·L·sin A) over the stance share. */
+  mesuraPassa() {
+    const p = this.parts["pota-e"] ?? this.parts["pota-d"];
+    const L = Math.max(30, Math.abs(p?.py ?? 60)) * this.s, A = 24;
+    return { A, passa: clamp((2 * L * Math.sin((A * Math.PI) / 180)) / 0.62, 55, 120) };
+  }
+
   pinta() {
     const t = this.e.t;
     const resp = 1 + (this.dormint ? 0.04 : 0.022) * Math.sin(t * 2 * Math.PI * (this.dormint ? 0.2 : 0.32) + this.seed);
-    const bob = this.camina ? -Math.abs(Math.sin(this.fase)) * (this.corre ? 14 : 9) : this.vola ? 6 * Math.sin(t * 2 * Math.PI * 3.2 + 1.2) : 0;
+    const bob = this.camina ? -(0.5 - 0.5 * Math.cos(this.fase * 2)) * (this.corre ? 12 : 6)
+      : this.vola ? 7 * Math.cos(((this.batec ?? 0) % 1) * 2 * Math.PI) : 0;
     const tr = this.tremola ? this.tremola * soroll(t * 24, this.seed + 9) : 0;
     const c = this.centre * this.s;
     this.g.setAttribute("transform", `translate(${(this.x + tr).toFixed(1)} ${(this.y + this.alt + bob).toFixed(1)})`);
@@ -704,6 +777,10 @@ export class Actor {
     }
     const ull = Math.min(this.parpella, this.parpellaMax).toFixed(3);
     for (const u of this.ulls) u.el.setAttribute("transform", `translate(${u.c[0]} ${u.c[1]}) scale(1 ${ull}) translate(${-u.c[0]} ${-u.c[1]})`);
+    if (this.nines.length) {
+      const nx = `translate(${(this.mira.x * 2.6).toFixed(2)} ${(-Math.abs(this.mira.x) * 0.8).toFixed(2)})`;
+      for (const n of this.nines) n.setAttribute("transform", nx);
+    }
   }
 
   // ── building blocks ──

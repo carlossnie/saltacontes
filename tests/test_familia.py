@@ -40,3 +40,14 @@ def test_family_sees_only_their_child_and_writes_nothing():
 def test_family_page_is_served():
     r = client.get("/static/familia/index.html")
     assert r.status_code == 200 and "familia.js" in r.text
+    assert 'class="salta" href="#contingut"' in r.text
+    assert '<main id="contingut">' in r.text
+    assert 'label for="alumne"' in r.text and 'label for="classe"' in r.text
+    assert 'role="status" aria-live="polite"' in r.text
+
+    css = client.get("/static/familia/familia.css")
+    assert css.status_code == 200
+    assert '[data-tema="fosc"]' in css.text
+    assert '[data-contrast="alt"]' in css.text
+    assert '@media (forced-colors: active)' in css.text
+    assert '@media print' in css.text

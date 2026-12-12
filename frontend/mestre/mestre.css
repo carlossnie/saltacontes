@@ -34,7 +34,7 @@ input, select, textarea { --text: var(--tinta); --text-suau: var(--tinta-suau); 
   width: min(100% - 2.5rem, 84rem); margin: 1.4rem auto 3rem; align-items: start; }
 
 /* ---------- buttons (as on the login) ---------- */
-.boto { font: var(--t0)/1 var(--titol); color: #fff; background: var(--tomaquet); border: 0; border-radius: 2rem;
+.boto { font: var(--t0)/1 var(--titol); color: #fff; background: color-mix(in srgb, var(--tomaquet) 90%, var(--tomaquet-fosc)); border: 0; border-radius: 2rem;
   padding: .8rem 1.3rem .9rem; cursor: pointer; box-shadow: 0 .25rem 0 var(--tomaquet-fosc); transition: transform .12s, box-shadow .12s; }
 .boto:hover { transform: translateY(-1px); box-shadow: 0 .35rem 0 var(--tomaquet-fosc); }
 .boto:active { transform: translateY(.2rem); box-shadow: 0 .05rem 0 var(--tomaquet-fosc); }
@@ -65,15 +65,16 @@ input[type="search"], select, #input-nom { font: 1rem var(--lletra); color: var(
 input[type="search"] { flex: 1; min-width: 12rem; }
 
 /* ---------- sidebar: classes ---------- */
-.classes { position: sticky; top: 1rem; display: grid; gap: .8rem; }
+.classes { position: sticky; top: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; }
 .classes h2 { font: var(--t1)/1.1 var(--titol); }
-.llista-classes { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.llista-classes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; }
 .classe-boto { width: 100%; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: .5rem;
   font: inherit; color: var(--text); background: var(--full); border: 2px solid var(--plec); border-radius: .8rem;
   padding: .6rem .8rem; cursor: pointer; transition: border-color .12s, transform .12s; }
 .classe-boto:hover { border-color: var(--text); }
-.classe-boto[aria-current="true"] { background: var(--girasol-pastel); border-color: var(--text); box-shadow: 0 .2rem 0 var(--tinta); }
-.classe-nom { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.classe-boto[aria-current="true"] { background: var(--girasol-pastel); color: hsl(28 40% 12%); border-color: var(--text); box-shadow: 0 .2rem 0 var(--tinta); }
+.classe-boto[aria-current="true"] .classe-codi { color: hsl(28 30% 22%); background: hsl(0 0% 100% / .55); }
+.classe-nom { min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .classe-codi { font-size: .78rem; letter-spacing: .06em; color: var(--text-suau); background: var(--full-2);
   padding: .05rem .45rem; border-radius: 1rem; flex: none; }
 .form-nova { display: grid; gap: .55rem; padding: .9rem; background: var(--full); border: 2px dashed var(--plec); border-radius: 1rem; }
@@ -89,6 +90,8 @@ input[type="search"] { flex: 1; min-width: 12rem; }
 .codi-caixa .boto-text { color: var(--paper); text-decoration-color: hsl(42 76% 95.9% / .4); font-size: .85rem; }
 
 [data-tema="fosc"] .codi-caixa, [data-tema="fosc"] .recomanacio { border: 2px solid var(--text-suau); }
+/* dark: the dimmed paper behind paper (--full-2) needs a deeper soft ink to keep AA */
+[data-tema="fosc"] :is(.classe-codi, .xip.suau) { color: color-mix(in srgb, var(--tinta-suau) 50%, var(--tinta)); }
 
 /* ---------- tabs and tools ---------- */
 .eines { display: flex; justify-content: space-between; align-items: center; gap: .8rem; flex-wrap: wrap;
@@ -118,13 +121,13 @@ input[type="search"] { flex: 1; min-width: 12rem; }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.4rem, 1fr)); gap: .8rem; }
 #fitxa-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 640px) { #fitxa-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.kpi { border: 2px solid var(--tinta); border-radius: .3rem 1.1rem .4rem 1rem; padding: .75rem .95rem .8rem; }
+.kpi { --tinta-kpi: hsl(28 40% 12%); color: var(--tinta-kpi); border: 2px solid var(--tinta); border-radius: .3rem 1.1rem .4rem 1rem; padding: .75rem .95rem .8rem; }
 .kpi.girasol { background: var(--girasol-pastel); }
 .kpi.salvia { background: var(--salvia-pastel); }
 .kpi.malva { background: var(--malva-pastel); }
 .kpi:nth-child(3n+1) { rotate: -.5deg; } .kpi:nth-child(3n+2) { rotate: .4deg; }
 .kpi b { display: block; font: var(--t2)/1.05 var(--titol); }
-.kpi span { font-size: .88rem; color: var(--text-suau); }
+.kpi span { font-size: .88rem; color: hsl(28 30% 22%); } /* pastel card stays light in dark mode: fixed dark ink */
 
 .xips { display: flex; gap: .35rem; flex-wrap: wrap; align-items: center; }
 .xip { font-size: .85rem; padding: .12rem .6rem; border-radius: 1rem; background: var(--full-2); border: 1.5px solid var(--plec); }
@@ -273,7 +276,8 @@ th[aria-sort="descending"] .ordena::after { content: " ↓"; color: var(--tomaqu
   .recomanacio { --text: #000; --text-suau: #333; background: none; color: #000; }
   .recomanacio h3 { color: #000; }
   .taula tr { break-inside: avoid; }
-  .segment input:not(:checked) + span { color: #bbb; }
+  .segment input:not(:checked) + span { color: #555; font-weight: 400; }
+  .segment input:checked + span { background: #000; color: #fff; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 

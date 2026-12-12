@@ -1,35 +1,49 @@
 /* Families page on the Paper theme (comu/paper.css tokens): cards are raised paper with ink text in light and dark. */
+.capcalera .logo { min-height: 44px; align-items: center; }
 main { max-width: 52rem; margin: 0 auto; padding: var(--e3) var(--e3) var(--e5); overflow-wrap: anywhere; }
 .cap-familia { display: flex; align-items: baseline; gap: var(--e3); flex-wrap: wrap; margin-bottom: var(--e2); }
 h1 { font: var(--t3, 1.8rem)/1.15 var(--titol, var(--lletra)); }
 h2 { margin-top: var(--e3); }
 .estat { color: var(--text-suau); font-size: .85rem; }
-.estat.proves::before { content: "● "; color: var(--llum); }
-.estat.reals::before { content: "● "; color: var(--ok); }
+.estat.proves::before { content: "● "; content: "● " / ""; color: var(--repassa); }
+.estat.reals::before { content: "● "; content: "● " / ""; color: var(--ok); }
+[data-tema="fosc"] .estat.proves::before { color: var(--llum); }
+[data-tema="fosc"] .estat.reals::before { color: hsl(94.5 58% 60%); }
 .nota { color: var(--text-suau); font-size: .9rem; }
-.fila { display: flex; gap: var(--e2); flex-wrap: wrap; align-items: center; margin: var(--e3) 0; }
-.targeta { background: var(--full); color: var(--tinta); border-radius: var(--r-tall); box-shadow: var(--ombra-1);
-  padding: var(--e3); margin: var(--e3) 0; }
+.fila { display: flex; gap: var(--e2); flex-wrap: wrap; align-items: flex-end; margin: var(--e3) 0; }
+.targeta { background: var(--full); color: var(--tinta); border: 1px solid transparent; border-radius: var(--r-tall);
+  box-shadow: var(--ombra-1); padding: var(--e3); margin: var(--e3) 0; }
 .targeta h3 { margin-bottom: var(--e2); }
 .targeta label { display: inline-flex; flex-direction: column; gap: var(--e1); font-weight: 700; max-width: 100%; }
-main input { font: inherit; color: var(--tinta); background: #fff; border: 2px solid var(--plec); border-radius: var(--r-xip);
-  padding: .5rem .7rem; min-height: 44px; max-width: 100%; }
-main button { cursor: pointer; font-weight: 700; color: var(--tinta); background: var(--llum); border: 0; border-radius: var(--r-xip);
-  padding: .6rem 1.1rem; min-height: 44px; box-shadow: var(--ombra-1); }
-.resum { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--e2); margin: var(--e3) 0; }
-.resum > div { background: var(--full); color: var(--tinta); border-radius: var(--r-xip); box-shadow: var(--ombra-1);
-  padding: var(--e2) var(--e3); display: flex; flex-direction: column; }
+main input { font: inherit; color: var(--tinta); background: color-mix(in srgb, var(--full) 55%, #fff);
+  border: 2px solid var(--tinta-suau); border-radius: var(--r-xip); padding: .5rem .7rem; min-height: 44px; max-width: 100%; }
+main button { cursor: pointer; font-weight: 700; color: var(--tinta); background: var(--llum); border: 2px solid transparent;
+  border-radius: var(--r-xip); padding: .6rem 1.1rem; min-height: 44px; box-shadow: var(--ombra-1);
+  transition: transform .15s var(--ease-salt), filter .15s; }
+main button:hover { filter: brightness(.95); }
+main button:active { transform: scale(.98); }
+[data-tema="fosc"] .targeta :focus-visible { --focus: var(--tinta); }
+[data-contrast="alt"] main input, [data-contrast="alt"] main button { border-color: var(--tinta); }
+[data-contrast="alt"][data-tema="fosc"] #imprimeix { border-color: var(--paper); }
+.resum { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: var(--e2); margin: var(--e3) 0; }
+.resum > div { background: var(--full); color: var(--tinta); border: 1px solid transparent; border-radius: var(--r-xip);
+  box-shadow: var(--ombra-1); padding: var(--e2) var(--e3); display: flex; flex-direction: column; }
 .resum b { font-size: 1.5rem; }
 .targeta ul { margin: 0; padding-left: 1.2rem; }
 @media (max-width: 480px) {
   .targeta label, #form input { width: 100%; }
-  #form button { width: 100%; }
+  #form button, #imprimeix { width: 100%; }
+}
+@media (forced-colors: active) {
+  .targeta, .resum > div, main button { border-color: CanvasText; }
+  main input { border-color: CanvasText; }
 }
 @media print {
-  body { background: #fff !important; color: #000; }
+  [data-moviment="redueix"] *, *, *::before, *::after { transition: none !important; animation: none !important; }
+  html, body { background: #fff !important; color: #000 !important; }
   .capcalera, .regla, .salta, .cap-familia, main > p, #form, #imprimeix { display: none !important; }
   main { max-width: none; padding: 0; }
-  .targeta, .resum > div { box-shadow: none; border: 1px solid #999; background: #fff; color: #000; }
-  h2 { color: #000; }
-  #resum, #contes, #paraules { break-inside: avoid; }
+  .targeta, .resum > div { box-shadow: none; border: 1px solid #666; background: #fff !important; color: #000 !important; }
+  h2, h3 { color: #000 !important; }
+  #resum, #resum > div, #contes, #paraules { break-inside: avoid; }
 }

@@ -10,26 +10,26 @@
   <link rel="stylesheet" href="/static/comu/paper.css">
   <link rel="stylesheet" href="/static/jocs/jocs.css">
 </head>
-<body>
+<body class="pagina-jocs">
   <a class="salta" href="#jocs">Salta als jocs</a>
   <header class="capcalera"></header>
-  <main class="jocs" id="jocs">
+  <main class="jocs" id="jocs" tabindex="-1">
     <h1>Jocs</h1>
 
     <section id="menu">
-      <p class="nota">Tria un joc. Pots jugar tantes vegades com vulguis!</p>
+      <p class="nota no-essencial">Tria un joc. Pots jugar tantes vegades com vulguis!</p>
       <div class="jocs-menu">
-        <button type="button" class="joc-carta" data-joc="troba"><b>Troba-la a l'escena</b><span>Escolta la paraula i toca-la al dibuix.</span></button>
-        <button type="button" class="joc-carta" data-joc="pont"><b>Pont de llengües</b><span>Uneix cada paraula amb la de la teva llengua.</span></button>
-        <button type="button" class="joc-carta" data-joc="memory"><b>Memory parlant</b><span>Troba les parelles: el dibuix i la paraula.</span></button>
-        <button type="button" class="joc-carta" data-joc="completa"><b>Completa la frase</b><span>Escriu la paraula que falta i mira com es mou.</span></button>
+        <button type="button" class="joc-carta" data-joc="troba"><b>Troba-la a l'escena</b><span class="no-essencial">Escolta la paraula i toca-la al dibuix.</span></button>
+        <button type="button" class="joc-carta" data-joc="pont"><b>Pont de llengües</b><span class="no-essencial">Uneix cada paraula amb la de la teva llengua.</span></button>
+        <button type="button" class="joc-carta" data-joc="memory"><b>Memory parlant</b><span class="no-essencial">Troba les parelles: el dibuix i la paraula.</span></button>
+        <button type="button" class="joc-carta" data-joc="completa"><b>Completa la frase</b><span class="no-essencial">Escriu la paraula que falta i mira com es mou.</span></button>
       </div>
     </section>
 
     <section id="joc" hidden>
       <div class="joc-cap">
         <button type="button" class="secundari" id="torna">← Tots els jocs</button>
-        <h2 id="titol-joc"></h2>
+        <h2 id="titol-joc" tabindex="-1"></h2>
       </div>
       <div id="contingut"></div>
       <p id="avis-joc" class="avis-joc" aria-live="polite"></p>

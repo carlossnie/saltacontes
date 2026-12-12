@@ -23,6 +23,21 @@ function senseMicro(msg, enfoca = true) {
 }
 const potGravar = !!(navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined" && isSecureContext);
 let conte = null, portadaActual = null, preguntes = [], k = -1, darrer = ""; // k = -1: retelling; k >= 0: answering preguntes[k]
+let gravant = false;
+
+function actualitzaEscrit() {
+  const desactivat = gravant || !conte || k >= preguntes.length;
+  $("text").disabled = desactivat;
+  $("envia").disabled = desactivat;
+}
+
+function mostraSentit(text) {
+  const el = $("sentit");
+  if (!text) { el.replaceChildren(); return; }
+  const fragment = document.createElement("bdi");
+  fragment.textContent = text;
+  el.replaceChildren("He entès: «", fragment, "»");
+}
 
 function mostraPortada() {
   if (!portadaActual) return;
@@ -66,6 +81,7 @@ async function obre(id) {
   ocupat = false;
   conte = null;
   $("parla").disabled = true;
+  actualitzaEscrit();
   $("text").value = "";
   aturaVeu();
   const r = await api(`/api/parlar/${encodeURIComponent(id)}`);
@@ -77,6 +93,7 @@ async function obre(id) {
   $("escenari").replaceChildren();
   if (!r.ok) { $("diu").textContent = r.error; $("parla").disabled = true; return; }
   conte = id;
+  actualitzaEscrit();
   portadaActual = r.data.portada || null;
   diu(r.data.salutacio, r.data.escena);
 }
@@ -106,12 +123,18 @@ async function enviaAra(extra, actual) {
     await diu(r.data.resposta + (k >= 0 ? ` ${preguntes[k].pregunta}` : ""), r.data.escena);
     return;
   }
-  $("sentit").textContent = r.data.sentit ? `He entès: «${r.data.sentit}»` : "";
+  mostraSentit(r.data.sentit);
   if (k < 0) preguntes = r.data.preguntes;
   k++;
   const seguent = k < preguntes.length ? ` ${preguntes[k].pregunta}` : " Gràcies per parlar amb mi!";
   await diu(r.data.resposta + seguent, r.data.escena);
-  if (k >= preguntes.length) { $("parla").disabled = true; $("torna").hidden = false; lliura(); }
+  if (k >= preguntes.length) {
+    $("torna").hidden = false;
+    if (["parla", "text", "envia"].includes(document.activeElement?.id)) $("torna").focus();
+    $("parla").disabled = true;
+    actualitzaEscrit();
+    lliura();
+  }
 }
 
 // The talk is over: «Lliura a Classroom» (a link to talk about that tale; what the child said is never sent).
@@ -124,10 +147,13 @@ function lliura() {
 }
 
 $("escolta").onclick = () => darrer && digues(darrer);
-$("torna").onclick = () => obre(conte);
+$("torna").onclick = () => {
+  if (document.activeElement === $("torna")) $("escolta").focus();
+  obre(conte);
+};
 $("escrit").onsubmit = (e) => {
   e.preventDefault();
-  if (!$("text").value.trim() || $("parla").disabled) return;
+  if (!$("text").value.trim() || $("text").disabled) return;
   envia({ text: $("text").value });
   $("text").value = "";
 };
@@ -137,9 +163,10 @@ mantenPerGravar($("parla"), (blob) => {
 }, (msg) => senseMicro(`${msg} També m'ho pots escriure aquí sota.`), null, {
   alterna: true,
   ocupat(on) {
+    gravant = on;
     if (on) aturaVeu();
-    for (const id of ["conte", "cerca-conte", "escolta", "text"]) $(id).disabled = on;
-    $("escrit").querySelector("button").disabled = on;
+    for (const id of ["conte", "cerca-conte", "escolta"]) $(id).disabled = on;
+    actualitzaEscrit();
   },
   inici() { $("missatge").textContent = "Espai o un toc per acabar. Esc per cancel·lar."; },
 });

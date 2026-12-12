@@ -75,7 +75,7 @@ const NOM_SECCIO = Object.fromEntries(SECCIONS.map((s) => [s.id, s.nom]));
 
 const ACCENTS = [["central", "Central"], ["balear", "Balear"], ["nord-occidental", "Nord-occidental"], ["valencia", "Valencià"]];
 // styles offered to children (inici.js used the same four; «Plastilina» stays in the gallery)
-const ESTILS_APP = [["drac_pintat", "Drac pintat"], ["dibuixat", "Conte dibuixat"], ["paper", "Paper retallat"], ["ombres", "Ombres xineses"]];
+const ESTILS_APP = [["drac_pintat", "Drac pintat"], ["dibuixat", "Conte dibuixat"], ["paper", "Paper retallat"], ["ombres", "Ombres xineses"], ["vectorial", "Món vectorial"]];
 // "drac" in each home language (as entrar/ shows it): the preview of the word help
 const DRAC = { es: "dragón", en: "dragon", fr: "dragon", ar: "تنين", uk: "дракон", ro: "dragon", ru: "дракон",
   zh: "龙", pt: "dragão", ur: "اژدہا", am: "ዘንዶ" };

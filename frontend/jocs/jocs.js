@@ -4,7 +4,7 @@
 // word and the sentence animates, parsed like Escriure). Kind feedback only: no score is shown to the child.
 import { $, api, digues, estat, perfil } from "/static/comu/api.js";
 import { botoLliura, demanaNom, enllacSaltacontes } from "/static/comu/classroom.js";
-import { pinta } from "/static/comu/escena.js";
+import { escenaDe, pinta } from "/static/comu/escena.js";
 import { dibuix } from "/static/comu/dibuixos.js";
 import { so } from "/static/comu/so.js";
 import { muntaCapcalera } from "/static/comu/capcalera.js";
@@ -40,6 +40,13 @@ const avis = (text, to = "") => {
 const BE = ["Molt bé!", "Genial!", "Ho has trobat!", "Fantàstic!", "Bravo!"];
 const QUASI = ["Gairebé! Prova-ho una altra vegada.", "Uix, aquesta no. Torna-hi!", "Quasi! Escolta-la un altre cop."];
 const atzar = (a) => a[Math.floor(Math.random() * a.length)];
+
+function pintaJoc(stage, escena, opcions) {
+  const torn = pinta(stage, escena, opcions);
+  // pinta creates the engine synchronously, then queues the scene.
+  escenaDe(stage).reduit = document.documentElement.dataset.moviment === "redueix";
+  return torn;
+}
 
 let jocActual = null;
 let marcador = { encerts: 0, intents: 0, paraules: new Set() };
@@ -77,11 +84,15 @@ async function troba() {
   const pista = el("button", "💡 En la meva llengua", "secundari");
   pista.type = "button";
   const text = el("span");
+  text.setAttribute("aria-live", "polite");
   consigna.append("Toca:", text, escolta, pista);
   const stage = el("div", null, "escenari joc-escena");
-  stage.setAttribute("aria-label", "Escena del joc");
-  c.replaceChildren(consigna, stage);
-  await pinta(stage, escena, { text: false });
+  const opcions = el("div", null, "troba-opcions");
+  opcions.setAttribute("role", "group");
+  opcions.setAttribute("aria-label", "Dibuixos de l'escena");
+  c.replaceChildren(consigna, stage, opcions);
+  await pintaJoc(stage, escena, { text: false });
+  if (!stage.isConnected) return;
   let n = 0;
   const posa = () => {
     const o = objectius[n];
@@ -91,12 +102,11 @@ async function troba() {
     digues(o.w.paraula);
   };
   let ocupat = false;
-  stage.onclick = async (ev) => {
-    const a = ev.target.closest(".actor");
-    if (!a || ocupat || n >= objectius.length) return;
+  const triaDibuix = async (id) => {
+    if (!id || ocupat || n >= objectius.length) return;
     const o = objectius[n];
     marcador.intents++;
-    if (a.dataset.id !== o.id) {
+    if (id !== o.id) {
       avis(atzar(QUASI), "quasi");
       so("nega");
       return;
@@ -106,11 +116,24 @@ async function troba() {
     marcador.paraules.add(o.w.paraula);
     avis(`${atzar(BE)} ${o.w.emoji} ${o.w.paraula}`, "be");
     so("espurna");
-    await pinta(stage, { ...escena, accions: [{ qui: o.id, fa: "saltar", relacio: null, desti: null }] }, { text: false });
+    await pintaJoc(stage, { ...escena, accions: [{ qui: o.id, fa: "saltar", relacio: null, desti: null }] }, { text: false });
+    if (!stage.isConnected) return;
     ocupat = false;
     if (++n < objectius.length) posa();
     else acaba("troba", "Troba-la a l'escena");
   };
+  stage.onclick = (ev) => triaDibuix(ev.target.closest(".actor")?.dataset.id);
+  // The pictures in the SVG can be small on a phone. Offer the same choices as native buttons.
+  for (const o of barreja(objectius)) {
+    const b = el("button");
+    b.type = "button";
+    b.setAttribute("aria-label", o.w.paraula);
+    const icona = dibuix(o.w.paraula) || el("span", o.w.emoji);
+    icona.setAttribute("aria-hidden", "true");
+    b.append(icona);
+    b.onclick = () => triaDibuix(o.id);
+    opcions.append(b);
+  }
   posa();
 }
 
@@ -127,19 +150,20 @@ function pont() {
   const esq = barreja(paraules), dre = barreja(paraules);
   let triada = null;
   let fetes = 0;
-  const botons = [];
   for (let i = 0; i < paraules.length; i++) {
     const a = el("button", esq[i].paraula);
     a.type = "button";
     a.lang = "ca";
     a.dataset.w = esq[i].paraula;
+    a.setAttribute("aria-pressed", "false");
     const b = el("button", dre[i].traduccio);
     b.type = "button";
     b.lang = p.llengua;
     b.dataset.w = dre[i].paraula;
     a.onclick = () => {
       if (a.classList.contains("fet")) return;
-      botons.forEach((x) => x.setAttribute("aria-pressed", "false"));
+      triada?.setAttribute("aria-pressed", "false");
+      graella.querySelector(".no")?.classList.remove("no");
       a.setAttribute("aria-pressed", "true");
       triada = a;
       digues(a.dataset.w);
@@ -155,21 +179,21 @@ function pont() {
         marcador.paraules.add(b.dataset.w);
         for (const x of [triada, b]) {
           x.classList.add("fet");
-          x.setAttribute("aria-pressed", "false");
           x.disabled = true;
         }
+        triada.setAttribute("aria-pressed", "false");
+        graella.querySelector(".no")?.classList.remove("no");
         avis(atzar(BE), "be");
         so("cor");
         triada = null;
         if (++fetes === paraules.length) acaba("pont", "Pont de llengües");
       } else {
-        b.classList.remove("no");
+        graella.querySelector(".no")?.classList.remove("no");
         void b.offsetWidth;
         b.classList.add("no");
         avis(atzar(QUASI), "quasi");
       }
     };
-    botons.push(a, b);
     graella.append(a, b);
   }
   c.replaceChildren(el("p", `Toca una paraula en català i després la mateixa en ${llenguaNom}.`, "nota"), graella);
@@ -214,6 +238,8 @@ function memory() {
         marcador.paraules.add(x.carta.w.paraula);
         x.b.classList.add("fet");
         y.b.classList.add("fet");
+        x.b.setAttribute("aria-disabled", "true");
+        y.b.setAttribute("aria-disabled", "true");
         avis(`${atzar(BE)} ${x.carta.w.paraula}`, "be");
         so("espurna");
         if (++parelles === paraules.length) acaba("memory", "Memory parlant");
@@ -281,6 +307,7 @@ async function completa() {
       input.disabled = true;
       const text = `${abans}${w}${despres}`.replace(/\s+/g, " ").trim();
       const r = await api("/api/escriure/escenes", { json: { text } });
+      if (!stage.isConnected) return;
       const e = r.ok ? r.data.escenes[0] : null;
       if (!r.ok || !mostra(e, f.cal, w)) {
         input.disabled = false;
@@ -292,7 +319,8 @@ async function completa() {
       marcador.paraules.add(w.toLowerCase());
       avis(`${atzar(BE)} «${text}»`, "be");
       stage.replaceChildren();
-      await pinta(stage, e, { text: true });
+      await pintaJoc(stage, e, { text: true });
+      if (!stage.isConnected) return;
       if (++n < frases.length) posa();
       else acaba("completa", "Completa la frase");
     };
@@ -313,15 +341,18 @@ function obre(joc) {
   $("classroom").hidden = true;
   avis("");
   $("titol-joc").textContent = JOCS[joc][0];
+  if (joc !== "completa") $("titol-joc").focus();
   history.replaceState(null, "", `?joc=${joc}`);
   JOCS[joc][1]();
 }
 function menu() {
+  const carta = document.querySelector(`[data-joc="${jocActual}"]`);
   jocActual = null;
   $("joc").hidden = true;
   $("menu").hidden = false;
   $("contingut").replaceChildren();
   history.replaceState(null, "", location.pathname);
+  carta?.focus();
   repas();
 }
 for (const b of document.querySelectorAll("[data-joc]")) b.onclick = () => obre(b.dataset.joc);
