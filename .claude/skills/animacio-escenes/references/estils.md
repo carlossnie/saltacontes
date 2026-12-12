@@ -21,20 +21,31 @@ own `tick` decorations). The four packs in `frontend/comu/motor/estils/*.js` imp
 | `prepara(escena)` | optional | Once per stage: layer filters, extra overlay divs, rod layer |
 | `tick(escena)` | optional | Every drawn frame: switch boil filters, hand jitter, rods, flicker. Must be cheap: attribute writes, opacity, no layout reads |
 | `onEmocio(escena, nom)` | optional | Style-specific emotion feedback (light colour in the shadow theatre) |
-| `transicio(escena, canvia)` | optional, async | Owns the change of set (an iris, a wipe, a page turn). Call `canvia()` once, while the old place is hidden, to draw the new one; resolve when the new place is fully shown. Never a blank frame. Skipped with reduced motion (the engine cross-fades) |
-| `pausa` | number, optional | Seconds held after each action group, so each action reads on its own (0.2–0.3 s) |
-| `remat(escena, actors)` | optional | The sentence's payoff, called once after the last action with the named actors (a ring of light, a few motes). Cheap, non-blocking, nothing with reduced motion |
 
-## Optional rig extras the engine animates
+## Planned extensions (not yet in the engine)
 
-A pack may draw these; the engine drives them when present and ignores them otherwise, so other packs need nothing.
+> **Status: planned — not yet implemented in `frontend/comu/motor/` on `dev`.** Do not rely on these hooks or rig
+> extras in style packs until the engine support merges; the current engine ignores them and always cross-fades place
+> changes.
 
-| Part / class | Where | What the engine does |
+### Planned pack hooks
+
+| Field | Type | Planned behaviour |
 | --- | --- | --- |
-| `pota-e2`, `pota-d2` | Far legs of a quadruped or dragon, own `data-pivot` at the hip/shoulder | Swing in the opposite phase to `pota-e` / `pota-d`: a trot on diagonal pairs instead of a rocking-horse walk; tucked in flight |
-| `<leg>-baix` (`pota-e-baix`, `pota-d-baix`, `pota-e2-baix`, `pota-d2-baix`) | A child group of its leg, `data-pivot` at the knee | Bends the knee while that leg swings forward (more when running), folded in flight. Paint the shin before the thigh inside the leg so the knee shows no seam |
-| `.nina` | Inside a `data-ull` group, around the pupil and glint | Slides with the gaze (`mira`), so eyes look where the character looks |
-| `.heroi` | One group around the place's hero object inside `fons(lloc)` | Scaled about its base to the shared building size (castle ×1.35, house ×1.35, school ×1.2), so buildings dwarf people in every style; relations (`cim`, `amplada`) follow the scaled size. Keep drawing at the usual coordinates |
+| `transicio(escena, canvia)` | optional, async | Will own the change of set (an iris, a wipe, a page turn): call `canvia()` once while the old place is hidden to draw the new one, and resolve when shown. Never a blank frame; skipped with reduced motion (engine cross-fades) |
+| `pausa` | number, optional | Planned seconds held after each action group so each action reads on its own (0.2–0.3 s) |
+| `remat(escena, actors)` | optional | Planned sentence payoff called once after the last action with the named actors (a ring of light, a few motes). Cheap, non-blocking, nothing with reduced motion |
+
+### Planned optional rig extras
+
+Once implemented in the engine, a pack will be able to draw these and the engine will drive them when present (ignoring them otherwise, so other packs need nothing):
+
+| Part / class | Where | Planned engine behaviour |
+| --- | --- | --- |
+| `pota-e2`, `pota-d2` | Far legs of a quadruped or dragon, own `data-pivot` at the hip/shoulder | Will swing in the opposite phase to `pota-e` / `pota-d` (diagonal-pair trot instead of a rocking-horse walk; tucked in flight) |
+| `<leg>-baix` (`pota-e-baix`, `pota-d-baix`, `pota-e2-baix`, `pota-d2-baix`) | A child group of its leg, `data-pivot` at the knee | Will bend the knee while that leg swings forward (more when running), folded in flight. When implemented, paint the shin before the thigh inside the leg so the knee shows no seam |
+| `.nina` | Inside a `data-ull` group, around the pupil and glint | Will slide with the gaze (`mira`), so eyes look where the character looks |
+| `.heroi` | One group around the place's hero object inside `fons(lloc)` | Will be scaled about its base to the shared building size (castle ×1.35, house ×1.35, school ×1.2), with relations (`cim`, `amplada`) following the scaled size while drawing stays at the usual coordinates |
 
 ## Rules
 
