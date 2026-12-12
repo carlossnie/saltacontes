@@ -65,6 +65,17 @@ Everything runs on `*_PROVIDER=mock` (default, no GPU, no network). Real models:
 - Changing an API shape or a shared format? Update `docs/API.md` / `contracts/` in the same PR ("Contract change").
 - Blocked or need a person: `python scripts/agentes/cola.py bloquear|humano <n> …`; new work: `cola.py nueva …`.
 
+## Manual sessions (Ilyas's own Claude Code, outside the queue)
+Applies only to sessions a person drives by hand; queue agents follow `.agents/*.md` instead.
+1. Start from `dev` (`git checkout dev && git pull`). Locally: `git checkout -b ilyas/<short-task>`. In the cloud use the
+   auto-created `claude/...` branch.
+2. Make the change and run `python -m pytest -q tests` (and the front checks if you touched `frontend/`).
+3. Commit, `git push -u origin HEAD`, `gh pr create --base dev --fill`.
+4. `gh pr checks --watch`; when CI is green: `gh pr merge --squash --delete-branch`.
+5. Promote only when asked (to test with `.\probar.ps1`): `gh pr create --base main --head dev --title "dev → main" --fill`,
+   wait for CI, then `gh pr merge --merge` (no squash).
+6. Do not touch queue issues or restart watchers. On conflicts: `git pull --rebase origin dev` before pushing.
+
 ## Skills
 Manuals for a kind of work (scene animation, visual styles, demo video…) live in `.claude/skills/<name>/SKILL.md`.
 Run `python scripts/skills.py` to list them; **before design, web, animation or video work, read the SKILL.md that
