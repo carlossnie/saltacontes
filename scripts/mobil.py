@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 import time
@@ -21,6 +22,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
+REPEAT_TAP_PAUSE_MS = 450  # Allow a second tap on the same control past tactil.js's 400 ms guard.
 
 
 def wait_up(url: str, secs: float = 20) -> None:
@@ -82,7 +84,7 @@ def main() -> int:
             check(no_hscroll(page), "home: no horizontal scroll")
 
             page.goto(url + "/static/llegir/biblioteca.html")
-            page.locator("[data-obre-tots]:visible").first.tap()  # «Per a tu» is empty with nothing assigned: glide down to every tale
+            page.locator("#sense-assignats [data-obre-tots]").tap()  # No assigned tales: glide down to the full library.
             page.wait_for_selector("#graella .quadre a.tapa img.carregada")
             page.wait_for_timeout(700)
             page.screenshot(path=str(out / "2-biblioteca.png"), full_page=True)
@@ -125,24 +127,34 @@ def main() -> int:
                 page.locator("#frase").get_by_text("trist", exact=True).tap()
             check(hint.value.ok and hint.value.request.post_data_json["lliure"],
                   "free reading: a tap requests a hint without tracking it")
+            page.wait_for_timeout(REPEAT_TAP_PAUSE_MS)
             page.locator("#obre-opcions").tap()
             page.locator("#lliure").uncheck()
             page.keyboard.press("Escape")
 
-            box = page.locator("#llegeix").bounding_box()
+            mic = page.locator("#llegeix")
+            box = mic.bounding_box()
             check(box is not None and box["height"] >= 44, "reader: hold button is a big touch target (>= 44 px)")
 
-            # Hold with a finger (raw CDP touch events: touchstart, 2.5 s down, touchend)
             cdp = ctx.new_cdp_session(page)
-            x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
-            with page.expect_response("**/api/llegir/intent", timeout=10000) as attempt:
-                cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
-                page.locator("#llegeix[aria-pressed=true]").wait_for()
-                page.wait_for_timeout(2500)
-                page.screenshot(path=str(out / "5-lector-gravant.png"))
-                cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
-            check(attempt.value.ok and attempt.value.json()["llegida"], "hold to read: mock reading accepted on release")
-            check(page.get_attribute("#llegeix", "aria-pressed") == "false", "hold to read: button released")
+            def hold_to_read(hold_ms, capture=None):
+                page.locator("#llegeix[aria-pressed=false]:enabled").wait_for()
+                mic.scroll_into_view_if_needed()
+                rect = mic.bounding_box()
+                x, y = rect["x"] + rect["width"] / 2, rect["y"] + rect["height"] / 2
+                with page.expect_response("**/api/llegir/intent", timeout=10000) as attempt:
+                    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+                    page.locator("#llegeix[aria-pressed=true]").wait_for()
+                    page.wait_for_timeout(hold_ms)
+                    if capture:
+                        page.screenshot(path=str(out / capture))
+                    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+                return attempt.value
+
+            attempt = hold_to_read(2500, "5-lector-gravant.png")
+            check(attempt.ok and attempt.json()["llegida"], "hold to read: mock reading accepted on release")
+            check(mic.get_attribute("aria-pressed") == "false", "hold to read: button released")
+
             # #458: the page has a second sentence still to read, so the lower-right corner stays (aria-)disabled and a
             # tap on it says why instead of doing nothing; no bar under the book
             corner = page.locator(".llibre-nav .passa.endavant")
@@ -157,12 +169,30 @@ def main() -> int:
             corner.tap(force=True)  # aria-disabled: Playwright would wait for it to be enabled
             page.locator("#missatge", has_text="Primer").wait_for()
             check(True, "corner: a locked tap explains why (Primer llegeix…)")
-            mic = page.locator("#llegeix").bounding_box()
-            check(mic["x"] + mic["width"] <= cb["x"] + 2 or mic["y"] + mic["height"] <= cb["y"] + 2,
+            mic_box = mic.bounding_box()
+            check(mic_box["x"] + mic_box["width"] <= cb["x"] + 2 or mic_box["y"] + mic_box["height"] <= cb["y"] + 2,
                   "corner: the mic does not overlap the forward corner")
             check(page.locator(".llibre-nav").evaluate("n => getComputedStyle(n).position") == "absolute"
                   and (page.locator(".llibre-nav").bounding_box()["height"] - bk["height"]) < 2,
                   "no bottom bar: the corners live inside the book")
+
+            # Mock ASR always hears the first sentence. Forward the remaining sentences as text to the real endpoint.
+            tale = ctx.request.get(url + "/api/llegir/contes/drac-petit").json()
+
+            def spoken_as_text(route):
+                body = route.request.post_data_buffer or b""
+                fields = dict(re.findall(rb'name="(conte|frase|alumne|classe|durada_ms)"\r\n\r\n([^\r]*)', body))
+                form = {name.decode(): value.decode() for name, value in fields.items()}
+                form["text"] = tale["frases"][int(form["frase"])]["text"]
+                route.fulfill(response=ctx.request.post(route.request.url, multipart=form))
+
+            for sentence in tale["pagines"][0]["frases"][1:]:
+                page.locator(f'#frase span[data-frase="{sentence}"][data-fase="actual"]').first.wait_for()
+                page.route("**/api/llegir/intent", spoken_as_text, times=1)
+                attempt = hold_to_read(600)
+                check(attempt.ok and attempt.json()["llegida"], f"hold to read: sentence {sentence + 1} accepted")
+
+            page.locator('.llibre-nav .passa.endavant:enabled:not([aria-disabled="true"])').wait_for(state="visible")
             page.screenshot(path=str(out / "6-lector-resultat.png"), full_page=True)
             check(no_hscroll(page), "reader with a completed page: no horizontal scroll")
 
@@ -206,23 +236,28 @@ def main() -> int:
             page.screenshot(path=str(out / "9-jocs-memory.png"), full_page=True)
             check(no_hscroll(page), "jocs memory: no horizontal scroll")
 
-            page.goto(url + "/static/parlar/index.html")
+            page.goto(url + "/static/parlar/index.html?conte=drac-petit")
             page.locator("#diu:not(:empty)").wait_for()
             page.wait_for_timeout(600)
             page.screenshot(path=str(out / "10-parlar.png"), full_page=True)
             check(no_hscroll(page), "parlar: no horizontal scroll")
             bad = small_targets("#escolta, #parla, #torna")
             check(not bad, f"parlar: primary buttons >= 44 px {bad}")
-            page.locator("summary").tap()
+            page.locator("#sense-micro summary").tap()
+            send = page.locator("#envia")
             page.locator("#text").fill("Un drac petit estava trist i trobà un amic")
             with page.expect_response("**/api/parlar/explica") as ret:
-                page.locator("#escrit button").tap()
+                send.tap()
             check(ret.value.ok, "parlar: retelling accepted")
-            page.locator("#diu").filter(has_text="?").wait_for()
-            page.locator("#text").fill("Sí")
+            first_question = ret.value.json()["preguntes"][0]["pregunta"]
+            page.locator("#diu").filter(has_text=first_question).wait_for()
+            page.wait_for_timeout(REPEAT_TAP_PAUSE_MS)
+            page.locator("#text").fill("Al bosc")
             with page.expect_response("**/api/parlar/respon") as resp:
-                page.locator("#escrit button").tap()
-            check(resp.value.ok, "parlar: answer accepted")
+                send.tap()
+            check(resp.value.ok and resp.value.json()["encert"], "parlar: answer accepted")
+            if resp.value.ok:
+                page.locator("#diu").filter(has_text=resp.value.json()["resposta"]).wait_for()
             page.wait_for_timeout(600)
             page.screenshot(path=str(out / "11-parlar-resposta.png"), full_page=True)
             check(no_hscroll(page), "parlar after answering: no horizontal scroll")

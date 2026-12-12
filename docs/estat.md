@@ -120,6 +120,8 @@ _Update it whenever a flow starts or stops working; the master and the people pr
 - **Parlar** (`/static/parlar/index.html`): pick or search a tale and retell it aloud to its protagonist
   («🎙 Parla · Espai o un toc», or «Sense micròfon»); 2–3 pinned questions per tale; ALIA reacts in character
   (validated) with rule-based fallback, and Matxa speaks the character's replies («🔊 Escolta»).
+  Mobile smoke (#470): `python scripts/mobil.py` opens *El drac petit*, waits for its first question and checks the
+  answer and displayed reply. Repeated taps respect the shared 400 ms touch guard.
 - **Jocs (#203)**: four general vocabulary games on 40 everyday words: «Troba-la a l'escena» (Matxa says a word, the child taps it in an animated scene), «Pont de llengües» (Catalan ↔ home language), «Memory parlant» (picture ↔ word, every card speaks), «Completa la frase» (the missing word is parsed and animated like Escriure). Words to review come first; results reach the teacher (`jocs`, `paraules_practicades`). The per-tale comprehension questions are off the page (API kept), so the report's comprehension stays empty unless another screen uses them.
   Browser check (#220): `python scripts/check_jocs.py` plays all four rounds on desktop and at 375 px with touch and Ukrainian home-language settings, using mock models. `python scripts/mobil.py` also checks the menu and Memory at 375 px. These are automated Chromium checks, not trials with children or real AINA voices.
 - **Mestres** (`/static/mestre/index.html`): one screen, no tabs. Top bar: class selector (multi-class, «+ Nova classe»),
