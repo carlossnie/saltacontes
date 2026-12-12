@@ -5,8 +5,8 @@
 Starts the backend on mock models (unless --url is given) and opens the real Llegir page in Chromium as a 375x812
 touch phone. `getUserMedia` is replaced by a synthetic microphone (a Web Audio tone behind a gain node the test
 controls: no device, no recording saved) and `/api/llegir/segueix` / `/intent` (Whisper) are mocked from the words on
-screen, so the test decides what "was heard". Holding «Mantén premut i llegeix» it checks (#145 silence gating):
-  1. a first preview is sent even when the child starts in silence / a quiet room;
+screen, so the test decides what "was heard". Holding «Mantén premut i llegeix» it checks (#177 speech-onset gating):
+  1. a silent start sends no preview before speech;
   2. speech confirms a prefix (green words, blue cursor on the next one);
   3. several capture intervals of silence send no redundant previews and lose no green, no amber appears;
   4. resumed speech advances the next word without restarting the sentence or marking it amber early;
@@ -137,16 +137,13 @@ def main() -> int:
                 except Exception:
                     return False
 
-            # 1) start in silence: the first preview must still go out (a quiet child, a quiet room)
+            # 1) start in silence: no empty preview should be sent before speech onset
             page.evaluate("window.__mic.nivell(0)")
             touch("touchStart")
             page.wait_for_function("document.getElementById('llegeix').getAttribute('aria-pressed') === 'true'", timeout=8000)
-            for _ in range(60):  # up to ~6 s
-                if state["previews"] >= 1:
-                    break
-                page.wait_for_timeout(100)
-            check(state["previews"] >= 1, "quiet start: first preview is sent without any speech",
-                  "hold the button in a silent room; no /segueix request leaves within 6 s")
+            page.wait_for_timeout(SILENCE_MS)
+            check(state["previews"] == 0, f"quiet start: no preview before speech ({state['previews']} sent)",
+                  "hold the button in a silent room; a /segueix request leaves before speech")
 
             # 2) speech confirms a prefix of two words
             state["heard"] = 2
