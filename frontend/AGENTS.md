@@ -25,7 +25,7 @@ vendor any library into the folder that uses it (the demo must work without CDNs
 | `comu/capcalera.js`, `comu/anuncia.js` | Shared header (back arrow, logo, centre slot, home-language menu with endonyms, avatar + profile menu, `desplegable()` keyboard menus); `anuncia(text)` screen-reader live region |
 | `configuracio/` | Settings (paper): divider tabs (chips on a phone), accent-insensitive search (`/`), every setting of `comu/ajustos.js` as a real control built from the `AJUSTOS` table, live preview, «Restableix» per section, privacy texts + erase dialog, help (`#ajuda`) and credits. Values each key takes: `docs/disseny-app.md` §5 |
 | `benvinguda/` | Landing: tilted wall of tale covers (`mur.json`: covers with a real illustrated source) under the indigo night, class code → login |
-| `entrar/` | Login: night side with fanned covers, paper side with nickname + class code (Google for teachers/families, not wired yet), MGTV footer |
+| `entrar/` | Login: night side with fanned covers, paper side with the student sign-in (nickname + class code); «Entra com a docent» (`#docent`) swaps to the teacher sign-in (e-mail/user + password, forgotten password, Google: no server accounts yet, opens `mestre/`, never stores the password), MGTV footer |
 | `galeria/` | Review pages (not a feature): `index.html` plays the demo tale and every action in any style; `cataleg.html` shows every character and place still |
 | `llegir/` `escriure/` `jocs/` `mestre/` `parlar/` `familia/` | One page per feature: `index.html` + `<feature>.js` |
 | `llegir/seguiment.js`, `llegir/guia.js` | Live reading: confirmed state (colours, cursor, from ASR only) and the provisional blue guide (fill + next-word hint, never a classification) |

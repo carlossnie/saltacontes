@@ -78,17 +78,32 @@ form { display: grid; gap: .8rem; }
 .avis:empty { display: none; }
 .ajuda { text-align: center; color: var(--tinta-suau); font-size: .95rem; margin: 1.1rem 0 0; }
 
-.separador { display: flex; align-items: center; gap: .8rem; margin: 2rem 0 1.1rem; color: var(--tinta-suau); font-size: .9rem; }
+.separador { display: flex; align-items: center; gap: .8rem; margin: 1.5rem 0 1.1rem; color: var(--tinta-suau); font-size: .9rem; }
 .separador::before, .separador::after { content: ""; flex: 1; border-top: 2px dashed hsl(42 30% 78%); }
 
-.boto-google, .boto-contorn { width: 100%; display: flex; align-items: center; justify-content: center; gap: .6rem;
+.boto-google { width: 100%; display: flex; align-items: center; justify-content: center; gap: .6rem;
   font: 700 var(--t0)/1 var(--lletra); padding: .95rem 1rem; border-radius: 2rem; cursor: pointer; text-decoration: none; }
 .boto-google { background: #fff; color: var(--tinta); border: 2px solid hsl(42 30% 72%); }
 .boto-google:hover { border-color: var(--tinta); }
 .boto-google svg { width: 1.3rem; height: 1.3rem; }
 #avis-google { margin-top: .6rem; text-align: center; }
-.boto-contorn { margin-top: .8rem; background: transparent; color: var(--salvia-fosc); border: 2px solid var(--salvia-fosc); }
-.boto-contorn:hover { background: var(--salvia-pastel); }
+
+/* switch between the student and the teacher sign-in: one quiet line under the form, as most sign-in pages do */
+.canvi { text-align: center; margin: 1.6rem 0 0; padding-top: 1.2rem; border-top: 2px dashed hsl(42 30% 80%); color: var(--tinta-suau); }
+.canvi a, .oblit { color: var(--salvia-fosc); font-weight: 700; text-underline-offset: .2em; }
+.canvi a:hover, .oblit:hover { color: var(--tinta); }
+.oblit { justify-self: end; font-size: .95rem; margin-top: -.2rem; }
+.camp-contrasenya { position: relative; }
+.camp-contrasenya label { display: block; }
+.camp-contrasenya input { padding-right: 5.2rem; }
+.mostra { position: absolute; right: .55rem; top: 50%; translate: 0 -50%; font: 700 .95rem var(--lletra); color: var(--salvia-fosc);
+  background: none; border: 0; padding: .4rem .5rem; cursor: pointer; border-radius: .4rem; }
+.mostra:hover { color: var(--tinta); }
+.formulari[hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .formulari.arriba { animation: arriba .28s cubic-bezier(.2, .9, .3, 1.15); }
+  @keyframes arriba { from { opacity: 0; translate: 1.2rem 0; } }
+}
 
 .mgtv { display: inline-flex; align-items: center; gap: .4rem; margin-top: 2.4rem; font: 1.15rem/1 var(--titol);
   letter-spacing: .04em; color: var(--tinta); }
