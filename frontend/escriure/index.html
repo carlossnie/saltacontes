@@ -2,49 +2,69 @@
 <html lang="ca">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Escriure · Saltacontes</title>
-  <link rel="stylesheet" href="/static/comu/comu.css">
-  <style>
-    .escriptura { display: block; width: 100%; min-height: 9.5rem; resize: vertical; margin: .6rem 0;
-      font-size: 1.6rem; line-height: 1.5; background: #fffdf6; border-style: dashed; }
-    .escriptura:focus { outline: 3px solid color-mix(in srgb, var(--girasol) 60%, transparent); border-style: solid; }
-    .pagines { justify-content: space-between; align-items: center; }
-    .pagines #numero { font-weight: 700; order: -1; flex-basis: 100%; text-align: center; margin-bottom: -.2rem; }
-    #pensant { min-height: 1.4em; }
-    header .so { margin-left: auto; padding: .35rem .8rem; font-size: .95rem; }
-    header .so[aria-pressed="false"] { opacity: .6; }
-    .video { gap: .6rem; margin-top: .4rem; }
-    body.gravant .pagina-text > :not(.video):not(#gravant) { opacity: .45; pointer-events: none; }
-    @media (max-width: 480px) { .escriptura { font-size: 1.3rem; min-height: 8rem; } .pagines > button { flex: 1 1 auto; } }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Escriure un conte a Saltacontes</title>
+  <script src="/static/comu/porta.js"></script>
+  <script src="/static/comu/tema.js"></script>
+  <link rel="stylesheet" href="/static/comu/marca.css">
+  <link rel="stylesheet" href="/static/comu/paper.css">
+  <link rel="stylesheet" href="/static/comu/llibre.css">
+  <link rel="stylesheet" href="/static/escriure/escriure.css">
 </head>
-<body>
-  <main>
-    <header><a href="/"><h1>Saltacontes</h1></a><strong>Escriure</strong><span id="estat" class="estat"></span>
-      <button type="button" id="so" class="secundari so" aria-pressed="true" title="Veu i sons">🔊 Veu i sons</button></header>
-    <div class="pagina">
-      <div id="escenari" class="escenari"></div>
-      <div class="pagina-text">
-        <p class="nota">Escriu la teva història. Quan acabis una frase amb un punt, es mourà tal com l’has escrit: si vols que el drac voli per sobre del castell, escriu-ho!</p>
-        <textarea id="text" class="escriptura" rows="4" autocomplete="off" spellcheck="true"
-          aria-label="La teva història, pàgina 1" placeholder="Hi havia una vegada un drac…"></textarea>
-        <p id="pensant" class="nota" aria-live="polite"></p>
-        <div class="fila pagines">
-          <button type="button" id="enrere" class="secundari" disabled>◀ Enrere</button>
-          <span id="numero" class="nota">Pàgina 1</span>
-          <button type="button" id="nova">Pàgina nova ▶</button>
-        </div>
-        <p id="missatge" class="nota" aria-live="polite"></p>
-        <p id="classroom" class="fila" hidden></p>
-        <div class="fila video">
-          <button type="button" id="video" disabled>🎬 He acabat: fes-ne un vídeo</button>
-          <a id="baixa" class="boto secundari" hidden download>⬇️ Baixa el vídeo</a>
-        </div>
-        <p id="gravant" class="nota" aria-live="polite"></p>
+<body class="escriptor">
+  <a class="salta" href="#text">Salta al full per escriure</a>
+  <header class="capcalera"></header>
+  <main class="taula" id="taula">
+    <h1 id="titol" class="visualment-amagat" tabindex="-1">Escriu el teu conte</h1>
+    <div id="llibre" class="llibre-escriptor"></div>
+  </main>
+
+  <!-- the two pages, moved into the book by escriure.js -->
+  <div id="pagina-esquerra" class="pagina-esquerra">
+    <div id="escenari" class="escenari" role="img" aria-label="L'escena del que has escrit"></div>
+    <div class="buit" aria-hidden="true">
+      <svg viewBox="0 0 120 80" class="gargot"><path d="M14 58 C 30 30, 44 62, 58 40 S 86 22, 98 44" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="1 7"/><path d="M92 18 L104 30 L74 60 L62 62 L64 50 Z" class="llapis"/><path d="M64 50 L74 60" fill="none" stroke-width="2"/><path d="M92 18 L98 12 L110 24 L104 30" class="goma"/></svg>
+      <p>Aquí es mourà el que escriguis</p>
+    </div>
+  </div>
+  <div id="pagina-dreta" class="pagina-dreta">
+    <div class="quadern" id="quadern">
+      <div id="mirall" class="mirall" aria-hidden="true"></div>
+      <textarea id="text" class="escriptura" autocomplete="off" spellcheck="true" aria-describedby="ajuda-escriure"
+        aria-label="La teva història, pàgina 1" placeholder="Hi havia una vegada un drac…"></textarea>
+    </div>
+    <p id="ajuda-escriure" class="visualment-amagat">Quan acabis una frase amb un punt, es mourà tal com l'has escrit. Control més Retorn la fa moure.</p>
+    <div class="peu-pagina">
+      <div class="avisos">
+        <p id="pensant" class="pensant" aria-live="polite"></p>
+        <p id="missatge" class="missatge" aria-live="polite"></p>
+        <p id="no-entes" class="no-entes" hidden></p>
+        <p id="gravant" class="gravant" aria-live="polite"></p>
+      </div>
+      <div class="mou-zona">
+        <button type="button" id="mou" class="mou" data-estat="llest" aria-keyshortcuts="Control+Enter Meta+Enter"
+          aria-describedby="ajuda-escriure">Fes-ho moure</button>
+        <p class="estat-mou" aria-hidden="true">Fes-ho moure</p>
       </div>
     </div>
-  </main>
+    <p id="numero" class="numero-pagina" aria-hidden="true">1</p>
+  </div>
+
+  <!-- «He acabat»: sound, the video and the Classroom hand-in, a slip of paper between the arrows -->
+  <div id="eines" class="eines-conte">
+    <button type="button" id="obre-eines" class="boto-paper obre-eines" aria-haspopup="dialog" aria-expanded="false" aria-controls="panell-eines" aria-label="He acabat">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 L14.4 9 L20.6 9.4 L15.8 13.3 L17.4 19.4 L12 16 L6.6 19.4 L8.2 13.3 L3.4 9.4 L9.6 9 Z" fill="var(--girasol)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      <span>He acabat</span>
+    </button>
+    <div id="panell-eines" class="panell-eines" role="dialog" aria-label="El teu conte acabat" hidden>
+      <button type="button" id="video" class="boto-paper principal" disabled>Fes-ne un vídeo</button>
+      <a id="baixa" class="boto-paper" hidden download>Baixa el vídeo</a>
+      <p id="classroom" class="classroom" hidden></p>
+      <button type="button" id="so" class="boto-paper so" aria-pressed="true">Veu i sons</button>
+    </div>
+  </div>
+
+  <div class="regla" aria-hidden="true"></div>
   <script type="module" src="/static/escriure/escriure.js"></script>
 </body>
 </html>

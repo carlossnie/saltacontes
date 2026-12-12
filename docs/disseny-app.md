@@ -255,6 +255,30 @@ gradient that follows the line height) and the round «Fes-ho moure» button (wa
 written. `no_entes`: a gentle dotted underline on those words in a mirror layer with a suggestion bubble, never red.
 The boy reacts when the scene comes alive and turns the page for the next part. Video and Classroom stay as today.
 
+As built (`escriure/index.html` + `escriure.js` + `escriure.css` on the shared book `comu/llibre.js`):
+
+- The book starts open (no cover): left page the stage (`pinta()`, multiply + soft mask, as the reader) or a pencil
+  doodle «Aquí es mourà el que escriguis» while the page has no scene; right page the ruled sheet. One page on phones
+  in portrait (scene on top, ≈ 36 % or 30 % on short phones; sheet below); phones in landscape keep a compact double
+  page with the arrows at both sides.
+- The sheet: a `textarea` (Andika, `--interlineat`, text scale) whose ruling is a `local` background tile of one line
+  height, so the lines scroll with the text; a soft girasol glow around the sheet when it has focus.
+- Sentences still become scenes on their own (full stop + pause, Enter adds the stop); the round tomàquet «Fes-ho
+  moure» (magic pencil) finishes the sentence being written and plays it now (Ctrl/Cmd+Enter too); with nothing new it
+  replays the page's scene. States: ready, thinking (dots), done (green check). Press: squash, then a hop with paper
+  stars (none with reduced motion).
+- `no_entes`: a mirror `div` under the transparent textarea repeats the text with those words in spans (amber wash +
+  wavy amber underline); the first new one opens a bubble under the word: «Encara no sé fer moure «x». Prova amb:» and
+  four verb chips (salta, vola, corre, balla) that replace the word and play the page. The same words are buttons under
+  the sheet («Encara no entenc …») for keyboard and screen readers; Escape closes the bubble.
+- The boy holds the pencil (`sosté("llapis")`): `reacciona("content")` when a scene moves (and «Ja es mou: …» is
+  announced), `reacciona("anima")` when nothing could be drawn; he turns the page with his left hand (`empeny`), the
+  leaf curls. On the last page the next arrow reads «Pàgina nova» and works once the page has a played sentence.
+- «He acabat» (a paper slip between the arrows): «Fes-ne un vídeo» (`gravaConte`, the stage of the left page),
+  «Baixa el vídeo», «Lliura a Classroom» (the story travels in `?pagina=` links, read back with `getAll("pagina")`) and
+  «Veu i sons». Header with the back arrow to `/` (iris), `arriba()` on load.
+- Not done: dictation (the old page had none; a mic for writing needs a Whisper endpoint for free text).
+
 ### Settings (`configuracio/`)
 
 ```
