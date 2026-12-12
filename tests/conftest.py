@@ -37,7 +37,9 @@ def mock_models():
 @pytest.fixture(autouse=True)
 def _reset_gateway_circuit():
     """The gateway circuit breaker is module state: never let one test's 'down' host leak into another."""
+    from app.core import api as core_api
     from app.core.models import http_models
     http_models.reset_circuit()
+    core_api.buida_cau_veu()  # the voice cache is module state too
     yield
     http_models.reset_circuit()
