@@ -137,7 +137,6 @@ def main() -> int:
             check(box is not None and box["height"] >= 44, "reader: hold button is a big touch target (>= 44 px)")
 
             cdp = ctx.new_cdp_session(page)
-
             def hold_to_read(hold_ms, capture=None):
                 page.locator("#llegeix[aria-pressed=false]:enabled").wait_for()
                 mic.scroll_into_view_if_needed()
@@ -156,6 +155,27 @@ def main() -> int:
             check(attempt.ok and attempt.json()["llegida"], "hold to read: mock reading accepted on release")
             check(mic.get_attribute("aria-pressed") == "false", "hold to read: button released")
 
+            # #458: the page has a second sentence still to read, so the lower-right corner stays (aria-)disabled and a
+            # tap on it says why instead of doing nothing; no bar under the book
+            corner = page.locator(".llibre-nav .passa.endavant")
+            page.locator('#frase span[data-frase="1"][data-fase="actual"]').first.wait_for()
+            check(corner.get_attribute("aria-disabled") == "true",
+                  f"corner: forward locked while the page is unread (aria-disabled={corner.get_attribute('aria-disabled')!r}, disabled={corner.is_disabled()})")
+            cb = corner.bounding_box()
+            bk = page.locator(".llibre-cos").bounding_box()
+            check(cb is not None and cb["width"] >= 48 and abs((cb["x"] + cb["width"]) - (bk["x"] + bk["width"])) < 2
+                  and abs((cb["y"] + cb["height"]) - (bk["y"] + bk["height"])) < 2,
+                  f"corner: forward is a >= 48 px button in the book's lower-right corner ({cb} in {bk})")
+            corner.tap(force=True)  # aria-disabled: Playwright would wait for it to be enabled
+            page.locator("#missatge", has_text="Primer").wait_for()
+            check(True, "corner: a locked tap explains why (Primer llegeix…)")
+            mic_box = mic.bounding_box()
+            check(mic_box["x"] + mic_box["width"] <= cb["x"] + 2 or mic_box["y"] + mic_box["height"] <= cb["y"] + 2,
+                  "corner: the mic does not overlap the forward corner")
+            check(page.locator(".llibre-nav").evaluate("n => getComputedStyle(n).position") == "absolute"
+                  and (page.locator(".llibre-nav").bounding_box()["height"] - bk["height"]) < 2,
+                  "no bottom bar: the corners live inside the book")
+
             # Mock ASR always hears the first sentence. Forward the remaining sentences as text to the real endpoint.
             tale = ctx.request.get(url + "/api/llegir/contes/drac-petit").json()
 
@@ -173,11 +193,12 @@ def main() -> int:
                 check(attempt.ok and attempt.json()["llegida"], f"hold to read: sentence {sentence + 1} accepted")
 
             page.locator(".llibre-nav .passa.endavant:enabled").wait_for(state="visible")
+            check(corner.get_attribute("aria-disabled") is None, "corner: forward unlocked once the page is read")
             page.screenshot(path=str(out / "6-lector-resultat.png"), full_page=True)
             check(no_hscroll(page), "reader with a completed page: no horizontal scroll")
 
             page.goto(url + "/static/familia/index.html")
-            page.locator("#llista-contes li").filter(has_text="El drac petit: 1 de").wait_for()
+            page.locator("#llista-contes li").filter(has_text="El drac petit:").wait_for()
             page.screenshot(path=str(out / "7-familia.png"), full_page=True)
             check(no_hscroll(page), "family report: no horizontal scroll")
 

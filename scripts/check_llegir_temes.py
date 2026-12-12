@@ -374,7 +374,7 @@ def sweep_variant(browser, url: str, mobile: bool, variant: str, ajustos: dict, 
             page.locator("#obre-opcions").click()
             page.locator("#lliure").check()
             page.keyboard.press("Escape")
-            page.locator(".llibre-nav .passa.endavant:enabled").wait_for(timeout=5000)
+            page.locator(".llibre-nav .passa.endavant:enabled:not([aria-disabled=true])").wait_for(timeout=5000)
             page.locator(".llibre-nav .passa.endavant").click()
             page.wait_for_timeout(400)
             esvaint = page.evaluate("() => document.querySelector('.llibre-cos')?.classList.contains('esvaint')")
