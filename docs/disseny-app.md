@@ -179,16 +179,42 @@ laptop                                                            phone
                                                                     └──────────────────────────┘
 ```
 
-- Mode switch: one big two-position toggle (`role="radiogroup"`), icon + text, saved in `ajustos.mode`; the boy holds
-  the mic or the book of the chosen mode. Assigned covers wear a small stamp with the teacher's mode and ignore the switch.
-- Carousel: scroll-snap, arrows, drag, keyboard; `mask-image` fade on both ends; covers entering/leaving the
-  visible strip scale like a drop (IntersectionObserver → class, CSS transition with overshoot).
-- Grid: 12 per page (4/3/2 columns), pagination re-renders only the grid (`?pagina=`, `history.pushState`), filter
-  dialog (`<dialog>`, chips with icons), search unfolding from the magnifier (accent-insensitive, debounced).
-- Hover/focus: warm halo around the cover + bounce 1 → 1.06 with overshoot.
-- Choosing: the boy jumps to the cover, the cover ripples (`feTurbulence` + `feDisplacementMap`), he dives in, the
-  cover grows to fill the screen and becomes the closed book of the reader (stored rect → the reader starts the
-  closed book from the same place). Reduced motion: a fade.
+- Mode switch: one big two-position toggle (`role="radiogroup"`, arrows/Home/End), icon + text, saved in
+  `ajustos.mode` (`veu` | `lliure`); in the header's centre slot from 50rem up, a bar fixed at the bottom (safe area)
+  below. The boy holds the mic or the book of the chosen mode. Al meu aire opens `llegir/index.html?conte=<id>&lliure=1`.
+- Assigned covers (`GET /api/llegir/biblioteca` → `assignat`, `mode_assignat`) wear a round paper stamp with the
+  teacher's mode (🎤 / 📖) and always open in that mode, whatever the toggle says. The teacher picks the mode per tale
+  in `mestre/` (Contes assignats); `POST /api/mestre/assignats` takes `contes: [{id, mode}]` (old `[id]` form still works).
+- «De la mestra» carousel (hidden when nothing is assigned): scroll-snap strip, paper arrow buttons (hidden on
+  `hover: none`), mouse drag (touch scrolls natively, a drag never opens a tale), ← → Home End between covers;
+  `mask-image` fades only on the sides that hide more covers. The drop: an IntersectionObserver marks covers that
+  leave the strip (`.fora`: shrink to .8/.72 and dim) and replays `cau` on the ones that come back (stretch, squash,
+  overshoot); covers visible on arrival do not move.
+- «Contes» shelves: every non-assigned tale, server order, 12 per page, 4/3/2 columns by container query (54/34rem);
+  each cover stands on a paper plank (`.fusta`) that joins its neighbours into one shelf per row. Pagination
+  (‹ 1 2 3 … 19 ›, «2 de 19» when narrow) re-renders only the shelves with a 130 ms slide out / 340 ms slide in, keeps
+  the scroll and the focus, writes `?pagina=` with `pushState` (back/forward work).
+- Filter: the funnel opens `<dialog class="full">` «Quins contes vols veure?» (focus on the first chip, Tab kept
+  inside, Esc/backdrop close, focus back to the funnel). Chips with big icons (`aria-pressed`, a tick too, not only
+  colour): Edat 3–8 (the tale's age range contains it), De què va? (`catalegs.generes`), Quant dura? curt ≤ 2 min /
+  mitjà ≤ 5 / llarg (from `temps_lectura_min`, shown as 1-2-3 leaves), Ja l'has llegit? nous / ja llegits
+  (`pagines_llegides`). OR inside a group, AND across groups; the sheet counts the matches live; «Mostra'ls» applies,
+  «Treu els filtres» clears. A Classroom `?nivell=` link adds a level chip. Empty result: «No trobo cap conte així.
+  Provem amb uns altres?» + «Treu els filtres».
+- Search: the magnifier unfolds the field to the right (width with overshoot), title + author, accent-insensitive,
+  180 ms debounce; Esc or leaving it empty folds it.
+- Cover: 1:1 box with fixed size (no layout shift), cover-shaped paper skeletons while the list loads, lazy images
+  (the first row eager); a bookmark ribbon for pages read, a star sticker when finished (in the link's label too).
+  Hover/focus: warm halo + 1 → 1.06 with overshoot; touch: a squash-and-stretch bounce on tap.
+- The boy stands on a ledge at the bottom-right end of the shelves, facing the covers, and looks at the cover under
+  the pointer or the focus (`mira`). Choosing: `{id, rect, src, vw, vh, t}` goes to
+  `sessionStorage["saltacontes.portada"]` (the reader starts its closed book from that rect); he moves to a fixed
+  layer (from below the screen if his ledge is scrolled away), jumps onto the cover's top edge (`salta`: anticipation,
+  arc, landing), the cover ripples (SVG `feTurbulence` + `feDisplacementMap` scale 0 → 30 → 0), he dives in
+  (`entra`), the cover squeezes and grows to fill the screen (WAAPI on a fixed clone), then `surt(url)` closes the
+  iris on the cover's centre. Reduced motion: the stored rect and the 180 ms fade only. Character hidden: ripple +
+  grow without him. Back from the reader through the bfcache reloads the library clean.
+- Errors: a paper note «No he pogut obrir la biblioteca.» with «Torna-ho a provar».
 
 ### Reader (`llegir/index.html`)
 
