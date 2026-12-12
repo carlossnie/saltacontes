@@ -1,5 +1,6 @@
 /* Shared look of every page. «Drac pintat» storybook palette: crisp white paper, organic pistachio watercolour wash,
    lively dip-pen ink (#231F1E), crimson hero buttons and soft pencil/watercolour accents (no CDN). */
+@import url("/static/comu/tactil.css"); /* touch screens for small children (Chromebooks, tablets) */
 :root { --paper: #FFFFFF; --pistatxo: #E4EFD6; --pistatxo-fosc: #C6DEB0; --ink: #231F1E; --muted: #6C625B;
         --tomaquet: #E2434B; --girasol: #E5A23C; --fulla: #4B8F7E; --cel: #C5DAE4; --pruna: #7C5696; --card: #FFFFFF; }
 * { box-sizing: border-box; }

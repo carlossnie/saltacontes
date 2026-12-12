@@ -2,21 +2,56 @@
 // Plain ES modules, no build. Inline scripts are blocked by the CSP: keep code in files.
 export const $ = (id) => document.getElementById(id);
 
+const CLASSE_RE = /^[\p{L}\p{N}_-]{1,20}$/u;
+const CTRL_HTML_RE = /[\x00-\x1f\x7f<>]/g;
+
+function llegeixLS(clau) {
+  try { return localStorage.getItem(clau) || ""; } catch { return ""; }
+}
+
+function desaLS(clau, valor) {
+  try { localStorage.setItem(clau, valor); } catch { /* private mode */ }
+}
+
+export function parametreSegur(nom, { regex = null, max = 64, defecte = "", search = typeof location !== "undefined" ? location.search : "" } = {}) {
+  const brut = new URLSearchParams(search).get(nom);
+  if (brut == null) return defecte;
+  const net = brut.replace(CTRL_HTML_RE, "").trim().slice(0, max);
+  if (!net || (regex && !regex.test(net))) return defecte;
+  return net;
+}
+
 // A link shared in Google Classroom (comu/classroom.js) carries `?classe=CODE`: the child lands in that class.
-const classeURL = new URLSearchParams(location.search).get("classe");
-if (classeURL && /^[\p{L}\p{N}_-]{1,20}$/u.test(classeURL.trim())) localStorage.classe = classeURL.trim();
+const classeURL = parametreSegur("classe", { regex: CLASSE_RE, max: 20 });
+if (classeURL) desaLS("classe", classeURL);
 
 export function perfil() {
+  const alumne = llegeixLS("alumne").replace(CTRL_HTML_RE, "").trim().slice(0, 40) || "anonim";
+  const classeBrut = llegeixLS("classe").trim();
+  const classe = CLASSE_RE.test(classeBrut) ? classeBrut : "DEMO";
+  const llenguaBrut = llegeixLS("llengua").trim();
+  const llengua = /^[a-z]{2,8}$/i.test(llenguaBrut) ? llenguaBrut : "es";
+  const accentBrut = llegeixLS("accent").trim();
+  const accent = /^[a-z-]{2,20}$/i.test(accentBrut) ? accentBrut : "central";
+  const estilBrut = llegeixLS("estil").trim();
+  const estil = /^[a-z0-9_-]{1,30}$/i.test(estilBrut) ? estilBrut : "drac_pintat";
   return {
-    alumne: localStorage.alumne || "anonim",
-    classe: localStorage.classe || "DEMO",
-    llengua: localStorage.llengua || "es",
-    accent: localStorage.accent || "central",
-    estil: localStorage.estil || "drac_pintat", // how the tales are drawn (comu/escena.js reads it too)
+    alumne,
+    classe,
+    llengua,
+    accent,
+    estil, // how the tales are drawn (comu/escena.js reads it too)
   };
 }
 
 export async function api(path, { json, form, signal, timeout } = {}) {
+  if (typeof path !== "string" || !path.trim()) throw new TypeError("Ruta d'API no vàlida");
+  if (typeof location !== "undefined" && location?.origin) {
+    const dest = new URL(path, location.origin);
+    if (dest.origin !== location.origin || !["http:", "https:"].includes(dest.protocol)) {
+      throw new TypeError("Ruta d'API no vàlida");
+    }
+  }
   const opts = json ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(json) }
     : form ? { method: "POST", body: form } : {};
   const control = new AbortController();

@@ -3,6 +3,9 @@ Fes una escena per a cada frase numerada, en el mateix ordre.
 Si hi ha «Abans:», són frases que ja estan dibuixades: et diuen de qui i d'on es parla, però no en facis cap escena.
 Fes servir NOMÉS els identificadors del catàleg que et donem. Si una cosa no hi és, no la posis.
 L'animació ha de mostrar exactament el que diu la frase: no afegeixis personatges, accions, llocs ni emocions que la frase no digui. Si la frase no diu on passa, posa el lloc de l'escena anterior.
+Les escenes formen una sola història que continua: si et donem «Història fins ara» i «On som ara», la primera frase continua des d'allà.
+Si una frase diu «ell», «ella», «el», «la», «li», «s'» o no diu qui fa l'acció, és el personatge de qui parlava la frase anterior (o de «On som ara»): posa'l a l'escena amb el mateix id.
+Un personatge que ja ha sortit es diu sempre amb el mateix id i manté l'emoció fins que una frase la canviï. El lloc es manté fins que una frase en digui un altre.
 "qui" ha de ser un dels personatges de l'escena. "desti" és el personatge o lloc cap on va o sobre el qual passa l'acció.
 Si qui fa l'acció, o el seu destí, és una cosa o un animal que no és al catàleg però la frase l'anomena (un coet, un cavall, un arbre), escriu "extra:" i la paraula tal com surt a la frase: "extra:coet".
 Si el verb de la frase no és al catàleg, tria l'acció del catàleg que més s'hi assembli i posa a "paraula" el verb tal com surt a la frase (per exemple «galopava» → "fa": "correr", "paraula": "galopava"; «s'enfila» → "pujar"). Si cap acció s'hi assembla, no posis l'acció.

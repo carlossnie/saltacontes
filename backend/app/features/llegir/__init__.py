@@ -41,6 +41,18 @@ class Perfil(BaseModel):
     classe: str = "DEMO"
 
 
+def _parse_fetes(raw: str) -> set[int]:
+    """Parse optional comma-separated already-confirmed word indices (targeted retry of missed words)."""
+    out: set[int] = set()
+    if not raw:
+        return out
+    for part in raw.split(",")[:128]:
+        part = part.strip()
+        if part.isdigit():
+            out.add(int(part))
+    return out
+
+
 def _frase(conte_id: str, i: int) -> tuple[dict, dict]:
     c = contes.conte(conte_id)
     if not c:
@@ -130,7 +142,7 @@ def router(ctx: Context) -> APIRouter:
     @r.post("/api/llegir/intent")
     async def intent(conte: str = Form(...), frase: int = Form(...), audio: Optional[UploadFile] = File(None),
                      text: str = Form(""), durada_ms: int = Form(0), alumne: str = Form("anonim"),
-                     classe: str = Form("DEMO"), suport: str = Form("estandard")):
+                     classe: str = Form("DEMO"), suport: str = Form("estandard"), fetes: str = Form("")):
         _, f = _frase(conte, frase)
         try:
             durada_s = durada_ms / 1000 or None
@@ -147,13 +159,14 @@ def router(ctx: Context) -> APIRouter:
         else:
             raise HTTPException(400, "Llegeix la frase en veu alta.")
         with fase("alineacio"):
-            res = alinea(f["text"], sentit, suport=suport)
+            res = alinea(f["text"], sentit, suport=suport, fetes=_parse_fetes(fetes))
         ppm = PROGRES.alumne(classe, alumne).registra_lectura(conte, frase, res, durada_s)
         return {**res, "sentit": sentit, "ppm": ppm, "escena": f["escena"] if res["llegida"] or res["assistida"] else None}
 
     @r.post("/api/llegir/segueix")
     async def segueix_veu(conte: str = Form(...), frase: int = Form(...), audio: Optional[UploadFile] = File(None),
-                          text: str = Form(""), alumne: str = Form(""), classe: str = Form(""),
+                          text: str = Form(""), fetes: str = Form(""),
+                          alumne: str = Form(""), classe: str = Form(""),
                           request: Request = None):
         """Live word-by-word follow: the audio recorded so far (or typed text) -> where the child is. Stores nothing."""
         _, f = _frase(conte, frase)
@@ -175,7 +188,7 @@ def router(ctx: Context) -> APIRouter:
         else:
             raise HTTPException(400, "Llegeix la frase en veu alta.")
         with fase("alineacio"):
-            res = segueix(f["text"], sentit)
+            res = segueix(f["text"], sentit, fetes=_parse_fetes(fetes))
         return {**res, "sentit": sentit}
 
     @r.post("/api/llegir/practica")

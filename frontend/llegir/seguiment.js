@@ -13,7 +13,8 @@ function indexosParaules(paraules) {
   return idx;
 }
 
-export function creaSeguiment(paraules, { pronunciacio = false } = {}) {
+export function creaSeguiment(paraules, { pronunciacio = false, jaFetes = null } = {}) {
+  const fetes = jaFetes ? new Set(jaFetes) : null;
   const llista = paraules.map((w) => ({
     text: typeof w === "string" ? w : w.text,
     frase: typeof w === "string" ? undefined : w.frase,
@@ -22,12 +23,50 @@ export function creaSeguiment(paraules, { pronunciacio = false } = {}) {
     incorrectaVistes: 0,
   }));
   const idx = indexosParaules(llista);
+  let repas = false;
+  if (fetes && fetes.size && !pronunciacio) {
+    for (let b = 0; b < idx.length; b++) {
+      if (fetes.has(b)) {
+        llista[idx[b]].estat = "ok";
+        repas = true;
+      }
+    }
+  }
+  const primera = idx.find((k) => !llista[k].estat);
+  const acabada = repas && primera === undefined && idx.length > 0;
   return {
     paraules: llista,
-    actual: idx.length ? idx[0] : 0,
-    acabada: false,
+    actual: primera !== undefined ? primera : (acabada ? llista.length : (idx.length ? idx[0] : 0)),
+    acabada,
     pronunciacio: Boolean(pronunciacio),
+    repas,
   };
+}
+
+/** Decide after a failed reading attempt whether to ask only for the missed words (<50% missing) or the whole sentence (>=50% missing). */
+export function decideixRepas(paraules, prevFetes = null) {
+  const idx = indexosParaules(paraules);
+  const total = idx.length;
+  const fetes = new Set();
+  const enRepas = Boolean(prevFetes && prevFetes.size > 0);
+  if (enRepas) {
+    for (const b of prevFetes) if (b >= 0 && b < total) fetes.add(b);
+  }
+  for (let b = 0; b < total; b++) {
+    const e = paraules[idx[b]]?.estat;
+    if (e === "ok" || e === "aprox") fetes.add(b);
+  }
+  const pendents = [];
+  for (let b = 0; b < total; b++) {
+    if (!fetes.has(b)) pendents.push(idx[b]);
+  }
+  if (total > 0 && pendents.length === 0) {
+    return { mode: "completada", fetes: new Set(), pendents: [] };
+  }
+  if (!enRepas && total > 0 && pendents.length * 2 >= total) {
+    return { mode: "frase", fetes: new Set(), pendents };
+  }
+  return { mode: "paraules", fetes, pendents };
 }
 
 export function aplicaParcial(estat, resposta) {
@@ -115,9 +154,10 @@ export function aplicaParcial(estat, resposta) {
 export function vistaSeguiment(estat) {
   return estat.paraules.map((w, k) => {
     const esActual = k === estat.actual && !estat.acabada;
+    const pendentRepas = estat.repas && !w.estat && esParaula(w.text);
     return {
       text: w.text,
-      estat: esActual ? "" : w.estat,
+      estat: esActual ? (pendentRepas ? "falta" : "") : (pendentRepas ? "falta" : w.estat),
       actual: esActual,
       frase: w.frase,
     };

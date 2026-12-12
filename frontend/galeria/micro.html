@@ -2,14 +2,16 @@
 <html lang="ca">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Prova de veu · Saltacontes</title>
+  <script src="/static/comu/tema.js"></script>
   <link rel="stylesheet" href="/static/comu/comu.css">
+  <link rel="stylesheet" href="/static/galeria/galeria.css">
   <style>
     main { max-width: 43rem }
     select { font: inherit; max-width: 100%; padding: .35rem; margin-bottom: .6rem }
     article { margin-top: 1rem; overflow-wrap: anywhere }
-    #micro { min-width: 14rem; background: #993e24 }
+    #micro { min-width: min(14rem, 100%); background: #993e24 }
     #micro[aria-pressed=true] { background: #28643a }
   </style>
 </head>
@@ -25,10 +27,10 @@
       <option value="natural">Sense filtres sol·licitats</option>
     </select></label>
     <p>Prem Espai o toca el botó. Parla quan es torni verd i torna a prémer per acabar.</p>
-    <button id="micro" aria-keyshortcuts="Space" disabled>Grava · Espai o un toc</button>
+    <button type="button" id="micro" aria-keyshortcuts="Space" disabled>Grava · Espai o un toc</button>
     <p id="estat" role="status"></p>
   </section>
   <p>Compara la mateixa frase amb cada opció. Si els ajustos coincideixen, el navegador pot estar aplicant els mateixos filtres.</p>
-  <button class="secundari" id="neteja">Esborra els resultats</button>
+  <button type="button" class="secundari" id="neteja">Esborra els resultats</button>
   <div id="resultats"></div>
 </main><script type="module" src="./micro.js"></script></body></html>

@@ -141,11 +141,12 @@ def continua(anterior: Optional[dict], e: Optional[dict]) -> Optional[dict]:
     return {**anterior, "lloc": e["lloc"]}
 
 
-def regles(text: str) -> tuple[list[Optional[dict]], list[str]]:
-    """Every sentence of a text -> its scene (None when it names nothing drawable), plus the unknown words."""
+def regles(text: str, anterior: Optional[dict] = None) -> tuple[list[Optional[dict]], list[str]]:
+    """Every sentence of a text -> its scene (None when it names nothing drawable), plus the unknown words.
+    `anterior`: where the story already is (the state `continua` left after earlier pages), so a page that starts
+    with «Llavors salta.» keeps the same place and protagonist."""
     escenes: list[Optional[dict]] = []
     no: list[str] = []
-    anterior = None
     for f in frases(text):
         e, n = escena_de(f, anterior)
         escenes.append(e)
@@ -201,6 +202,15 @@ def _peces(e: Optional[dict]) -> set:
         out.add((a["fa"], vegades[a["fa"]]))
         out |= {("relacio", a["relacio"]), ("desti", a["desti"])} - {("relacio", None), ("desti", None)}
     return out
+
+
+def estat_de(text: str) -> Optional[dict]:
+    """Where a story is after `text` (place and cast, as `continua` carries them), by rules; None if nothing is drawn."""
+    anterior = None
+    for f in frases(text):
+        e, _ = escena_de(f, anterior)
+        anterior = continua(anterior, e)
+    return anterior
 
 
 def ancora(model: Optional[dict], per_regles: Optional[dict], frase: str,

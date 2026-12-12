@@ -55,7 +55,7 @@ default `"DEMO"`) key the in-memory progress (a nickname in another case or spac
 ### Llegir (`llegir`)
 #### `GET /api/llegir/contes` → `{ "contes": [{ "id", "titol", "autor", "nivell", "nivell_etiqueta", "edat_min", "edat_max", "tipus", "genere", "generes", "epoca", "font_nom", "portada", "resum", "paraules", "temps_lectura_min", "frases", "pagines", "escenes_detectades", "destacat" }], "llengues": { "es": "castellà", … }, "catalegs": { … }, "edats": [3..8] }`
 Returns the full unified library (curated Saltacontes originals + all scraped corpus books), all with uniform `/static/comu/portades/<id>.webp` covers and ready for `llegir`, `jocs`, `parlar` and `mestre`. `nivell_etiqueta` = school years (`"P3-P5"`, `"1r-2n"`, `"3r-4t"`, `"5è-6è"`).
-#### `GET /api/llegir/biblioteca?alumne=&classe=` → `{ "contes": [{ …as above, "pagines_llegides", "assignat", "mode_assignat", "data_lliurament" }], "catalegs": { … }, "edats": [3..8], "curs": "2n"|null, "nivell_recomanat": 0|1|3 }`
+#### `GET /api/llegir/biblioteca?alumne=&classe=` → `{ "contes": [{ …as above, "pagines_llegides", "assignat", "mode_assignat", "data_lliurament" }], "catalegs": { … }, "edats": [3..8], "curs": "2n"|null, "nivell_recomanat": 1|3 }`
 `curs`: the class school year the teacher set (`/api/mestre/curs`); `nivell_recomanat`: the library level it maps to
 (1r-2n → 1, 3r-4t and 5è-6è → 3; no school year → 1, newcomer classes). Tales by «Equip MondongoTV» (the team's demo
 tales) and 5è-6è tales (level 4) are left out unless the teacher assigned them (#289).
@@ -67,7 +67,7 @@ The child's library: tales the teacher assigned to the class first (in the teach
 #### `GET /api/llegir/contes/{id}` → `{ "id", "titol", "autor", "nivell", "portada", "frases": [{ "text", "escena" }], "pagines": [{ "text", "frases": [index, …], "escena" }] }` (404 unknown). A page groups 1-3 consecutive sentences with one scene (`escena` may be `null` on a corpus page without catalogue words; the reader displays `portada` as fallback). `frases` stays for per-sentence reading (`intent`/`pista` still index sentences).
 Questions and glossary are not sent.
 
-#### `POST /api/llegir/intent` (multipart: `conte`, `frase` (index), `audio` **or** `text` (kept for tests/integrations; the reader only sends audio), `suport?` (ignored by the reader since #274), `durada_ms?`, `alumne?`, `classe?`)
+#### `POST /api/llegir/intent` (multipart: `conte`, `frase` (index), `audio` **or** `text` (kept for tests/integrations; the reader only sends audio), `suport?` (ignored by the reader since #274), `fetes?` (optional comma-separated word indices already confirmed, for targeted retry of missed words), `durada_ms?`, `alumne?`, `classe?`)
 ```jsonc
 { "paraules": [{ "text": "drac", "estat": "ok|aprox|falta" }],
   "classificacio": [{ "text": "drac", "categoria": "correcta|aproximada|pronunciacio_possible|incompleta|omesa|substituida|repetida|autocorregida|incerta|pendent",
@@ -87,7 +87,7 @@ Preview and final use the same ordered alignment including sound-like spellings 
 Only final requests record progress. `classificacio` provides conservative transcript-based reading observations
 (not clinical pronunciation assessment or acoustic confidence); uncertain words map to `estat_visual: "pendent"`.
 
-#### `POST /api/llegir/segueix` (multipart: `conte`, `frase`, `audio` **or** `text`, `alumne?`, `classe?`)
+#### `POST /api/llegir/segueix` (multipart: `conte`, `frase`, `audio` **or** `text`, `alumne?`, `classe?`, `fetes?` (optional comma-separated confirmed word indices for targeted retry))
 Live follow-along: the page sends the audio recorded **so far** every ~1.5 s while the button is held. Stores nothing
 (no progress, audio dropped after transcribing).
 ```jsonc
@@ -126,12 +126,25 @@ Stores the child's home language (`es`, `ar`, `uk`, `ur`, `zh`, `ro`, `en`, `fr`
 (`central`, `balear`, `nord-occidental`, `valencia`; else 400). Memory only.
 
 ### Escriure (`escriure`)
-#### `POST /api/escriure/escenes` (JSON `{ "text", "alumne?", "classe?", "pagina?" }`; with `alumne` + `pagina` the teacher report counts words and sentences of that page, never keeping the text) → `{ "escenes": [ … ], "via": "model|regles", "no_entes": ["pintava"] }`
-One scene per sentence that names something drawable (≤ 12 sentences, 2,000 chars). Child spellings of catalogue words that are not real words are read as the word they mean («el dra bola per sobra del castel» → drac, castell; `escena.text` stays as written). ALIA only sees sentences it has not answered yet (≤ 4 per call, the sentences before as context) and gets 10 s, then the rules draw. In a sentence that hurts someone («mata», «fereix»…) no weapon sticker is drawn and those words are not in `no_entes`. Things beyond the catalogue come
+#### `POST /api/escriure/escenes` (JSON `{ "text", "alumne?", "classe?", "pagina?", "context?" }`; with `alumne` + `pagina` the teacher report counts words and sentences of that page, never keeping the text; `context` = the earlier pages, ≤ 4,000 chars, read for this request only) → `{ "escenes": [ … ], "via": "model|regles", "no_entes": ["pintava"] }`
+One scene per sentence that names something drawable (≤ 12 sentences, 2,000 chars). With `context` the first sentence
+continues from where the story is (rules: `domain.escena.estat_de`; the model also reads the story so far), so an
+implicit subject or a pronoun keeps the same character and place across pages. Child spellings of catalogue words that
+are not real words are read as the word they mean («el dra bola per sobra del castel» → drac, castell; `escena.text`
+stays as written). ALIA only sees sentences it has not answered yet (≤ 4 per call, the sentences before as context) and
+gets 10 s, then the rules draw. In a sentence that hurts someone («mata», «fereix»…) no weapon sticker is drawn and
+those words are not in `no_entes`. Things beyond the catalogue come
 as `escena.extres` (emoji sticker or a sign, worn or on their own: `contracts/escena.md`). `no_entes` = content words
 the scene still does not show (mostly unknown verbs; drawn words, wearing verbs and adjectives are not listed).
 400 empty, 422 inappropriate words (`{"detail"}` to show as is). Scenes may carry the #132 fields (`mida`, `color`, `quants`, `no`,
 `ambient`; `contracts/escena.md`); words read as size, colour, number or weather are not in `no_entes`.
+#### `POST /api/escriure/revisa` (JSON `{ "text" }`) → `{ "correccions": [{ "original", "correcte", "per_que", "tipus", "inici"? }], "missatge", "via": "model|regles" }`
+Kind spelling and grammar review the boy shows after «Fes-ho moure» (≤ 6 corrections, never stored). `tipus` ∈
+`ortografia accent majuscula puntuacio gramatica paraula`; `per_que` is a short reason for a child; `inici` (rule
+corrections only) is the character offset of `original` in `text`. ALIA (`escriure_revisa` prompt, checked: the
+original must be in the text and differ from the fix) joined with the rules (`domain/ortografia.py`: capitals, final
+stop, repeated words, double spaces, missing accents on everyday words, Spanish words); rules alone on mock/outage.
+400 empty, 422 inappropriate words.
 #### `POST /api/escriure/dibuix` (JSON `{ "paraula" }`) → `{ "paraula", "svg": "<path …/>…" | null }`
 A sticker for a word with no emoji, drawn by the LLM (`escriure_dibuix` prompt) in a 0–100 box and reduced by code to
 plain shapes (`g path circle ellipse rect polygon polyline line`, no text, links, scripts or `url()`). Cached per word
@@ -142,7 +155,7 @@ for the process. `null` (mock or outage): keep the sign. 400 empty or inappropri
 #### `POST /api/jocs/resposta` (JSON `{ "conte", "pregunta", "opcio", "alumne?", "classe?" }`) → `{ "correcta", "solucio" }` (404 unknown tale/question)
 #### `GET /api/jocs/vocabulari?llengua=es&alumne=anonim&classe=DEMO` → `{ "llengua", "nom_llengua", "paraules": [{ "paraula", "tipus": "personatge|lloc|emocio|cosa", "emoji", "traduccio"|null, "repassar" }] }`
 Game vocabulary (#203, `data/vocabulari.json`): unknown `llengua` falls back to `"es"`; pinned translations (es, en,
-fr, ar, uk, ro, ru, zh, pt), else SalamandraTA (successful translations are cached; none on mock). If SalamandraTA
+fr, ar, uk, ro, ru, zh, pt, ur, am), else SalamandraTA (successful translations are cached; none on mock). If SalamandraTA
 fails, the request returns pinned and cached translations and `null` for the remaining words.
 `repassar` marks words the child looked up or got stuck on.
 #### `POST /api/jocs/partida` (JSON `{ "joc": "troba|pont|memory|completa", "encerts?", "intents?", "paraules?", "alumne?", "classe?" }`) → `{ "ok": true }`; 422 unknown game. `encerts` capped 0–50, `intents` 0–100, `paraules` filtered to known game vocabulary (≤ 20). The teacher's child entry gets `jocs` `{joc: {partides, encerts, intents}}` and `paraules_practicades`.
@@ -273,8 +286,9 @@ Teacher's Google sign-in is server-side (cookie `sc_classroom`, tokens in memory
 #### `POST /api/classroom/informe` (JSON `{ "classe" }`) → `{ "informe" }`: the follow-up report as a **draft** assignment (teachers only; 401 not signed in, 409 class not linked). Upstream Classroom API errors propagate their HTTP status.
 
 ### Família (`familia`)
-Read-only view for a parent: the child's nickname + class code show the same report as `/api/mestre/alumne`, plus the
-tales read. GET only; never creates a pupil and never returns another child or the class.
+Read-only view for a parent: the child's nickname + class code show the child's `Alumne.resum()` metrics (same as
+`/api/mestre/informe`, without teacher-only fields), plus the tales read. GET only; never creates a pupil and never
+returns another child or the class.
 #### `GET /api/familia/informe?alumne=Aya&classe=DEMO`
 ```jsonc
 { "alumne": "Aya", "classe": "DEMO", /* …same `Alumne.resum()` fields as /api/mestre/informe, without teacher-only `alertes`/`a_la_llista`/`fluidesa_banda`/`grup`/`tasques_*`… */
@@ -297,7 +311,7 @@ Query params (all optional): `q` (accent-insensitive text search), `edat` (`3`�
                "lloc_principal", "personatges_detectats" }] }
 ```
 #### `GET /api/corpus/contes/{id}`
-Returns one tale with the fields above plus Saltacontes-ready `"frases": [{ "text": "...", "escena": {…}|null }]`, `"pagines": [{ "frases": [0, 1], "text": "...", "escena": {…}|null }]`, `"paragrafs": ["...", ...]`, `"preguntes": [{ "tipus", "pregunta", "opcions", "correcta" }]` and `"glossari": { "drac": { "es": "dragón", … } }`; 404 when unknown.
+Returns one tale with the fields above plus `"portada_font_url"` and Saltacontes-ready `"frases": [{ "text": "...", "escena": {…}|null }]`, `"pagines": [{ "frases": [0, 1], "text": "...", "escena": {…}|null }]`, `"paragrafs": ["...", ...]`, `"preguntes": [{ "tipus", "pregunta", "opcions", "correcta" }]` and `"glossari": { "drac": { "es": "dragón", … } }`; 404 when unknown.
 # Input safety
 
 API requests reject HTML tags and control characters in submitted text, query parameters and form fields. Individual
