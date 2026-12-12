@@ -310,6 +310,7 @@ dialog.full::backdrop { background: hsl(232 42% 14% / .55); }
 
 /* ── talk ─────────────────────────────────────────────── */
 .xat { display: flex; flex-direction: column; gap: .7rem; }
+.xat > p { scroll-margin-bottom: 9rem; }
 .xat .ell, .xat .jo { max-width: 88%; padding: .7rem 1rem; border-radius: 1.2rem; font-size: 1.15rem; line-height: 1.35; overflow-wrap: anywhere; }
 .xat .ell { background: var(--full); box-shadow: var(--ombra); align-self: flex-start; border-bottom-left-radius: .3rem; font-weight: 700; }
 .xat .jo { background: var(--cel); color: #fff; align-self: flex-end; border-bottom-right-radius: .3rem; }

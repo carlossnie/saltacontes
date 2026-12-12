@@ -50,8 +50,12 @@ PANTALLES = [
      " i.files = dt.files; i.dispatchEvent(new Event('change')); await new Promise(r => setTimeout(r, 2500)); }"),
     ("6-jocs", "#/jocs", PERFIL, None),
     ("6a-jocs-troba", "#/jocs/troba", PERFIL, None),
-    ("6b-jocs-parelles", "#/jocs/parelles", PERFIL, "async () => { await new Promise(r => setTimeout(r, 800)); const c = document.querySelectorAll('.carta'); c[0].click(); c[1].click(); }"),
+    ("6b-jocs-parelles", "#/jocs/parelles", PERFIL, "async () => { await new Promise(r => setTimeout(r, 800)); document.querySelectorAll('.carta')[0].click(); await new Promise(r => setTimeout(r, 300)); }"),
     ("7-parlar", "#/parlar", PERFIL, None),
+    ("7a-parlar-conte", "#/parlar/drac-petit", PERFIL, None),
+    ("7b-parlar-resposta", "#/parlar/drac-petit", PERFIL, "async () => { const w = (ms) => new Promise(r => setTimeout(r, ms));"
+     " await w(1200); document.querySelector('.accions .rodo:not(.micro)').click(); const i = document.querySelector('.accions form input');"
+     " i.value = 'Hi havia un drac petit que vivia al bosc i estava trist.'; i.form.requestSubmit(); await w(5000); }"),
     ("8-ajustos", "#/ajustos", PERFIL, None),
 ]
 

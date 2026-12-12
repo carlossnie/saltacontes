@@ -1,6 +1,6 @@
 // Service worker of the phone app: keeps the app's own files and the tale covers so it opens at once, even on a
 // slow connection. Never stores anything the child says, writes or photographs: /api is always the network.
-const VERSIO = "saltacontes-movil-1";
+const VERSIO = "saltacontes-movil-2";
 const COVERS = "saltacontes-portades-1";
 const BASE = ["/movil/", "/movil/app.css", "/movil/app.js", "/movil/nucli/ajustos.js", "/movil/nucli/api.js",
   "/movil/nucli/ui.js", "/movil/nucli/nen.js", "/movil/nucli/llengues.js", "/movil/pantalles/inici.js",
