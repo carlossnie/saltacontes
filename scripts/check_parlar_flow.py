@@ -113,6 +113,44 @@ def run(page, context, url, progress, mobile):
     print(f"ok: {'375px mobile' if mobile else 'desktop'} Parlar, mock voice, fallback and Classroom")
 
 
+def run_without_microphone(page, context, url, mobile):
+    """Denied microphone, unsupported browser and a failing Whisper: kind Catalan messages, typed mode keeps working."""
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    context.add_init_script("localStorage.alumne='Aya'; localStorage.classe='DEMO';"
+                            "navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError'));")
+    page.goto(url + "/static/parlar/index.html?conte=drac-petit")
+    expect(page.locator("#diu")).to_contain_text("M'expliques el conte")
+    page.locator("#parla").click()
+    expect(page.locator("#missatge")).to_contain_text("permís")
+    expect(page.locator("#sense-micro")).to_have_attribute("open", "")
+    expect(page.locator("#text")).to_be_focused()
+    expect(page.locator("#parla")).to_have_attribute("aria-pressed", "false")
+    # Whisper down: the character asks again on the same step instead of moving on.
+    body = {"sentit": "", "resposta": "Ui, ara no t'he pogut sentir bé.", "via": "regles", "repeteix": True,
+            "emocio": "sorpres", "escena": None}
+    page.route("**/api/parlar/explica", lambda r: r.fulfill(json=body), times=1)
+    page.locator("#text").fill("hola")
+    page.locator("#escrit button").click()
+    expect(page.locator("#diu")).to_have_text(body["resposta"])
+    page.locator("#text").fill("El drac vivia al bosc.")
+    with page.expect_response("**/api/parlar/explica") as response:
+        page.locator("#escrit button").click()
+    expect(page.locator("#diu")).to_contain_text(response.value.json()["preguntes"][0]["pregunta"])
+    # A browser without getUserMedia/MediaRecorder: no mic button, typed mode open from the start.
+    page.add_init_script("delete window.MediaRecorder;")
+    page.reload()
+    expect(page.locator("#diu")).to_contain_text("M'expliques el conte")
+    expect(page.locator("#parla")).to_be_hidden()
+    expect(page.locator("#sense-micro")).to_have_attribute("open", "")
+    expect(page.locator("#missatge")).to_contain_text("escriure")
+    width, client = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+    assert width <= client, f"horizontal overflow: {width} > {client}"
+    assert not errors, "Browser errors: " + "; ".join(errors)
+    print(f"ok: {'375px mobile' if mobile else 'desktop'} Parlar without microphone and with Whisper down")
+
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8034)
@@ -140,6 +178,12 @@ def main():
                                                   is_mobile=mobile, has_touch=mobile)
                     try:
                         run(context.new_page(), context, url, PROGRES, mobile)
+                    finally:
+                        context.close()
+                    context = browser.new_context(viewport={"width": 375 if mobile else 1440, "height": 812},
+                                                  is_mobile=mobile, has_touch=mobile)
+                    try:
+                        run_without_microphone(context.new_page(), context, url, mobile)
                     finally:
                         context.close()
             finally:
