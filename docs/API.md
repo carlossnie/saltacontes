@@ -99,7 +99,7 @@ Stores the child's home language (`es`, `ar`, `uk`, `ur`, `zh`, `ro`, `en`, `fr`
 (`central`, `balear`, `nord-occidental`, `valencia`; else 400). Memory only.
 
 ### Escriure (`escriure`)
-#### `POST /api/escriure/escenes` (JSON `{ "text" }`) → `{ "escenes": [ … ], "via": "model|regles", "no_entes": ["pintava"] }`
+#### `POST /api/escriure/escenes` (JSON `{ "text", "alumne?", "classe?", "pagina?" }`; with `alumne` + `pagina` the teacher report counts words and sentences of that page, never keeping the text) → `{ "escenes": [ … ], "via": "model|regles", "no_entes": ["pintava"] }`
 One scene per sentence that names something drawable (≤ 12 sentences, 2,000 chars). Things beyond the catalogue come
 as `escena.extres` (emoji sticker or a sign, worn or on their own: `contracts/escena.md`). `no_entes` = content words
 the scene still does not show (mostly unknown verbs; drawn words, wearing verbs and adjectives are not listed).
@@ -176,10 +176,30 @@ Replaces the roster (trimmed, no duplicates, ≤ 60).
 #### `POST /api/mestre/valoracio` (JSON `{ "classe", "alumne", "criteris": { criterion: level }, "nota" }`) → `{ "criteris", "nota" }`
 Criteria `fluidesa`, `comprensio`, `vocabulari`, `autonomia`; levels `NA`, `AS`, `AN`, `AE` (Catalan school scale);
 anything else is dropped; note ≤ 1000 chars.
+Since #181 each child also has `comprensio_tipus` `{literal, inferencia}`, `nivell_precisio` `{id: autonom|amb_suport|massa_dificil, text}`
+(≥ 97 % / 90-96 % / < 90 %), `creixement_setmanal` (WCPM per week, least squares over attempts, null under 4 points
+or one day), `escriptura` (`{pagines, paraules, frases, longitud_frase, varietat, connectors, frases_animades,
+paraules_no_enteses}` or null) and `fluidesa_banda` (`{id: en_linia|a_prop|per_sota, text, referent, curs}` once the
+class has a course). The reply adds `curs` and `barem` `{curs, ppm, font}`; `classe_resum` adds `comprensio_literal`,
+`comprensio_inferencial`, `fluidesa_bandes` `{id: n}` and `escriptura` `{escriptors, paraules, frases, longitud_frase}`.
+Metric definitions: `backend/app/domain/metriques.py`.
+#### `GET /api/mestre/curs?classe=` → `{ "curs": "2n"|null, "cursos": ["1r",…,"6è"], "barems": {"1r": 40, …} }`
+#### `POST /api/mestre/curs` (JSON `{ "classe", "curs" }`, `""` clears) → `{ "curs" }`; 422 for anything but 1r-6è.
 #### `GET /api/mestre/assignats?classe=DEMO` → `{ "contes": ["drac-petit", …] }`
 #### `POST /api/mestre/assignats` (JSON `{ "classe", "contes": [id, …] }`) → `{ "contes": [...] }`
 Replaces the class's assigned tales (unknown ids dropped, ≤ 50).
 Readers record with `PROGRES.registra_lectura(classe, alumne, conte, frase, res, durada_s)` (`domain/progres.py`).
+
+### Classroom (`classroom`, #181, guide: `docs/classroom.md`)
+Teacher's Google sign-in is server-side (cookie `sc_classroom`, tokens in memory); `CLASSROOM_PROVIDER=mock|google`.
+#### `GET /api/classroom/estat?classe=` → `{ "proveidor", "configurat", "connectat", "nom", "vincle": {curs_id, nom}|null, "historial": [{tipus: tasca|informe, titol, estat: PUBLISHED|DRAFT, url, t}] }`
+#### `GET /api/classroom/connecta?classe=` → 303 to Google's consent page (mock: straight to the callback)
+#### `GET /api/classroom/callback?code&state` → 303 to `/static/mestre/index.html?classe=…&classroom=1` (400 bad state)
+#### `POST /api/classroom/desconnecta` → `{ "connectat": false }`
+#### `GET /api/classroom/cursos` → `{ "cursos": [{id, nom, seccio}] }` (401 not signed in)
+#### `POST /api/classroom/vincula` (JSON `{ "classe", "curs_id" }`) → `{ "vincle" }` (404 not one of the teacher's courses)
+#### `POST /api/classroom/tasca` (JSON `{ "classe", "conte", "titol?" }`) → `{ "tasca" }`: a published assignment linking to the tale with the class code (409 class not linked)
+#### `POST /api/classroom/informe` (JSON `{ "classe" }`) → `{ "informe" }`: the follow-up report as a **draft** assignment (teachers only)
 
 ### Família (`familia`)
 Read-only view for a parent: the child's nickname + class code show the same report as `/api/mestre/alumne`, plus the

@@ -275,3 +275,11 @@ th[aria-sort="descending"] .ordena::after { content: " ↓"; color: var(--tomaqu
 a.boto-contorn { text-decoration: none; display: inline-block; }
 #pla-inici { font: 1rem var(--lletra); padding: .45rem .7rem; border: 2px solid hsl(42 30% 72%); border-radius: .7rem; background: #fff; }
 .llista-obs { margin: .3rem 0 0; padding-left: 1.1rem; display: grid; gap: .2rem; font-size: .92rem; }
+
+/* #181: course + benchmark row, small KPI grids, the «how it is measured» box */
+.curs-fila { align-items: center; gap: .8rem; margin-bottom: .6rem; }
+.kpis.petits { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); }
+.kpis.petits .kpi b { font-size: 1.3rem; }
+.metode summary { cursor: pointer; font-weight: 700; }
+.metode li { margin: .35rem 0; }
+#cr-api .fila { margin: .5rem 0; align-items: center; gap: .6rem; }

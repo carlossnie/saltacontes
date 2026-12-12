@@ -105,7 +105,7 @@ def test_saturday_demo(mock_models, monkeypatch, gateway_down):
     assert student["pagines_llegides"] == 1 and student["comprensio"] == 1.0
     assert student["paraules_consultades"] == ["trist"]
     family = ok("GET", "/api/familia/informe", params=who)
-    nomes_mestre = ("alertes", "a_la_llista")  # teacher-only flags never reach the family
+    nomes_mestre = ("alertes", "a_la_llista", "fluidesa_banda")  # teacher-only flags never reach the family
     assert family == {**{k: v for k, v in student.items() if k not in nomes_mestre}, "classe": who["classe"], "contes": [
         {"id": tale_id, "titol": tale["titol"], "pagines_llegides": 1, "pagines": len(tale["pagines"])},
     ]}

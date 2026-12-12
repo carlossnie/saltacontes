@@ -19,6 +19,8 @@ from ...domain.atributs import entesos
 from ...domain.dibuixos import neteja_svg, no_dibuixable
 from ...domain.rica import amb_extres, buida, enriqueix, sense_extres_orfes  # noqa: F401 (re-exported for tests)
 from ...domain.escena import ancora, continua, regles, valida
+from ...domain.metriques import mesures_escrit
+from ...domain.progres import PROGRES
 from ...domain.text import frases, normalitza, tokens
 
 MAX_FRASES = 12
@@ -28,6 +30,11 @@ INADEQUADES = {"merda", "puta", "collons", "cabro", "fotut", "imbecil", "idiota"
 
 class Historia(BaseModel):
     text: str
+    # who writes (nickname + class code, as everywhere) and which page: the teacher report counts words and sentences
+    # per page (#181), never keeps the text
+    alumne: str = ""
+    classe: str = ""
+    pagina: str = ""
 
 
 class Paraula(BaseModel):
@@ -75,7 +82,11 @@ def router(ctx: Context) -> APIRouter:
             raise HTTPException(400, "Escriu una història.")
         if inadequat(h.text):
             raise HTTPException(422, "Aquesta història té paraules que no fem servir. Prova d'explicar-ho d'una altra manera.")
-        return escenes(ctx.models.llm, h.text[:2000])
+        out = escenes(ctx.models.llm, h.text[:2000])
+        if h.alumne.strip() and h.pagina.strip():
+            PROGRES.alumne(h.classe or "DEMO", h.alumne).registra_escrit(
+                h.pagina, mesures_escrit(h.text[:2000], len(out["escenes"]), len(out["no_entes"])))
+        return out
 
     @r.post("/api/escriure/dibuix")
     def dibuix(p: Paraula):

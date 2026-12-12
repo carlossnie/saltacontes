@@ -44,6 +44,12 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   as its text says.
 - **Jocs**: pinned multiple-choice questions; review list of looked-up and missed words with «Escolta».
 - **Mestres**: per class code, per child: sentences read, words/minute, comprehension, looked up, stuck at.
+- **Teacher report on classic metrics (#181):** words correct per minute with its weekly growth and the XTEC
+  orientative benchmark of the class's course, accuracy levels (≥97/90-96/<90 %), literal vs inferential comprehension,
+  and writing counts from Escriure (words, sentences, words per sentence, variety, connectors, animated sentences; no
+  text kept). Spelling and correct word sequences are not measured. **Classroom (#181):** teacher signs in with Google,
+  links a course, publishes tales as assignments and sends the report as a teacher-only draft; `mock` by default, real
+  Google needs the school's OAuth client (`docs/classroom.md`), not set up yet.
 - **Google Classroom** (`frontend/comu/classroom.js`): plain «Share to Classroom» links, no OAuth, no Google script.
   Teacher (Mestres, «Classroom» tab): share the class library (material), announce the class code (login link), publish a class-level summary
   (totals + most-stuck words, no child named), and a reading plan: assigned tales grouped by level, one a week, one

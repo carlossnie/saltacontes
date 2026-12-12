@@ -81,7 +81,7 @@ async function triaClasse(codi) {
   pintaClasses();
   tancaFitxa();
   totsAssignats = null;
-  await Promise.all([carrega(), carregaAssignats()]);
+  await Promise.all([carrega(), carregaAssignats(), carregaClassroom()]);
 }
 
 $("nova-classe").onclick = () => {
@@ -193,6 +193,28 @@ function pintaResum() {
   kpi(k, pct(r.comprensio), "comprensió (jocs)", "salvia");
   kpi(k, num(r.ppm_global), "paraules/minut", "girasol");
   kpi(k, minuts(r.temps_s), "temps llegint", "malva");
+  if (r.comprensio_literal != null || r.comprensio_inferencial != null) {
+    kpi(k, `${pct(r.comprensio_literal)} · ${pct(r.comprensio_inferencial)}`, "comprensió literal · inferencial", "salvia");
+  }
+  pintaCurs();
+  const NOMS_BANDA = { en_linia: ["En línia amb el curs", "be"], a_prop: ["A prop del referent", "suau"], per_sota: ["Per sota del referent", "alerta"] };
+  const bd = $("bandes");
+  bd.replaceChildren();
+  if (!informe.curs) bd.append(el("span", "Tria el curs de la classe (a dalt) per comparar amb el referent.", "nota"));
+  else if (!Object.keys(r.fluidesa_bandes || {}).length) bd.append(el("span", "Encara no hi ha prou lectures cronometrades.", "nota"));
+  for (const [id, [text, to]] of Object.entries(NOMS_BANDA)) {
+    if (r.fluidesa_bandes?.[id]) bd.append(el("span", `${text}: ${r.fluidesa_bandes[id]}`, `xip ${to}`));
+  }
+  const ec = $("escriptura-classe");
+  ec.replaceChildren();
+  const e = r.escriptura;
+  if (!e) ec.append(el("p", "Quan escriguin contes a Escriure, aquí en veuràs les xifres.", "nota"));
+  else {
+    kpi(ec, String(e.escriptors), "alumnes han escrit", "girasol");
+    kpi(ec, String(e.paraules), "paraules escrites", "salvia");
+    kpi(ec, String(e.frases), "frases", "malva");
+    kpi(ec, num(e.longitud_frase), "paraules per frase", "girasol", "Mitjana dels alumnes");
+  }
 
   const at = $("atencio");
   at.replaceChildren();
@@ -416,6 +438,22 @@ function pintaFitxa(a) {
   kpi(k, String(a.pistes), "ajudes en la seva llengua", "malva");
   kpi(k, String(a.avancos_assistits), "avanços amb ajuda", "girasol", "No compten com a frases llegides");
   kpi(k, minuts(a.temps_s), "temps llegint", "salvia");
+  if (a.nivell_precisio) kpi(k, a.nivell_precisio.text, "nivell de lectura (precisió)", "malva", "≥ 97 % llegeix sol · 90-96 % amb suport · < 90 % text massa difícil");
+  if (a.fluidesa_banda) kpi(k, a.fluidesa_banda.text, `referent ${a.fluidesa_banda.curs}: ${a.fluidesa_banda.referent} p/min`, a.fluidesa_banda.id === "per_sota" ? "alerta" : "girasol", "Referent orientatiu de final de curs (XTEC)");
+  if (a.creixement_setmanal != null) kpi(k, `${a.creixement_setmanal > 0 ? "+" : ""}${num(a.creixement_setmanal)}`, "paraules/min per setmana", "salvia", "Pendent de les lectures al llarg dels dies");
+  if (a.respostes) kpi(k, `${pct(a.comprensio_tipus?.literal)} · ${pct(a.comprensio_tipus?.inferencia)}`, "comprensió literal · inferencial", "malva");
+  const es = a.escriptura;
+  $("fitxa-escriptura-caixa").hidden = !es;
+  if (es) {
+    const ke = $("fitxa-escriptura");
+    ke.replaceChildren();
+    kpi(ke, String(es.paraules), `paraules en ${es.pagines} ${es.pagines === 1 ? "pàgina" : "pàgines"}`, "girasol");
+    kpi(ke, String(es.frases), "frases", "salvia");
+    kpi(ke, num(es.longitud_frase), "paraules per frase", "malva");
+    kpi(ke, pct(es.varietat), "varietat de vocabulari", "girasol", "Paraules diferents sobre paraules escrites, per pàgina");
+    kpi(ke, String(es.connectors), "connectors (i, després…)", "salvia");
+    kpi(ke, pct(es.frases_animades), "frases que s'han pogut animar", "malva", "Aproximació a si la frase s'entén: qui fa què");
+  }
 
   $("fitxa-recomanacio").textContent = a.recomanacio;
   const tnd = a.tendencia;
@@ -674,6 +712,13 @@ function pintaClassroom() {
           text: `Llegeix «${c.titol}» en veu alta a Saltacontes${dia ? ` durant la setmana del ${dataCurta(dia)}` : ""}.`
             + " Després fes-ne els jocs i parla amb el seu personatge. Quan acabis, prem «Lliura a Classroom»." },
         "🎓 Crea la tasca", BOTO_CR));
+      if (classroom?.connectat && classroom.vincle) {
+        const b = el("button", "⚡ Publica ara", "boto boto-petit");
+        b.type = "button";
+        b.title = `Publica-la directament a «${classroom.vincle.nom}»`;
+        b.onclick = () => publicaTasca(c, `Setmana ${n + 1}`, b);
+        li.append(b);
+      }
       ul.append(li);
     });
     caixa.append(cap, ul);
@@ -685,6 +730,105 @@ const dilluns = new Date();
 dilluns.setDate(dilluns.getDate() + ((8 - dilluns.getDay()) % 7 || 7));
 $("pla-inici").value = [dilluns.getFullYear(), dilluns.getMonth() + 1, dilluns.getDate()].map((x) => String(x).padStart(2, "0")).join("-");
 $("pla-inici").onchange = pintaClassroom;
+
+// ---------- course of the class (orientative XTEC benchmarks) ----------
+let cursos = null;
+async function pintaCurs() {
+  if (!cursos) {
+    const r = await api("/api/mestre/curs");
+    if (!r.ok) return;
+    cursos = r.data;
+    for (const c of cursos.cursos) $("curs").add(new Option(`${c} de primària`, c));
+  }
+  $("curs").value = informe.curs || "";
+  $("barem").textContent = informe.barem
+    ? `Referent orientatiu a final de ${informe.barem.curs}: ${informe.barem.ppm} paraules correctes per minut (${informe.barem.font}).` : "";
+}
+$("curs").onchange = async () => {
+  const r = await api("/api/mestre/curs", { json: { classe: actual.codi, curs: $("curs").value } });
+  if (!r.ok) { avis(r.error); return; }
+  await carrega();
+};
+
+// ---------- Google Classroom: signed-in link (#181) ----------
+// The teacher signs in with Google (server-side OAuth: the browser never sees a token), links this class to a course,
+// publishes assigned tales as assignments and sends the follow-up report as a teacher-only draft.
+let classroom = null;
+async function carregaClassroom() {
+  const r = await api(`/api/classroom/estat?${new URLSearchParams({ classe: actual.codi })}`);
+  classroom = r.ok ? r.data : null;
+  pintaClassroomApi();
+}
+
+const DATA = (t) => new Date(t * 1000).toLocaleString("ca", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+async function pintaClassroomApi() {
+  const c = classroom;
+  $("cr-api").hidden = !c;
+  if (!c) return;
+  const cx = $("cr-connexio");
+  cx.replaceChildren();
+  if (!c.configurat) {
+    cx.append(el("span", "Aquesta instal·lació encara no té connexió amb Google (falta el client de Google Cloud a la configuració). Mentrestant, fes servir els botons de sota.", "nota"));
+  } else if (!c.connectat) {
+    const a = el("a", "🔗 Connecta amb Google Classroom", "boto boto-petit");
+    a.href = `/api/classroom/connecta?${new URLSearchParams({ classe: actual.codi })}`;
+    cx.append(a);
+    if (c.proveidor === "mock") cx.append(el("span", "Mode de prova: un Classroom de mostra, sense Google.", "nota"));
+  } else {
+    cx.append(el("span", `Connectat${c.nom ? ` com a ${c.nom}` : ""}${c.proveidor === "mock" ? " (Classroom de prova)" : ""}.`, "nota"));
+    const b = el("button", "Desconnecta", "boto-text");
+    b.type = "button";
+    b.onclick = async () => { await api("/api/classroom/desconnecta", { json: {} }); carregaClassroom(); };
+    cx.append(b);
+  }
+  $("cr-vincle").hidden = !c.connectat;
+  $("cr-accions").hidden = !(c.connectat && c.vincle);
+  if (c.connectat) {
+    const r = await api("/api/classroom/cursos");
+    const sel = $("cr-cursos");
+    sel.replaceChildren();
+    if (!r.ok) { $("cr-estat").textContent = r.error; return; }
+    for (const k of r.data.cursos) sel.add(new Option(k.seccio ? `${k.nom} · ${k.seccio}` : k.nom, k.id));
+    if (c.vincle) sel.value = c.vincle.curs_id;
+    $("cr-vincula").textContent = c.vincle ? "Canvia el vincle" : "Vincula";
+  }
+  $("cr-estat").textContent = c.vincle ? `Vinculada a «${c.vincle.nom}».` : "";
+  $("cr-historial").replaceChildren(...(c.historial || []).map((h) => {
+    const li = el("li", `${h.tipus === "informe" ? "📊" : "📖"} ${h.titol} · ${h.estat === "DRAFT" ? "esborrany (només docents)" : "publicada"} · ${DATA(h.t)} `);
+    if (h.url) {
+      const a = el("a", "Obre a Classroom");
+      a.href = h.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      li.append(a);
+    }
+    return li;
+  }));
+  pintaClassroom();
+}
+
+$("cr-vincula").onclick = async () => {
+  const r = await api("/api/classroom/vincula", { json: { classe: actual.codi, curs_id: $("cr-cursos").value } });
+  $("cr-estat").textContent = r.ok ? "" : r.error;
+  if (r.ok) carregaClassroom();
+};
+$("cr-informe").onclick = async () => {
+  $("cr-informe").disabled = true;
+  const r = await api("/api/classroom/informe", { json: { classe: actual.codi } });
+  $("cr-informe").disabled = false;
+  if (!r.ok) { $("cr-estat").textContent = r.error; return; }
+  avis("Informe enviat a Classroom com a esborrany: només el veuen els docents.");
+  carregaClassroom();
+};
+async function publicaTasca(c, titol, boto) {
+  boto.disabled = true;
+  const r = await api("/api/classroom/tasca", { json: { classe: actual.codi, conte: c.id, titol } });
+  boto.disabled = false;
+  if (!r.ok) { avis(r.error); return; }
+  avis(`«${c.titol}» publicat a Classroom com a tasca.`);
+  carregaClassroom();
+}
 
 // ---------- refresh, print ----------
 let rellotge = null;
@@ -702,5 +846,15 @@ if (!classes().length) afegeixClasse(neteja(perfil().classe) || "DEMO", perfil()
 if (inicial) afegeixClasse(inicial);
 $("auto").checked = localStorage.mestre_auto === "1";
 $("auto").onchange();
-triaClasse(inicial || localStorage.mestre_actual || classes()[0].codi);
+triaClasse(inicial || localStorage.mestre_actual || classes()[0].codi).then(() => {
+  // back from the Google sign-in: open the Classroom tab and drop the marker from the address
+  const q = new URLSearchParams(location.search);
+  if (!q.has("classroom")) return;
+  mostraPanell("p-classroom");
+  if (q.has("classroom_error")) avis("No s'ha connectat amb Classroom: torna-ho a provar.");
+  const u = new URL(location.href);
+  u.searchParams.delete("classroom");
+  u.searchParams.delete("classroom_error");
+  history.replaceState(null, "", u);
+});
 estat($("estat"));

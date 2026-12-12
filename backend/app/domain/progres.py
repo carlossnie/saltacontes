@@ -15,6 +15,7 @@ from typing import Optional
 
 from . import contes
 from .alineacio import ppm
+from .metriques import nivell_precisio, pendent_setmanal, resum_escriptura
 
 
 @dataclass
@@ -38,6 +39,31 @@ class Alumne:
     obs_incerts: int = 0
     practicar: Counter = field(default_factory=Counter)  # expected words frequently needing practice (never raw transcripts)
     corregides_escoltant: list[str] = field(default_factory=list)  # expected words corrected after listening
+    respostes_tipus: list[tuple[str, bool]] = field(default_factory=list)  # (literal|inferencia, correct)
+    escrits: dict[str, dict] = field(default_factory=dict)  # Escriure page id -> counts (never the text), #181
+
+    def registra_resposta(self, tipus: str, ok: bool) -> None:
+        self.respostes.append(ok)
+        self.respostes_tipus.append((tipus, ok))
+        self.darrera = time.time()
+
+    def registra_escrit(self, pagina: str, mesures: dict) -> None:
+        """Latest counts of one Escriure page (the page is sent again as it grows: the last version counts)."""
+        if len(self.escrits) >= 200 and pagina not in self.escrits:
+            return
+        self.escrits[pagina[:40]] = mesures
+        self.darrera = time.time()
+
+    def comprensio_per_tipus(self) -> dict:
+        out = {}
+        for tipus in ("literal", "inferencia"):
+            v = [ok for t, ok in self.respostes_tipus if t == tipus]
+            out[tipus] = round(sum(v) / len(v), 2) if v else None
+        return out
+
+    def creixement(self) -> Optional[float]:
+        """WCPM growth per week over the reading attempts (progress monitoring slope)."""
+        return pendent_setmanal([(x["t"], x["ppm"]) for x in self.lectures if x.get("ppm") and x.get("t")])
 
     def registra_lectura(self, conte: str, frase: int, res: dict, durada_s: Optional[float]) -> Optional[float]:
         v = ppm(res["encerts"], durada_s)
@@ -122,6 +148,10 @@ class Alumne:
             "pagines_llegides": self.pagines_llegides(),
             "paraules_encertades": encerts,
             "comprensio": round(sum(self.respostes) / len(self.respostes), 2) if self.respostes else None,
+            "comprensio_tipus": self.comprensio_per_tipus(),
+            "nivell_precisio": nivell_precisio(round(encerts / total, 2) if total else None),
+            "creixement_setmanal": self.creixement(),
+            "escriptura": resum_escriptura(list(self.escrits.values())),
             "paraules_consultades": list(self.consultades),
             "encallades": [w for w, _ in self.encallades.most_common(5)],
             "pistes": sum(self.pistes.values()),
@@ -157,7 +187,8 @@ class Alumne:
             llegits.append({"id": id_, "titol": t["titol"] if t else id_, "nivell": (t or {}).get("nivell"),
                             "pagines_llegides": pagines.get(id_, 0), "pagines": len(t["pagines"]) if t else 0,
                             "intents": c["intents"], "precisio": round(c["encerts"] / c["total"], 2) if c["total"] else None})
-        evolucio = [{"precisio": round(x["encerts"] / x["total"], 2) if x["total"] else None, "ppm": x["ppm"]}
+        evolucio = [{"precisio": round(x["encerts"] / x["total"], 2) if x["total"] else None, "ppm": x["ppm"],
+                     "t": round(x["t"]) if x.get("t") else None}
                     for x in self.lectures[-40:]]
         prec = [e["precisio"] for e in evolucio if e["precisio"] is not None]
         meitat = len(prec) // 2
@@ -165,7 +196,9 @@ class Alumne:
         if meitat >= 2:
             abans, ara = sum(prec[:meitat]) / meitat, sum(prec[meitat:]) / (len(prec) - meitat)
             tendencia = {"abans": round(abans, 2), "ara": round(ara, 2), "canvi": round(ara - abans, 2)}
-        return {"contes": llegits, "evolucio": evolucio, "tendencia": tendencia,
+        escrits = [{k: (round(v) if k == "t" else v) for k, v in p.items()}
+                   for p in sorted(self.escrits.values(), key=lambda p: p["t"])][-20:]
+        return {"contes": llegits, "evolucio": evolucio, "tendencia": tendencia, "escrits": escrits,
                 "encerts_comprensio": sum(self.respostes)}
 
 
@@ -175,6 +208,7 @@ class Progres:
         self._assignats: dict[str, list[str]] = {}  # class code -> tale ids the teacher assigned
         self._llistes: dict[str, list[str]] = {}  # class code -> nicknames the teacher expects (roster)
         self._valoracions: dict[tuple[str, str], dict] = {}  # (class, nickname) -> teacher's assessment
+        self._cursos: dict[str, str] = {}  # class code -> school year (1r…6è), for the orientative benchmarks
         self._lock = Lock()
 
     @staticmethod
@@ -234,8 +268,22 @@ class Progres:
             v = self._valoracions.get(self._clau(classe, alumne))
             return dict(v) if v else None
 
+    def posa_curs(self, classe: str, curs: str) -> str:
+        c = self._clau(classe, "x")[0]
+        with self._lock:
+            if curs:
+                self._cursos[c] = curs
+            else:
+                self._cursos.pop(c, None)
+        return curs
+
+    def curs(self, classe: str) -> Optional[str]:
+        with self._lock:
+            return self._cursos.get(self._clau(classe, "x")[0])
+
     def esborra(self) -> None:
         with self._lock:
+            self._cursos.clear()
             self._d.clear()
             self._assignats.clear()
             self._llistes.clear()
