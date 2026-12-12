@@ -398,7 +398,7 @@ def _run_viewport_suite(
             page.wait_for_selector(".llibre-cos[data-estat=obert]", timeout=timeout_ms)
             page.wait_for_timeout(300)
 
-            # 3a. Tap-a-word glossary fallback (MT fails -> via: glossari, TTS -> 503)
+            # 3a. Tap-a-word glossary hint (pinned first -> via: glossari, TTS -> 503)
             drac_span = page.locator("#frase span", has_text="drac").first
             with page.expect_response("**/api/llegir/pista", timeout=timeout_ms) as pista_resp:
                 _press(drac_span, mobile)
@@ -414,6 +414,19 @@ def _run_viewport_suite(
             trad_text = (page.locator(".bombolla-paper.pista .pista-trad").text_content() or "").strip()
             if not trad_text or "Encara no tinc" in trad_text:
                 issues.append(f"unexpected glossary bubble text: {trad_text!r}")
+            page.keyboard.press("Escape")
+
+            # 3a-bis. Tap an unpinned word so MT is exercised and degrades gracefully (MT -> 503 -> via: cap)
+            havia_span = page.locator("#frase span", has_text="havia").first
+            with page.expect_response("**/api/llegir/pista", timeout=timeout_ms) as mt_resp:
+                _press(havia_span, mobile)
+            if mt_resp.value.status != 200:
+                issues.append(f"unpinned pista HTTP {mt_resp.value.status}")
+            else:
+                mt_data = mt_resp.value.json()
+                if not intercept_routes and mt_data.get("via") != "cap":
+                    issues.append(f"expected unpinned pista via='cap', got {mt_data.get('via')!r}")
+            page.wait_for_selector(".bombolla-paper.pista .pista-trad:not(.carregant)", timeout=timeout_ms)
             page.keyboard.press("Escape")
 
             # 3b. Silent Escolta highlight (TTS -> 503, words still highlight silently)
@@ -551,6 +564,9 @@ def _run_viewport_suite(
                     )
 
             # 5c. Typed answer -> 200 with via='regles'
+            # Wait past tactil.js's 400 ms accidental double-tap guard before tapping #escrit button again on touch.
+            if mobile:
+                page.wait_for_timeout(450)
             page.locator("#text").fill("Al bosc")
             with page.expect_response("**/api/parlar/respon", timeout=timeout_ms) as ans_resp:
                 _press(page.locator("#escrit button"), mobile)
@@ -622,11 +638,12 @@ def _run_viewport_suite(
             issues = []
             if not resp or resp.status != 200:
                 issues.append(f"HTTP {resp.status if resp else 0}")
+            _press(page.locator("#tria-classe"), mobile)
             _press(page.locator("#nova-classe"), mobile)
             page.locator("#nova-nom").fill("Outage 3r")
             page.locator("#nova-codi").fill(classe)
             with page.expect_response(lambda r: f"/api/mestre/informe?classe={classe}" in r.url, timeout=timeout_ms) as inf_resp:
-                _press(page.locator("#form-nova button[type=submit], #form-nova button.boto").first, mobile)
+                _press(page.locator("#form-nova button.boto-contorn").first, mobile)
             if inf_resp.value.status != 200:
                 issues.append(f"mestre/informe HTTP {inf_resp.value.status}")
             page.wait_for_function(

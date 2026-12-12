@@ -64,7 +64,7 @@ def test_classroom_share_links_are_served_and_keyless():
     """Google Classroom: plain «Share to Classroom» links (no OAuth, no script from Google, no child data)."""
     js = client.get("/static/comu/classroom.js")
     assert js.status_code == 200 and "https://classroom.google.com/share" in js.text
-    assert 'id="p-classroom"' in client.get("/static/mestre/index.html").text
+    assert 'id="cr-api"' in client.get("/static/mestre/index.html").text
     assert 'id="classroom"' in client.get("/static/llegir/index.html").text
     assert "classroom.js" in client.get("/static/mestre/mestre.js").text
     assert "classroom.js" in client.get("/static/llegir/llegir.js").text
@@ -76,7 +76,7 @@ def test_every_pupil_page_can_hand_in_to_classroom():
     for page in ("llegir", "escriure", "jocs", "parlar"):
         assert 'id="classroom"' in client.get(f"/static/{page}/index.html").text, page
         assert "botoLliura" in client.get(f"/static/{page}/{page}.js").text, page
-    assert "pla-inici" in client.get("/static/mestre/index.html").text
+    assert 'id="d-ajustos"' in client.get("/static/mestre/index.html").text
     assert "getAll(\"pagina\")" in client.get("/static/escriure/escriure.js").text
     assert "nivellURL" in client.get("/static/llegir/biblioteca.js").text
 def test_roster_alerts_and_individual_assessment():

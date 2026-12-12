@@ -579,11 +579,11 @@ def _check_parlar_ui(page) -> list[str]:
 
 
 def _check_mestre_ui(page) -> list[str]:
-    """Verify Mestres dashboard tabs, class code, CSV export and print actions."""
+    """Verify the one-screen Mestres page: class code, table, tasks column, settings, CSV export and print actions."""
     issues: list[str] = []
     if not (page.locator("#codi").text_content() or "").strip():
         issues.append("#codi is empty")
-    for sel in ("#tab-resum", "#tab-tasques", "#tab-alumnes", "#tab-contes", "#tab-classroom", "#csv", "#imprimeix"):
+    for sel in ("#tria-classe", "#informe", "#cerca", "#nova-tasca", "#obre-ajustos", "#csv", "#imprimeix"):
         if not page.locator(sel).is_visible():
             issues.append(f"{sel} not visible")
     return issues
