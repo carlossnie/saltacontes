@@ -103,3 +103,37 @@ def test_roster_alerts_and_individual_assessment():
     assert v == {"criteris": {"fluidesa": "AS"}, "nota": "Molt atenta"}
     one = client.get("/api/mestre/alumne", params={"alumne": "aya", "classe": "t10"}).json()
     assert one["valoracio"]["criteris"] == {"fluidesa": "AS"}
+
+
+def test_groups_and_homework_follow_each_child():
+    from datetime import date, timedelta
+    from app.domain.alineacio import alinea
+    from app.domain.contes import conte
+    from app.domain.progres import PROGRES
+    k = "t11"
+    client.post("/api/mestre/llista", json={"classe": k, "alumnes": ["Aya", "Biel", "Lin"]})
+    g = client.post("/api/mestre/grups", json={"classe": k, "grups": ["Verd", "Groc", "Verd", ""],
+                                               "alumnes": {"Aya": "Verd", "Biel": "Groc", "Lin": "Blau"}}).json()
+    assert g == {"grups": ["Verd", "Groc"], "alumnes": {"Aya": "Verd", "Biel": "Groc"}}
+    ahir = (date.today() - timedelta(days=1)).isoformat()
+    assert client.post("/api/mestre/tasques", json={"classe": k, "conte": C, "grup": "Lila"}).status_code == 422
+    assert client.post("/api/mestre/tasques", json={"classe": k, "conte": C, "data": "demà"}).status_code == 422
+    t = client.post("/api/mestre/tasques", json={"classe": k, "conte": C, "grup": "Verd", "data": ahir}).json()["tasca"]
+    assert [x["alumne"] for x in t["alumnes"]] == ["Aya"] and t["vencuda"] and t["alumnes"][0]["endarrerida"]
+    tot = client.post("/api/mestre/tasques", json={"classe": k, "conte": C}).json()["tasca"]
+    assert tot["total"] == 3 and C in client.get("/api/mestre/assignats", params={"classe": k}).json()["contes"]
+    tl = conte(C)
+    for p in tl["pagines"]:
+        for i in p["frases"]:
+            PROGRES.registra_lectura(k, "aya", C, i, alinea(tl["frases"][i]["text"], tl["frases"][i]["text"]), 3.0)
+    ts = client.get("/api/mestre/tasques", params={"classe": k}).json()["tasques"]
+    assert ts[0]["id"] == tot["id"] and ts[0]["fets"] == 1 and ts[1]["alumnes"][0]["estat"] == "fet"
+    inf = client.get("/api/mestre/informe", params={"classe": k}).json()
+    biel = next(a for a in inf["alumnes"] if a["alumne"] == "Biel")
+    assert inf["grups"] == ["Verd", "Groc"] and biel["grup"] == "Groc" and biel["tasques_pendents"] == 1
+    one = client.get("/api/mestre/alumne", params={"alumne": "Aya", "classe": k}).json()
+    assert {x["estat"] for x in one["tasques"]} == {"fet"} and one["grup"] == "Verd"
+    lib = client.get("/api/llegir/biblioteca", params={"alumne": "Aya", "classe": k}).json()["contes"]
+    assert lib[0]["id"] == C and lib[0]["data_lliurament"] == ahir
+    assert client.delete(f"/api/mestre/tasques/{tot['id']}", params={"classe": k}).json() == {"esborrada": tot["id"]}
+    assert client.delete(f"/api/mestre/tasques/{tot['id']}", params={"classe": k}).status_code == 404
