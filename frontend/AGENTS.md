@@ -16,6 +16,11 @@ vendor any library into the folder that uses it (the demo must work without CDNs
 | `comu/sprites.json` | Emoji of every catalogue id: last-resort puppet/prop (`dibuixat` draws every id and other styles borrow it); must cover `backend/app/data/cataleg.json` (tested) |
 | `comu/comu.css` | Storybook palette, buttons, reading text, stage and emotion faces |
 | `comu/marca.css`, `comu/fonts/` | Redesign brand: vendored Andika (text) + Bagel Fat One (titles), golden-angle palette tokens and φ type scale (how it is built: comment at the top) |
+| `comu/paper.css`, `comu/tema.js` | Paper redesign (`docs/disseny-app.md`): light/dark tokens, fibre texture, cut-out shadows, header, menus, bubbles, iris, reduced-motion rules. `tema.js` is a classic `<head>` script that applies the settings to `<html data-*>` before the first paint |
+| `comu/ajustos.js` | Settings store (localStorage only): `llegeix`, `ajust(k)`, `desa(k, v)`, `restableix(seccio)`, `escolta(fn)`, `esFosc`, `movimentReduit`, `ambPersonatge`, `ambCelebracions`, `esborraTot` |
+| `comu/personatge.js` | The Saltacontes boy (SVG rig, springs, one rAF loop): `crearPersonatge(el, {mida, mirant, x, y})` → `camina/corre/gira/empeny/celebra/reacciona/parla/salta/entra/surt/sosté/mira/miraEndavant/repos/posa/mesura/estat/destrueix`; `capSVG(avatar)` (head for the avatar); `rellotgeDeProves` (review only). Review page `galeria/personatge.html` |
+| `comu/transicio.js` | Iris between pages: `surt(url, {x, y | element, personatge})`, `arriba(origen)` (focus h1 + announce), `enllacos()` for `a[data-iris]` |
+| `comu/capcalera.js`, `comu/anuncia.js` | Shared header (back arrow, logo, centre slot, home-language menu with endonyms, avatar + profile menu, `desplegable()` keyboard menus); `anuncia(text)` screen-reader live region |
 | `benvinguda/` | Landing: tilted wall of tale covers (`mur.json`: covers with a real illustrated source) under the indigo night, class code → login |
 | `entrar/` | Login: night side with fanned covers, paper side with nickname + class code (Google for teachers/families, not wired yet), MGTV footer |
 | `galeria/` | Review pages (not a feature): `index.html` plays the demo tale and every action in any style; `cataleg.html` shows every character and place still |

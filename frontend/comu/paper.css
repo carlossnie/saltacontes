@@ -1,0 +1,199 @@
+/* The paper pages after login (docs/disseny-app.md): tokens light/dark, the paper texture and the shared pieces
+   (header, logo, icon buttons, bubbles, menus, dialogs, focus, accessibility switches). Load after marca.css, with
+   comu/tema.js in <head> (it sets data-tema, data-moviment… on <html> before the first paint). */
+
+@view-transition { navigation: auto; } /* keeps the night continuous between documents; the iris is comu/transicio.js */
+::view-transition-group(root) { animation-duration: .12s; }
+
+:root {
+  --fons: var(--paper);
+  --full: hsl(43 100% 97.3%);           /* raised paper: doors, book pages, dialogs */
+  --full-2: hsl(41 62% 89%);            /* paper behind paper: frames, page edges */
+  --plec: hsl(39 44% 81%);              /* folds, the spine, page thickness */
+  --text: var(--tinta);
+  --text-suau: var(--tinta-suau);
+  --llum: var(--girasol);
+  --ok: hsl(94.5 46% 30%);
+  --repassa: hsl(36 72% 38%);           /* amber, words to practise: never red */
+  --accio: var(--tomaquet);
+  --focus: var(--tinta);
+  --halo: hsl(42 100% 62% / .75);
+  --ombra-color: 28 45% 30%;
+  --ombra-1: 0 1px 0 hsl(32 32% 74%), 0 .45rem 1rem -.35rem hsl(var(--ombra-color) / .28);
+  --ombra-2: .18rem .22rem 0 -.05rem var(--full-2), .34rem .44rem 0 -.1rem var(--plec),
+             0 1.4rem 2.2rem -1rem hsl(var(--ombra-color) / .38);
+  --ombra-terra: radial-gradient(closest-side, hsl(var(--ombra-color) / .32), hsl(var(--ombra-color) / 0));
+  --e1: .382rem; --e2: .618rem; --e3: 1rem; --e4: 1.618rem; --e5: 2.618rem; --e6: 4.236rem;
+  --r-tall: 1.6rem 2.1rem 1.3rem 1.9rem; /* hand-cut big pieces */
+  --r-portada: .7rem;
+  --r-xip: .9rem .7rem 1rem .8rem;
+  --cos: calc(var(--t0) * var(--escala-text, 1));
+  --lectura: calc(var(--t2) * var(--escala-text, 1));
+  --ease-salt: cubic-bezier(.34, 1.56, .64, 1);  /* overshoot */
+  --ease-surt: cubic-bezier(.6, 0, .8, .2);
+  --textura:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .42 0 0 0 0 .31 0 0 0 0 .18 0 0 0 .075 0'/></filter><rect width='100%25' height='100%25' filter='url(%23f)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.006 .09' numOctaves='3' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .38 0 0 0 0 .2 0 0 0 .09 -.02'/></filter><rect width='100%25' height='100%25' filter='url(%23g)'/></svg>");
+  font-size: calc(100% * var(--escala-ui, 1));
+  color-scheme: light;
+}
+
+/* dark: the night of the landing, paper in half-light (dimmed cream, never white) */
+[data-tema="fosc"] {
+  --fons: var(--nit);
+  --full: hsl(40 30% 83%);
+  --full-2: hsl(38 24% 70%);
+  --plec: hsl(34 16% 52%);
+  --text: var(--paper);                 /* on the night; text on paper sets its own */
+  --text-suau: hsl(42 34% 80%);
+  --ok: hsl(94.5 52% 26%);
+  --repassa: hsl(34 80% 32%);
+  --focus: var(--girasol);
+  --halo: hsl(42 100% 64% / .9);
+  --ombra-color: 232 60% 4%;
+  --ombra-1: 0 1px 0 hsl(232 40% 8%), 0 .5rem 1.1rem -.3rem hsl(232 70% 3% / .7);
+  --ombra-2: .18rem .22rem 0 -.05rem var(--full-2), .34rem .44rem 0 -.1rem var(--plec),
+             0 1.6rem 2.6rem -1rem hsl(232 70% 3% / .85);
+  --ombra-terra: radial-gradient(closest-side, hsl(232 70% 3% / .7), hsl(232 70% 3% / 0));
+  --textura:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .8 0 0 0 0 .82 0 0 0 0 1 0 0 0 .05 0'/></filter><rect width='100%25' height='100%25' filter='url(%23f)'/></svg>");
+  color-scheme: dark;
+}
+[data-contrast="alt"] { --tinta: hsl(28 40% 6%); --tinta-suau: hsl(28 30% 18%); --text-suau: var(--text);
+  --ombra-1: 0 0 0 2px var(--tinta); --ombra-2: 0 0 0 3px var(--tinta); --full-2: var(--full); }
+[data-contrast="alt"][data-tema="fosc"] { --nit: hsl(232 50% 5%); --full: hsl(40 40% 90%); --text-suau: var(--paper); }
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--fons); }
+body { margin: 0; min-height: 100dvh; font: var(--cos)/1.55 var(--lletra); color: var(--text);
+  letter-spacing: var(--espai-lletres, 0); word-spacing: var(--espai-paraules, 0);
+  background: var(--textura), var(--fons); background-attachment: fixed; }
+[data-textures="no"] body { background: var(--fons); }
+[data-lletra="dislexia"] { --lletra: "OpenDyslexic", "Andika", system-ui, sans-serif; }
+[data-lletra="dislexia"] body { --espai-lletres: .06em; --espai-paraules: .16em; }
+[hidden] { display: none !important; }
+img { max-width: 100%; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+h1, h2, h3 { margin: 0; font-weight: 700; }
+
+/* focus: thick and visible on every surface (ink ring + warm halo) */
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; box-shadow: 0 0 0 7px var(--halo); border-radius: .4rem; }
+[data-cursor="gran"], [data-cursor="gran"] * {
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44'><path d='M4 3 L4 36 L13 28 L19 41 L25 38 L19 26 L31 26 Z' fill='%232B2118' stroke='%23FCF6E8' stroke-width='2.5' stroke-linejoin='round'/></svg>") 4 3, auto !important; }
+
+.salta { position: absolute; left: var(--e3); top: -10rem; z-index: 50; padding: var(--e2) var(--e3); background: var(--full);
+  color: var(--tinta); border-radius: var(--r-xip); box-shadow: var(--ombra-1); font-weight: 700; }
+.salta:focus { top: var(--e3); }
+.visualment-amagat { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ── header: the same sheet as the scene, no line ── */
+.capcalera { position: relative; z-index: 20; display: flex; align-items: center; gap: var(--e3);
+  padding: max(var(--e3), env(safe-area-inset-top)) max(var(--e4), env(safe-area-inset-right)) var(--e3) max(var(--e4), env(safe-area-inset-left)); }
+.capcalera .centre { position: absolute; left: 50%; translate: -50% 0; display: flex; }
+@media (max-width: 30rem) {
+  .capcalera { gap: var(--e2); padding-left: max(var(--e3), env(safe-area-inset-left)); padding-right: max(var(--e3), env(safe-area-inset-right)); }
+  .capcalera .boto-icona { padding: 0 .3rem; }
+}
+.capcalera .accions { margin-left: auto; display: flex; align-items: center; gap: var(--e2); }
+.logo { font: clamp(1.05rem, 5.4vw, var(--t2))/1 var(--titol); color: var(--tomaquet); text-decoration: none; display: inline-flex;
+  text-shadow: 0 2px 0 var(--tomaquet-fosc); white-space: nowrap; }
+[data-tema="fosc"] .logo { text-shadow: 0 2px 0 hsl(9.5 60% 22%); }
+.logo span { display: inline-block; }
+.logo span:nth-child(odd) { transform: translateY(.05em) rotate(-3deg); }
+.logo span:nth-child(3n) { transform: translateY(-.06em) rotate(2deg); }
+.logo span:nth-child(4n) { transform: translateY(.03em); }
+
+/* bare icon button: no fill, a warm halo on hover/focus, ≥ 48 px */
+.boto-icona { display: inline-grid; place-items: center; min-width: 3rem; min-height: 3rem; padding: 0 var(--e2);
+  gap: .3rem; grid-auto-flow: column; border: 0; border-radius: 1.5rem; background: transparent; color: var(--text);
+  cursor: pointer; text-decoration: none; font-weight: 700; transition: background-color .15s, transform .15s var(--ease-salt); }
+.boto-icona svg { width: 1.6rem; height: 1.6rem; }
+.boto-icona:hover { background: hsl(var(--ombra-color) / .08); }
+[data-tema="fosc"] .boto-icona:hover { background: hsl(42 80% 80% / .12); }
+.boto-icona:active { transform: scale(.92); }
+
+/* paper button: a cut-out strip of paper */
+.boto-paper { display: inline-flex; align-items: center; justify-content: center; gap: var(--e2); min-height: 3rem;
+  padding: .55rem 1.3rem .65rem; border: 0; border-radius: 1.1rem .9rem 1.2rem 1rem; background: var(--full); color: var(--tinta);
+  box-shadow: var(--ombra-1); font-weight: 700; text-decoration: none; cursor: pointer;
+  transition: transform .18s var(--ease-salt), box-shadow .18s; }
+.boto-paper:hover { transform: translateY(-2px) rotate(-.6deg); }
+.boto-paper:active { transform: translateY(1px) scale(.97); }
+.boto-paper.principal { background: var(--accio); color: hsl(42 100% 97%); }
+
+/* the language picker (globe + code) and the avatar */
+.globus { font-size: var(--t0); }
+.avatar { width: 3.2rem; height: 3.2rem; padding: 0; border: 0; border-radius: 50%; background: var(--full);
+  box-shadow: var(--ombra-1); cursor: pointer; overflow: hidden; display: grid; place-items: center;
+  transition: transform .2s var(--ease-salt); }
+.avatar:hover { transform: rotate(-6deg) scale(1.06); }
+.avatar svg { width: 112%; height: 112%; margin-top: 12%; }
+
+/* popover lists (language, profile menu): a slip of paper under the button */
+.desplegable { position: relative; }
+.llista { position: absolute; right: 0; top: calc(100% + var(--e2)); z-index: 30; min-width: 13rem; max-height: min(26rem, 70dvh);
+  overflow: auto; margin: 0; padding: var(--e2); list-style: none; background: var(--full); color: var(--tinta);
+  border-radius: 1.1rem 1.4rem 1rem 1.3rem; box-shadow: var(--ombra-2); transform-origin: top right; }
+[data-moviment="ple"] .llista:not([hidden]) { animation: llista-obre .26s var(--ease-salt); }
+@keyframes llista-obre { from { transform: scale(.86) rotate(-2deg); opacity: 0; } }
+.llista [role="menuitem"], .llista [role="menuitemradio"], .llista [role="menuitemcheckbox"], .llista [role="option"] { display: flex; align-items: center; gap: var(--e2);
+  width: 100%; min-height: 3rem; padding: .45rem .8rem; border: 0; border-radius: .7rem; background: transparent;
+  color: inherit; text-decoration: none; text-align: start; cursor: pointer; font-weight: 600; }
+.llista [role]:hover, .llista [role]:focus-visible { background: var(--girasol-pastel); box-shadow: none; outline-offset: -3px; }
+.llista [role="menuitemradio"][aria-checked="true"], .llista [aria-selected="true"] { background: var(--salvia-pastel); }
+.llista .qui { display: grid; padding: .4rem .8rem .7rem; line-height: 1.3; }
+.llista .qui strong { font-size: var(--t1); overflow-wrap: anywhere; }
+.llista .qui span { color: var(--tinta-suau); font-size: .9em; }
+.llista .codi { margin-left: auto; color: var(--tinta-suau); font-size: .85em; font-weight: 400; }
+.llista hr { border: 0; height: var(--e2); margin: 0; }
+.interruptor { margin-left: auto; width: 2.8rem; height: 1.6rem; border-radius: 1rem; background: var(--plec); position: relative; flex: none; }
+.interruptor::after { content: ""; position: absolute; top: .2rem; left: .2rem; width: 1.2rem; height: 1.2rem; border-radius: 50%;
+  background: var(--full); box-shadow: 0 1px 2px hsl(var(--ombra-color) / .4); transition: transform .25s var(--ease-salt); }
+[aria-checked="true"] > .interruptor { background: var(--salvia-fosc); }
+[aria-checked="true"] > .interruptor::after { transform: translateX(1.2rem); }
+
+/* speech bubble of the character and word hints: torn paper with a tail */
+.bombolla-paper { position: absolute; z-index: 25; max-width: min(18rem, 70vw); padding: .55rem .95rem .65rem;
+  background: var(--full); color: var(--tinta); border-radius: 1.2rem 1.4rem 1.1rem 1.3rem; box-shadow: var(--ombra-1);
+  font-weight: 700; line-height: 1.35; pointer-events: none; }
+.bombolla-paper::after { content: ""; position: absolute; left: var(--cua, 50%); bottom: -.6rem; width: 1.2rem; height: .9rem;
+  translate: -50% 0; background: inherit; clip-path: polygon(0 0, 100% 0, 30% 100%); }
+.bombolla-paper.sota::after { bottom: auto; top: -.6rem; clip-path: polygon(30% 0, 0 100%, 100% 100%); }
+[data-moviment="ple"] .bombolla-paper.entra { animation: bombolla .34s var(--ease-salt); transform-origin: var(--cua, 50%) 110%; }
+@keyframes bombolla { from { transform: scale(.4); opacity: 0; } }
+
+/* dialogs: a sheet laid on the page */
+dialog.full { border: 0; padding: var(--e4); max-width: min(40rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem);
+  background: var(--full); color: var(--tinta); border-radius: var(--r-tall); box-shadow: var(--ombra-2); }
+dialog.full::backdrop { background: hsl(232 42% 14% / .55); }
+[data-moviment="ple"] dialog.full[open] { animation: llista-obre .32s var(--ease-salt); transform-origin: 50% 30%; }
+
+/* the character (comu/personatge.js) */
+.personatge { position: absolute; left: 0; bottom: 0; pointer-events: none; z-index: 15; will-change: transform; }
+.personatge svg { display: block; overflow: visible; }
+.personatge { --pell: hsl(44 90% 72%); --linia: hsl(28 30% 13%); --cabell: hsl(24 22% 11%); --pantalo: hsl(28 18% 17%);
+  --sabata: var(--tomaquet); --ombra-personatge: hsl(28 45% 30% / .26); --pols: hsl(36 40% 70% / .75); }
+[data-tema="fosc"] .personatge { --pell: hsl(42 80% 70%); --linia: hsl(28 34% 9%); --ombra-personatge: hsl(232 50% 4% / .55);
+  --pols: hsl(42 60% 80% / .5); filter: drop-shadow(0 0 .9rem hsl(42 88% 60% / .28)); }
+[data-personatge="amagat"] .personatge { display: none !important; }
+
+/* reading ruler (Accessibilitat): darkens everything but a band that follows the pointer / the current line */
+.regla { position: fixed; inset: 0; z-index: 40; pointer-events: none; display: none;
+  background: linear-gradient(hsl(232 42% 14% / .45) var(--regla-y, 40%), transparent var(--regla-y, 40%),
+  transparent calc(var(--regla-y, 40%) + 3.6em), hsl(232 42% 14% / .45) calc(var(--regla-y, 40%) + 3.6em)); }
+[data-regla="si"] .regla { display: block; }
+[data-simple="si"] .no-essencial { display: none !important; }
+
+/* iris: the night that closes on a door or a cover and opens on the next page (comu/transicio.js) */
+html.iris-arriba::after { content: ""; position: fixed; inset: 0; z-index: 9999; background: var(--nit); }
+.iris { position: fixed; inset: 0; z-index: 9999; pointer-events: none; background: var(--nit);
+  -webkit-mask: radial-gradient(circle at var(--ix, 50%) var(--iy, 50%), transparent var(--ir, 0px), #000 calc(var(--ir, 0px) + 1px));
+  mask: radial-gradient(circle at var(--ix, 50%) var(--iy, 50%), transparent var(--ir, 0px), #000 calc(var(--ir, 0px) + 1px)); }
+.iris.fosa { -webkit-mask: none; mask: none; opacity: 0; transition: opacity .18s ease; }
+.iris.fosa.plena { opacity: 1; }
+
+/* reduced motion: transitions shorten to a fade; nothing travels */
+[data-moviment="redueix"] *, [data-moviment="redueix"] *::before, [data-moviment="redueix"] *::after {
+  animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+[data-moviment="redueix"] * { transition-duration: .18s !important; transition-property: opacity, background-color, color !important; }
