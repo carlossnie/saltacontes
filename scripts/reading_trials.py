@@ -3,8 +3,9 @@
 Reads the same library the reader exposes (``contes.llista_tots()``: curated tales
 plus the pinned corpus) without network or model calls and prints a blank per-tale
 checklist (3 trial rows per tale) for collecting accented/child-like reading
-evidence and negative controls. Assisted advances (``avancos_assistits``, #102) have
-their own column and are never added to recognised words.
+evidence, optional live highlight timing (ms), and negative controls. Assisted
+advances (``avancos_assistits``, #102) have their own column and are never added
+to recognised words.
 
 The inventory can be split into disjoint, deterministic batches so several people
 share the work: batch N of M is a contiguous slice of the (level, id)-sorted
@@ -142,6 +143,10 @@ def render_worksheet(
         "- **Separate failure flags:**",
         "  - **Capture fail:** mic permission, browser/touch hold-to-read drop, empty audio (`400`), or local `audio/webm` recording glitch before the gateway.",
         "  - **ASR fail:** gateway/Whisper error (`503`, timeout, remux failure) or garbled/empty transcript despite clean local mic capture.",
+        "- **Live highlight timing (optional, real mic, in ms):**",
+        "  - **Provisional blue cue vs confirmed advance:** Ignore the **provisional blue underline** (local voice-activity cue inside the current target word and faint next-word hint); it does not confirm recognition. Only time a **confirmed advance**, when ASR (`/api/llegir/segueix`) turns word(s) **green** (`ok`/`aprox`) and moves the confirmed cursor forward.",
+        "  - **Procedure:** While holding the mic, start a lap timer (or timestamped screen clock, without saving audio/video) at **speech onset** (first spoken word). Record a lap when the **first confirmed green** appears (`First green (ms)`), then a lap on each subsequent confirmed green advance in the same take and enter the gaps between consecutive laps (`Advance gaps (ms)`, comma-separated ms, e.g. `1650, 1800, 1550`).",
+        "  - **Leave blank when unmeasurable:** Leave either or both timing cells blank (or `-`) if you cannot measure reliably (e.g. solo reader without a timer, single-advance sentence with no subsequent gap, or unclear onset). Missing or unparseable timing never disqualifies a valid recognition trial, and timing alone never counts as one of the three readings per tale.",
         "- **Negative controls:** Run the negative-control checks below (silence, wrong sentence, >30% skipped) to confirm the reader does **not** falsely set `llegida: true`.",
         "- **Privacy & integrity:** **No real names** (use anonymous labels only), **no stored or committed audio**, and **no invented results**. Leave rows blank until run live, then summarise real results in `docs/estat.md` (keep `#16` open until real trials are recorded).",
         "",
@@ -161,13 +166,14 @@ def render_worksheet(
                 "",
                 (
                     f"| Trial | Reading style / accent (no names) | Pages covered (of {tale['pagines']}) | "
-                    "Recognised (`encerts`) | Assisted advances (`avancos_assistits`) | Missed (`falta`) | Capture fail | ASR fail | Notes |"
+                    "Recognised (`encerts`) | Assisted advances (`avancos_assistits`) | Missed (`falta`) | "
+                    "Capture fail | ASR fail | First green (ms) | Advance gaps (ms) | Notes |"
                 ),
-                "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+                "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
             ]
         )
         for trial_num in range(1, trials_per_tale + 1):
-            lines.append(f"| {trial_num} | | | | | | | | |")
+            lines.append(f"| {trial_num} | | | | | | | | | | |")
         lines.append("")
 
     lines.extend(
