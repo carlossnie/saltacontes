@@ -11,7 +11,7 @@ export const PER_DEFECTE = {
   // what the boy wears (comu/armari.js: wardrobe and coins; comu/personatge.js draws it)
   armari: { avatar: "taronja", vestit: {} },
   lectura: { mode: "veu", midaLlibre: "normal", velocitatEscolta: 1, marques: "tot", traduccio: "toc",
-    tolerancia: "estandard", micro: "toca" },
+    micro: "toca" },
   so: { volumVeu: 1, volumEfectes: 1 },
   idioma: { direccio: "auto" },
   aparenca: { tema: "auto", midaInterficie: "normal" },

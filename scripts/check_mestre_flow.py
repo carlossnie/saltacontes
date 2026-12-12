@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import threading
 import uuid
@@ -22,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "scripts"))
 from mobil import wait_up  # noqa: E402
+from check_reader_pause import CHROME_ARGS, FAKE_MIC_JS  # noqa: E402
 
 
 def run(page, context, url, classe, progress, classroom_create, mobile):
@@ -140,20 +142,48 @@ def run(page, context, url, classe, progress, classroom_create, mobile):
     assert story not in sent["descripcio"] and "Aya" not in sent["descripcio"]
     layout("homework pending")
 
-    # Read every sentence as Aya using the same no-microphone flow available to pupils.
+    # Read every sentence as Aya by voice (the reader has no typed answer since #274): a synthetic microphone records,
+    # and the final attempt is replayed with the expected text through the HTTP `text` field so the mock ASR (which
+    # always hears sentence 1) does not decide progress. Progress is still recorded by the real endpoint.
+    def spoken_as_text(route):
+        body = route.request.post_data_buffer or b""
+        field = lambda name: re.search(rb'name="%s"\r\n\r\n([^\r]*)' % name.encode(), body)
+        frase = int(field("frase").group(1))
+        form = {"conte": "drac-petit", "frase": str(frase), "text": tale["frases"][frase]["text"]}
+        for extra in ("alumne", "classe", "durada_ms"):
+            if field(extra):
+                form[extra] = field(extra).group(1).decode()
+        real = context.request.post(url + "/api/llegir/intent", multipart=form)
+        route.fulfill(status=real.status, content_type="application/json", body=real.body())
+
+    page.add_init_script(FAKE_MIC_JS)
+    page.route("**/api/llegir/intent", spoken_as_text)
     page.goto(url + "/static/llegir/index.html?conte=drac-petit")
-    page.locator("details summary").click()
+    page.wait_for_selector(".llibre-cos[data-estat=obert]", timeout=10000)
+    expect(page.locator("#text, #escrit")).to_have_count(0)  # no typing UI any more
     for page_index, tale_page in enumerate(tale["pagines"]):
         for sentence_index in tale_page["frases"]:
             text = tale["frases"][sentence_index]["text"]
             expect(page.locator(f"#frase span[data-frase='{sentence_index}'][data-fase='actual']")).to_have_count(len(text.split()))
-            page.locator("#text").fill(text)
+            expect(page.locator("#llegeix")).to_be_enabled()
             with page.expect_response(lambda r: "/api/llegir/intent" in r.url and r.request.method == "POST") as attempt:
-                page.locator("#escrit button").click()
+                for _ in range(5):  # a tap while the page is still settling is ignored: tap again
+                    page.locator("#llegeix").click()
+                    try:
+                        page.locator("#llegeix[aria-pressed=true]").wait_for(timeout=2000)
+                        break
+                    except Exception:
+                        pass
+                page.locator("#llegeix[aria-pressed=true]").wait_for()
+                page.evaluate("window.__mic.nivell(0.25)")
+                page.wait_for_timeout(400)
+                page.locator("#llegeix").click()
             assert attempt.value.ok and attempt.value.json()["llegida"]
+            page.locator("#llegeix[aria-pressed=false]").wait_for()
         if page_index < len(tale["pagines"]) - 1:
             expect(page.locator(".llibre-nav .passa.endavant")).to_be_enabled(timeout=30000)
             page.locator(".llibre-nav .passa.endavant").click()
+            page.wait_for_timeout(1500)  # let the page turn finish before the mic is tapped
     expect(page.locator("#missatge")).to_contain_text("Has acabat el conte")
     layout("pupil reading")
 
@@ -201,7 +231,7 @@ def main():
         wait_up(url)
         assert server.started, "Test server did not start (is the port in use?)"
         with patch.object(MockClassroom, "crea_tasca", autospec=True, side_effect=MockClassroom.crea_tasca) as classroom_create, sync_playwright() as pw:
-            browser = pw.chromium.launch(executable_path=args.chromium)
+            browser = pw.chromium.launch(executable_path=args.chromium, args=CHROME_ARGS)
             try:
                 for mobile in (False, True):
                     context = browser.new_context(viewport={"width": 375 if mobile else 1440, "height": 812},
