@@ -53,6 +53,55 @@ export async function passa(p, dir) {
 }
 
 /**
+ * He moves the carousel himself: a step to the side the paintings come from, a crouch (anticipation), a jump up to
+ * the frame's bottom edge (`alcada`: px from where his raised hands are to the frame), hands on it, then he hangs on and
+ * drags it across, legs swinging, lets go, lands with a squash and walks back to the middle.
+ * `dir` +1 = next tale (the paintings slide left), -1 = previous. `onContacte()` fires when his hands reach the frame:
+ * start the carousel there. `x0` is where he rests. Already busy: the carousel moves at once and he just leans.
+ */
+export async function empenyQuadre(p, dir, x0, onContacte, alcada = 0) {
+  if (!p) { onContacte?.(); return; }
+  if (ocupats.has(p)) { onContacte?.(); p.m.incl.v -= dir * 30; return; }
+  ocupats.add(p);
+  const pas = p.mida * 0.34;
+  const y0 = p.y;
+  const alt = clamp(alcada, 0, p.mida * 1.6);
+  try {
+    p.gir.obj = -dir * 0.8; // he faces the way the painting goes
+    // 1. a quick sidestep to the side the paintings come from, and a crouch with the arms pulled back
+    const xA = p.x, xB = x0 + dir * pas;
+    p.objectiu({ sy: 0.8, incl: -6, bN: [-40, 60], bL: [-50, 60], cN: [26, 50], cL: [8, 40], alt: 0 }, { freq: 10, zeta: 0.65 });
+    await p.durant(150, (u) => { p.x = lerp(xA, xB, easeInOut(u)); });
+    // 2. the jump: stretched, both arms straight up to the frame
+    p.m.sy.v += 5;
+    p.objectiu({ sy: 1.08, incl: 4, bN: [172, 4], bL: [166, 6], cN: [12, 30], cL: [-8, 24] }, { freq: 11, zeta: 0.6 });
+    await p.durant(180, (u) => { p.y = y0 + alt * easeOut(u); });
+    onContacte?.();
+    // 3. hanging on, dragged along with the frame: legs swing behind, body trails the hands
+    await p.durant(380, (u) => {
+      p.x = lerp(xB, x0 - dir * pas, easeInOut(u));
+      p.y = y0 + alt + Math.sin(u * Math.PI) * p.mida * 0.03;
+      const balanc = Math.sin(u * Math.PI * 2) * 22;
+      p.objectiu({ incl: 8 * Math.sin(u * Math.PI), cN: [-18 + balanc, 30], cL: [-30 + balanc, 34], bN: [172, 2], bL: [168, 4], sy: 1.06 });
+    });
+    // 4. lets go: drops, lands with a squash, a happy look, back to the middle facing us
+    const yC = p.y;
+    p.objectiu({ bN: [40, 50], bL: [-40, 50], cN: [10, 20], cL: [-10, 20], sy: 1 });
+    await p.durant(200, (u) => { p.y = lerp(yC, y0, easeIn(u)); });
+    p.y = y0;
+    p.m.sy.v -= 6;
+    descansa(p);
+    const xC = p.x;
+    await p.durant(260, (u) => { p.x = lerp(xC, x0, easeInOut(u)); });
+    p.x = x0;
+    p.gir.obj = 0;
+  } finally {
+    p.y = y0;
+    ocupats.delete(p);
+  }
+}
+
+/**
  * Jump into the painting whose centre is at `quadre` {x, y, w, h, sostre} (px in p's container, y up from its bottom;
  * `sostre`, the container's height, keeps the arc on screen).
  * `onImpacte()` fires when his hands touch the canvas; `onPas(x, y, u)` every step (trails). Resolves once swallowed.

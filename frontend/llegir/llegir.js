@@ -6,7 +6,7 @@
 import { $, api, perfil, veu, mantenPerGravar } from "/static/comu/api.js";
 import { pinta } from "/static/comu/escena.js";
 import { botoLliura, demanaNom, enllacSaltacontes } from "/static/comu/classroom.js";
-import { aplicaParcial, creaSeguiment, esParaula, lecturaCompleta, vistaFinalPronunciacio, vistaSeguiment } from "/static/llegir/seguiment.js";
+import { aplicaParcial, creaSeguiment, decideixRepas, esParaula, lecturaCompleta, vistaFinalPronunciacio, vistaSeguiment } from "/static/llegir/seguiment.js";
 import { muntaLlibre } from "/static/comu/llibre.js";
 import { muntaCapcalera, LLENGUES } from "/static/comu/capcalera.js";
 import { crearPersonatge } from "/static/comu/personatge.js";
@@ -76,11 +76,21 @@ function paraulesFrase(j) {
   return conte.frases[j].text.split(" ").map((text) => ({ text, estat: "", frase: j }));
 }
 
-// words already read right stay green when the child tries the sentence again (only the amber ones are left)
+// words already read right stay green during targeted retry of missed words (only the missing ones remain marked)
 function ambEnganxats(ws, j) {
   const s = enganxats.get(j);
-  if (!s || pronunciacio) return ws;
-  return ws.map((w, k) => (s.has(k) && !w.actual && w.estat !== "ok" ? { ...w, estat: "ok" } : w));
+  if (!s || !s.size || pronunciacio) return ws;
+  let b = 0;
+  return ws.map((w) => {
+    if (!esParaula(w.text)) return w;
+    const idx = b++;
+    return s.has(idx) && !w.actual && w.estat !== "ok" ? { ...w, estat: "ok" } : w;
+  });
+}
+
+function fetesCsv(j) {
+  const s = !pronunciacio ? enganxats.get(j) : null;
+  return s && s.size ? [...s].sort((a, b) => a - b).join(",") : "";
 }
 
 /** Paint the page's words: `paraules` is the view of sentence `j` (the one being read or heard); the other sentences
@@ -127,8 +137,21 @@ function pintaFrase(paraules, { j = i, cascada = false } = {}) {
     if (desada) return desada.map((w) => ({ ...w, actual: false, frase: jj, fase: "llegida" }));
     const parts = conte.frases[jj].text.split(" ");
     if (jj === i) {
+      const fets = !pronunciacio ? enganxats.get(jj) : null;
+      if (fets && fets.size) {
+        let b = 0, primera = -1;
+        const marcades = parts.map((text, k) => {
+          if (!esParaula(text)) return { text, estat: "", actual: false, frase: jj, fase: "actual" };
+          const idx = b++;
+          const feta = fets.has(idx);
+          if (!feta && primera < 0) primera = k;
+          return { text, estat: feta ? "ok" : "falta", actual: false, frase: jj, fase: "actual" };
+        });
+        if (primera >= 0) marcades[primera].actual = true;
+        return marcades;
+      }
       const primera = Math.max(0, parts.findIndex(esParaula));
-      return ambEnganxats(parts.map((text, k) => ({ text, estat: "", actual: k === primera, frase: jj, fase: "actual" })), jj);
+      return parts.map((text, k) => ({ text, estat: "", actual: k === primera, frase: jj, fase: "actual" }));
     }
     return parts.map((text) => ({ text, estat: "", frase: jj, fase: jj < i ? "llegida" : "despres" }));
   });
@@ -580,6 +603,38 @@ function onadaDeParaules() {
   }
 }
 
+function completaFrase(vista, { ppm = null } = {}) {
+  enganxats.delete(i);
+  vistes.set(`${pg}:${i}`, vista.map((w) => ({ text: w.text, estat: w.estat })));
+  estatMicro("fet");
+  const fs = pagina().frases, k = fs.indexOf(i);
+  if (k < fs.length - 1) { // more sentences on this page: read the next one before the scene moves
+    i = fs[k + 1];
+    reiniciaSeguiment();
+    setTimeout(() => mostraFrase(), 650);
+    $("missatge").textContent = "Molt bé! Ara la frase següent.";
+    return;
+  }
+  llegides.add(pg);
+  const ultima = pg >= conte.pagines.length - 1;
+  const totVerd = paginaPerfecta();
+  const fluida = totVerd && fs.every((j) => intents.get(j) === 1) && !(ppm && ppm < 35);
+  $("missatge").textContent = ultima ? "Has acabat el conte! Mira què passa…" : fluida ? "Perfecte! Mira què passa…" : "Molt bé! Mira què passa…";
+  if (totVerd) {
+    setTimeout(onadaDeParaules, 420);
+    if (fluida) { nen?.celebra(); so("musica"); } else nen?.reacciona("content");
+  } else nen?.reacciona("content");
+  permetGir();
+  // not awaited: this runs inside the mic's onAudio, and holding it for the whole scene kept the recording session
+  // open after the arrow unlocked, so the first tap after a page turn only closed it (#350)
+  const llegida = pg;
+  mostraEscenaOPortada(pagina().escena).then(() => {
+    if (!girant && pg === llegida && llegides.has(pg) && !alFinal()) {
+      $("missatge").textContent = ultima ? "Has acabat el conte! Passa la pàgina." : "Passa la pàgina quan vulguis.";
+    }
+  }, () => {}); // a scene that fails to animate must not surface as a recording error
+}
+
 async function resultat(r) {
   if (!r.ok) {
     $("missatge").textContent = r.status === 503
@@ -593,51 +648,37 @@ async function resultat(r) {
   let vista = pronunciacio && !lliure
     ? vistaFinalPronunciacio(r.data.paraules, r.data.classificacio)
     : r.data.paraules;
+  let repas = null;
   if (!pronunciacio) {
     vista = ambEnganxats(vista, i);
-    const s = enganxats.get(i) || new Set();
-    vista.forEach((w, k) => { if (w.estat === "ok" || w.estat === "aprox") s.add(k); });
-    enganxats.set(i, s);
+    if (!r.data.llegida && !r.data.assistida) {
+      repas = decideixRepas(vista, enganxats.get(i));
+      if (repas.mode === "paraules") {
+        enganxats.set(i, repas.fetes);
+        vista = vista.map((w, k) => ({ ...w, actual: k === repas.pendents[0] }));
+      } else {
+        enganxats.delete(i);
+      }
+    }
   }
   mostraFrase(vista, { cascada: true });
-  if (r.data.llegida || r.data.assistida) {
-    vistes.set(`${pg}:${i}`, vista.map((w) => ({ text: w.text, estat: w.estat })));
-    estatMicro("fet");
-    const fs = pagina().frases, k = fs.indexOf(i);
-    if (k < fs.length - 1) { // more sentences on this page: read the next one before the scene moves
-      i = fs[k + 1];
-      reiniciaSeguiment();
-      setTimeout(() => mostraFrase(), 650);
-      $("missatge").textContent = "Molt bé! Ara la frase següent.";
-      return;
-    }
-    llegides.add(pg);
-    const ultima = pg >= conte.pagines.length - 1;
-    const totVerd = paginaPerfecta();
-    const fluida = totVerd && fs.every((j) => intents.get(j) === 1) && !(r.data.ppm && r.data.ppm < 35);
-    $("missatge").textContent = ultima ? "Has acabat el conte! Mira què passa…" : fluida ? "Perfecte! Mira què passa…" : "Molt bé! Mira què passa…";
-    if (totVerd) {
-      setTimeout(onadaDeParaules, 420);
-      if (fluida) { nen?.celebra(); so("musica"); } else nen?.reacciona("content");
-    } else nen?.reacciona("content");
-    permetGir();
-    // not awaited: this runs inside the mic's onAudio, and holding it for the whole scene kept the recording session
-    // open after the arrow unlocked, so the first tap after a page turn only closed it (#350)
-    const llegida = pg;
-    mostraEscenaOPortada(pagina().escena).then(() => {
-      if (!girant && pg === llegida && llegides.has(pg) && !alFinal()) {
-        $("missatge").textContent = ultima ? "Has acabat el conte! Passa la pàgina." : "Passa la pàgina quan vulguis.";
-      }
-    }, () => {}); // a scene that fails to animate must not surface as a recording error
+  if (r.data.llegida || r.data.assistida || repas?.mode === "completada") {
+    completaFrase(vista, { ppm: r.data.ppm });
   } else {
     estatMicro("llest");
     const tePractica = pronunciacio && vista.some((w) => w.estat === "aprox" || w.estat === "incorrecta");
-    const ambre = vista.filter((w) => w.estat === "falta" || w.estat === "escolta").length;
-    $("missatge").textContent = tePractica
-      ? "Vols tornar-ho a provar? Toca una paraula per escoltar-la."
-      : ambre
-        ? "Gairebé! Tornem-hi amb les paraules ambre? Toca-les per sentir-les."
-        : "Gairebé! Escolta-la i torna-ho a provar.";
+    if (tePractica) {
+      $("missatge").textContent = "Vols tornar-ho a provar? Toca una paraula per escoltar-la.";
+    } else if (repas?.mode === "paraules") {
+      const noms = repas.pendents.map((k) => net(vista[k].text)).filter(Boolean);
+      $("missatge").textContent = noms.length && noms.length <= 3
+        ? `Gairebé! Digues només: ${noms.map((t) => `«${t}»`).join(", ")}.`
+        : "Gairebé! Digues només les paraules marcades en ambre.";
+    } else if (repas?.mode === "frase") {
+      $("missatge").textContent = "Tornem-hi amb tota la frase! Escolta-la si vols i llegeix-la sencera.";
+    } else {
+      $("missatge").textContent = "Gairebé! Escolta-la i torna-ho a provar.";
+    }
     nen?.reacciona("anima");
   }
 }
@@ -648,6 +689,8 @@ function forma(extra) {
   f.append("frase", i);
   f.append("alumne", p.alumne);
   f.append("classe", p.classe);
+  const fetes = fetesCsv(i);
+  if (fetes) f.append("fetes", fetes);
   for (const [k, v] of Object.entries(extra)) f.append(k, v);
   return f;
 }
@@ -828,9 +871,19 @@ mantenPerGravar($("practica-grava"), async (blob) => {
     act.span.className = "ok cascada";
     act.span.dataset.estat = "ok";
     const s = enganxats.get(act.frase) || new Set();
-    const pos = [...$("frase").children].filter((x) => x.dataset.frase === String(act.frase)).indexOf(act.span);
-    if (pos >= 0) s.add(pos);
+    if (act.idx >= 0) s.add(act.idx);
     enganxats.set(act.frase, s);
+    if (!pronunciacio && act.frase === i) {
+      const vistaActual = ambEnganxats(paraulesFrase(i), i);
+      const repas = decideixRepas(vistaActual, s);
+      if (repas.mode === "completada") {
+        tancaPractica();
+        mostraFrase(vistaActual, { cascada: true });
+        completaFrase(vistaActual);
+      } else {
+        mostraFrase();
+      }
+    }
   }
 }, (msg) => { $("practica-msg").textContent = msg; }, null, {
   ocupat(on) {
@@ -897,10 +950,14 @@ microCtl = mantenPerGravar(micro, async (blob, ms) => {
   inici() {
     reiniciaSeguiment();
     tancaPractica();
-    seguiment = creaSeguiment(paraulesFrase(i), { pronunciacio: pronunciacio && !lliure });
+    const jaFetes = !pronunciacio ? enganxats.get(i) : null;
+    seguiment = creaSeguiment(paraulesFrase(i), { pronunciacio: pronunciacio && !lliure, jaFetes });
     guia = creaGuia();
-    $("missatge").textContent = tactil ? "Llegeix la frase en veu alta." : "Llegeix la frase en veu alta. Esc per cancel·lar.";
-    mostraFrase(ambEnganxats(vistaSeguiment(seguiment), i));
+    const enRepas = Boolean(jaFetes && jaFetes.size);
+    $("missatge").textContent = enRepas
+      ? "Digues les paraules marcades."
+      : (tactil ? "Llegeix la frase en veu alta." : "Llegeix la frase en veu alta. Esc per cancel·lar.");
+    mostraFrase(vistaSeguiment(seguiment));
   },
 });
 

@@ -41,7 +41,16 @@ body > .capcalera { position: sticky; top: 0; z-index: 8; background: var(--fons
 
 /* ── the divider tabs ── */
 .pestanyes { grid-area: nav; position: relative; z-index: 2; }
-.pestanyes ul { position: sticky; top: calc(var(--e4) + 4.5rem); margin: 0; padding: var(--e4) 0 0; list-style: none; display: grid; gap: var(--e1); }
+.pestanyes ul { position: sticky; top: calc(var(--e4) + 4.5rem); margin: 0; padding: var(--e4) .9rem var(--e3) .6rem; list-style: none; display: grid; gap: var(--e1);
+  /* the whole index always fits on screen: it scrolls on its own when the window is short, so the last tabs are
+     reachable without scrolling the page to its end */
+  max-height: calc(100dvh - var(--e4) - 4.8rem); overflow-y: auto; overscroll-behavior: contain;
+  margin-left: -.6rem; scrollbar-width: thin; scrollbar-color: var(--plec) transparent; align-content: start; }
+@media (min-width: 60.01rem) and (max-height: 46rem) {
+  .pestanyes ul { gap: .15rem; }
+  .pestanya { min-height: 2.6rem; padding-block: .3rem .35rem; }
+  .nom-familia { margin-top: var(--e2); }
+}
 .pestanya { --c: var(--girasol-pastel);
   display: flex; align-items: center; gap: var(--e2); min-height: 3rem; padding: .5rem var(--e3) .55rem;
   margin-right: .7rem; border-radius: 1.1rem .35rem .35rem 1.3rem; background: var(--c); color: var(--tinta);
@@ -300,7 +309,7 @@ dialog.full p { margin: 0 0 var(--e4); max-width: 34rem; }
   .pestanyes::before { content: ""; position: absolute; inset: 0 0 -.4rem; background: var(--fons);
     -webkit-mask: linear-gradient(#000 80%, transparent); mask: linear-gradient(#000 80%, transparent); }
   [data-textures="si"] .pestanyes::before { background: var(--textura), var(--fons); background-attachment: fixed; }
-  .pestanyes ul { position: relative; top: 0; display: flex; gap: var(--e2); overflow-x: auto; overscroll-behavior-x: contain;
+  .pestanyes ul { position: relative; top: 0; display: flex; gap: var(--e2); overflow-x: auto; overscroll-behavior-x: contain; max-height: none; overflow-y: hidden; margin-left: 0;
     padding: var(--e2) max(var(--e4), env(safe-area-inset-left)) var(--e3); scrollbar-width: none; scroll-padding-inline: var(--e4); }
   .pestanyes ul::-webkit-scrollbar { display: none; }
   .pestanyes li { flex: none; }
@@ -373,9 +382,28 @@ dialog.full p { margin: 0 0 var(--e4); max-width: 34rem; }
 [data-personatge="amagat"] .escenari .personatge { display: block !important; }
 .escenari .personatge { z-index: 1; }
 .escenari .bombolla-paper { white-space: nowrap; }
+/* the turntable he stands on: its stripes slide as he turns (--gir from the JS, -1 … 1) */
+.escenari { cursor: grab; }
+.escenari.arrossegant { cursor: grabbing; }
+.tarima { position: absolute; left: 50%; bottom: 7%; width: min(72%, 15rem); aspect-ratio: 5 / 1; translate: -50% 0; border-radius: 50%;
+  background:
+    repeating-linear-gradient(90deg, hsl(0 0% 100% / .16) 0 .5rem, transparent .5rem 1.6rem) calc(var(--gir, 0) * 6rem) 0 / 100% 100%,
+    radial-gradient(closest-side, color-mix(in srgb, var(--c) 55%, var(--full)), color-mix(in srgb, var(--c) 80%, var(--tinta) 12%));
+  box-shadow: 0 .35rem 0 color-mix(in srgb, var(--c) 60%, var(--tinta) 30%), 0 .8rem 1rem -.4rem hsl(var(--ombra-color) / .35);
+  transition: background-position .45s var(--ease-salt); }
+.escenari.arrossegant .tarima { transition: none; }
+.pista-gir { position: absolute; left: 50%; top: .55rem; translate: -50% 0; z-index: 2; font-size: .78em; font-weight: 700; white-space: nowrap;
+  color: var(--tinta-suau); opacity: .85; pointer-events: none; transition: opacity .3s; }
+.escenari.arrossegant .pista-gir { opacity: 0; }
+/* choosing a head piece: the camera moves in on the head */
+.escenari .personatge.canvi-pla { animation: canvi-pla .35s ease-out; }
+@keyframes canvi-pla { from { opacity: 0; } }
+[data-moviment="redueix"] .escenari .personatge.canvi-pla { animation: none; }
+.escenari.zoom-cap .tarima, .escenari.zoom-cap .pista-gir { opacity: 0; transition: opacity .3s; }
+.boto-rodo:disabled { opacity: .35; cursor: default; }
 .poses { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--e2); }
 /* the turn arrows sit on the stage's sides */
-.aparador { position: relative; }
+/* (.aparador is sticky, which also anchors the arrows) */
 .poses .boto-rodo { position: absolute; top: calc(clamp(15rem, 42vh, 21rem) / 2 - 1.5rem); z-index: 2; }
 .poses .boto-rodo[data-gir="esquerra"] { left: .6rem; }
 .poses .boto-rodo[data-gir="dreta"] { right: .6rem; }
@@ -405,11 +433,17 @@ dialog.full p { margin: 0 0 var(--e4); max-width: 34rem; }
 .nom-grup { width: 100%; color: var(--tinta-suau); font-size: .85em; font-weight: 700; }
 .parts { grid-template-columns: 1fr; } /* one group per row: no empty cells when a group has more parts */
 .part { position: relative; min-height: 2.75rem; padding: .35rem .85rem .4rem; border: 0; border-radius: var(--r-xip); font: inherit; font-weight: 700;
-  background: var(--full-2); color: var(--tinta); cursor: pointer; }
+  background: var(--full-2); color: var(--tinta); cursor: pointer; transition: transform .2s var(--ease-salt), background-color .15s; }
+.part:hover { transform: translateY(-2px); }
+.part[aria-selected="true"] { transform: translateY(-2px) rotate(-1.5deg); }
 .part[aria-selected="true"] { background: var(--c); box-shadow: var(--ombra-1); }
 .punt-nou { position: absolute; top: .2rem; right: .25rem; width: .6rem; height: .6rem; border-radius: 50%; background: var(--girasol); box-shadow: 0 0 0 2px var(--full); }
 
-.peces { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.2rem, 1fr)); gap: var(--e2); }
+.peces { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.6rem, 1fr)); gap: var(--e2); }
+.titol-peces { grid-column: 1 / -1; margin: var(--e2) 0 0 .2rem; font-size: .85em; font-weight: 700; color: var(--tinta-suau); }
+.titol-peces:first-child { margin-top: 0; }
+.segell-posat { position: absolute; top: .35rem; right: .4rem; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%;
+  background: var(--fulla, hsl(140 40% 38%)); color: hsl(42 100% 97%); font-size: .85rem; font-weight: 800; box-shadow: var(--ombra-1); }
 .peca { position: relative; display: grid; justify-items: center; gap: .25rem; padding: .6rem .5rem .55rem; border: 0; font: inherit; color: var(--tinta);
   background: var(--full-2); border-radius: 1rem .9rem 1.1rem .95rem; cursor: pointer; text-align: center;
   transition: transform .2s var(--ease-salt), background-color .15s, box-shadow .15s; touch-action: manipulation; }
@@ -418,7 +452,7 @@ dialog.full p { margin: 0 0 var(--e4); max-width: 34rem; }
 .peca[aria-checked="true"] { background: var(--c); box-shadow: var(--ombra-1), inset 0 0 0 3px color-mix(in srgb, var(--c) 40%, var(--tinta) 40%); transform: translateY(-2px); }
 .peca.provant { box-shadow: 0 0 0 3px var(--focus), var(--ombra-1); }
 .peca.botiga .miniatura { filter: saturate(.85); }
-.miniatura { position: relative; width: 3.6rem; height: 3.6rem; display: grid; place-items: center; border-radius: 50%; background: var(--full); overflow: hidden; }
+.miniatura { position: relative; width: 4.4rem; height: 4.4rem; display: grid; place-items: center; border-radius: 50%; background: var(--full); overflow: hidden; }
 .miniatura svg { width: 112%; height: 112%; margin-top: 14%; }
 .miniatura .dibuix-peca { width: 70%; height: 70%; margin: 0; }
 .mostra-color { width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--m); box-shadow: inset 0 0 0 2px hsl(var(--ombra-color) / .35); }

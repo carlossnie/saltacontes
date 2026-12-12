@@ -168,14 +168,17 @@ const CABELLS = { // hair coordinates (head facing right, front = +x)
   ],
 };
 // hats: head coordinates; the hair is clipped to this shape under a hat so spikes never poke through
+// A dome (circle of radius r around the head, open below) instead of a flat cut: wide styles like the afro stay a
+// rounded mass hugging the skull under the hat, never a flat black slab sticking out on both sides.
+const cupula = (r, cy = -1) => `M -40 40 V ${cy} H ${-r} A ${r} ${r} 0 0 1 ${r} ${cy} H 40 V 40 Z`;
 const CLIP_BARRET = {
-  gorra: "M -40 -9 H 40 V 40 H -40 Z",
-  corona: "M -40 -14 H 40 V 40 H -40 Z",
-  bruixa: "M -40 -12 H 40 V 40 H -40 Z",
+  gorra: cupula(16.2),
+  corona: cupula(17),
+  bruixa: cupula(16.4),
   casc: "M -20.5 -1 a 20.5 20.5 0 1 0 41 0 a 20.5 20.5 0 1 0 -41 0 Z",
-  pirata: "M -40 -6 H 40 V 40 H -40 Z",
-  drac: "M -40 -13 H 40 V 40 H -40 Z",
-  copa: "M -40 -13 H 40 V 40 H -40 Z",
+  pirata: cupula(16.2),
+  drac: cupula(16.6),
+  copa: cupula(16.6),
 };
 const BLAU_GORRA = "hsl(205 64% 48%)", LILA_BRUIXA = "hsl(272 34% 40%)", OR = "hsl(45 92% 56%)";
 const VERMELL_PIRATA = "hsl(356 66% 50%)", VERD_DRAC = "hsl(150 46% 44%)", NEGRE_COPA = "hsl(250 18% 22%)", BLANC = "hsl(40 60% 97%)";
@@ -705,7 +708,7 @@ class Personatge {
       for (const k of ["incl", "cap", "sy", "alt", "rot"]) this.m[k].pas(h);
       for (const k of ["bL", "bN", "cL", "cN"]) { this.m[k][0].pas(h); this.m[k][1].pas(h); }
       const capV = this.m.cap.v + this.m.incl.v + this.m.alt.v * 2;
-      this.cabell.obj = clamp(-capV * 0.08, -14, 14);
+      this.cabell.obj = clamp(-capV * 0.035, -5, 5); // a small sway: the hair stays on the head
       this.cabell.pas(h);
       if (tela) { // cloth trails the speed, the lean and the fall of a jump
         if (quiet) this.voleiana.salta(0);
@@ -807,7 +810,7 @@ class Personatge {
     const capInc = m.incl.x * 0.6 + m.cap.x;
     const C = [coll[0] + Math.sin(capInc * RAD) * 16.5, coll[1] - Math.cos(capInc * RAD) * 16.5];
     at(this.cap, "transform", `translate(${f1(C[0])} ${f1(C[1])}) rotate(${f1(capInc)}) scale(1.14)`);
-    at(this.pel, "transform", `translate(${f1(lerp(1.8, -1.6, perfil))} 0) rotate(${f1(this.cabell.x)} 0 -8) scale(1.1)`);
+    at(this.pel, "transform", `translate(${f1(lerp(0.6, -1.2, perfil))} 0) rotate(${f1(this.cabell.x)} 0 0) scale(1.05)`);
     at(this.orella, "transform", `translate(${f1(lerp(-15, -5.2, perfil))} 2) scale(${lerp(-1, 0.9, perfil).toFixed(2)} ${lerp(1, 0.9, perfil).toFixed(2)})`);
     at(this.orellaDarrere, "cx", f1(lerp(15.4, 12, perfil)));
     at(this.orellaDarrere, "cy", "1.2");
@@ -973,13 +976,21 @@ class Personatge {
     return this._cua(() => this._gira(cap, queda));
   }
 
+  /** Showroom turntable: face any angle between -1 (left profile) and 1 (right profile), held like gira(…, {queda}).
+   *  Immediate (no queue), so a finger dragging on the stage turns him live. */
+  giraA(valor) {
+    const obj = clamp(Number(valor) || 0, -1, 1);
+    this.girQueda = obj;
+    if (this._quiet()) this.gir.salta(obj); else this.gir.obj = obj;
+  }
+
   async _gira(cap, queda = false) {
     const obj = cap === "dreta" ? 1 : cap === "esquerra" ? -1 : 0;
     this.girQueda = queda ? obj : null;
     if (this._quiet()) { this.gir.salta(obj); return; }
     if (Math.abs(this.gir.x - obj) < 0.05) return;
     this.gir.obj = obj;
-    this.m.cap.v += (obj - this.gir.x) * 30; // the head leads the turn
+    this.m.cap.v += (obj - this.gir.x) * 12; // the head leads the turn, gently
     await this.durant(260, () => {});
   }
 

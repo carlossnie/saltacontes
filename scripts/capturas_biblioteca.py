@@ -159,7 +159,7 @@ def main() -> int:
                     foto(page, f"{disp}-{tema}-tots-els-contes")
                     n0 = page.locator("#graella .quadre").count()
                     for _ in range(3):
-                        page.locator("#tots-cos").evaluate("e => e.scrollTo(0, e.scrollHeight)")
+                        page.evaluate("scrollTo(0, document.documentElement.scrollHeight)")
                         page.wait_for_timeout(700)
                     n1 = page.locator("#graella .quadre").count()
                     print(disp, tema, "all tales: shown", n0, "then", n1)
