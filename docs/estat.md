@@ -3,20 +3,44 @@
 _Update it whenever a flow starts or stops working; the master and the people preparing the demo read it._
 
 ## Works (on `mock`, no network: `python scripts/serve.py` → http://127.0.0.1:8000/)
-- Home: nickname, class code, home language, Catalan accent and drawing style (stored in the browser only), menu of the six pages (`📖 Llegir`, `✏️ Escriure`, `🎲 Jocs`, `🗣 Parlar`, `🍎 Mestres`, `🏠 Famílies`).
-  The style («Conte dibuixat», «Paper retallat», «Ombres xineses»; «Plastilina» only in the gallery, team decision 11 Dec)
-  is previewed on the home page and used by every stage; `?estil=` on a page still overrides it (#81).
-- **Llegir** (library `/static/llegir/biblioteca.html` with 226 active tales by level, search and teacher-assigned shelf;
-  reader `/static/llegir/index.html`, e.g. «El drac petit»): toggle recording with **«🎙 Llegeix · Espai o un toc»**
-  (Space or tap to start, **«🟢 Parla · Prem per acabar»** to stop; mock ASR always "hears" sentence 1) or type what was
-  read («Sense micròfon»); words marked ok/aprox/falta (gentle amber, never red ✗); a read sentence plays its scene;
-  «🔊 Escolta el conte» has Matxa read the whole page and highlights each word (timing shared out of the audio length by
+- **Entry flow, Home & Settings (`benvinguda` → `entrar` → `/` → `configuracio`):**
+  - Without a browser session (`localStorage.sessio`), `/` (`frontend/inici/index.html`, gated by `comu/porta.js`)
+    redirects to **Benvinguda** (`/static/benvinguda/index.html`), where the child picks `La meva llengua` and enters
+    `Codi de la classe` + **«Comença»** (or clicks **«Entra»**) to open **Entrar** (`/static/entrar/index.html`).
+  - On **Entrar**, the child enters `El teu nom o sobrenom` + `Codi de la classe` and clicks **«Entra»** (browser-only
+    session, no email or password); teachers and families have **«Crea una classe»** and footer links (`Biblioteca`,
+    `Mestres`, `Famílies`, `Privadesa`).
+  - Logged in, **Inici** (`/`) shows two animated doors — **«Llegir»** (`/static/llegir/biblioteca.html`) and
+    **«Escriure»** (`/static/escriure/index.html`) — navigable by click/tap or `←`/`→` + `Enter`.
+  - Shared Paper header (`frontend/comu/capcalera.js`) on every Paper page: optional back arrow, `Saltacontes` logo
+    (to `/`), optional centre slot (library reading-mode toggle), quick home-language globe selector
+    (`La meva llengua de casa`, 11 endonyms with RTL support), and the avatar profile menu (`El meu perfil`,
+    `Configuració`, `Mode fosc`, `Ajuda`, `Canvia d'usuari`, `Surt`).
+  - **Configuració** (`/static/configuracio/index.html`): searchable settings in 9 sections (`Perfil`, `Lectura`,
+    `Veu i so`, `Idioma`, `Aparença`, `Accessibilitat`, `Privacitat`, `Ajuda`, `Sobre Saltacontes`), stored in the
+    browser only. Nickname/avatar live in `Perfil`; reading defaults in `Lectura`; Catalan accent and volumes in
+    `Veu i so`; home language and text direction in `Idioma`; dark mode and drawing style (`Com es dibuixen els contes`:
+    «Conte dibuixat», «Paper retallat», «Ombres xineses»; «Plastilina» only in `/static/galeria/`, team decision 11 Dec)
+    with a live dragon preview in `Aparença` (`?estil=` on a page still overrides it, #81); text size, spacing,
+    `Lletra espaiada`, `Contrast alt`, `Regle de lectura`, `Fletxa del ratolí grossa`, `Textura del paper`, `Animacions`
+    and `Mode senzill` in `Accessibilitat`.
+  - Other flows remain live at `/static/jocs/index.html`, `/static/parlar/index.html`, `/static/mestre/index.html` and
+    `/static/familia/index.html`.
+- **Llegir** (library `/static/llegir/biblioteca.html` with 226 active tales on paginated shelves, **«De la mestra»**
+  assigned carousel, search by title/author, **«Filtres»** dialog by `Edat` / `De què va?` / `Quant dura?` /
+  `Ja l'has llegit?`, and header mode toggle **«🎤 En veu alta»** / **«📖 Al meu aire»**; two-page book reader
+  `/static/llegir/index.html`, e.g. «El drac petit»): tap the cover to open, then toggle recording with the round mic
+  button **«Llegeix en veu alta»** (`Toca o prem Espai` / `Toca i llegeix` on touch to start, `T'escolto. Toca per acabar`
+  to stop; mock ASR always "hears" sentence 1) or type what was read (**«Sense micròfon»** → **«Comprova»**); words
+  marked ok/aprox/falta (gentle amber, never red ✗); a read sentence plays its scene on the left page; the speaker button
+  **«Escolta el conte»** has Matxa read the whole page and highlights each word (timing shared out of the audio length by
   letters, no timestamps; with no voice or the mock's silence the same highlight runs silently at ~0.5 s per word);
   tapping **any word at any time** (no attempt needed first) gives a home-language hint (mock MT answers `[<lang>] word`;
-  pinned glossary on MT outage), with unlimited hints. Also includes **«📖 Lectura lliure»** (free reading without checks
-  or metrics), **«Ajuda per avançar»** (`Estàndard` / `Flexible` / `Acompanyat`), and the optional
-  **«🎯 Pràctica de pronunciació»** mode (off by default: 5 visual states on the transcription + per-word practice box
-  with «🔊 Escolta la paraula» and «🎙 Mantén i repeteix»; conservative Catalan rules on transcription, never acoustic
+  pinned glossary on MT outage), with unlimited hints. The **«Opcions de lectura»** popover between the page arrows
+  (`Pàgina anterior` / `Pàgina següent`) holds **«Al meu aire, sense micròfon»** (free reading without checks or
+  metrics), **«Ajuda per avançar»** (`Estàndard` / `Flexible` / `Acompanyat`), and the optional
+  **«Pràctica de pronunciació»** mode (off by default: 5 visual states on the transcription + per-word practice box with
+  **«Escolta la paraula»** and **«Mantén i repeteix»**; conservative Catalan rules on transcription, never acoustic
   phoneme scoring or clinical diagnosis; see `docs/pronunciacio.md`).
 - **Llegir, live follow:** while recording is active, a 40 ms adaptive Web Audio VAD shows a provisional sky-blue halo
   (≤ 40 ms local feedback, never turns words green), `MediaRecorder` collects 250 ms mono Opus slices (750 ms fallback
@@ -30,12 +54,14 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   pace is known, the last answer advanced and a full estimated word of speech has passed, a faint dotted blue hint may
   mark the next word (one word ahead at most, dropped in silence and after an answer with no advance). The guide never
   changes colours, the cursor, credit, scene unlocks or teacher reports; it resets with the recording.
-- **Escriure** (a book the child writes, #85): the writing area sits where Llegir shows the text, the stage beside it.
-  Each sentence is animated as soon as it is finished (. ! ? followed by a space, a pause of 0.8 s, or Enter, which
-  adds a missing full stop); later sentences add to the same scene; editing an earlier one rebuilds the page's scene.
-  «Pàgina nova» starts a new page and scene, «Enrere»/«Següent» replay earlier pages. The page sends the page's
-  finished sentences (ALIA when configured, else rules, validated against the catalogue) and plays only the new ones,
-  matched by `escena.text`. Unknown words listed, rude words refused. The story lives in the page's memory only.
+- **Escriure** (a two-page book the child writes, `/static/escriure/index.html`, #85): the animated stage sits on the
+  left page and a ruled notebook sheet sits on the right with the round **«Fes-ho moure»** button (`Ctrl`/`Cmd+Enter`).
+  Each sentence is animated as soon as it is finished (. ! ? followed by a space, a pause of 0.8 s, Enter, or clicking
+  **«Fes-ho moure»**); later sentences add to the same scene; editing an earlier one rebuilds the page's scene. The page
+  arrows (`Pàgina anterior` / `Pàgina següent`, or `Pàgina nova` on the last page) replay earlier pages and add new ones.
+  The page sends the page's finished sentences (ALIA when configured, else rules, validated against the catalogue) and
+  plays only the new ones, matched by `escena.text`. Unknown words listed, rude words refused. The story lives in the
+  page's memory only.
 - **Escriure draws anything (#90):** a noun the catalogue lacks becomes a sticker: its emoji from Unicode CLDR's Catalan
   names (~5,000 words, pinned), worn on the head/body or held when the sentence says so («La nena que portava
   barret» → 👒 on her head; «Portava una corona.» → on the previous scene's character), else on the ground with a hop
@@ -46,11 +72,12 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   puja al drac i el drac vola»), giving and taking things, eating them. A verb outside the table still shows
   «Encara no sé animar: …» if ALIA does not map it.
 - **Escriure tells the tale (#132):** the Matxa voice reads each sentence as it plays, with synthesised sounds
-  (WebAudio: whoosh, boing, munch…; «🔊 Veu i sons» turns both off, kept in the browser). Size, colour, «tres gats»,
-  «no vola», night, dusk, rain, snow and wind are drawn (`domain/atributs.py`). ALIA can map a verb the catalogue lacks
-  («galopava» → run) and make stickers act. «🎬 He acabat: fes-ne un vídeo» replays every page and records it in the
-  browser (canvas + MediaRecorder, narration and sounds, the sentence as a subtitle): `.mp4` in Chrome/Edge, `.webm`
-  elsewhere; nothing is uploaded. Not checked yet: the real Matxa voice timing with long sentences.
+  (WebAudio: whoosh, boing, munch…; **«He acabat»** → **«Veu i sons»** turns both off, kept in the browser). Size,
+  colour, «tres gats», «no vola», night, dusk, rain, snow and wind are drawn (`domain/atributs.py`). ALIA can map a verb
+  the catalogue lacks («galopava» → run) and make stickers act. **«He acabat»** → **«Fes-ne un vídeo»** replays every
+  page and records it in the browser (canvas + MediaRecorder, narration and sounds, the sentence as a subtitle; then
+  shows **«Baixa el vídeo»**): `.mp4` in Chrome/Edge, `.webm` elsewhere; nothing is uploaded. Not checked yet: the real
+  Matxa voice timing with long sentences.
 - **Llegir animates like Escriure (#153):** all 226 active tales get stickers, sticker actions,
   size/colour/number, negation, night and weather on their pages (`domain/rica.py`, shared with Escriure). Literary
   sentences still give some odd stickers (a 💔 for «desolat» was fixed by hand); «El drac petit» now shows a small dragon,
@@ -122,59 +149,73 @@ steps 5–6 if time is tight).
 
 ### Step-by-step walkthrough
 
-1. **Profile / Home (`/`)**
-   - Fill `Nom` = `Nur`, `Codi de classe` = `3A`, `La meva llengua` = `Ucraïnès`, `El meu accent` = `Central`,
-     `Com es dibuixen els contes` = `Conte dibuixat` (optionally toggle the style dropdown once to show the live stage
-     preview update).
-   - Click **«📖 Llegir»**.
-   - *Expected:* profile is saved locally in the browser (no account/email) and opens the child's library.
-   - *Plan B:* if the home preview glitches, navigate directly to `/static/llegir/biblioteca.html`; if the local server
-     fails, switch to `video/out/demo.mp4`.
+1. **Welcome, Sign-in & Home (`/static/benvinguda/index.html` → `/static/entrar/index.html` → `/`)**
+   - Open `http://127.0.0.1:8000/` on a fresh browser (redirects to **Benvinguda** when no session is stored; use
+     `/?sessio=0` or avatar menu → **«Surt»** to reset).
+   - On **Benvinguda**: pick `La meva llengua` = `ucraïnès` (or switch it any time from the header globe selector),
+     enter `Codi de la classe` = `3A`, and click **«Comença»** (or click **«Entra»**).
+   - On **Entrar** (`/static/entrar/index.html`): fill `El teu nom o sobrenom` = `Nur`, confirm `Codi de la classe` =
+     `3A`, and click **«Entra»**.
+   - *Expected:* profile is saved locally in the browser (no account/email) and opens **Inici** (`/`) with the two
+     animated doors (**«Llegir»** and **«Escriure»**), the header globe selector (`UK`), and the avatar menu.
+   - *(Optional / if asked)* Open the avatar menu → **«Configuració»** (`/static/configuracio/index.html`) to show
+     `Aparença` → `Com es dibuixen els contes` (live dragon preview), `Veu i so` (`Accent de la veu`), or
+     `Accessibilitat` (`Lletra espaiada`, `Contrast alt`, `Regle de lectura`, `Mode senzill`).
+   - Click the **«Llegir»** door (or press `Enter`).
+   - *Plan B:* if Benvinguda/Entrar or Inici glitches, navigate directly to `/static/llegir/biblioteca.html`; if the
+     local server fails, switch to `video/out/demo.mp4`.
 
 2. **Library (`/static/llegir/biblioteca.html`)**
-   - Briefly show the **226 active tales** grouped/filterable by level (and `📌 Del teu mestre` if a task is assigned).
-   - Click **«El drac petit»** (Nivell 1).
-   - *Expected:* opens `/static/llegir/index.html?conte=drac-petit` on page 1 with the empty forest stage beside the text.
-   - *Plan B:* open `/static/llegir/index.html?conte=drac-petit` directly or pick «El drac petit» from the tale dropdown
-     at the top of `Llegir`.
+   - Briefly show the **226 active tales** on paginated shelves, the header mode toggle (**«🎤 En veu alta»** /
+     **«📖 Al meu aire»** — keep **«🎤 En veu alta»** active), the **«De la mestra»** carousel (if a task is assigned),
+     and search (`Cerca un conte`) / **«Filtres»** (`Quins contes vols veure?`).
+   - Click **«El drac petit»** (search `drac petit` if it is not on page 1).
+   - *Expected:* opens `/static/llegir/index.html?conte=drac-petit` showing the closed book cover; tap the cover to open
+     page 1 with the empty forest stage on the left page and the text on the right page.
+   - *Plan B:* open `/static/llegir/index.html?conte=drac-petit` directly.
 
 3. **Llegir — live follow, tap-to-translate, and Escolta (`/static/llegir/index.html`)**
-   - Click **«🎙 Llegeix · Espai o un toc»** (or press `Space`) and read page 1 aloud:
+   - Tap the cover to open page 1 (if closed).
+   - Click the round mic button **«Llegeix en veu alta»** (`Toca o prem Espai`, or press `Space`) and read page 1 aloud:
      *«Hi havia una vegada un drac petit que vivia al bosc. El drac estava trist perquè no tenia amics.»*
      (Optionally skip or misread *trist* to show the gentle amber underline, never a red ✗.)
-     Click **«🟢 Parla · Prem per acabar»** (or press `Space`) to finish.
+     Click the mic button again (`T'escolto. Toca per acabar`, or press `Space`) to finish.
    - *Expected:* immediate sky-blue VAD halo on the active word while speaking, provisional blue progress bar filling
      under the word at the reader's pace (never turns words green on its own), words turning green as Whisper confirms
      them, and once read the small dragon animates in the forest matching the text.
    - Tap **«trist»** in the text.
-   - *Expected:* Ukrainian hint appears (`trist → сумний` via SalamandraTA; unlimited, no attempt required first).
-   - Click **«🔊 Escolta el conte»**.
-   - *Expected:* Matxa reads the page aloud while highlighting each word in sync. Optionally click **«Següent ▶»** to
-     show page 2 (*«Un dia, una nena va arribar al bosc.»*).
-   - *(Optional / if asked)* Check **«🎯 Pràctica de pronunciació»** (off by default) to show the 5-state transcription
-     feedback and per-word practice box («🔊 Escolta la paraula» + «🎙 Mantén i repeteix»), noting it uses Catalan
-     transcription rules rather than acoustic phoneme scoring.
+   - *Expected:* Ukrainian hint appears (`trist → сумний` via SalamandraTA; unlimited, no attempt required first;
+     language switchable any time from the header globe selector).
+   - Click the speaker button **«Escolta el conte»** beside the text.
+   - *Expected:* Matxa reads the page aloud while highlighting each word in sync. Optionally click the right arrow
+     (**«Pàgina següent»**) to show page 2 (*«Un dia, una nena va arribar al bosc.»*).
+   - *(Optional / if asked)* Open **«Opcions de lectura»** (sliders icon between the page arrows) to show
+     **«Al meu aire, sense micròfon»**, **«Ajuda per avançar»** (`Estàndard` / `Flexible` / `Acompanyat`), or check
+     **«Pràctica de pronunciació»** (off by default: 5-state transcription feedback and per-word practice box with
+     **«Escolta la paraula»** + **«Mantén i repeteix»**, noting it uses Catalan transcription rules rather than acoustic
+     phoneme scoring).
    - *Plan B:* if the microphone or Whisper lags/fails, open **«Sense micròfon»**, type
      `Hi havia una vegada un drac petit que vivia al bosc. El drac estava trist perquè no tenia amics.` and click
-     **«Comprova»** (runs alignment and animates the scene identically). If Matxa TTS fails, «Escolta el conte» still
+     **«Comprova»** (runs alignment and animates the scene identically). If Matxa TTS fails, **«Escolta el conte»** still
      highlights each word silently (~0.5 s/word). If SalamandraTA fails, the pinned glossary still returns `сумний` for
      `trist`. If venue Wi-Fi/gateway drops completely, switch to `video/out/demo.mp4` (or `video/out/pla-b.mp4`).
 
 4. **Escriure — animated story (`/static/escriure/index.html`)**
-   - Click `Saltacontes` → **«✏️ Escriure»**.
-   - Type `El drac vola per sobre del castell.` and pause ~0.8 s (or press Enter).
-   - *Expected:* the dragon flies over the castle on the stage, narrated by Matxa with WebAudio sound effects (toggleable
-     via «🔊 Veu i sons»).
+   - Click `Saltacontes` in the header (returns to `/`) → open the **«Escriure»** door.
+   - Type `El drac vola per sobre del castell.` in the right-page notebook and pause ~0.8 s (or click
+     **«Fes-ho moure»** / press `Ctrl+Enter`).
+   - *Expected:* the dragon flies over the castle on the left-page stage, narrated by Matxa with WebAudio sound effects.
    - Add a second sentence: `Hi havia un unicorn.` (or `La nena portava un barret.`).
    - *Expected:* the `🦄` sticker hops onto the scene (or `👒` appears on the girl's head), showing that nouns outside the
-     drawn catalogue still animate as stickers; only an unmapped verb shows «Encara no sé animar: …».
+     drawn catalogue still animate as stickers; only an unmapped verb shows «Encara no sé animar: …». Optionally open
+     **«He acabat»** between the page arrows to show **«Fes-ne un vídeo»** and **«Veu i sons»**.
    - *Plan B:* if ALIA is slow or unreachable, the rule-based parser + CLDR emoji stickers animate both sentences locally
-     with no wait; if Matxa audio stalls, toggle **«🔊 Veu i sons»** off and continue. If the browser/app fails, jump to
-     the Escriure segment in `video/out/demo.mp4` (~66 s).
+     with no wait; if Matxa audio stalls, open **«He acabat»** and toggle **«Veu i sons»** off (`Veu i sons: no`) and
+     continue. If the browser/app fails, jump to the Escriure segment in `video/out/demo.mp4` (~66 s).
 
 5. **Jocs (`/static/jocs/index.html`)** *(brief stop; shorten if < 45 s left)*
-   - Click `Saltacontes` → **«🎲 Jocs»**. Point out **«Paraules per repassar»** at the bottom (carrying looked-up/missed
-     words from Llegir).
+   - Open `/static/jocs/index.html` directly (keep a tab ready, as `/` shows only the two child doors). Point out
+     **«Paraules per repassar»** at the bottom (carrying looked-up/missed words from Llegir).
    - Click **«🔎 Troba-la a l'escena»** (Matxa says a word; tap it in the animated scene) or **«🌉 Pont de llengües»**
      (match Catalan ↔ Ukrainian) and complete one quick round.
    - *Expected:* immediate positive feedback and the practiced word is sent to the teacher report.
@@ -182,7 +223,7 @@ steps 5–6 if time is tight).
      or **«🃏 Memory parlant»**. If short on time, mention the 4 vocabulary games and move to Mestres.
 
 6. **Parlar (`/static/parlar/index.html`)** *(brief stop; shorten if < 30 s left)*
-   - Click `Saltacontes` → **«🗣 Parlar»** and select **«El drac petit»**.
+   - Open `/static/parlar/index.html` directly and select **«El drac petit»**.
    - Click **«🎙 Parla · Espai o un toc»**, answer the dragon's question briefly (e.g.
      *«El drac vivia al bosc i estava trist fins que va arribar una nena.»*), and click again to stop.
    - *Expected:* Whisper transcribes the answer, ALIA replies in character (validated), and Matxa speaks the response
@@ -191,11 +232,13 @@ steps 5–6 if time is tight).
      unavailable, rule-based character replies keep the dialogue moving.
 
 7. **Mestres & Famílies (`/static/mestre/index.html` and `/static/familia/index.html`)**
-   - Click `Saltacontes` → **«🍎 Mestres»** and open class `3A`.
+   - Open `/static/mestre/index.html` directly (or via **«Crea una classe»** / footer **«Mestres»** on
+     `/static/entrar/index.html`) and open class `3A`.
    - *Expected:* **Resum** updates live with `Nur` — words correct per minute, text accuracy, looked-up words (`trist`),
      stuck words and Escriure counts. Briefly point out **Tasques** (due-date reading tasks), **Alumnes** (level groups
      and child sheet), **Classroom** (share links / reading plan), **«Exporta CSV»** and **«Imprimeix»** (print/PDF).
-   - Open **«🏠 Famílies»**, enter `Nur` + `3A` and click **«Mira l'informe»**.
+   - Open `/static/familia/index.html` (or footer **«Famílies»** on `/static/entrar/index.html`), enter `Nur` + `3A` and
+     click **«Mira l'informe»**.
    - *Expected:* read-only family summary (tales read + words) with the in-memory privacy notice.
    - *Plan B:* Mestres and Famílies use **no AI** (in-memory server state only), so they keep working even during a
      gateway outage. If the server restarted and `3A` is empty, either submit one typed sentence in Llegir («Sense
