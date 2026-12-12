@@ -63,6 +63,12 @@ Shared by `backend/app/domain/` (produces and validates), `features/llegir` and 
   is one of the sentence's unknown words (`paraula` / internal `mapejades` never reach the page), and
   `domain.rica.sense_extres_orfes` drops actions whose `extra:` subject has no sticker in the scene (or clears a
   dangling `extra:` target and its `relacio`).
+- Coherence (`domain.rica.coherent`, last step of `enriqueix`, code only): a swimmer (`peix`, or a fish/whale/
+  shark/octopus sticker) in a dry place moves to the water the sentence names (`mar`/`riu`/`platja`, or «llac»,
+  «bassa», «onades»… → `riu`/`mar`), never to water it does not name; an unnamed `peix` carried as the implicit
+  subject into a dry place leaves; a swimmer's `caminar`/`correr`/`arribar` becomes `nedar`; a `desti` that is another
+  place, a character not on stage or the actor itself is cleared with its `relacio` (dropped instead when someone
+  else does the same verb to it: the object misread as a co-subject).
 - Every id is in `backend/app/data/cataleg.json`; `domain.escena.valida` drops anything else (and returns `None` when
   no character and no place is left).
 - The scene shows **only** what the sentence says (product rule). Producers: `domain.escena.regles` (rules) and the
