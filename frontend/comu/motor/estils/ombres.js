@@ -306,7 +306,7 @@ export default {
     <g filter="url(#omb-prop)" opacity=".92">
       ${["castell", "bosc", "muntanya", "casa", "riu"].includes(lloc) || !lloc ? arbre(92) : ""}
       ${terreny(lloc)}
-      ${LLOCS[lloc]?.() ?? ""}
+      <g class="heroi">${LLOCS[lloc]?.() ?? ""}</g>
     </g>`,
   espurna: (i) => `<path d="M 0 -14 Q 2.5 -2.5 14 0 Q 2.5 2.5 0 14 Q -2.5 2.5 -14 0 Q -2.5 -2.5 0 -14 Z" fill="${i % 2 ? "#FFF6D8" : FORAT}"/>`,
   llocs: Object.keys(LLOCS),

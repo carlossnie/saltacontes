@@ -383,7 +383,7 @@ export default {
     ${turons(lloc)}
     ${lloc === "mar"
       ? terra(lloc) + `<g filter="url(#pl-ombra)">${vaixell()}</g>`
-      : (["bosc", "muntanya", "riu", "cel"].includes(lloc) ? (OBJECTES[lloc]?.() ?? "") : `<g filter="url(#pl-ombra)">${OBJECTES[lloc]?.() ?? ""}</g>`) + terra(lloc)}`,
+      : (["bosc", "muntanya", "riu", "cel"].includes(lloc) ? `<g class="heroi">${OBJECTES[lloc]?.() ?? ""}</g>` : `<g class="heroi"><g filter="url(#pl-ombra)">${OBJECTES[lloc]?.() ?? ""}</g></g>`) + terra(lloc)}`,
   objecte: (lloc) => OBJECTES[lloc]?.() ?? "",
   espurna: (i) => bola(0, 0, 10, 10, ["rosa", "groc", "lila", "taronja", "blau"][i % 5]),
   llocs: Object.keys(OBJECTES),

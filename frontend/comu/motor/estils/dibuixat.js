@@ -370,7 +370,7 @@ export default {
     ${lloc === "cel" ? arcSantMarti() + nuvol(300, 150, 0.8) + nuvol(1000, 110, 0.7) : ""}
     ${sol(150, 110)}
     ${turons(lloc)}
-    ${lloc === "mar" ? terra(lloc) + vaixell() : (OBJECTES[lloc]?.() ?? "") + terra(lloc)}
+    ${lloc === "mar" ? terra(lloc) + vaixell() : `<g class="heroi">${OBJECTES[lloc]?.() ?? ""}</g>` + terra(lloc)}
   </g>`,
   /** The hero object alone, without the sky and ground (escena.js uses it as the prop in other styles). */
   objecte: (lloc) => OBJECTES[lloc]?.() ?? "",
