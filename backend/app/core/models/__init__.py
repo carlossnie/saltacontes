@@ -13,12 +13,12 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
-from .base import ASR, LLM, MATXA_VOICES, MT, TTS, ModelError
+from .base import ASR, LLM, MATXA_VOICES, MT, TTS, ModelBusy, ModelError
 from .mock import MockASR, MockLLM, MockMT, MockTTS
 
 log = logging.getLogger(__name__)
 
-__all__ = ["ASR", "LLM", "MT", "TTS", "MATXA_VOICES", "ModelError", "Models", "build_models"]
+__all__ = ["ASR", "LLM", "MT", "TTS", "MATXA_VOICES", "ModelBusy", "ModelError", "Models", "build_models"]
 
 
 @dataclass
