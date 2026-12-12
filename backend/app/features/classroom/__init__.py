@@ -18,6 +18,7 @@ from pydantic import BaseModel
 from ...core.classroom import ClassroomError, Sessio, client
 from ...core.context import Context
 from ...domain import contes
+from ...domain.progres import PROGRES
 from ...domain.informe import text_informe
 
 COOKIE = "sc_classroom"
@@ -35,8 +36,9 @@ class Vincle(BaseModel):
 
 class Tasca(BaseModel):
     classe: str
-    conte: str
+    conte: str = ""
     titol: str = ""  # optional heading prefix, e.g. «Setmana 1»
+    tasca: str = ""  # a Saltacontes homework id (mestre): its tale, group and due date go to Classroom
 
 
 class Informe(BaseModel):
@@ -133,15 +135,27 @@ def router(ctx: Context) -> APIRouter:
     @r.post("/api/classroom/tasca")
     def tasca(t: Tasca, req: Request):
         s, classe = sessio(req), _codi(t.classe)
-        c = contes.conte(t.conte)
+        deure = next((x for x in PROGRES.tasques(classe) if x["id"] == t.tasca), None) if t.tasca else None
+        if t.tasca and deure is None:
+            raise HTTPException(404, "Aquesta tasca ja no hi és.")
+        c = contes.conte(deure["conte"] if deure else t.conte)
         if not c:
             raise HTTPException(404, "No trobo aquest conte.")
-        titol = f"{t.titol.strip()[:60] + ' · ' if t.titol.strip() else ''}Llegim: {c['titol']}"
+        prefix = t.titol.strip()[:60] or (f"Grup {deure['grup']}" if deure and deure["grup"] else "")
+        titol = f"{prefix + ' · ' if prefix else ''}Llegim: {c['titol']}"
         enllac = f"{base(req)}/static/llegir/index.html?conte={c['id']}&classe={classe}"
         desc = (f"Llegeix «{c['titol']}» en veu alta a Saltacontes. Entra amb el teu nom i el codi de classe {classe}. "
                 "Després fes-ne els jocs i parla amb el seu personatge.")
-        res = crida(cr.crea_tasca, s, curs_vinculat(classe), titol=titol, descripcio=desc, enllac=enllac)
-        return {"tasca": apunta(classe, "tasca", titol, res)}
+        if deure and deure.get("nota"):
+            desc = f"{deure['nota']}\n\n{desc}"
+        if deure and deure["grup"]:
+            desc += f"\n\nÉs per al grup {deure['grup']}: a Classroom pots triar només els seus alumnes."
+        data = deure["data"] if deure else None
+        res = crida(cr.crea_tasca, s, curs_vinculat(classe), titol=titol, descripcio=desc, enllac=enllac, data=data)
+        item = apunta(classe, "tasca", titol, res)
+        if deure:
+            PROGRES.actualitza_tasca(classe, deure["id"], classroom=item)
+        return {"tasca": item}
 
     @r.post("/api/classroom/informe")
     def informe(i: Informe, req: Request):
