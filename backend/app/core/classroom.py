@@ -11,6 +11,7 @@ Tokens live in memory, per signed-in browser session, and go when the server sto
 """
 from __future__ import annotations
 
+import datetime
 import itertools
 import time
 import urllib.parse
@@ -103,12 +104,19 @@ class GoogleClassroom:
             raise ClassroomError("No puc parlar amb Google ara mateix.") from e
         if r.status_code != 200:
             raise ClassroomError("Google no ha acceptat l'inici de sessió. Torna-ho a provar.", 401)
-        return r.json()
+        try:
+            t = r.json()
+            if not isinstance(t, dict) or not isinstance(t.get("access_token"), str) or not t["access_token"]:
+                raise ValueError("no access_token")
+            t["expires_in"] = float(t.get("expires_in", 3600))
+        except (ValueError, TypeError) as e:  # never echo Google's body: it may carry tokens
+            raise ClassroomError("Google ha respost d'una manera inesperada. Torna-ho a provar.") from e
+        return t
 
     def intercanvia(self, code: str, redirect_uri: str) -> Sessio:
         t = self._token({"code": code, "redirect_uri": redirect_uri, "grant_type": "authorization_code"})
-        return Sessio(access_token=t["access_token"], refresh_token=t.get("refresh_token", ""),
-                      caduca=time.time() + float(t.get("expires_in", 3600)) - 60)
+        return Sessio(access_token=t["access_token"], refresh_token=str(t.get("refresh_token") or ""),
+                      caduca=time.time() + t["expires_in"] - 60)
 
     def _vigent(self, s: Sessio) -> str:
         if s.access_token and time.time() < s.caduca:
@@ -116,7 +124,7 @@ class GoogleClassroom:
         if not s.refresh_token:
             raise ClassroomError("La sessió de Google ha caducat: torna a connectar Classroom.", 401)
         t = self._token({"refresh_token": s.refresh_token, "grant_type": "refresh_token"})
-        s.access_token, s.caduca = t["access_token"], time.time() + float(t.get("expires_in", 3600)) - 60
+        s.access_token, s.caduca = t["access_token"], time.time() + t["expires_in"] - 60
         return s.access_token
 
     def _crida(self, s: Sessio, metode: str, path: str, **kw) -> dict:
@@ -131,22 +139,40 @@ class GoogleClassroom:
             raise ClassroomError("Google no et deixa fer-ho en aquest curs (has de ser-ne docent).", 403)
         if r.status_code >= 400:
             raise ClassroomError("Classroom no ha acceptat la petició.")
-        return r.json() if r.content else {}
+        if not r.content:
+            return {}
+        try:
+            d = r.json()
+        except ValueError as e:
+            raise ClassroomError("Classroom ha respost d'una manera inesperada.") from e
+        if not isinstance(d, dict):
+            raise ClassroomError("Classroom ha respost d'una manera inesperada.")
+        return d
 
     def cursos(self, s: Sessio) -> list[dict]:
         d = self._crida(s, "GET", "/courses", params={"teacherId": "me", "courseStates": "ACTIVE", "pageSize": 50})
-        return [{"id": c["id"], "nom": c.get("name", ""), "seccio": c.get("section", "")} for c in d.get("courses", [])]
+        llista = d.get("courses")
+        return [{"id": str(c["id"]), "nom": str(c.get("name") or ""), "seccio": str(c.get("section") or "")}
+                for c in (llista if isinstance(llista, list) else []) if isinstance(c, dict) and c.get("id")]
 
     def crea_tasca(self, s: Sessio, curs_id: str, *, titol: str, descripcio: str, enllac: str,
                    esborrany: bool = False, data: Optional[str] = None) -> dict:
         cos = {"title": titol[:300], "description": descripcio[:28000], "workType": "ASSIGNMENT",
                "state": "DRAFT" if esborrany else "PUBLISHED", "materials": [{"link": {"url": enllac}}]}
-        if data:  # due date YYYY-MM-DD; Classroom wants dueDate + dueTime (UTC): 21:59 UTC ≈ end of the day in Catalonia
-            a, m, d = (int(x) for x in data.split("-"))
-            cos["dueDate"] = {"year": a, "month": m, "day": d}
+        dia = data_valida(data)
+        if dia:  # due date YYYY-MM-DD; Classroom wants dueDate + dueTime (UTC): 21:59 UTC ≈ end of the day in Catalonia
+            cos["dueDate"] = {"year": dia.year, "month": dia.month, "day": dia.day}
             cos["dueTime"] = {"hours": 21, "minutes": 59}
         d = self._crida(s, "POST", f"/courses/{urllib.parse.quote(curs_id, safe='')}/courseWork", json=cos)
         return {"id": d.get("id"), "estat": d.get("state"), "url": d.get("alternateLink")}
+
+
+def data_valida(data: Optional[str]) -> Optional[datetime.date]:
+    """A due date `YYYY-MM-DD`, or None when missing or malformed (the assignment is then sent without one)."""
+    try:
+        return datetime.date.fromisoformat(data) if isinstance(data, str) and len(data) == 10 else None
+    except ValueError:
+        return None
 
 
 def client(settings) -> MockClassroom | GoogleClassroom:

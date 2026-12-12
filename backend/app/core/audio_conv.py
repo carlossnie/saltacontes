@@ -151,13 +151,24 @@ def nivell_veu(s: array) -> tuple[float, float]:
 
 def normalitza_veu(wav: bytes) -> bytes:
     """Matxa WAV → the same WAV at a steady speech level (bounded gain, soft knee under -1 dBFS, no clipping).
-    Anything that is not 16-bit PCM, cannot be parsed, or is silence is returned unchanged."""
+    Anything that is not 16-bit PCM, cannot be parsed, or is silence is returned unchanged: the voice must never
+    fail because of its level (#420)."""
+    try:
+        return _normalitza_veu(wav)
+    except Exception as e:  # noqa: BLE001 - corrupt headers raise wave.Error, EOFError, struct.error, RuntimeError…
+        log.info("normalitza_veu: WAV no normalitzable (%s)", type(e).__name__)
+        return wav
+
+
+def _normalitza_veu(wav: bytes) -> bytes:
+    if not isinstance(wav, (bytes, bytearray)) or len(wav) < 44:
+        return wav
     try:
         with wave.open(io.BytesIO(wav)) as w:
             params, raw = w.getparams(), w.readframes(w.getnframes())
     except (wave.Error, EOFError, ValueError):
         return wav
-    if params.sampwidth != 2 or len(raw) < 2:
+    if params.sampwidth != 2 or params.nchannels < 1 or params.framerate < 1 or len(raw) < 2:
         return wav
     s = array("h", raw[: len(raw) // 2 * 2])
     rms, pic = nivell_veu(s)
