@@ -675,7 +675,7 @@ async function resultat(r) {
         ? `Gairebé! Digues només: ${noms.map((t) => `«${t}»`).join(", ")}.`
         : "Gairebé! Digues només les paraules marcades en ambre.";
     } else if (repas?.mode === "frase") {
-      $("missatge").textContent = "Tornem-hi amb tota la frase! Escolta-la si vols i llegeix-la sencera.";
+      $("missatge").textContent = "Tornem-hi amb tota la frase!";
     } else {
       $("missatge").textContent = "Gairebé! Escolta-la i torna-ho a provar.";
     }
@@ -931,7 +931,7 @@ microCtl = mantenPerGravar(micro, async (blob, ms) => {
   estatMicro("llest");
   const permis = /permís|micròfon/.test(msg);
   $("missatge").textContent = permis
-    ? "No sento el micròfon. Comprova'l i torna-ho a provar, o toca l'altaveu per escoltar la frase."
+    ? "🎤 No et sento. Torna-ho a provar!"
     : msg;
 }, segueix, {
   alterna: true,
