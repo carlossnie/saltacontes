@@ -28,7 +28,7 @@ each, `router(ctx)`, never import each other). Each feature has its page in `fro
 | `docs/agents.md`, `.agents/`, `GOAL.md` | Multi-agent queue on GitHub Issues | `docs/agents.md` |
 | `tests/` | pytest, all on `mock` models, no network | `backend/AGENTS.md` |
 | `video/` | Remotion videos (teaser, plan-B demo) | skill `demo-video` |
-| `scripts/` | `serve.py`, `aina_check.py`, `context.py`, `mobil.py` (375 px touch check + screenshots), `check_escriure_browser.py` (Escriure demo flow), `check_estils_cataleg.py` (paper + ombres draw the whole catalogue natively), `check_micro_gir.py` (one mic tap right after a Llegir page turn records, desktop + touch), `check_so_browser.py` + `so_cobertura.py` (sound levels, every book sounds), `check_paper_mestre_familia.py` (Mestres + Famílies in every theme, 1280/375 px, print: overflow, JS errors, contrast), `agentes/` (queue), `hooks/` | — |
+| `scripts/` | `serve.py`, `aina_check.py`, `context.py`, `mobil.py` (375 px touch check + screenshots), `check_escriure_browser.py` (Escriure demo flow), `check_estils_cataleg.py` (paper + ombres draw the whole catalogue natively), `check_micro_gir.py` (one mic tap right after a Llegir page turn records, desktop + touch), `check_motor_escenes.py` (plays every tale headless through the scene engine: overlaps, camera cuts, facing; dev-only jsdom), `check_so_browser.py` + `so_cobertura.py` (sound levels, every book sounds), `check_paper_mestre_familia.py` (Mestres + Famílies in every theme, 1280/375 px, print: overflow, JS errors, contrast), `agentes/` (queue), `hooks/` | — |
 
 ## Commands
 ```bash
