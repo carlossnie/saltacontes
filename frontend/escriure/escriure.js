@@ -2,7 +2,7 @@
 // rules) and plays on the page's stage; more sentences add to the same scene, a new page starts a new one.
 // The page sends the page's finished sentences to /api/escriure/escenes (so the place and the characters carry over)
 // and plays only the new ones, matched by `escena.text`. The story lives in this page's memory only.
-import { $, api, estat, veu } from "/static/comu/api.js";
+import { $, api, estat, perfil, veu } from "/static/comu/api.js";
 import { pinta } from "/static/comu/escena.js";
 import { botoLliura, enllacSaltacontes } from "/static/comu/classroom.js";
 import { gravaConte, potGravar } from "/static/comu/gravacio.js";
@@ -62,7 +62,10 @@ async function processa() {
   const gen = generacio;
   $("pensant").textContent = "✏️ Dibuixant la teva frase…";
   try {
-    const r = await api("/api/escriure/escenes", { json: { text: fr.join("\n") } });
+    // nickname + class code + page id: the teacher's report counts words and sentences per page (never the text)
+    const { alumne, classe } = perfil();
+    pg.id ||= Math.random().toString(36).slice(2, 12);
+    const r = await api("/api/escriure/escenes", { json: { text: fr.join("\n"), alumne, classe, pagina: pg.id } });
     if (gen !== generacio) return; // the child turned the page meanwhile
     if (!r.ok) {
       $("missatge").textContent = r.error;

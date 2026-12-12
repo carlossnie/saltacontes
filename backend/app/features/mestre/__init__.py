@@ -14,6 +14,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from ...core.context import Context
+from ...domain.metriques import BAREMS, CURSOS, banda
 from ...domain.progres import PROGRES, Alumne
 
 CRITERIS = ("fluidesa", "comprensio", "vocabulari", "autonomia")
@@ -56,12 +57,18 @@ def recomanacio(r: dict) -> str:
         return "Després de cada pàgina, parleu del que ha passat: la comprensió encara va per darrere de la lectura."
     if len(r["paraules_consultades"]) >= 8:
         return "Consulta força paraules: treballeu el vocabulari del conte abans de llegir-lo."
+    e = r.get("escriptura")
+    if e and e["frases"] >= 4 and e["frases_animades"] is not None and e["frases_animades"] < 0.5:
+        return "Quan escriu, poques frases es poden animar: practiqueu frases curtes amb qui fa què i on."
+    if e and e["frases"] >= 4 and e["longitud_frase"] and e["longitud_frase"] < 4:
+        return "Escriu frases molt curtes: proposa-li afegir on passa o com és el personatge."
     return "Va avançant bé: mantén el nivell i deixa-li triar contes que li agradin."
 
 
-def _fila(nom: str, a: Alumne | None, llista: set[str]) -> dict:
+def _fila(nom: str, a: Alumne | None, llista: set[str], curs: str | None = None) -> dict:
     r = {"alumne": nom, **(a or Alumne()).resum()}
     r["a_la_llista"] = nom.lower() in llista
+    r["fluidesa_banda"] = banda(r["ppm_global"], curs)
     r["alertes"] = alertes(r)
     return r
 
@@ -75,7 +82,18 @@ def _agrega(rs: list[dict], alumnes: dict[str, Alumne]) -> dict:
     for a in alumnes.values():
         dificils.update(a.encallades)
         consultades.update(a.consultades)
+    escriptors = [x["escriptura"] for x in rs if x.get("escriptura")]
+    def tipus(k):
+        v = [x["comprensio_tipus"][k] for x in rs if x["comprensio_tipus"][k] is not None]
+        return round(sum(v) / len(v), 2) if v else None
+    bandes = Counter(x["fluidesa_banda"]["id"] for x in rs if x.get("fluidesa_banda"))
     return {"alumnes": len(rs), "pagines_llegides": sum(x["pagines_llegides"] for x in rs),
+            "comprensio_literal": tipus("literal"), "comprensio_inferencial": tipus("inferencia"),
+            "fluidesa_bandes": dict(bandes),
+            "escriptura": {"escriptors": len(escriptors), "paraules": sum(e["paraules"] for e in escriptors),
+                           "frases": sum(e["frases"] for e in escriptors),
+                           "longitud_frase": round(sum(e["longitud_frase"] or 0 for e in escriptors) / len(escriptors), 1)
+                           if escriptors else None} if escriptors else None,
             "temps_s": round(sum(x["temps_s"] for x in rs), 1),
             "paraules_consultades": sum(len(x["paraules_consultades"]) for x in rs),
             "ppm_global": mitjana("ppm_global"), "precisio": mitjana("precisio"), "comprensio": mitjana("comprensio"),
@@ -92,6 +110,11 @@ class Assignacio(BaseModel):
 class Llista(BaseModel):
     classe: str = "DEMO"
     alumnes: list[str]
+
+
+class Curs(BaseModel):
+    classe: str = "DEMO"
+    curs: str = ""  # 1r…6è, or "" to clear
 
 
 class Valoracio(BaseModel):
@@ -126,8 +149,21 @@ def router(ctx: Context) -> APIRouter:
         llista = {n.lower() for n in PROGRES.llista(classe)}
         vists = {n.lower() for n in alumnes}  # a roster name matches a child who typed it in any case
         noms = sorted([*alumnes, *(n for n in PROGRES.llista(classe) if n.lower() not in vists)], key=str.lower)
-        rs = [_fila(nom, alumnes.get(nom), llista) for nom in noms]
-        return {"classe": classe.strip().upper() or "DEMO", "alumnes": rs, "classe_resum": _agrega(rs, alumnes)}
+        curs = PROGRES.curs(classe)
+        rs = [_fila(nom, alumnes.get(nom), llista, curs) for nom in noms]
+        return {"classe": classe.strip().upper() or "DEMO", "curs": curs,
+                "barem": {"curs": curs, "ppm": BAREMS.get(curs), "font": "XTEC, orientatiu (final de curs)"} if curs else None,
+                "alumnes": rs, "classe_resum": _agrega(rs, alumnes)}
+
+    @r.get("/api/mestre/curs")
+    def curs_classe(classe: str = "DEMO"):
+        return {"curs": PROGRES.curs(classe), "cursos": list(CURSOS), "barems": BAREMS}
+
+    @r.post("/api/mestre/curs")
+    def posa_curs(c: Curs):
+        if c.curs and c.curs not in BAREMS:
+            raise HTTPException(422, "Tria un curs de 1r a 6è.")
+        return {"curs": PROGRES.posa_curs(c.classe, c.curs) or None}
 
     @r.get("/api/mestre/alumne")
     def alumne(alumne: str, classe: str = "DEMO"):
@@ -136,7 +172,7 @@ def router(ctx: Context) -> APIRouter:
         llista = {n.lower() for n in PROGRES.llista(classe)}
         if a is None and nom.lower() not in llista:
             raise HTTPException(404, "No hi ha cap lectura d'aquest nom.")
-        fila = _fila(nom, a, llista)
+        fila = _fila(nom, a, llista, PROGRES.curs(classe))
         return {**fila, **(a or Alumne()).detall(), "encallades_freq": _plenes(a.encallades if a else Counter(), 12),
                 "recomanacio": recomanacio(fila),
                 "valoracio": PROGRES.valoracio(classe, nom) or {"criteris": {}, "nota": ""}}

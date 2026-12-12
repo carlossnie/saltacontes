@@ -85,6 +85,10 @@
 
       <!-- Resum -->
       <section id="p-resum" role="tabpanel" aria-labelledby="tab-resum" class="panell">
+        <div class="fila curs-fila no-imprimir">
+          <label>Curs de la classe <select id="curs" aria-describedby="barem"><option value="">Tria el curs…</option></select></label>
+          <span id="barem" class="nota"></span>
+        </div>
         <div id="kpis" class="kpis"></div>
         <div class="dues">
           <article class="targeta">
@@ -103,6 +107,26 @@
           <h3>Coincidència amb el text per alumne</h3>
           <div id="barres" class="barres"></div>
         </article>
+        <div class="dues">
+          <article class="targeta">
+            <h3>Fluïdesa respecte al referent del curs</h3>
+            <div id="bandes" class="xips"></div>
+            <p class="nota">Paraules correctes per minut comparades amb el referent orientatiu de final de curs de l'XTEC. Orienta, no etiqueta: l'app mesura frase a frase, no amb una prova d'un minut.</p>
+          </article>
+          <article class="targeta">
+            <h3>Escriptura (Escriure)</h3>
+            <div id="escriptura-classe" class="kpis petits"></div>
+          </article>
+        </div>
+        <details class="targeta metode">
+          <summary>Com es mesura</summary>
+          <ul>
+            <li><b>Paraules correctes per minut</b>: paraules llegides bé per minut, el mateix recompte que les proves de fluïdesa lectora (paraules llegides menys errades). Es compara amb el referent orientatiu del curs i se'n mira el <b>creixement setmanal</b>, que és el que fa servir el seguiment del progrés.</li>
+            <li><b>Coincidència amb el text</b> (precisió): paraules llegides bé sobre les esperades. ≥ 97 % <i>llegeix sol</i>, 90–96 % <i>amb suport</i>, &lt; 90 % <i>text massa difícil</i> (nivells clàssics de lectura).</li>
+            <li><b>Comprensió</b>: encerts als jocs, separant preguntes <i>literals</i> (què diu el text) i <i>inferencials</i> (què s'hi dedueix).</li>
+            <li><b>Escriptura</b>: paraules escrites, frases, paraules per frase, varietat de vocabulari, connectors (i, després, perquè…) i frases que l'app ha pogut animar. L'ortografia i les seqüències correctes de paraules no es mesuren: cal la mirada del mestre.</li>
+          </ul>
+        </details>
       </section>
 
       <!-- Alumnes -->
@@ -144,8 +168,22 @@
 
       <!-- Google Classroom: share links only (comu/classroom.js), no OAuth, no child data -->
       <section id="p-classroom" role="tabpanel" aria-labelledby="tab-classroom" class="panell no-imprimir" hidden>
+        <article class="targeta" id="cr-api">
+          <h3>Connexió amb Google Classroom</h3>
+          <p class="nota" id="cr-explica">Inicia sessió amb Google per vincular aquesta classe a un curs teu: podràs publicar contes com a tasques i rebre a Classroom l'informe de seguiment, com a esborrany que només veuen els docents. No es llegeix cap llista d'alumnes.</p>
+          <div class="fila" id="cr-connexio"></div>
+          <div class="fila" id="cr-vincle" hidden>
+            <label>Curs de Classroom <select id="cr-cursos"></select></label>
+            <button type="button" class="boto boto-petit" id="cr-vincula">Vincula</button>
+          </div>
+          <div class="fila" id="cr-accions" hidden>
+            <button type="button" class="boto boto-petit" id="cr-informe">📊 Envia l'informe de seguiment</button>
+          </div>
+          <p id="cr-estat" class="nota" aria-live="polite"></p>
+          <ul id="cr-historial" class="llista-obs"></ul>
+        </article>
         <article class="targeta">
-          <h3>Publica a Google Classroom</h3>
+          <h3>Comparteix sense iniciar sessió</h3>
           <p class="nota">Cada botó obre Classroom amb la publicació a punt: tries el curs i la publiques. Només s'hi envia un enllaç amb el codi de classe, cap dada dels alumnes.</p>
           <div id="classroom-classe" class="fila"></div>
         </article>
@@ -194,6 +232,11 @@
             </div>
           </article>
         </div>
+        <article class="targeta" id="fitxa-escriptura-caixa" hidden>
+          <h3>Escriptura</h3>
+          <div id="fitxa-escriptura" class="kpis petits"></div>
+          <p class="nota">Recomptes de les pàgines que ha escrit a Escriure (l'app no en desa el text).</p>
+        </article>
         <article class="targeta">
           <h3>Contes que ha llegit</h3>
           <div class="taula-caixa"><table id="fitxa-contes" class="taula"></table></div>
