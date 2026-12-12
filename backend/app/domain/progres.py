@@ -241,16 +241,25 @@ class Progres:
 
     @staticmethod
     def _clau(classe: str, alumne: str) -> tuple[str, str]:
-        return (classe.strip().upper()[:20] or "DEMO", alumne.strip()[:40] or "anonim")
+        return (classe.strip().upper()[:20] or "DEMO", " ".join(alumne.split())[:40] or "anonim")
+
+    def _existent(self, classe: str, alumne: str) -> tuple[str, str]:
+        """The key of this child's record: «Aya», «aya» and « AYA » are the same child (a 6-year-old types their name
+        differently each day; the first spelling stays as shown). Call with the lock held."""
+        k = self._clau(classe, alumne)
+        if k in self._d:
+            return k
+        nom = k[1].casefold()
+        return next((x for x in self._d if x[0] == k[0] and x[1].casefold() == nom), k)
 
     def alumne(self, classe: str, alumne: str) -> Alumne:
         with self._lock:
-            return self._d.setdefault(self._clau(classe, alumne), Alumne())
+            return self._d.setdefault(self._existent(classe, alumne), Alumne())
 
     def busca(self, classe: str, alumne: str) -> Optional[Alumne]:
         """The pupil's record if it exists; never creates one (read-only views must not add pupils)."""
         with self._lock:
-            return self._d.get(self._clau(classe, alumne))
+            return self._d.get(self._existent(classe, alumne))
 
     def registra_lectura(self, classe: str, alumne: str, conte: str, frase: int, res: dict,
                          durada_s: Optional[float]) -> Optional[float]:

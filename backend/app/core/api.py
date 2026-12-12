@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 from typing import Optional
 
@@ -15,6 +16,8 @@ from .context import Context
 from .models import MATXA_VOICES, ModelError
 
 log = logging.getLogger("app")
+# What Matxa can read: letters, digits, spaces and punctuation; everything else (emoji, pictographs, marks) is dropped.
+_NO_PARLABLE = re.compile(r"[^\w\s.,;:!?¿¡'’\"«»()\-·…]")
 
 MAX_AUDIO = 10 * 1024 * 1024
 
@@ -66,8 +69,9 @@ def router(ctx: Context) -> APIRouter:
     @r.post("/api/tts")
     def tts(p: PeticioVeu):
         """Catalan text -> Matxa -> WAV."""
-        text = p.text[:2000]
-        if not text.strip():
+        # emoji and other symbols are not spoken (a child's «🐉🔥» made Matxa fail with a 503): drop them first
+        text = " ".join(_NO_PARLABLE.sub(" ", p.text[:2000]).split())
+        if not any(c.isalnum() for c in text):
             raise HTTPException(400, "Escriu el text que vols escoltar.")
         accent = p.accent if p.accent in MATXA_VOICES else settings.default_accent
         try:

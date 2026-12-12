@@ -25,6 +25,23 @@ from .base import ASR, LLM, MATXA_VOICES, MT, TTS, ASRSegment, ModelBusy, ModelE
 RETRY_STATUS = {502, 503, 504}
 LANG_NAMES = {"ca": "Catalan", "es": "Spanish", "en": "English", "fr": "French", "ar": "Arabic", "ro": "Romanian", "uk": "Ukrainian", "zh": "Chinese", "ur": "Urdu", "pt": "Portuguese", "de": "German", "it": "Italian",
               "oc": "Aranese", "ru": "Russian", "bg": "Bulgarian", "pl": "Polish", "hi": "Hindi", "am": "Amharic"}
+# Targets SalamandraTA cannot write (12 Dec audit, any prompt wording): Urdu comes back in Hindi (Devanagari) and
+# Amharic in Arabic. Asking would hand a child a word in a script they cannot read, so these go to pinned glossaries.
+MT_NO_SUPORTA = {"ur", "am"}
+# Script each target must be written in: letters of any other script mean the model answered in another language.
+_LLATI = r"A-Za-z\u00C0-\u024F"
+ESCRIPTURA = {"ar": r"\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF", "ur": r"\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF",
+              "uk": r"\u0400-\u04FF", "ru": r"\u0400-\u04FF", "bg": r"\u0400-\u04FF",
+              "zh": r"\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF", "hi": r"\u0900-\u097F", "am": r"\u1200-\u139F\u2D80-\u2DDF"}
+
+
+def escriptura_correcta(text: str, llengua: str) -> bool:
+    """Whether at least 80 % of the letters of `text` are in `llengua`'s script (Latin for languages not listed)."""
+    lletres = [c for c in text if c.isalpha()]
+    if not lletres:
+        return False
+    bloc = re.compile(f"[{ESCRIPTURA.get(llengua, _LLATI)}]")
+    return sum(1 for c in lletres if bloc.match(c)) >= 0.8 * len(lletres)
 
 # Persistent HTTP client for TCP/TLS keep-alive connection reuse across gateway calls.
 # Tests that monkeypatch `httpx.post` still bypass the pool automatically.
@@ -194,9 +211,14 @@ class SalamandraTA(MT):
     def translate(self, text: str, src: str, tgt: str) -> str:
         if src == tgt or not text.strip():
             return text
+        if tgt in MT_NO_SUPORTA:
+            raise ModelError(f"SalamandraTA no escriu {tgt}")
         s, t = LANG_NAMES.get(src, src), LANG_NAMES.get(tgt, tgt)
         prompt = f"Translate the following text from {s} into {t}.\n{s}: {text} \n{t}: "
-        return self.llm.chat([{"role": "user", "content": prompt}], task="traduccio", temperature=0, max_tokens=1024)
+        out = self.llm.chat([{"role": "user", "content": prompt}], task="traduccio", temperature=0, max_tokens=1024)
+        if not escriptura_correcta(out, tgt):
+            raise ModelError(f"Traducció en una altra escriptura ({tgt})")
+        return out
 
 
 class HFEndpointASR(ASR):

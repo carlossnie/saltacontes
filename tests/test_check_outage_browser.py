@@ -78,6 +78,12 @@ def test_start_outage_server_forces_fallbacks_and_restores_models():
             assert pista.status_code == 200
             assert pista.json()["via"] == "glossari"
             assert pista.json()["traduccio"]
+            # a phrase with no pinned translation goes to the (down) translator and still answers
+            frase = client.post(
+                "/api/llegir/pista",
+                json={"conte": "drac-petit", "frase": 0, "text": "vivia al bosc", "llengua": "es", "lliure": True},
+            )
+            assert frase.status_code == 200 and frase.json()["via"] == "cap"
 
             esc = client.post("/api/escriure/escenes", json={"text": "El drac vola al bosc."})
             assert esc.status_code == 200

@@ -7,7 +7,10 @@ ALIA turns each sentence into a scene over our catalogue (`escriure_escenes` pro
 from __future__ import annotations
 
 import json
-from collections import Counter
+import threading
+import time
+import weakref
+from collections import Counter, OrderedDict
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException
@@ -15,21 +18,36 @@ from pydantic import BaseModel
 
 from ...core.context import Context
 from ...core.consens import ask_json_consens, consens
-from ...core.llm import ask_json
+from ...core.interactive import deadline
+from ...core.llm import ask, ask_json
 from ...core.security import heavy
 from ...domain.cataleg import resum
 from ...domain.atributs import entesos
-from ...domain.dibuixos import neteja_svg, no_dibuixable
+from ...domain.dibuixos import neteja_svg, no_dibuixable, violentes
 from ...domain.rica import amb_extres, buida, enriqueix, sense_extres_orfes  # noqa: F401 (re-exported for tests)
 from ...domain.escena import ancora, continua, estat_de, regles, valida
 from ...domain.metriques import mesures_escrit
-from ...domain.ortografia import missatge, revisa_regles, valida_model
+from ...domain.ortografia import corregeix, lexic, missatge, revisa_regles, valida_model
 from ...domain.progres import PROGRES
 from ...domain.text import frases, normalitza, per_al_model, tokens
 
 MAX_FRASES = 12
+# The child is waiting in front of «Dibuixant la teva frase…»: ALIA gets this long, then the rules draw (12 Dec audit:
+# without it a page waited up to 30 s). A typed sentence takes ALIA ~2 s.
+LLM_S = 10.0
+# The page resends every finished sentence each time (to keep scenes continuous); ALIA only sees sentences it has not
+# answered yet, at most this many per call (a pasted story: older ones are drawn by the rules at once).
+NOVES_MAX = 4
+# ALIA's proposal per (previous sentence, sentence), normalised, one table per model object; None = the model had
+# nothing usable. Process memory, no names or pages: the same sentence after the same one gets the same scene.
+PROPOSTES: "weakref.WeakKeyDictionary[object, OrderedDict[tuple[str, str], Optional[dict]]]" = weakref.WeakKeyDictionary()
+PROPOSTES_MAX = 4000
+_PROPOSTES_LOCK = threading.Lock()
 # Words a children's story never animates (extend with the teachers). Normalised, no accents.
-INADEQUADES = {"merda", "puta", "collons", "cabro", "fotut", "imbecil", "idiota", "gilipolles"}
+INADEQUADES = {"merda", "puta", "collons", "cabro", "fotut", "imbecil", "idiota", "gilipolles", "cony", "polla",
+               "subnormal", "retrasat", "retrassat", "marica", "fillputa",
+               # newcomer classes mix in Spanish (12 Dec audit: these went straight to the model and the scene)
+               "mierda", "joder", "jodido", "cono", "gilipollas", "cabron", "maricon", "retrasado", "putada", "hostia"}
 
 
 class Historia(BaseModel):
@@ -92,18 +110,13 @@ def escenes(llm, text: str, context: str = "") -> dict:
     `context` (earlier pages) keeps the thread: the rules start from where the story already is (`estat_de`), and the
     model reads the story so far and that state, so pronouns and implicit subjects («Llavors va volar.») stay with the
     right character and place across pages."""
-    text = "\n".join(frases(text)[:MAX_FRASES])
+    originals = frases(text)[:MAX_FRASES]
+    fr = [corregeix(f)[0] for f in originals]  # «el dra bola» is drawn as «el drac vola» (domain.ortografia)
+    text = "\n".join(fr)
     context = " ".join(context.split())[-1500:]  # the most recent part is what matters
     inici = estat_de(context) if context else None
     per_regles, no_entes = regles(text, inici)
-    fr = frases(text)
-    peticio = f"Catàleg:\n{resum()}\n\n"
-    if context:
-        peticio += f"Història fins ara (no la dibuixis: només per saber qui és qui i on som):\n{context}\n\n"
-    peticio += f"On som ara: {_resum_estat(inici)}\n\nFrases:\n" + "\n".join(f"{i + 1}. {per_al_model(f)}" for i, f in enumerate(fr))
-    data = ask_json_consens(llm, "escriure_escenes", peticio, required=("escenes",), max_tokens=1200,
-                            valid=lambda d: isinstance(d["escenes"], list), fusiona=lambda ds: vota_escenes(ds, fr))
-    model = data["escenes"] if data and isinstance(data["escenes"], list) else []
+    model = propostes(llm, fr, context=context, inici=inici)
     entesos_ = entesos(no_entes)  # size, colour, numbers, weather: code reads them (domain.atributs)
     out, del_model, anterior, dibuixades = [], 0, inici, set(entesos_)
     for i, (f, r) in enumerate(zip(fr, per_regles)):
@@ -116,12 +129,59 @@ def escenes(llm, text: str, context: str = "") -> dict:
         e, es_model = ancora(valida(proposta, f), r, f, anterior)
         dibuixades |= set((e or {}).pop("mapejades", []))
         e = enriqueix(e, f, anterior)
+        if e:
+            e["text"] = originals[i][:300]  # the page finds each scene by the sentence as the child wrote it
         dibuixades |= {normalitza(w) for x in (e or {}).get("extres", []) for w in x["paraula"].split()}
         out.append(e)
         del_model += es_model
         anterior = continua(anterior, e)
-    no_entes = [w for w in no_entes if normalitza(w) not in dibuixades and not no_dibuixable(w)]
+    callades = set().union(*(violentes(f) for f in fr)) if fr else set()  # never invite drawing a hurt or a weapon
+    no_entes = [w for w in no_entes if normalitza(w) not in dibuixades | callades and not no_dibuixable(w)]
     return {"escenes": [e for e in out if e], "via": "model" if del_model else "regles", "no_entes": no_entes}
+
+
+def te_paraules(frase: str) -> bool:
+    """A sentence with at least one word of two letters or more: «a» or «...» never reach the model."""
+    return any(len(t) >= 2 and t.isalpha() for t in tokens(frase))
+
+
+def propostes(llm, fr: list[str], context: str = "", inici: Optional[dict] = None) -> list[Optional[dict]]:
+    """ALIA's scene proposal for each sentence (None where it had none), asking only for the ones not answered yet,
+    with the sentences just before (and any earlier-page context) as context, within `LLM_S`."""
+    ctx_key = normalitza(context[-200:]) if context else ""
+    claus = [(normalitza(fr[i - 1]) if i else ctx_key, normalitza(f)) for i, f in enumerate(fr)]
+    with _PROPOSTES_LOCK:
+        taula = PROPOSTES.setdefault(llm, OrderedDict())
+        falten = [i for i, k in enumerate(claus) if k not in taula]
+    massa, falten = falten[:-NOVES_MAX], [i for i in falten[-NOVES_MAX:] if te_paraules(fr[i])]
+    respostes: dict[int, Optional[dict]] = {i: None for i in massa}
+    if falten:
+        abans = fr[max(0, falten[0] - 3):falten[0]]
+        peticio = f"Catàleg:\n{resum()}\n\n"
+        if context:
+            peticio += f"Història fins ara (no la dibuixis: només per saber qui és qui i on som):\n{context}\n\n"
+        if abans:
+            peticio += "Abans:\n" + "\n".join(abans) + "\n\n"
+        if inici:
+            peticio += f"On som ara: {_resum_estat(inici)}\n\n"
+        fr_falten = [fr[i] for i in falten]
+        peticio += "Frases:\n" + "\n".join(f"{n + 1}. {per_al_model(f)}" for n, f in enumerate(fr_falten))
+        token = deadline.set(time.monotonic() + LLM_S)
+        try:
+            data = ask_json_consens(
+                llm, "escriure_escenes", peticio, required=("escenes",), max_tokens=300 * len(falten),
+                valid=lambda d: isinstance(d["escenes"], list), fusiona=lambda ds: vota_escenes(ds, fr_falten),
+            )
+        finally:
+            deadline.reset(token)
+        if data and isinstance(data["escenes"], list):  # an outage is not remembered: the next sentence asks again
+            respostes |= {i: (data["escenes"][n] if n < len(data["escenes"]) else None) for n, i in enumerate(falten)}
+    with _PROPOSTES_LOCK:
+        for i, p in respostes.items():
+            taula[claus[i]] = p if isinstance(p, dict) else None
+        while len(taula) > PROPOSTES_MAX:
+            taula.popitem(last=False)
+        return [taula.get(k) for k in claus]
 
 
 def revisa(llm, text: str) -> dict:
@@ -142,6 +202,8 @@ def revisa(llm, text: str) -> dict:
 def router(ctx: Context) -> APIRouter:
     r = APIRouter()
     heavy("/api/escriure/")
+    # the spelling lexicon reads every pinned tale (~0.5 s): load it now, not during the first child's sentence
+    threading.Thread(target=lexic, daemon=True).start()
 
     @r.post("/api/escriure/escenes")
     def fes_escenes(h: Historia):

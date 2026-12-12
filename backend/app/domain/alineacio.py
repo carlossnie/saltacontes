@@ -15,6 +15,9 @@ from typing import Optional
 from .text import normalitza
 
 TOLERANCIA = 0.7
+# Short words every sentence shares: matching only these proves nothing about what the child read.
+_FUNCIONALS = {"per", "amb", "del", "dels", "els", "les", "que", "una", "uns", "unes", "van", "vaig", "seu", "seva",
+               "pel", "als", "mes", "molt", "tot", "com", "hi", "ha", "era", "son", "est", "ara", "pero", "sense"}
 
 _RE_K = re.compile(r"qu(?=[ei])|c(?=[aou])")
 _RE_S = re.compile(r"c(?=[ei])|ss|z")
@@ -292,11 +295,13 @@ def _classifica(
         spans[k] if active_marks[k] in ("ok", "aprox") else None for k in range(n)
     ]
     confirmed = [k for k in range(n) if eff_spans[k] is not None]
+    # Only a few short function words matched («el», «va», «per la») and no content word: noise or a hallucination
+    # that happens to share them (12 Dec audit: a silent child saw «drac» marked wrong). Nothing is marked incorrect.
     weak_hallucination = (
         n >= 3
-        and len(confirmed) == 1
-        and len(exp[confirmed[0]]) <= 2
-        and len(heard) >= 3
+        and len(heard) >= 2
+        and all(len(exp[k]) <= 2 or exp[k] in _FUNCIONALS for k in confirmed)
+        and len(confirmed) <= max(1, n // 3)
     )
 
     if not confirmed or weak_hallucination:
