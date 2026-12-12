@@ -14,7 +14,8 @@ def test_order_repetition_and_no_double_credit():
 
 
 def test_split_join_and_spelling_are_approximate_in_both_paths():
-    for expected, heard in [("cotxe", "coche"), ("viu", "biu"), ("l'escola", "l escola"),
+    # "l escola" (Whisper dropping the apostrophe) is an exact reading since #386: see test_alineacio_catala.py
+    for expected, heard in [("cotxe", "coche"), ("viu", "biu"),
                             ("el gat", "elgat"), ("papallona", "papa llona")]:
         final = alinea(expected, heard)
         live = segueix(expected, heard)
