@@ -253,11 +253,11 @@ async function juga(e, escena, { text = true, dibuixa = null, veu = null } = {})
     await posaLloc(e, escena.lloc ?? null, s);
   }
 
-  // stickers the sentence no longer names: a couple stay (continuity), the oldest leave so the stage never fills
-  // up with things the text stopped talking about
+  // extras the sentence no longer names (stickers and the creatures or scenery a style draws for them): a couple
+  // stay (continuity), the oldest leave so the stage never fills up with things the text stopped talking about
   const nomenades = new Set([...(escena.extres ?? []).map((x) => `extra:${x.paraula.toLowerCase()}`),
     ...escena.accions.flatMap((x) => [x.qui, x.desti])]);
-  const velles = e.actors.filter((a) => adhesiu_(a) && !nomenades.has(a.id));
+  const velles = e.actors.filter((a) => esExtra(a) && !nomenades.has(a.id));
   await Promise.all(velles.slice(0, Math.max(0, velles.length - RESTES)).map(async (a) => {
     await a.desapareix();
     e.treu(a);
@@ -320,9 +320,21 @@ async function juga(e, escena, { text = true, dibuixa = null, veu = null } = {})
     if (e.estil.pausa) await e.espera(e.estil.pausa); // a beat between actions, so each one reads on its own
   }
   await relaxa(e);
-  const aplegant = aplegaRepartits(e);
+  const aplegant = aplegaRepartits(e, e.t - t0 > LLARG); // a long sentence regroups at a brisk pace
   // after the sentence, whoever did something to someone faces them (and is faced back); the others turn to
   // their nearest neighbour instead of staring away
+  encaraTots(e);
+  e.estil.remat?.(e, nomenats.filter(Boolean)); // the style's payoff for the sentence (a pulse, a glow)
+  e.enfoca(e.enquadra(nomenats, {zmax: 1.25})); // settle on the characters for the last beat
+  if (e.t - t0 > LLARG) e.presa = 0.35;
+  await Promise.all([e.espera(escena.accions.length ? 0.6 : 1.2), aplegant]);
+  encaraTots(e); // whoever stepped in to regroup walked with their back to someone: turn them again
+  e.presa = 1;
+  if (parla) await parla;
+}
+
+/** Whoever did something to someone faces them (and is faced back); the others face their nearest neighbour. */
+function encaraTots(e) {
   const encarats = new Set();
   for (const [a, b] of e.parelles) {
     if (!a.g.isConnected || !b.g.isConnected || a.amagat) continue;
@@ -331,12 +343,6 @@ async function juga(e, escena, { text = true, dibuixa = null, veu = null } = {})
     if (!b.dormint && !encarats.has(b) && !adhesiu_(b)) encara(b, a), encarats.add(b);
   }
   for (const a of e.actors) if (!a.dormint && !encarats.has(a)) encara(a, veiNet(e, a));
-  e.estil.remat?.(e, nomenats.filter(Boolean)); // the style's payoff for the sentence (a pulse, a glow)
-  e.enfoca(e.enquadra(nomenats, {zmax: 1.25})); // settle on the characters for the last beat
-  if (e.t - t0 > LLARG) e.presa = 0.35;
-  await Promise.all([e.espera(escena.accions.length ? 0.6 : 1.2), aplegant]);
-  e.presa = 1;
-  if (parla) await parla;
 }
 
 // Mood priority when a sentence names several emotions: the strongest feeling sets the light.
@@ -458,14 +464,14 @@ async function relaxa(e) {
 /** End of a sentence: a cast spread across the stage gathers (a picture reads as one scene). Idle characters
  * standing apart walk in a few steps (a thing hops) toward whoever the sentence placed; the ones the text moved,
  * or set beside someone, stay where it put them. Resolves when they have arrived. */
-function aplegaRepartits(e) {
+function aplegaRepartits(e, depressa = false) {
   const fix = new Set(e.parelles.flat());
   const peces = ocupants(e).map((o) => ({...o, fix: fix.has(o.b) || !aparta(e, o.b)}));
   const xs = aplega(peces, {vora: VORA});
   return Promise.all(peces.map((o, i) => {
     const b = o.b, x = xs[i];
     if (Math.abs(x - o.x) < 4) return null;
-    return (adhesiu_(b) ? b.salta(60, x - b.x) : b.caminaFins(x, {vel: 220})).then(() => encara(b, veiNet(e, b)));
+    return (adhesiu_(b) ? b.salta(60, x - b.x) : b.caminaFins(x, {vel: depressa ? 420 : 220})).then(() => encara(b, veiNet(e, b)));
   }));
 }
 

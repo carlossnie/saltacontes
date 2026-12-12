@@ -53,7 +53,7 @@ def analitza(res, ampl):
     for cid, pags in res.items():
         for r in pags:
             C["pagines"] += 1
-            durs.append(r["dur"])
+            durs.append(r["dur"]); ex["mes_llargues"].append((r["dur"], cid, r["pagina"]))
             if r["timeout"]: C["timeouts"] += 1; ex["timeouts"].append((cid, r["pagina"]))
             if r["err"]: C["errors"] += 1; ex["errors"].append((cid, r["pagina"], r["err"][:120]))
             esc, acts, cam = r["escena"], r["final"]["actors"], r["final"]["cam"]
@@ -73,6 +73,8 @@ def analitza(res, ampl):
                         sol = True; ex["solapaments"].append((cid, r["pagina"], a["id"], b["id"]))
             C["solapaments"] += sol
             for a in vis:
+                if a["deco"]:  # scenery (a tree, a bed) at the edge of the shot is ordinary framing, like the building
+                    continue
                 h = mig(a, ampl)
                 # cut by a frame edge (half in, half out); someone fully off the frame is not cut
                 vora = lambda e: a["x"] - 0.6 * h < e - 5 < a["x"] + 0.6 * h - 10
@@ -81,15 +83,17 @@ def analitza(res, ampl):
             terra = [a for a in vis if not a["cel"] and not a["deco"]]
             if len(terra) >= 2 and max(a["x"] for a in terra) - min(a["x"] for a in terra) > 700:
                 C["massa_separats"] += 1; ex["massa_separats"].append((cid, r["pagina"]))
-            for x in esc.get("accions", []):
+            # facing is judged at the end of the sentence, so only against each actor's last target
+            ultim = {x["qui"]: i for i, x in enumerate(esc.get("accions", [])) if x.get("desti")}
+            for i, x in enumerate(esc.get("accions", [])):
                 q, t = pos.get(x["qui"]), pos.get(x.get("desti") or "")
                 if not q or not t or t is q or x["fa"] in ("volar", "saltar", "sortir", "entrar", "amagar", "pujar", "nedar"):
                     continue
                 if x["fa"] not in ("mirar", "saludar") and abs(q["x"] - t["x"]) - mig(q, ampl) - mig(t, ampl) > 160:
                     C["lluny_del_desti"] += 1; ex["lluny_del_desti"].append((cid, r["pagina"], x["qui"], x["fa"], t["id"]))
-                if (t["x"] - q["x"]) * q["dir"] < 0 and abs(t["x"] - q["x"]) > 20:
+                if ultim.get(x["qui"]) == i and (t["x"] - q["x"]) * q["dir"] < 0 and abs(t["x"] - q["x"]) > 20:
                     C["no_mira_desti"] += 1; ex["no_mira_desti"].append((cid, r["pagina"], x["qui"], x["fa"], t["id"]))
-    durs.sort()
+    durs.sort(); ex["mes_llargues"].sort(reverse=True)
     C["durada_mediana_s"], C["durada_p95_s"], C["durada_max_s"] = durs[len(durs) // 2], durs[int(len(durs) * .95)], durs[-1]
     return C, ex
 
