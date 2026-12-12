@@ -54,6 +54,12 @@ function targeta(c) {
     m.textContent = "Del mestre";
     et.append(m);
   }
+  if (c.data_lliurament && c.pagines_llegides < c.pagines) {
+    const d = document.createElement("span");
+    d.className = "etiqueta mestre";
+    d.textContent = `📅 Per al ${new Date(`${c.data_lliurament}T12:00`).toLocaleDateString("ca", { day: "numeric", month: "short" })}`;
+    et.append(d);
+  }
   if (c.destacat) {
     const o = document.createElement("span");
     o.className = "etiqueta original";
