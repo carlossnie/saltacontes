@@ -83,6 +83,16 @@ $("entra-docent").addEventListener("submit", (e) => {
   location.href = "/static/mestre/index.html";
 });
 
-$("google").addEventListener("click", () => {
-  $("avis-google").textContent = "L'entrada amb Google arriba aviat. Ara pots entrar amb el correu i la contrasenya.";
+// One click: Google signs the teacher in and connects Classroom (the server redirects there and back to mestre/)
+$("google").addEventListener("click", async () => {
+  const r = await api("/api/classroom/estat");
+  if (r.ok && r.data.proveidor === "google" && !r.data.configurat) {
+    $("avis-google").textContent = "L'entrada amb Google encara no està activada en aquesta instal·lació. Pots entrar amb el correu i la contrasenya.";
+    return;
+  }
+  localStorage.docent = "1";
+  location.href = "/api/docent/google";
 });
+if (params.has("google_error")) {
+  $("avis-google").textContent = "No hem pogut entrar amb Google. Torna-ho a provar quan vulguis o entra amb el correu i la contrasenya.";
+}

@@ -46,7 +46,11 @@ const neteja = (c) => c.trim().toUpperCase().replace(/\s+/g, "").slice(0, 12);
 function classes() {
   try { return JSON.parse(localStorage[CLAU] || "[]").filter((c) => c && c.codi); } catch { return []; }
 }
-function desaClasses(llista) { localStorage[CLAU] = JSON.stringify(llista); }
+let enSessio = false; // signed in with Google: the class list is also kept on the server (per teacher)
+function desaClasses(llista) {
+  localStorage[CLAU] = JSON.stringify(llista);
+  if (enSessio) api("/api/docent/classes", { json: { classes: llista } });
+}
 function afegeixClasse(codi, nom) {
   const ll = classes();
   const ja = ll.find((c) => c.codi === codi);
@@ -688,6 +692,10 @@ async function pintaClassroomAjustos() {
     if (c.proveidor === "mock") cx.append(el("span", "Mode de prova: un Classroom de mostra, sense Google.", "nota"));
   } else {
     cx.append(el("span", `Connectat${c.nom ? ` com a ${c.nom}` : ""}${c.proveidor === "mock" ? " (Classroom de prova)" : ""}.`));
+    const imp = el("button", "Importa les classes de Classroom", "boto-contorn");
+    imp.type = "button";
+    imp.onclick = importaClasses;
+    cx.append(imp);
     const b = el("button", "Desconnecta", "boto-text");
     b.type = "button";
     b.onclick = async () => { await api("/api/classroom/desconnecta", { json: {} }); carregaClassroom(); };
@@ -704,6 +712,17 @@ async function pintaClassroomAjustos() {
     $("cr-vincula").textContent = c.vincle ? "Canvia el vincle" : "Vincula";
   }
   $("cr-estat").textContent = c.vincle ? `Vinculada a «${c.vincle.nom}».` : "";
+}
+async function importaClasses() {
+  const r = await api("/api/classroom/importa", { json: {} });
+  if (!r.ok) { $("cr-estat").textContent = r.error; return; }
+  const ll = classes();
+  for (const c of r.data.classes) if (!ll.some((x) => x.codi === c.codi)) ll.push({ codi: c.codi, nom: c.nom });
+  desaClasses(ll);
+  pintaClasses();
+  const noves = r.data.classes.filter((c) => c.nova).length;
+  avis(noves ? `S'han importat ${noves} ${noves === 1 ? "classe" : "classes"} de Classroom.` : "Les teves classes de Classroom ja hi són.");
+  carregaClassroom();
 }
 $("cr-vincula").onclick = async () => {
   const r = await api("/api/classroom/vincula", { json: { classe: actual.codi, curs_id: $("cr-cursos").value } });
@@ -960,6 +979,18 @@ $("form-tasca").onsubmit = async (e) => {
 
 // ---------- start ----------
 const inicial = neteja(new URLSearchParams(location.search).get("classe") || "");
+{ // signed in with Google: bring the classes saved for this teacher and keep them in step from now on
+  const jo = await api("/api/docent/jo");
+  if (jo.ok && jo.data.connectat && jo.data.correu) {
+    const sv = await api("/api/docent/classes");
+    if (sv.ok) {
+      const ll = classes();
+      for (const c of sv.data.classes) if (!ll.some((x) => x.codi === c.codi)) ll.push({ codi: c.codi, nom: c.nom });
+      enSessio = true;
+      desaClasses(ll);
+    }
+  }
+}
 if (!classes().length) afegeixClasse(neteja(perfil().classe) || "DEMO", perfil().classe === "DEMO" ? "Classe de demostració" : "");
 if (inicial) afegeixClasse(inicial);
 $("auto").checked = localStorage.mestre_auto === "1";
