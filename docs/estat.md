@@ -11,12 +11,13 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   and highlights each word (timing shared out of the audio length by letters, no timestamps; with no voice or the
   mock's silence the same highlight runs silently at ~0.5 s per word); tapping a word
   after an attempt gives a hint (mock MT answers `[es] word`; glossary on MT outage), 5 per tale.
-- **Llegir, live follow:** while the button is held the page records 750 ms audio slices and sends the audio recorded so
-  far to `/api/llegir/segueix` with a 1500 ms minimum spacing between requests (after the first preview, silent pauses
-  are skipped until voice returns). A provisional sky-blue halo (~80 ms Web Audio VAD) shows that the microphone hears
-  the child without simulating recognition; confirmed green words and cursor advances wait for actual ASR + alignment
-  responses, and skipped/misread words can be tapped to hear them + get a hint. Releasing runs the usual `intent`
-  (decides, records). No chunk is stored.
+- **Llegir, live follow:** while recording is active, a 40 ms adaptive Web Audio VAD shows a provisional sky-blue halo
+  (≤ 40 ms local feedback, never turns words green), `MediaRecorder` collects 250 ms mono Opus slices (750 ms fallback
+  when VAD is unavailable), and `/api/llegir/segueix` previews stay strictly ≥ 1500 ms apart with one request in flight.
+  The first preview waits for 750 ms of actual speech after detected onset (avoiding empty requests and short-clip
+  Whisper hallucinations), silent pauses are skipped, resumed speech waits 450 ms before flushing fresh audio via
+  `requestData()`, and releasing runs the authoritative `intent` (skipping redundant `OfflineAudioContext` decoding when
+  live VAD already confirmed signal). No chunk is stored.
 - **Escriure** (a book the child writes, #85): the writing area sits where Llegir shows the text, the stage beside it.
   Each sentence is animated as soon as it is finished (. ! ? followed by a space, a pause of 0.8 s, or Enter, which
   adds a missing full stop); later sentences add to the same scene; editing an earlier one rebuilds the page's scene.
@@ -90,21 +91,31 @@ On Node 19/20 set `NODE_OPTIONS=--dns-result-order=ipv4first` if Remotion fails 
 _Fill in: the exact clicks and sentences of the demo, in order, and the plan B for each step (`docs/idea.md` → Flow)._
 
 ## Known limits
-- Live-follow latency: distinguish four layers—**provisional feedback** (~80 ms Web Audio VAD sky-blue halo on the
-  current target word; never turns words green), **capture cadence** (750 ms `MediaRecorder` timeslice), **request
-  spacing** (1500 ms minimum floor between `/api/llegir/segueix` request starts, one request in flight, silence-pause
-  gating after the first preview), and **actual recognition** (confirmed greens and cursor advances only after
+- Live-follow latency: distinguish four layers—**provisional feedback** (≤ 40 ms adaptive Web Audio VAD sky-blue halo on
+  the current target word; never turns words green), **capture cadence** (250 ms `MediaRecorder` timeslice with
+  `requestData()` flush when VAD is active; 750 ms fallback without VAD), **request spacing** (1500 ms minimum floor
+  between `/api/llegir/segueix` request starts, one request in flight, speech-aware 750 ms initial window after onset,
+  450 ms resumed-speech window after pauses), and **actual recognition** (confirmed greens and cursor advances only after
   `/api/llegir/segueix` returns ASR + alignment).
+  - *Synthetic offline scheduling benchmark (`node scripts/bench_live_reading.mjs`, real `micro.js` + `seguiment.js` +
+    `alineacio.py`, 400 ms simulated gateway, 15 scenarios):* delayed start (800 ms) onset → first green dropped from
+    **1850 ms → 1150 ms (-37.8%)** with empty requests **1 → 0**; delayed start (3000 ms) dropped **1940 ms → 1150 ms
+    (-40.7%)** with empty requests **2 → 0**; slow reading dropped **2250 ms → 1150 ms (-48.9%)**; silence-and-resume
+    recovery dropped **1920 ms → 870 ms (-54.7%)**; steady background noise (0.015 RMS) onset → first green dropped
+    **1450 ms → 1150 ms (-20.7%)**; quiet voice (0.008 RMS) gained 20 ms local feedback; stop → final submission dropped
+    **45 ms → 0 ms**; zero false positives, cursor jumps or lost greens.
   - *Synthetic page timing (`dev` revision `eb9de59`, `python scripts/check_reader_timing.py`, 375 px touch, fake mic,
     mock providers, real `segueix` alignment on scripted transcripts):* ready target is word 0 in both runs; with `0 ms`
     simulated delay the first confirmed green appears at **788 ms** after capture start and subsequent visible advances
     occur at **[788, 2292, 5298] ms** (intervals **1503 ms** and **3007 ms**); with `400 ms` simulated delay the first
     confirmed green appears at **1183 ms** and visible advances occur at **[1183, 2688, 5701] ms** (intervals
-    **1504 ms** and **3014 ms**); in both runs preview 3 leaves the view unchanged because the shorter scripted preview
-    preserves already-confirmed greens.
-  - *Historical live gateway sample (separate from synthetic numbers):* on 11 Dec (`aina_check.py --live`), a single
-    Whisper call on the AINA gateway took ~0.9 s for a short Matxa-spoken sentence; it was not timed in a browser or
-    with a live microphone.
+    **1504 ms** and **3014 ms**).
+  - *Controlled live AINA gateway probe (12 Dec, 1 Matxa TTS utterance of «La princesa i el pèsol», 7.48 s, `whisper-large-v3-ca`):*
+    gateway accepts `audio/webm` directly (**605 ms**, 30.4 KB), comparable to `audio/ogg` (**638 ms**, 28.4 KB), while
+    16 kHz mono WAV is **1503 ms** (233.7 KB, 2.3× slower — rejected). Cumulative OGG/Opus scales sub-linearly
+    (`0.75 s`: 374 ms, `2.0 s`: 473 ms, `4.0 s`: 582 ms, `7.48 s`: 638 ms — rolling windows rejected). Short prefixes
+    under 750 ms (`450 / 550 / 650 ms`) hallucinated Catalan filler on `whisper-large-v3-ca`, whereas `750 ms` returned
+    clean `«Una vegada.»` — confirming the 750 ms post-onset initial window.
   - *Pending team trials (#16):* end-to-end live-follow latency with real microphones and children's or accented voices
     has not been measured yet.
   The audio sent grows with the sentence (sentences are short), as webm/ogg chunks are not decodable alone. On ASR

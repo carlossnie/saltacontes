@@ -16,19 +16,32 @@ function opcionsGravacio() {
   return opts;
 }
 
+const CADENCIA_MIN_MS = 1500;
+const SLICE_VAD_MS = 250;
+const SLICE_SENSE_VAD_MS = 750;
+const FINESTRA_INICIAL_MS = 750;
+const FINESTRA_REPRESA_MS = 450;
+const VAD_INTERVAL_MS = 40;
+const FLUSH_STALE_MS = 40;
+const FLUSH_FALLBACK_MS = 60;
+
 function iniciaMonitorVeu(s, onVeu, onActivitat) {
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
   if (!AC || !s.stream) return false;
   try {
     const ctx = s.audioCtx = new AC();
+    if (ctx.state === "suspended") ctx.resume?.().catch?.(() => {});
     const src = ctx.createMediaStreamSource(s.stream);
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 512;
     src.connect(analyser);
     const buf = new Float32Array(analyser.fftSize);
-    let parlant = false, darreraVeu = 0;
+    let parlant = false, darreraVeu = 0, soroll = 0.003, prevRms = -1, ticks = 0;
+    s.vadPicMax = 0;
+    s.vadRmsMax = 0;
     s.vadTimer = setInterval(() => {
       if (s.control.signal.aborted) return;
+      ticks++;
       analyser.getFloatTimeDomainData(buf);
       let pic = 0, energia = 0;
       for (let k = 0; k < buf.length; k++) {
@@ -38,15 +51,29 @@ function iniciaMonitorVeu(s, onVeu, onActivitat) {
         energia += x * x;
       }
       const rms = Math.sqrt(energia / buf.length);
-      if (pic >= 0.004) onActivitat?.();
+      if (pic > s.vadPicMax) s.vadPicMax = pic;
+      if (rms > s.vadRmsMax) s.vadRmsMax = rms;
+      // Track steady room noise conservatively so quiet voices (<0.010 RMS) are never suppressed
+      // while constant background hum (0.010-0.025 RMS) does not hold speech activity permanently open.
+      const estable = prevRms >= 0 && Math.abs(rms - prevRms) <= 0.002;
+      prevRms = rms;
+      if (rms < soroll) {
+        soroll = Math.max(0.002, soroll * 0.7 + rms * 0.3);
+      } else if (rms >= 0.01 && rms <= 0.025 && (ticks === 1 || estable)) {
+        soroll = Math.min(0.022, ticks === 1 ? rms : soroll * 0.6 + rms * 0.4);
+      }
+      const llindarActivitat = Math.max(0.004, soroll * 1.8);
+      const llindarVeu = Math.max(0.006, soroll * 2.2);
       const ara = performance.now();
-      if (rms >= 0.012) darreraVeu = ara;
-      const actiu = rms >= 0.012 || (parlant && ara - darreraVeu < 350);
+      const teVeu = rms >= llindarVeu;
+      if (pic >= llindarActivitat && (teVeu || soroll <= 0.005)) onActivitat?.(ara);
+      if (teVeu) darreraVeu = ara;
+      const actiu = teVeu || (parlant && ara - darreraVeu < 350);
       if (actiu !== parlant) {
         parlant = actiu;
         onVeu?.(parlant);
       }
-    }, 80);
+    }, VAD_INTERVAL_MS);
     return true;
   } catch {
     return false;
@@ -132,41 +159,84 @@ export function mantenPerGravar(boto, onAudio, onError, onProgres, opcions = {})
       const { channelCount, sampleRate, noiseSuppression, echoCancellation, autoGainControl } =
         s.stream.getAudioTracks()[0].getSettings?.() || {};
       const settings = { channelCount, sampleRate, noiseSuppression, echoCancellation, autoGainControl };
-      // Collect 750 ms slices so the first preview lands early and catch-up has fresh audio,
-      // while strictly keeping >= 1.5 s between requests and skipping pure-silence pauses.
-      let pending = false, next = 0, sentCount = 0, veuNova = true, timer;
-      signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
+      // With VAD: collect 250 ms slices, defer the first preview until 750 ms of actual speech
+      // (avoiding empty requests and short-clip hallucinations) and wait 450 ms after resumed
+      // speech so the request contains the new words, while strictly keeping >= 1.5 s spacing.
+      let pending = false, next = 0, sentCount = 0, timer, flushTimer;
+      let primeraVeuAt = null, represaAt = null, darrerChunkAt = 0, demanatFlush = false;
+      const netejaTimers = () => { clearTimeout(timer); clearTimeout(flushTimer); };
+      signal.addEventListener("abort", netejaTimers, { once: true });
       const vadActiu = (onProgres || opcions.onVeu)
-        ? iniciaMonitorVeu(s, opcions.onVeu, () => {
-          const abans = veuNova;
-          veuNova = true;
-          if (!abans && onProgres) preview();
+        ? iniciaMonitorVeu(s, opcions.onVeu, (ara = performance.now()) => {
+          if (primeraVeuAt === null) {
+            primeraVeuAt = ara;
+            veuNova = true;
+            if (onProgres) preview();
+            return;
+          }
+          if (!veuNova) {
+            veuNova = true;
+            if (sentCount > 0) represaAt = ara;
+            if (onProgres) preview();
+          }
         })
         : false;
-      async function preview() {
+      let veuNova = !vadActiu;
+      async function preview(despresFlush = false) {
         if (signal.aborted || pending || rec.state !== "recording") return;
-        if (parts.length <= sentCount) return;
-        if (sentCount > 0 && vadActiu && !veuNova) return;
+        if (vadActiu && !veuNova) return;
+        if (!despresFlush && parts.length <= sentCount && (!vadActiu || primeraVeuAt === null)) return;
         clearTimeout(timer);
-        const delay = next - performance.now();
+        const ara = performance.now();
+        let earliest = next;
+        if (vadActiu) {
+          if (sentCount === 0) earliest = Math.max(next, (primeraVeuAt ?? s.inici) + FINESTRA_INICIAL_MS);
+          else if (represaAt !== null) earliest = Math.max(next, represaAt + FINESTRA_REPRESA_MS);
+        }
+        const delay = earliest - ara;
         if (delay > 0) {
           timer = setTimeout(preview, Math.ceil(delay));
           return;
         }
+        // Flush fresh audio from MediaRecorder before sending so previews are never stale by a slice.
+        if (!despresFlush && typeof rec.requestData === "function" && ara - darrerChunkAt >= FLUSH_STALE_MS) {
+          if (!demanatFlush) {
+            demanatFlush = true;
+            clearTimeout(flushTimer);
+            flushTimer = setTimeout(() => {
+              demanatFlush = false;
+              preview(true);
+            }, FLUSH_FALLBACK_MS);
+            try { rec.requestData(); return; }
+            catch { demanatFlush = false; clearTimeout(flushTimer); }
+          }
+          return;
+        }
+        if (parts.length <= sentCount) return;
+        demanatFlush = false;
+        clearTimeout(flushTimer);
         pending = true;
         sentCount = parts.length;
-        veuNova = false;
-        next = performance.now() + 1500;
+        veuNova = !vadActiu;
+        represaAt = null;
+        next = performance.now() + CADENCIA_MIN_MS;
         try { await onProgres(blob(), signal); }
         catch { /* optional preview: the final attempt still runs */ }
         finally {
           pending = false;
-          if (parts.length > sentCount) preview();
+          if (parts.length > sentCount || (vadActiu && veuNova)) preview();
         }
       }
       rec.ondataavailable = ev => {
         if (!ev.data.size || actual !== s) return;
         parts.push(ev.data);
+        darrerChunkAt = performance.now();
+        if (demanatFlush) {
+          demanatFlush = false;
+          clearTimeout(flushTimer);
+          if (onProgres) preview(true);
+          return;
+        }
         if (onProgres) preview();
       };
       rec.onerror = () => {
@@ -183,14 +253,17 @@ export function mantenPerGravar(boto, onAudio, onError, onProgres, opcions = {})
           if (!s.final) return onError("S’ha interromput la gravació. Torna-ho a provar.");
           const audio = blob();
           if (!audio.size) return onError("No ha arribat cap so. Torna-ho a provar.");
-          const nivell = await mesura(audio);
+          // Skip redundant full-file OfflineAudioContext decode when live VAD already confirmed audio.
+          const nivell = vadActiu && s.vadPicMax >= 0.004
+            ? { pic: s.vadPicMax, rms: s.vadRmsMax, silenci: false }
+            : await mesura(audio);
           if (actual !== s) return;
           if (nivell?.silenci) return onError("Gairebé no se sent res. Acosta el micròfon i torna-ho a provar.");
           await onAudio(audio, s.final - s.inici, { nivell, settings });
         } catch { onError("No s’ha pogut processar l’àudio. Torna-ho a provar."); }
         finally { allibera(s); }
       };
-      rec.start(onProgres ? 750 : undefined);
+      rec.start(onProgres ? (vadActiu ? SLICE_VAD_MS : SLICE_SENSE_VAD_MS) : undefined);
       s.inici = performance.now();
       mostra(opcions.alterna ? "🟢 Parla · Prem per acabar" : "🎙 Ara sí, parla!", true);
       if (opcions.alterna) {
