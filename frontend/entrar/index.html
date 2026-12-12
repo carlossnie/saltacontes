@@ -50,7 +50,8 @@
       <!-- teacher sign-in: behind «Entra com a docent» (#docent) -->
       <div class="formulari" id="panell-docent" hidden>
         <h2>Entra com a docent</h2>
-        <form id="entra-docent" novalidate>
+        <p class="demo" id="avis-demo">Versió de demostració: encara no hi ha comptes de docent i la contrasenya no es comprova ni es desa. No hi posis la teva contrasenya de veritat.</p>
+        <form id="entra-docent" novalidate aria-describedby="avis-demo">
           <label class="camp">
             <input id="correu" type="text" autocomplete="username" spellcheck="false" placeholder=" " required>
             <span>Correu o nom d'usuari</span>
