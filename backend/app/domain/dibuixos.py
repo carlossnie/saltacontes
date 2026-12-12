@@ -34,7 +34,7 @@ POSSESSIO = {
 NO_DIBUIX = {
     "gran", "grans", "petit", "petita", "petits", "petites", "vell", "vella", "nou", "nova", "bonic", "bonica",
     "lleig", "lletja", "alt", "alta", "baix", "baixa", "gros", "grossa", "fort", "forta", "rapid", "lent", "lenta",
-    "felic", "trist", "content", "altre", "altra", "altres", "mateix", "mateixa", "primer", "primera", "ultim",
+    "felic", "trist", "content", "desolat", "desolada", "altre", "altra", "altres", "mateix", "mateixa", "primer", "primera", "ultim",
     "por", "gana", "ganes", "son", "fred", "calor", "set", "rao", "temps", "anys", "any", "vegada", "cop", "mica",
     "vermell", "vermella", "blau", "blava", "verd", "verda", "groc", "groga", "negre", "negra", "blanc", "blanca",
     "rosa", "lila", "taronja", "marro", "gris", "dia", "nit", "matí", "mati", "tarda", "moment", "res", "algu",
@@ -241,7 +241,10 @@ def lliga(frase: str, e: dict) -> dict:
         if not objecte and pos > 0 and toks[pos - 1] in CLITICS:  # «el busca i se'l menja»: «'l» is what came before
             objecte = objecte_ant
         subjecte_ant, objecte_ant = subjecte, objecte
-        if subjecte and subjecte[1] == "extra" and subjecte[2]["on"] == "terra":
+        # a sticker acts only when it stands right before its verb («L'avió vola», «el coet s'enlaira»): in a long
+        # sentence a noun far back is rarely the verb's subject
+        if subjecte and subjecte[1] == "extra" and subjecte[2]["on"] == "terra" \
+                and (not abans or pos - subjecte[0] <= 2):  # an inherited subject («…dorm i salta») still acts
             qui = id_extra(subjecte[2])
             if not any(a["qui"] == qui and a["fa"] == verb for a in accions) and len(accions) < MAX_ACCIONS:
                 accions.append({"qui": qui, "fa": verb, "relacio": None, "desti": None})

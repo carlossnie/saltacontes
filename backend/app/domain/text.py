@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from functools import lru_cache
 
 _SPLIT = re.compile(r"[\s'’\-]+")
 
@@ -12,6 +13,7 @@ def sense_accents(s: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFD", s) if unicodedata.category(c) != "Mn")
 
 
+@lru_cache(maxsize=65536)  # pure, called for every word of every tale: words repeat a lot
 def normalitza(paraula: str) -> str:
     """Lower case, no accents, letters and digits only ("L'àvia," -> "lavia", "col·legi" -> "collegi")."""
     return re.sub(r"[^a-z0-9]", "", sense_accents(paraula.lower()))
