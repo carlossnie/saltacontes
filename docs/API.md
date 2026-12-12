@@ -55,7 +55,7 @@ default `"DEMO"`) key the in-memory progress; nothing is stored. Children are ne
 ### Llegir (`llegir`)
 #### `GET /api/llegir/contes` → `{ "contes": [{ "id", "titol", "autor", "nivell", "nivell_etiqueta", "edat_min", "edat_max", "tipus", "genere", "generes", "epoca", "font_nom", "portada", "resum", "paraules", "temps_lectura_min", "frases", "pagines", "escenes_detectades", "destacat" }], "llengues": { "es": "castellà", … }, "catalegs": { … }, "edats": [3..8] }`
 Returns the full unified library (curated Saltacontes originals + all scraped corpus books), all with uniform `/static/comu/portades/<id>.webp` covers and ready for `llegir`, `jocs`, `parlar` and `mestre`. `nivell_etiqueta` = school years (`"P3-P5"`, `"1r-2n"`, `"3r-4t"`, `"5è-6è"`).
-#### `GET /api/llegir/biblioteca?alumne=&classe=` → `{ "contes": [{ …as above, "pagines_llegides", "assignat", "mode_assignat", "data_lliurament" }], "catalegs": { … }, "edats": [3..8], "curs": "2n"|null, "nivell_recomanat": 0|1|3 }`
+#### `GET /api/llegir/biblioteca?alumne=&classe=` → `{ "contes": [{ …as above, "pagines_llegides", "assignat", "mode_assignat", "data_lliurament" }], "catalegs": { … }, "edats": [3..8], "curs": "2n"|null, "nivell_recomanat": 1|3 }`
 `curs`: the class school year the teacher set (`/api/mestre/curs`); `nivell_recomanat`: the library level it maps to
 (1r-2n → 1, 3r-4t and 5è-6è → 3; no school year → 1, newcomer classes). Tales by «Equip MondongoTV» (the team's demo
 tales) and 5è-6è tales (level 4) are left out unless the teacher assigned them (#289).
@@ -151,7 +151,7 @@ for the process. `null` (mock or outage): keep the sign. 400 empty or inappropri
 #### `POST /api/jocs/resposta` (JSON `{ "conte", "pregunta", "opcio", "alumne?", "classe?" }`) → `{ "correcta", "solucio" }` (404 unknown tale/question)
 #### `GET /api/jocs/vocabulari?llengua=es&alumne=anonim&classe=DEMO` → `{ "llengua", "nom_llengua", "paraules": [{ "paraula", "tipus": "personatge|lloc|emocio|cosa", "emoji", "traduccio"|null, "repassar" }] }`
 Game vocabulary (#203, `data/vocabulari.json`): unknown `llengua` falls back to `"es"`; pinned translations (es, en,
-fr, ar, uk, ro, ru, zh, pt), else SalamandraTA (successful translations are cached; none on mock). If SalamandraTA
+fr, ar, uk, ro, ru, zh, pt, ur, am), else SalamandraTA (successful translations are cached; none on mock). If SalamandraTA
 fails, the request returns pinned and cached translations and `null` for the remaining words.
 `repassar` marks words the child looked up or got stuck on.
 #### `POST /api/jocs/partida` (JSON `{ "joc": "troba|pont|memory|completa", "encerts?", "intents?", "paraules?", "alumne?", "classe?" }`) → `{ "ok": true }`; 422 unknown game. `encerts` capped 0–50, `intents` 0–100, `paraules` filtered to known game vocabulary (≤ 20). The teacher's child entry gets `jocs` `{joc: {partides, encerts, intents}}` and `paraules_practicades`.
@@ -282,8 +282,9 @@ Teacher's Google sign-in is server-side (cookie `sc_classroom`, tokens in memory
 #### `POST /api/classroom/informe` (JSON `{ "classe" }`) → `{ "informe" }`: the follow-up report as a **draft** assignment (teachers only; 401 not signed in, 409 class not linked). Upstream Classroom API errors propagate their HTTP status.
 
 ### Família (`familia`)
-Read-only view for a parent: the child's nickname + class code show the same report as `/api/mestre/alumne`, plus the
-tales read. GET only; never creates a pupil and never returns another child or the class.
+Read-only view for a parent: the child's nickname + class code show the child's `Alumne.resum()` metrics (same as
+`/api/mestre/informe`, without teacher-only fields), plus the tales read. GET only; never creates a pupil and never
+returns another child or the class.
 #### `GET /api/familia/informe?alumne=Aya&classe=DEMO`
 ```jsonc
 { "alumne": "Aya", "classe": "DEMO", /* …same `Alumne.resum()` fields as /api/mestre/informe, without teacher-only `alertes`/`a_la_llista`/`fluidesa_banda`/`grup`/`tasques_*`… */
@@ -306,7 +307,7 @@ Query params (all optional): `q` (accent-insensitive text search), `edat` (`3`�
                "lloc_principal", "personatges_detectats" }] }
 ```
 #### `GET /api/corpus/contes/{id}`
-Returns one tale with the fields above plus Saltacontes-ready `"frases": [{ "text": "...", "escena": {…}|null }]`, `"pagines": [{ "frases": [0, 1], "text": "...", "escena": {…}|null }]`, `"paragrafs": ["...", ...]`, `"preguntes": [{ "tipus", "pregunta", "opcions", "correcta" }]` and `"glossari": { "drac": { "es": "dragón", … } }`; 404 when unknown.
+Returns one tale with the fields above plus `"portada_font_url"` and Saltacontes-ready `"frases": [{ "text": "...", "escena": {…}|null }]`, `"pagines": [{ "frases": [0, 1], "text": "...", "escena": {…}|null }]`, `"paragrafs": ["...", ...]`, `"preguntes": [{ "tipus", "pregunta", "opcions", "correcta" }]` and `"glossari": { "drac": { "es": "dragón", … } }`; 404 when unknown.
 # Input safety
 
 API requests reject HTML tags and control characters in submitted text, query parameters and form fields. Individual
