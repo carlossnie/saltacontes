@@ -272,9 +272,23 @@ export class Escena {
 
   /** Draw a place; `extra` is SVG the caller adds (a fallback prop for places the style does not draw). */
   lloc(id, extra = "") {
-    this.capa("fons").innerHTML = this.estil.fons(id) + extra;
+    this.capa("fons").innerHTML = this.fonsCau(this.estil.fons(id)) + extra;
     this.capa("davant").innerHTML = this.estil.davant?.(id) ?? "";
     this.fullesAmbient(id === "bosc");
+  }
+
+  /**
+   * A background drawn through an SVG filter (the boiling-ink feDisplacementMap) is baked once into an <image>:
+   * the browser rasterises it a single time and camera pans/zooms only move a cached bitmap instead of re-running
+   * the filter every frame. Same pixels, same look; unfiltered backgrounds stay live DOM.
+   */
+  fonsCau(svg) {
+    if (!/filter="url\(#/.test(svg)) return svg;
+    const m = 40; // margin: backgrounds overdraw the viewBox a little
+    const doc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-m} ${-m} ${W + 2 * m} ${H + 2 * m}" ` +
+      `width="${(W + 2 * m) * 2}" height="${(H + 2 * m) * 2}"><defs>${this.estil.defs ?? ""}</defs>${svg}</svg>`;
+    return `<image href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(doc)}" x="${-m}" y="${-m}" ` +
+      `width="${W + 2 * m}" height="${H + 2 * m}" preserveAspectRatio="none"/>`;
   }
 
   /** Subtle drifting leaves in forest scenes (ambient life only, paused under reduced motion). */
