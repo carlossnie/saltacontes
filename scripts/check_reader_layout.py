@@ -3,8 +3,8 @@
   python scripts/check_reader_layout.py [--url http://127.0.0.1:8274] [--port 8274] [--out DIR]
 
 Mock models, no network. For 320x568, 375x667, 667x375 (landscape) and 1280x800 (desktop) it opens a short tale and a long
-one («La bruixa del castell de la muntanya», a ~380-character page), and checks at the start, middle and end of the
-playback that
+one («La bruixa del castell de la muntanya», a ~380-character page), plays each page's animated scene (Al meu aire) and
+listen mode, and checks at the start, middle and end of the playback that
   1. the scene box and the actors' box (feet, ground, low props) stay inside the left page and the viewport;
   2. the document never scrolls (only #text-pagina may) and nothing overflows horizontally;
   3. there is no typing UI (#text, #escrit, #sense-micro, #suport) and no stale «tolerancia» preference is read;
@@ -32,9 +32,9 @@ VIEWPORTS = [("320x568", 320, 568, True), ("375x667", 375, 667, True), ("landsca
 GEOM = """() => {
   const r = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
   const esc = document.getElementById('escenari'), pag = document.getElementById('pagina-esquerra');
-  const act = esc.querySelector('.actors, .camera');
+  const act = esc.querySelector(':scope > svg .actors') || esc.querySelector(':scope > svg .camera');
   const de = document.documentElement;
-  return { esc: r(esc), pag: r(pag), act: act ? r(act) : null, svg: esc.querySelector('svg') ? r(esc.querySelector('svg')) : null,
+  return { esc: r(esc), pag: r(pag), act: act ? r(act) : null, svg: esc.querySelector(':scope > svg') ? r(esc.querySelector(':scope > svg')) : null,
            vw: innerWidth, vh: innerHeight, scrollY: de.scrollHeight - innerHeight, scrollX: de.scrollWidth - innerWidth,
            bodyScroll: document.body.scrollTop, text: (() => { const z = document.getElementById('text-pagina');
              return { top: z.scrollTop, over: z.scrollHeight > z.clientHeight + 2 }; })() };
@@ -67,13 +67,20 @@ def main() -> int:
             Path(a.out).mkdir(parents=True, exist_ok=True)
             page.screenshot(path=str(Path(a.out) / name))
 
-    def fits(page, label: str) -> dict:
+    def fits(page, label: str, scene: bool = False) -> dict:
         g = page.evaluate(GEOM)
         e, p = g["esc"], g["pag"]
         check(e["t"] >= p["t"] - 1 and e["b"] <= p["b"] + 1 and e["l"] >= p["l"] - 1 and e["r"] <= p["r"] + 1,
               f"{label}: scene box inside its page {e} in {p}")
-        check(g["act"] is None or (g["act"]["b"] <= g["svg"]["b"] + 1 and g["act"]["t"] >= g["svg"]["t"] - 1),
-              f"{label}: actors inside the scene (feet not clipped) {g['act']} in {g['svg']}")
+        if scene:  # an animated scene is playing: its svg and actors must exist and the feet stay inside
+            check(g["svg"] is not None and g["act"] is not None, f"{label}: an animated scene is rendered")
+        if g["svg"] is not None and g["act"] is not None:
+            s_, a_ = g["svg"], g["act"]
+            # feet and low props: the actors' lowest point stays above the scene's bottom edge (a framing camera may
+            # crop heads or sides on purpose, never the feet)
+            check(a_["b"] <= s_["b"] + 1, f"{label}: actors' feet inside the scene {a_} in {s_}")
+            check(s_["b"] <= e["b"] + 1 and s_["t"] >= e["t"] - 1 and s_["l"] >= e["l"] - 1 and s_["r"] <= e["r"] + 1,
+                  f"{label}: scene svg inside the stage (bottom not clipped) {s_} in {e}")
         check(e["b"] <= g["vh"] + 1 and e["r"] <= g["vw"] + 1, f"{label}: scene inside the viewport")
         check(g["scrollY"] <= 1 and g["scrollX"] <= 1, f"{label}: no page scroll ({g['scrollX']}, {g['scrollY']})")
         return g
@@ -114,9 +121,20 @@ def main() -> int:
                 page.route("**/api/llegir/segueix", preview)
                 page.route("**/api/llegir/intent", final)
 
-                # short tale: scene at the start, middle and end
+                # animated scene (Al meu aire plays the page's scene at once), short and long text: the whole scene,
+                # feet and ground included, stays inside the page at the start, middle and end of the playback
                 page.goto(url + "/static/llegir/biblioteca.html")
                 page.wait_for_selector("#graella a.tapa")
+                for tale, tag in (("drac-petit", "short"), ("bruixa-de-la-muntanya", "long")):
+                    page.goto(url + f"/static/llegir/index.html?conte={tale}&lliure=1")
+                    page.wait_for_selector(".llibre-cos[data-estat=obert]", timeout=10000)
+                    page.wait_for_selector("#escenari > svg", timeout=10000)
+                    for moment, wait in (("start", 200), ("middle", 1500), ("end", 4000)):
+                        page.wait_for_timeout(wait)
+                        fits(page, f"{name} {tag} scene {moment}", scene=True)
+                        shot(page, f"{name}-escena-{tag}-{moment}.png")
+
+                # short tale, guided: listen mode at the start, middle and end
                 page.goto(url + "/static/llegir/index.html?conte=drac-petit")
                 page.wait_for_selector(".llibre-cos[data-estat=obert]", timeout=10000)
                 page.wait_for_selector("#frase span")
@@ -173,7 +191,10 @@ def main() -> int:
                 page.wait_for_timeout(300)
                 check(page.evaluate(GEOM)["text"]["top"] == 0, f"{name}: manual scroll is kept")
                 # large font keeps the word visible
-                page.evaluate("localStorage.setItem('saltacontes.ajustos', JSON.stringify({midaText: 5}))")
+                page.evaluate("localStorage.setItem('saltacontes.ajustos', JSON.stringify({midaText: 5})); window.SaltacontesTema.aplica()")
+                page.wait_for_timeout(300)
+                escala = page.evaluate("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--escala-text'))")
+                check(escala > 1, f"{name}: the large font is applied (--escala-text {escala})")
                 # live reading follows confirmed words only
                 page.locator("#llegeix").click()
                 page.locator("#llegeix[aria-pressed=true]").wait_for()
