@@ -90,12 +90,17 @@ def router(ctx: Context) -> APIRouter:
         for t in PROGRES.tasques(classe):
             if t["data"] and (not t["grup"] or t["grup"] == grup):
                 dates[t["conte"]] = min(dates.get(t["conte"], t["data"]), t["data"])
+        curs = PROGRES.curs(classe)
+        nivell = contes.nivell_de_curs(curs)
+        # the team's own demo tales stay out of the child's shelves unless the teacher assigns them (#289)
         cs = [{**c, "pagines_llegides": llegides.get(c["id"], 0), "assignat": c["id"] in assignats,
                "mode_assignat": modes.get(c["id"], "veu") if c["id"] in assignats else None,
-               "data_lliurament": dates.get(c["id"])} for c in contes.llista_tots()]
+               "data_lliurament": dates.get(c["id"])} for c in contes.llista_tots()
+              if c["id"] in assignats or not contes.es_de_l_equip(c)]
         cs.sort(key=lambda c: (not c["assignat"], assignats.index(c["id"]) if c["assignat"] else 0,
-                               not c.get("destacat", False), c["nivell"]))
-        return {"contes": cs, "catalegs": contes.catalegs(), "edats": [3, 4, 5, 6, 7, 8]}
+                               abs(c["nivell"] - nivell), not c.get("destacat", False), c["nivell"]))
+        return {"contes": cs, "catalegs": contes.catalegs(), "edats": [3, 4, 5, 6, 7, 8],
+                "curs": curs, "nivell_recomanat": nivell}
 
     @r.get("/api/llegir/contes/{conte_id}")
     def un_conte(conte_id: str):

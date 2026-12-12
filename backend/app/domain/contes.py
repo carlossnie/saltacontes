@@ -149,6 +149,19 @@ def llista_tots() -> list[dict]:
     return curats + extres
 
 
+EQUIP = "MondongoTV"  # tales the team wrote for the demo: hidden from the child's library unless assigned (#289)
+_NIVELL_CURS = {"1r": 1, "2n": 1, "3r": 3, "4t": 3, "5è": 4, "6è": 4}
+
+
+def es_de_l_equip(c: dict) -> bool:
+    return EQUIP in (c.get("autor") or "")
+
+
+def nivell_de_curs(curs: Optional[str]) -> int:
+    """The library's level for a class school year (1r…6è); newcomer classes without one start at 1r-2n."""
+    return _NIVELL_CURS.get(curs or "", 1)
+
+
 def catalegs() -> dict[str, dict[str, str]]:
     cats = corpus.catalegs()
     cats["nivells"] = {"0": "P3–P5 (3–5 anys)", "1": "1r–2n (5–7 anys)", "3": "3r–4t (7–8 anys)", "4": "5è–6è"}
