@@ -160,6 +160,7 @@ def run(page, context, url, classe, progress, classroom_create, mobile):
     page.route("**/api/llegir/intent", spoken_as_text)
     page.goto(url + "/static/llegir/index.html?conte=drac-petit")
     page.wait_for_selector(".llibre-cos[data-estat=obert]", timeout=10000)
+    expect(page.locator("#text, #escrit")).to_have_count(0)  # no typing UI any more
     for page_index, tale_page in enumerate(tale["pagines"]):
         for sentence_index in tale_page["frases"]:
             text = tale["frases"][sentence_index]["text"]
