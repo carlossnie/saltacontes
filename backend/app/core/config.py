@@ -179,6 +179,15 @@ class Settings:
     # Address the children and Google see (links in Classroom posts, OAuth redirect). Empty = the request's own origin.
     public_base_url: str = field(default_factory=lambda: _env("PUBLIC_BASE_URL").rstrip("/"))
 
+    # --- Demo server (docs/classroom.md, docs/estat.md): all off by default ---
+    # DEMO_SEED=1 fills the empty class DEMO with a sample class; PERSIST=1 keeps the teacher's data (classes, rosters,
+    # groups, homework, Classroom links) in PERSIST_PATH across restarts; PERSIST_PROGRES=1 also keeps the children's
+    # progress (nickname-level numbers, never audio or text). Tokens and sign-ins are never saved.
+    demo_seed: bool = field(default_factory=lambda: _env("DEMO_SEED", "0") in ("1", "true", "yes"))
+    persist: bool = field(default_factory=lambda: _env("PERSIST", "0") in ("1", "true", "yes"))
+    persist_progres: bool = field(default_factory=lambda: _env("PERSIST_PROGRES", "0") in ("1", "true", "yes"))
+    persist_path: str = field(default_factory=lambda: _env("PERSIST_PATH", "estat-demo.json"))
+
     # --- Altres ---
     request_timeout: float = field(default_factory=lambda: float(_env("REQUEST_TIMEOUT", "60")))
     default_accent: str = field(default_factory=lambda: _env("DEFAULT_ACCENT", "central"))

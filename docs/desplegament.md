@@ -34,6 +34,8 @@ Without Docker: `PUBLIC=1 TRUST_PROXY=1 ACCESS_CODE=... python scripts/serve.py`
 hostname `app.<domain>` → `http://app:8000`, copy its token to `TUNNEL_TOKEN` in `.env`, then
 `docker compose --profile tunnel up -d`. The domain's DNS must be on Cloudflare (free plan is fine).
 
+Teacher sign-in with Google needs that fixed domain as `PUBLIC_BASE_URL` (one redirect URI): `docs/classroom.md`.
+
 Note: Cloudflare's free plan caps a request body at 100 MB through the tunnel.
 
 ## Option B: a VM with a public IP (Oracle free tier, any VPS) + Caddy
