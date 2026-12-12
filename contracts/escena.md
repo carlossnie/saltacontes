@@ -110,7 +110,8 @@ alcada, amplada}}`): an extra with that word is drawn on a rig and acts like a c
 
 ## Tale (`backend/app/data/contes/<id>.json`)
 ```jsonc
-{ "id": "drac-petit", "titol": "El drac petit", "nivell": 1,   // optional: autor, nivell_etiqueta, font, llicencia, portada (default /static/comu/portades/<id>.webp)
+{ "id": "drac-petit", "titol": "El drac petit", "nivell": 1,   // optional: autor, nivell_etiqueta, portada (default /static/comu/portades/<id>.webp)
+  "font": "https://github.com/carlossnie/saltacontes", "llicencia": "Pròpia de l'equip Saltacontes",
   "frases": [{ "text": "...", "escena": { /* optional; missing = rule parser, carrying place and protagonist */ } }],
   "pagines": [{ "frases": [0, 1], "escena": { /* optional, only for 2-3 sentence pages; missing = rule parser on the page text */ } }],
   "preguntes": [{ "tipus": "literal|inferencia", "pregunta": "...", "opcions": ["...", "..."], "correcta": 0 }],
@@ -121,6 +122,9 @@ absent = one page per sentence. The API returns each page as `{text, frases, esc
 sentence's scene. Scraped corpus tales (`backend/app/data/corpus_contes.json`) hydrate via `domain.corpus` into the
 same shape (`frases`, `pagines`, `preguntes`, `glossari`, `portada`), with all scenes enriched by
 `domain.rica.enriqueix(..., conte=True)`.
+
+Every pinned tale has a source URL in `font` and a text licence status in `llicencia`. Corpus entries also carry
+the same URL in `font_url`. Use `pendent de verificar` when the source's text licence has not been verified.
 
 Tales are invented by the team (or public domain), short sentences, Catalan reviewed by a person. A test checks every
 sentence gets a scene and every question is valid.

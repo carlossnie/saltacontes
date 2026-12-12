@@ -532,6 +532,7 @@ def make_tale(
     portada_font_url: str | None = None,
     resum: str | None = None,
     etiquetes: list[str] | None = None,
+    llicencia: str = "pendent de verificar",
 ) -> dict[str, Any]:
     clean_title = re.sub(r"\s+", " ", html.unescape(titol)).strip()
     lo = max(3, min(8, int(edat_min)))
@@ -556,6 +557,8 @@ def make_tale(
         "font_id": font_id,
         "font_nom": font_nom,
         "font_url": font_url,
+        "font": font_url,
+        "llicencia": llicencia,
         "portada": f"/static/comu/portades/{uid}.webp",
         "portada_origen": "web" if portada_font_url else "generada",
         "portada_font_url": portada_font_url,
@@ -1021,6 +1024,9 @@ def scrape_culturapagesa(limit: int = 20) -> list[dict[str, Any]]:
 # Source 5: Viquitexts (ca.wikisource.org) — Public-domain classics & fables
 # ---------------------------------------------------------------------------
 
+# The footer of each page below links to https://creativecommons.org/licenses/by-sa/4.0/deed.ca.
+WIKISOURCE_LICENCE = "CC BY-SA 4.0 (edició Viquitexts)"
+
 WIKISOURCE_PAGES: list[dict[str, Any]] = [
     {"page": "Contes (Andersen) - La princesa i el pesol", "titol": "La princesa i el pèsol", "autor": "Hans Christian Andersen", "tipus": "conte_classic", "epoca": "segle_xix", "hints": ["fantasia"], "edat": (4, 7)},
     {"page": "Contes (Andersen) - La venedoreta de mistos", "titol": "La venedoreta de mistos", "autor": "Hans Christian Andersen", "tipus": "conte_classic", "epoca": "segle_xix", "hints": ["emocions_valors", "festes"], "edat": (6, 8)},
@@ -1087,6 +1093,7 @@ def scrape_viquitexts(limit: int = 20) -> list[dict[str, Any]]:
                 paragrafs=paras,
                 portada_font_url=None,
                 etiquetes=["domini públic", "viquitexts"],
+                llicencia=WIKISOURCE_LICENCE,
             )
         )
     return tales

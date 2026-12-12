@@ -121,38 +121,28 @@ def test_every_active_tale_has_valid_required_fields_and_questions(library_snaps
         assert (PORTADES_DIR / f"{tale_id}.webp").is_file(), tale_id
 
 
-def test_every_active_tale_has_valid_attribution_and_licence_metadata(library_snapshot: dict) -> None:
-    curated_raw = library_snapshot["curated_raw"]
-    corpus_by_id = library_snapshot["corpus_by_id"]
-    declared_font_ids = library_snapshot["declared_font_ids"]
-    active_summaries = library_snapshot["active_summaries"]
+def test_every_pinned_tale_has_source_and_licence(library_snapshot: dict) -> None:
+    curated = library_snapshot["curated_raw"].values()
+    corpus = library_snapshot["corpus_doc"]["contes"]
+    for raw in [*curated, *corpus]:
+        tale_id = raw["id"]
+        font = raw.get("font")
+        licence = raw.get("llicencia")
+        assert isinstance(font, str) and font.strip(), f"{tale_id} must set font"
+        _assert_http_url(font, f"{tale_id}.font")
+        assert isinstance(licence, str) and licence.strip(), f"{tale_id} must set llicencia"
 
-    for summary in active_summaries:
-        tale_id = summary["id"]
-        if tale_id in curated_raw:
-            raw = curated_raw[tale_id]
-            has_font = bool((raw.get("font") or "").strip())
-            has_licence = bool((raw.get("llicencia") or "").strip())
-            if has_font or has_licence:
-                assert has_font and has_licence, f"Curated tale {tale_id} must set both font and llicencia"
-                _assert_http_url(raw["font"], f"{tale_id}.font")
-                licence = raw["llicencia"].strip()
-                assert licence.startswith(("CC ", "Domini públic")), (tale_id, licence)
-            else:
-                assert isinstance(raw.get("autor"), str) and raw["autor"].strip(), tale_id
-        else:
-            assert tale_id in corpus_by_id, f"Active tale missing from both curated and corpus: {tale_id}"
-            raw = corpus_by_id[tale_id]
-            assert raw.get("font_id") in declared_font_ids, tale_id
-            assert isinstance(raw.get("font_nom"), str) and raw["font_nom"].strip(), tale_id
-            assert isinstance(raw.get("autor"), str) and raw["autor"].strip(), tale_id
-            _assert_http_url(raw.get("font_url", ""), f"{tale_id}.font_url")
-            cover_origin = raw.get("portada_origen")
-            assert cover_origin in {"web", "generada"}, (tale_id, cover_origin)
-            if cover_origin == "web":
-                _assert_http_url(raw.get("portada_font_url", ""), f"{tale_id}.portada_font_url")
-            if "llicencia" in raw and raw["llicencia"] is not None:
-                assert isinstance(raw["llicencia"], str) and raw["llicencia"].strip(), tale_id
+    declared_font_ids = library_snapshot["declared_font_ids"]
+    for raw in corpus:
+        tale_id = raw["id"]
+        assert raw.get("font_id") in declared_font_ids, tale_id
+        assert isinstance(raw.get("font_nom"), str) and raw["font_nom"].strip(), tale_id
+        assert isinstance(raw.get("autor"), str) and raw["autor"].strip(), tale_id
+        assert raw.get("font_url") == raw["font"], tale_id
+        cover_origin = raw.get("portada_origen")
+        assert cover_origin in {"web", "generada"}, (tale_id, cover_origin)
+        if cover_origin == "web":
+            _assert_http_url(raw.get("portada_font_url", ""), f"{tale_id}.portada_font_url")
 
 
 def test_atribucions_doc_matches_active_tale_count_and_rights_status(library_snapshot: dict) -> None:
@@ -185,21 +175,14 @@ def test_atribucions_doc_matches_active_tale_count_and_rights_status(library_sna
         evidence_cell = cells[6]
         if tale_id in curated_raw:
             raw = curated_raw[tale_id]
-            recorded_licence = (raw.get("llicencia") or "").strip()
-            has_source_url = bool((raw.get("font") or "").strip())
             cover_origin = "generada"
         else:
             raw = corpus_by_id[tale_id]
-            recorded_licence = (raw.get("llicencia") or "").strip()
-            has_source_url = bool((raw.get("font_url") or "").strip())
             cover_origin = (raw.get("portada_origen") or "generada").strip()
 
-        if recorded_licence:
-            assert recorded_licence in licence_cell, (tale_id, licence_cell)
-        else:
-            assert licence_cell == "Sense registrar al JSON", (tale_id, licence_cell)
-
-        if recorded_licence and has_source_url and cover_origin == "generada":
+        assert cells[3] == f"<{raw['font']}>", tale_id
+        assert licence_cell == raw["llicencia"], tale_id
+        if licence_cell != "pendent de verificar" and cover_origin == "generada":
             assert evidence_cell == "Cap (registrada)", (tale_id, evidence_cell)
         else:
             assert "TODO-humà" in evidence_cell, (tale_id, evidence_cell)

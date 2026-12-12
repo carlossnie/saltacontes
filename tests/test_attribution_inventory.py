@@ -96,26 +96,31 @@ def test_inventory_marks_recorded_licences_and_missing_rights_evidence():
     assert "Procedural" in pesol[5]
     assert pesol[6] == "Cap (registrada)"
 
-    # Curated own tale missing licence/font is flagged.
+    # The team-written tale records its repository and own licence.
     drac = parsed["drac-petit"]
-    assert drac[3] == "Sense enllaç al JSON"
-    assert drac[4] == "Sense registrar al JSON"
-    assert "TODO-humà" in drac[6]
-    assert "llicencia" in drac[6]
+    assert drac[3] == "<https://github.com/carlossnie/saltacontes>"
+    assert drac[4] == "Pròpia de l'equip Saltacontes"
+    assert drac[6] == "Cap (registrada)"
+
+    corb = parsed["el-corb-i-la-guineu"]
+    assert corb[4] == "CC BY-SA 4.0 (edició Viquitexts)"
+    assert corb[6] == "Cap (registrada)"
 
     # External portal tale with web cover flags both text licence and web cover rights.
     poal = parsed["es-poal-florit"]
     assert "culturapagesa.cat" in poal[3]
-    assert poal[4] == "Sense registrar al JSON"
+    assert poal[4] == "pendent de verificar"
     assert "Web harmonitzada" in poal[5]
     assert "TODO-humà" in poal[6]
+    assert "llicència del text" in poal[6]
     assert "portada web" in poal[6]
 
     # Complete rights count matches entries without TODO-humà.
     complete = [tid for tid, cells in parsed.items() if cells[6] == "Cap (registrada)"]
     missing = [tid for tid, cells in parsed.items() if "TODO-humà" in cells[6]]
-    assert len(complete) == 8
-    assert len(missing) == 218
+    assert len(complete) == 20
+    assert len(missing) == 206
+    assert "| **Total biblioteca activa** | — | **226** | **9** | **217** | **20** | **206** |" in markdown
     assert len(complete) + len(missing) == 226
 
 
