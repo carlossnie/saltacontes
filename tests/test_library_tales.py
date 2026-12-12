@@ -22,12 +22,16 @@ def assert_scene_catalogue_ids(scene):
     for character in scene.get("personatges", []):
         emotion = character.get("emocio")
         assert emotion is None or emotion in ids("emocions")
+    # stickers (#153): things beyond the catalogue may act or be targets, as `extra:<word>` of the scene's own extres
+    stickers = {"extra:" + extra["paraula"].lower() for extra in scene.get("extres", [])}
+    for extra in scene.get("extres", []):
+        assert extra["emoji"]  # tales show only things with a picture, never word signs
     for action in scene.get("accions", []):
-        assert action["qui"] in characters
+        assert action["qui"] in characters | stickers
         assert action["fa"] in ids("accions")
         relation, target = action.get("relacio"), action.get("desti")
         assert relation is None or relation in ids("relacions")
-        assert target is None or target in ids("personatges") | ids("llocs")
+        assert target is None or target in ids("personatges") | ids("llocs") | stickers
 
 
 def test_library_covers_all_reading_levels():

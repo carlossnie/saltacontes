@@ -14,9 +14,10 @@ from pydantic import BaseModel
 from ...core.context import Context
 from ...core.llm import ask, ask_json
 from ...core.security import heavy
-from ...domain.cataleg import formes, resum
-from ...domain.atributs import atributs, entesos
-from ...domain.dibuixos import extres, id_extra, lliga, neteja_svg, no_dibuixable
+from ...domain.cataleg import resum
+from ...domain.atributs import entesos
+from ...domain.dibuixos import neteja_svg, no_dibuixable
+from ...domain.rica import amb_extres, buida, enriqueix, sense_extres_orfes  # noqa: F401 (re-exported for tests)
 from ...domain.escena import ancora, continua, regles, valida
 from ...domain.text import frases, normalitza, tokens
 
@@ -55,53 +56,13 @@ def escenes(llm, text: str) -> dict:
     for i, (f, r) in enumerate(zip(fr, per_regles)):
         e, es_model = ancora(valida(model[i], f) if i < len(model) else None, r, f, anterior)
         dibuixades |= set((e or {}).pop("mapejades", []))
-        e = sense_extres_orfes(atributs(f, amb_extres(e, f, anterior) or buida(f)))
-        if e and not (e["lloc"] or e["personatges"] or e.get("extres") or e.get("ambient")):
-            e = None  # nothing to draw («I llavors...»)
+        e = enriqueix(e, f, anterior)
         dibuixades |= {normalitza(w) for x in (e or {}).get("extres", []) for w in x["paraula"].split()}
         out.append(e)
         del_model += es_model
         anterior = continua(anterior, e)
     no_entes = [w for w in no_entes if normalitza(w) not in dibuixades and not no_dibuixable(w)]
     return {"escenes": [e for e in out if e], "via": "model" if del_model else "regles", "no_entes": no_entes}
-
-
-def buida(frase: str) -> dict:
-    """A scene with nothing yet: what the sentence says about the sky («Era de nit.») may still fill it."""
-    return {"text": frase[:300], "lloc": None, "personatges": [], "accions": []}
-
-
-def sense_extres_orfes(e: Optional[dict]) -> Optional[dict]:
-    """Drop actions whose `extra:` subject or target has no sticker in the scene (a model naming a word the sticker
-    finder did not take as a thing)."""
-    if not e:
-        return e
-    hi_son = {id_extra(x) for x in e.get("extres") or []}
-    ok = lambda x: not (isinstance(x, str) and x.startswith("extra:")) or x in hi_son
-    accions = [a if ok(a["desti"]) else {**a, "desti": None, "relacio": None} for a in e["accions"] if ok(a["qui"])]
-    return {**e, "accions": accions}
-
-
-def amb_extres(e: Optional[dict], frase: str, anterior: Optional[dict]) -> Optional[dict]:
-    """Add what the sentence names beyond the catalogue (`domain.dibuixos.extres`): worn, held or on its own.
-    A sentence with only such things still gets a scene; a worn thing's implicit wearer comes from the previous
-    scene («Portava un barret.»)."""
-    _, no = regles(frase)
-    if not no:
-        return e
-    pers = [p["id"] for p in (e or {}).get("personatges", [])] or [p["id"] for p in (anterior or {}).get("personatges", [])]
-    formes_pers = {k[0]: c[1] for k, cs in formes().items() if len(k) == 1 for c in cs if c[0] == "personatges"}
-    ex = extres(frase, no, pers, formes_pers)
-    if not ex:
-        return e
-    e = dict(e) if e else {"text": frase[:300], "lloc": None, "personatges": [], "accions": []}
-    ids = [p["id"] for p in e["personatges"]]
-    for x in ex:
-        if x["qui"] and x["qui"] not in ids:
-            e["personatges"] = [*e["personatges"], {"id": x["qui"], "emocio": None}]
-            ids.append(x["qui"])
-    e["extres"] = ex
-    return lliga(frase, e)
 
 
 def router(ctx: Context) -> APIRouter:

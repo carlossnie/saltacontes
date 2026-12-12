@@ -35,6 +35,10 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   («galopava» → run) and make stickers act. «🎬 He acabat: fes-ne un vídeo» replays every page and records it in the
   browser (canvas + MediaRecorder, narration and sounds, the sentence as a subtitle): `.mp4` in Chrome/Edge, `.webm`
   elsewhere; nothing is uploaded. Not checked yet: the real Matxa voice timing with long sentences.
+- **Llegir animates like Escriure (#153):** all 227 tales (9 curated + 218 corpus) get stickers, sticker actions,
+  size/colour/number, negation, night and weather on their pages (`domain/rica.py`, shared with Escriure). Literary
+  sentences still give some odd stickers (a 💔 for «desolat» was fixed by hand); «El drac petit» now shows a small dragon,
+  as its text says.
 - **Jocs**: pinned multiple-choice questions; review list of looked-up and missed words with «Escolta».
 - **Mestres**: per class code, per child: sentences read, words/minute, comprehension, looked up, stuck at.
 - **Famílies**: read-only report of one child (nickname + class code), same numbers plus tales read.
