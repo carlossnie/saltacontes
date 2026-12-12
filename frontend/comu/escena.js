@@ -154,7 +154,11 @@ function adhesiu(ex, tinta = "#2B2118") {
 
 /** Sky words (lower case) and how each shows: `sol` and `estrelles` are the stage's own sky, `alt` a sticker up high. */
 const CEL = { sol: "sol", estrelles: "estrelles", estrella: "estrelles", lluna: "alt", "núvol": "alt", "núvols": "alt",
-  "arc de sant martí": "alt", "arc iris": "alt" };
+  "arc de sant martí": "alt", "arc iris": "alt", "llum del sol": "sol" };
+/** Scenery words: set back behind the cast (a tree, a bed, a window), never taking a character's ground. */
+const DECORAT = new Set(["arbre", "arbres", "arbre de nadal", "llit", "llits", "finestra", "finestres", "cadira",
+  "torre", "roca", "roques", "llar", "paret", "parets", "font", "parc", "illa", "tronc", "refugi", "forat", "forats",
+  "herba", "casa", "cases", "porta", "tancat", "cova", "pont", "muntanya", "castell", "taula"]);
 /** Stickers no longer named stay a while (the apple on the table), but at most this many, oldest out first. */
 const RESTES = 2;
 
@@ -188,11 +192,13 @@ async function posaExtres(e, escena, s, dibuixa) {
         if (ex.mida) nous.push(ja.mida(ex.mida));
         continue;
       }
-      const a = entra(e, id, s, false, el);
+      const decorat = DECORAT.has(ex.paraula.toLowerCase());
+      const a = entra(e, id, s, false, el, {decorat});
+      a.rotul = !ex.emoji; // the child's word on a sign: its letters must stay readable
       if (ex.color) a.tenyeix(ex.color);
       if (ex.mida) a.mida(ex.mida);
       so("pop");
-      nous.push(a.apareix().then(() => a.salta(70)));
+      nous.push(decorat ? a.apareix() : a.apareix().then(() => a.salta(70)));
       lloc = a.g.querySelector(".generic");
     }
     if (lloc && !ex.emoji && dibuixa) {
@@ -356,7 +362,7 @@ async function posaLloc(e, id, s) {
   await e.anima(0.35, (k) => opacitat(k));
 }
 
-function entra(e, id, s, arriba, adhesiuEl = null, {cel = false} = {}) {
+function entra(e, id, s, arriba, adhesiuEl = null, {cel = false, decorat = false} = {}) {
   const b = baseId(id);
   const dibuixat = !adhesiuEl && !!e.estil.personatges?.[b];
   const m = adhesiuEl ? { s: 1.3, alcada: 120 } : dibuixat || DIBUIX.personatges[b] ? MIDA[b] ?? TITELLA : TITELLA;
@@ -373,6 +379,11 @@ function entra(e, id, s, arriba, adhesiuEl = null, {cel = false} = {}) {
     a.cel = true;
     a.y = 170; // up in the sky: no ground footprint, no hop
   }
+  if (decorat) {
+    a.decorat = true; // scenery: a step back and behind everyone, its ground stays free for the cast
+    a.y = TERRA - 28;
+    a.g.parentNode.prepend(a.g);
+  }
   if (adhesiuEl) {
     a.g.querySelector(".generic").appendChild(adhesiuEl);
     a.dir = 1; // a sticker (and a sign's word) is never drawn mirrored
@@ -384,7 +395,7 @@ function entra(e, id, s, arriba, adhesiuEl = null, {cel = false} = {}) {
 // ── staging: who stands where (motor/escenografia.js), so characters never end up on top of each other ──
 /** Footprints on the ground now (where a move under way will end), except `fora`. */
 function ocupants(e, ...fora) {
-  return e.actors.filter((b) => !fora.includes(b) && !b.amagat && b.opacitat > 0.3 && !b.sobre &&
+  return e.actors.filter((b) => !fora.includes(b) && !b.amagat && b.opacitat > 0.3 && !b.sobre && !b.decorat &&
     (b.fins != null || b.y + b.alt > TERRA - 0.4 * b.alcada * b.s)).map((b) => ({x: b.fins ?? b.x, mig: b.mig, b}));
 }
 /** The stage edges a footprint of half-width `m` may stand between. */
@@ -397,7 +408,9 @@ function llocNou(e, m) {
   const ocup = ocupants(e);
   const h = heroi(e);
   const centre = ocup.length ? ocup.reduce((t, o) => t + o.x, 0) / ocup.length : h ? (h.x > W / 2 ? 380 : W - 380) : 420;
-  const obst = h ? [...ocup, {x: h.x, mig: 0.35 * h.amplada}] : ocup;
+  // the place's hero object and the scenery are soft obstacles: newcomers stand clear of them when they can
+  const deco = e.actors.filter((b) => b.decorat && !b.amagat).map((b) => ({x: b.x, mig: 0.6 * b.mig}));
+  const obst = [...ocup, ...deco, ...(h ? [{x: h.x, mig: 0.35 * h.amplada}] : [])];
   return lliure(centre, obst, m, {vora: vores(m)});
 }
 /** End of a sentence: two characters still standing on each other (nobody asked for it) step apart, a few
@@ -443,13 +456,13 @@ const costat = (a, t) => Math.sign(t.x - a.x) || 1;
 /** The other character on stage closest to `a` (who it talks to, or turns to when idle); a sticker only when
  * no character is there to turn to. */
 const veiNet = (e, a) => {
-  const altres = e.actors.filter((b) => b !== a && !b.amagat && b.opacitat > 0.5 && !b.cel);
+  const altres = e.actors.filter((b) => b !== a && !b.amagat && b.opacitat > 0.5 && !b.cel && !b.decorat);
   const gent = altres.filter((b) => !esExtra(b));
   return (gent.length ? gent : altres).reduce((m, b) => (!m || Math.abs(b.x - a.x) < Math.abs(m.x - a.x) ? b : m), null);
 };
 /** Turn `a` to face `b` and rest its gaze on it (eyes and head follow the springs). */
 function encara(a, b, lluny = Infinity) {
-  if (!b || a.camina || a.vola || Math.abs(b.x - a.x) > lluny) return;
+  if (!b || a.rotul || a.camina || a.vola || Math.abs(b.x - a.x) > lluny) return; // a word sign never mirrors
   a.dir = Math.sign(b.x - a.x) || a.dir;
   a.mira.t = 0.35;
 }

@@ -39,6 +39,14 @@ function estat(e) {
 function foto(e, path) {
   const { Resvg } = req("@resvg/resvg-js"); // emoji show as black glyphs and some CSS is ignored: layout only
   const svg = e.svg.cloneNode(true);
+  // resvg has no colour emoji: draw each emoji sticker as a labelled disc, so the layout still reads
+  for (const g of svg.querySelectorAll('.actor[data-id^="extra:"] .generic')) {
+    const t = g.querySelector("text");
+    if (!t || /^[\p{L}\p{N} '·-]+$/u.test(t.textContent)) continue;
+    const paraula = g.closest(".actor").dataset.id.slice(6);
+    g.innerHTML = `<circle r="44" fill="#FFE9A8" stroke="#2B2118" stroke-width="4"/>` +
+      `<text y="9" font-size="${paraula.length > 7 ? 17 : 22}" font-weight="700" text-anchor="middle" fill="#2B2118">${paraula.replace(/[<&]/g, "")}</text>`;
+  }
   svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   svg.setAttribute("width", "1200"); svg.setAttribute("height", "600");
   const s = svg.outerHTML.replace(/(<svg[^>]*>)/, `$1${e.estil.css ? `<style>${e.estil.css}</style>` : ""}`);
