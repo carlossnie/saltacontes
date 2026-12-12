@@ -182,13 +182,14 @@ function pintaFrase(paraules, { j = i, cascada = false } = {}) {
       if (fets) {
         let b = 0, primera = -1;
         const marcades = parts.map((text, k) => {
-          if (!esParaula(text)) return { text, estat: "", actual: false, frase: jj, fase: "actual" };
+          const fase = jj === j ? "actual" : "despres";
+          if (!esParaula(text)) return { text, estat: "", actual: false, frase: jj, fase };
           const idx = b++;
           const feta = fets.has(idx);
           if (!feta && primera < 0) primera = k;
-          return { text, estat: feta ? "ok" : "falta", actual: false, frase: jj, fase: "actual" };
+          return { text, estat: feta ? "ok" : "falta", actual: false, frase: jj, fase };
         });
-        if (primera >= 0) marcades[primera].actual = true;
+        if (primera >= 0 && jj === j) marcades[primera].actual = true;
         return marcades;
       }
       const primera = Math.max(0, parts.findIndex(esParaula));

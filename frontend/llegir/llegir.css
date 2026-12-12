@@ -117,9 +117,8 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .opcions-lectura { display
 [data-moviment="ple"] .lectura.varies .frase span[data-fase="actual"][data-num]::before { animation: assenyala 1.3s ease-in-out infinite; }
 @keyframes assenyala { 50% { translate: .22em 0; } }
 .lectura.varies .frase span[data-fase="actual"] { box-shadow: .3em 0 0 color-mix(in srgb, var(--girasol) 30%, var(--full)); }
-.lectura.varies .frase span[data-fase="actual"]:not(.actual):not(.pendent) { background-color: color-mix(in srgb, var(--girasol) 30%, var(--full)); }
+.lectura.varies .frase span[data-fase="actual"]:not(.actual):not(.tocada) { background-color: color-mix(in srgb, var(--girasol) 30%, var(--full)); }
 .lectura.varies .frase span[data-fase="despres"] { opacity: .4; }
-.lectura.varies .frase span[data-fase="despres"][data-num]::before { opacity: 1; }
 [data-moviment="ple"] .frase.canvia-frase span[data-fase="actual"] { animation: entra-frase .6s var(--ease-salt) both; }
 @keyframes entra-frase { from { opacity: .35; transform: translateY(.35em); } }
 .guia-frases { margin: 0; display: flex; align-items: center; justify-content: center; gap: .55em; flex: none;
