@@ -82,12 +82,17 @@ def main() -> int:
             check(no_hscroll(page), "home: no horizontal scroll")
 
             page.goto(url + "/static/llegir/biblioteca.html")
-            page.wait_for_selector("#graella a.tapa")
+            page.wait_for_selector("#pista .quadre.actiu a.tapa img.carregada")
             page.screenshot(path=str(out / "2-biblioteca.png"), full_page=True)
             check(no_hscroll(page), "library: no horizontal scroll")
-            page.get_by_role("link", name="El drac petit", exact=False).tap()
-
+            check(page.evaluate("document.documentElement.scrollHeight <= innerHeight + 1"), "library: no vertical scroll")
+            page.locator("#seguent").tap()
+            page.wait_for_timeout(600)
+            check(page.locator("#comptador").text_content().startswith("2 de"), "library: the arrow moves the carousel")
+            page.locator("#pista .quadre.actiu a.tapa").tap()
             page.wait_for_url("**/llegir/index.html?conte=*")
+            # the team's demo tale (hidden from the library unless assigned, #289) is the one the reader checks use
+            page.goto(url + "/static/llegir/index.html?conte=drac-petit")
             page.wait_for_selector("#frase span")
             page.wait_for_selector(".llibre-cos[data-estat=obert]", timeout=8000)
             page.wait_for_timeout(600)
