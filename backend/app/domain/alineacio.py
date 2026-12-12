@@ -90,13 +90,83 @@ def _es_variant_vocal_o_ny(w: str, h: str) -> bool:
     return False
 
 
+def _es_h_elidida(w: str, h: str) -> bool:
+    """Elision before a silent h written without it: "sa" for s'ha, "lome" for l'home."""
+    return len(w) == len(h) + 1 and len(h) >= 2 and w[1] == "h" and w[0] in "ldsmtn" and h == w[0] + w[2:]
+
+
 def _es_variant_dialectal(w: str, h: str) -> bool:
     """True when `h` is a legitimate Catalan dialectal or orthographic variant of `w`."""
+    if _es_h_elidida(w, h):
+        return True
     if w == h or min(len(w), len(h)) < 3:
         return w == h
     if _so(w) == _so(h) or _so_catala(w) == _so_catala(h):
         return True
     return _es_variant_vocal_o_ny(w, h)
+
+
+# Small numbers Whisper may write as digits ("3") while the tale says the word ("tres"), or the reverse.
+_NOMBRES = {
+    "1": ("un", "una"), "2": ("dos", "dues"), "3": ("tres",), "4": ("quatre",), "5": ("cinc",), "6": ("sis",),
+    "7": ("set",), "8": ("vuit",), "9": ("nou",), "10": ("deu",), "11": ("onze",), "12": ("dotze",),
+    "13": ("tretze",), "14": ("catorze",), "15": ("quinze",), "16": ("setze",), "17": ("disset",),
+    "18": ("divuit",), "19": ("dinou",), "20": ("vint",), "30": ("trenta",), "40": ("quaranta",),
+    "50": ("cinquanta",), "100": ("cent",),
+}
+_NOMBRE_DE = {p: d for d, ps in _NOMBRES.items() for p in ps}
+
+# Whisper often splits Catalan elisions and contractions: "la aigua" / "l aigua" for l'aigua, "de el" for del.
+_ELIDEIX = {"el": "l", "la": "l", "lo": "l", "de": "d", "es": "s", "se": "s", "em": "m", "me": "m",
+            "et": "t", "te": "t", "en": "n", "ne": "n", "l": "l", "d": "d", "s": "s", "m": "m", "t": "t", "n": "n"}
+_CONTRACCIONS = {("a", "el"): "al", ("a", "els"): "als", ("de", "el"): "del", ("de", "els"): "dels",
+                 ("per", "el"): "pel", ("per", "els"): "pels", ("ca", "el"): "cal", ("ca", "els"): "cals"}
+_RE_FARCIT = re.compile(r"^(?:e+h+m*|u+[hm]+|a+h+|h+m+|m{2,})$")
+
+
+def _es_nombre(w: str, h: str) -> bool:
+    """True when one side is a small number in digits and the other its Catalan word ("3" ~ "tres")."""
+    if h.isdigit():
+        return _NOMBRE_DE.get(w) == h
+    return w.isdigit() and _NOMBRE_DE.get(h) == w
+
+
+@lru_cache(maxsize=65536)
+def _parell(w: str, h: str) -> int:
+    """How `h` (heard) matches `w` (expected): 2 the same word, 1 close (spelling/dialect/ASR), 0 different."""
+    if w == h or _es_nombre(w, h):
+        return 2
+    lw, lh = len(w), len(h)
+    if lw >= 3 and lh >= 3 and lw <= 48 and lh <= 48:
+        hs = frozenset(h)
+        if (
+            _so(w) == _so(h)
+            or _so_catala(w) == _so_catala(h)
+            or _es_variant_vocal_o_ny(w, h)
+            or (
+                -2 <= lw - lh <= 2
+                and 8 * sum(1 for ch in w if ch in hs) >= 3 * (lw + lh)
+                and SequenceMatcher(None, w, h).ratio() >= 0.75
+            )
+        ):
+            return 1
+    return 1 if _es_h_elidida(w, h) else 0
+
+
+@lru_cache(maxsize=16384)
+def _fusio(a: str, b: str) -> tuple[str, Optional[str]]:
+    """Two heard tokens as one written word: plain concatenation and, if any, the Catalan elision/contraction."""
+    contr = _CONTRACCIONS.get((a, b))
+    if contr is None and a in _ELIDEIX and b[:1] in "aeiouh":
+        contr = _ELIDEIX[a] + b
+    return a + b, contr
+
+
+def _sentits(sentit: str, exp: list[str]) -> list[str]:
+    """Normalised heard tokens without hesitation fillers ("eh", "mmm") unless the sentence has them."""
+    paraules = set(exp)
+    out = [n for w in sentit.split() if (n := normalitza(w)) and (n in paraules or not _RE_FARCIT.match(n))]
+    return out[:3 * len(exp) + 12]
 
 
 def _es_incompleta(w: str, h: str) -> bool:
@@ -113,42 +183,21 @@ def _alinea_detall(exp: list[str], heard: list[str], *, viu: bool = False) -> tu
     n, m = len(exp), len(heard)
     if not n or not m:
         return ["falta"] * n, [None] * n
-    sounds = [_so(h) for h in heard]
-    sounds_ca = [_so_catala(h) for h in heard]
-    h_lens = [len(h) for h in heard]
-    h_sets = [frozenset(h) for h in heard]
+    # fused[j]: (concatenation, contraction) of heard[j] + heard[j + 1]
+    fused = [_fusio(heard[j], heard[j + 1]) for j in range(m - 1)]
     if not viu:
         steps = [bytearray(m) for _ in exp]
         nxt = after = [0] * (m + 1)
         for i in reversed(range(n)):
             w = exp[i]
-            lw = len(w)
-            key = _so(w)
-            key_ca = _so_catala(w)
             row = [0] * (m + 1)
             for j in reversed(range(m)):
                 h = heard[j]
                 best, op = (row[j + 1], 1) if row[j + 1] >= nxt[j] else (nxt[j], 0)
-                score = 0
-                if w == h:
-                    score = 5
-                else:
-                    lh = h_lens[j]
-                    if lw >= 3 and lh >= 3 and lw <= 48 and lh <= 48:
-                        if (
-                            key == sounds[j]
-                            or key_ca == sounds_ca[j]
-                            or _es_variant_vocal_o_ny(w, h)
-                            or (
-                                -2 <= lw - lh <= 2
-                                and 8 * sum(1 for ch in w if ch in h_sets[j]) >= 3 * (lw + lh)
-                                and SequenceMatcher(None, w, h).ratio() >= 0.75
-                            )
-                        ):
-                            score = 2
+                score = (0, 2, 5)[_parell(w, h)]
                 if score and score + nxt[j + 1] >= best:
                     best, op = score + nxt[j + 1], 2
-                if j + 1 < m and w == h + heard[j + 1] and 4 + nxt[j + 2] > best:
+                if j + 1 < m and w in fused[j] and 4 + nxt[j + 2] > best:
                     best, op = 4 + nxt[j + 2], 3
                 if i + 1 < n and h == w + exp[i + 1] and 8 + after[j + 1] > best:
                     best, op = 8 + after[j + 1], 4
@@ -160,10 +209,10 @@ def _alinea_detall(exp: list[str], heard: list[str], *, viu: bool = False) -> tu
         while i < n and j < m:
             op = steps[i][j]
             if op == 2:
-                marks[i] = "ok" if exp[i] == heard[j] else "aprox"
+                marks[i] = "ok" if _parell(exp[i], heard[j]) == 2 else "aprox"
                 spans[i] = (j, j + 1)
             elif op == 3:
-                marks[i] = "aprox"
+                marks[i] = "ok" if exp[i] == fused[j][1] else "aprox"
                 spans[i] = (j, j + 2)
             elif op == 4:
                 marks[i] = "aprox"
@@ -178,30 +227,11 @@ def _alinea_detall(exp: list[str], heard: list[str], *, viu: bool = False) -> tu
     nxt_g = nxt_c = after_c = [0] * (m + 1)
     for i in reversed(range(n)):
         w = exp[i]
-        lw = len(w)
-        key = _so(w)
-        key_ca = _so_catala(w)
         row_g, row_c = [0] * (m + 1), [0] * (m + 1)
         for j in reversed(range(m)):
             h = heard[j]
-            score = 0
-            if w == h:
-                score = 10
-            else:
-                lh = h_lens[j]
-                if lw >= 3 and lh >= 3 and lw <= 48 and lh <= 48:
-                    if (
-                        key == sounds[j]
-                        or key_ca == sounds_ca[j]
-                        or _es_variant_vocal_o_ny(w, h)
-                        or (
-                            -2 <= lw - lh <= 2
-                            and 8 * sum(1 for ch in w if ch in h_sets[j]) >= 3 * (lw + lh)
-                            and SequenceMatcher(None, w, h).ratio() >= 0.75
-                        )
-                    ):
-                        score = 4
-            can_split = j + 1 < m and w == h + heard[j + 1]
+            score = (0, 4, 10)[_parell(w, h)]
+            can_split = j + 1 < m and w in fused[j]
             can_join = i + 1 < n and h == w + exp[i + 1]
             for cont, row in ((0, row_g), (1, row_c)):
                 bonus = 2 if cont else 0
@@ -220,11 +250,11 @@ def _alinea_detall(exp: list[str], heard: list[str], *, viu: bool = False) -> tu
     while i < n and j < m:
         op = steps2[cont][i][j]
         if op == 2:
-            marks[i] = "ok" if exp[i] == heard[j] else "aprox"
+            marks[i] = "ok" if _parell(exp[i], heard[j]) == 2 else "aprox"
             spans[i] = (j, j + 1)
             cont = 1
         elif op == 3:
-            marks[i] = "aprox"
+            marks[i] = "ok" if exp[i] == fused[j][1] else "aprox"
             spans[i] = (j, j + 2)
             cont = 1
         elif op == 4:
@@ -440,7 +470,7 @@ def alinea(esperat: str, sentit: str, tolerancia: float = TOLERANCIA, suport: st
     pairs = [(w, n) for w in esperat.split() if (n := normalitza(w))]
     words = [w for w, _ in pairs]
     exp = [n for _, n in pairs]
-    heard = [n for w in sentit.split() if (n := normalitza(w))][:3 * len(exp) + 12]
+    heard = _sentits(sentit, exp)
     estat, spans = _alinea_detall(exp, heard, viu=False)
     encerts = sum(e != "falta" for e in estat)
     total = len(exp)
@@ -515,7 +545,7 @@ def segueix(esperat: str, sentit: str) -> dict:
     pairs = [(w, n) for w in esperat.split() if (n := normalitza(w))]
     words = [w for w, _ in pairs]
     exp = [n for _, n in pairs]
-    heard = [n for w in sentit.split() if (n := normalitza(w))][:3 * len(exp) + 12]
+    heard = _sentits(sentit, exp)
     marks, spans = _alinea_detall(exp, heard, viu=True)
     estat, last = _accepta_runs(exp, marks)
     encerts = sum(e in ("ok", "aprox") for e in estat)

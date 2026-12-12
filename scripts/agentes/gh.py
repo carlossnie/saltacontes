@@ -109,7 +109,7 @@ class GitHub:
         if nombre in self._etiquetas_vistas:
             return
         from modelo import LABEL_COLORS
-        color = color or LABEL_COLORS.get(nombre) or ("bfd4f2" if nombre.startswith(("agente:", "revisa:"))
+        color = color or LABEL_COLORS.get(nombre) or ("bfd4f2" if nombre.startswith(("agente:", "revisa:", "pregunta:"))
                                                      else "ededed")
         try:
             self.api("repos/{repo}/labels", "POST", {"name": nombre, "color": color})
