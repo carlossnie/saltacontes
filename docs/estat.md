@@ -42,7 +42,7 @@ _Update it whenever a flow starts or stops working; the master and the people pr
 - **Jocs**: pinned multiple-choice questions; review list of looked-up and missed words with «Escolta».
 - **Mestres**: per class code, per child: sentences read, words/minute, comprehension, looked up, stuck at.
 - **Google Classroom** (`frontend/comu/classroom.js`): plain «Share to Classroom» links, no OAuth, no Google script.
-  Teacher (Mestres): share the class library (material), announce the class code, publish a class-level summary
+  Teacher (Mestres, «Classroom» tab): share the class library (material), announce the class code (login link), publish a class-level summary
   (totals + most-stuck words, no child named), and a reading plan: assigned tales grouped by level, one a week, one
   assignment each, plus a per-level library link (`biblioteca.html?nivell=`). Pupil: «Lliura a Classroom» at the end
   of a tale (Llegir), of all questions (Jocs), of the talk (Parlar) and in Escriure, where the story travels in the

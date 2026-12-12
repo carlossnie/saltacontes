@@ -21,7 +21,7 @@ vendor any library into the folder that uses it (the demo must work without CDNs
 | `galeria/` | Review pages (not a feature): `index.html` plays the demo tale and every action in any style; `cataleg.html` shows every character and place still |
 | `llegir/` `escriure/` `jocs/` `mestre/` `parlar/` `familia/` | One page per feature: `index.html` + `<feature>.js` |
 | `llegir/biblioteca.*` | Library (home's 📖 Llegir): tales with level and pages read, assigned first; opens `llegir/index.html?conte=<id>` |
-| `mestre/mestre.css` | Teacher report layout: stacked cards under 800 px, print CSS (no navigation) for paper/PDF |
+| `mestre/` | Espai del mestre (brand of `entrar/`): classes in `localStorage.mestre_classes`, tabs Resum / Alumnes (roster, alerts, sortable table, CSV) / Contes assignats, and a child's file (evolution chart, tales, words, next step, NA/AS/AN/AE assessment). Cards stack under 900 px; print CSS prints the open panel |
 
 ## Rules
 - **No inline scripts** (CSP in `backend/app/core/security.py`): JS in `.js` files; inline `style` is fine. A page that
