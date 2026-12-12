@@ -55,13 +55,9 @@ function colocaNen(geo) {
   if (!nen || !geo) return;
   const t = taula.getBoundingClientRect();
   const rect = llibre?.obert() || !geo.portada ? geo.cos : geo.portada;
-  if (geo.unaPagina) {
-    // one page: small, standing on the floor between the options and the next arrow
-    const mida = Math.round(Math.max(56, Math.min(84, geo.nav.height + 8)));
-    nen.mesura(mida);
-    nen.posa({ x: geo.nav.left - t.left + geo.nav.width * 0.72, y: Math.max(0, t.bottom - geo.nav.bottom), mirant: "front" });
-    return;
-  }
+  // #458 one page (phone portrait): the book takes the whole table, the boy steps aside (llegir.css hides him)
+  taula.classList.toggle("sense-nen", Boolean(geo.unaPagina));
+  if (geo.unaPagina) return;
   // in the margin right of the book, as tall as fits (his drawing is about half as wide as tall)
   const marge = t.right - rect.right - 8;
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
@@ -333,12 +329,44 @@ function posa() {
   permetGir();
 }
 
+let convidat = -1; // the page whose forward corner already invited the child once
 function permetGir() {
   if (!llibre || !conte) return;
   const n = conte.pagines.length;
   const pot = lliure || llegides.has(pg) || alFinal();
   llibre.permet({ enrere: pg > 0, endavant: !alFinal() && pot });
   llibre.progres(Math.min(1, pg / n));
+  // the page was just read: the forward corner waves once (lower-right, like a real book)
+  if (!lliure && pot && !alFinal() && convidat !== pg && llegides.has(pg)) {
+    convidat = pg;
+    const c = llibre.fletxes.endavant;
+    c.classList.remove("convida");
+    void c.offsetWidth;
+    c.classList.add("convida");
+    setTimeout(() => c.classList.remove("convida"), 3400);
+  }
+}
+
+// #458 a forward tap on a page still to read: say why, kindly, and point at what to do (the red words or the mic)
+function girBloquejat() {
+  if (girant || lliure || !conte || alFinal()) return;
+  const c = llibre.fletxes.endavant;
+  c.classList.remove("tremola");
+  void c.offsetWidth;
+  c.classList.add("tremola");
+  setTimeout(() => c.classList.remove("tremola"), 500);
+  const fets = !pronunciacio ? enganxats.get(i) : null;
+  const enRepas = Boolean(fets && fets.size);
+  const text = !micro.disabled && micro.dataset.estat === "escolta"
+    ? "Quan acabis de llegir, passarem la pàgina."
+    : enRepas ? "Primer digues les paraules vermelles 🎤" : "Primer llegeix la pàgina en veu alta 🎤";
+  $("missatge").textContent = text;
+  anuncia(text);
+  nen?.reacciona("anima");
+  if (!movimentReduit() && !micro.disabled) {
+    micro.animate([{ transform: "scale(1)" }, { transform: "scale(1.14)" }, { transform: "scale(.96)" }, { transform: "scale(1)" }],
+      { duration: 620, easing: "ease-out" });
+  }
 }
 
 // Free mode: the whole page is shown and its scene plays at once; the arrows are always open.
@@ -1038,6 +1066,7 @@ llibre = muntaLlibre($("llibre"), {
   portada: conte ? { src: conte.portada, titol: conte.titol, autor: conte.autor } : null,
   etiqueta: conte ? `El llibre «${conte.titol}»` : "Llibre",
   onPassa: (dir) => { if (!girant && !$("llegeix").disabled) gira(dir); },
+  onBloquejat: () => girBloquejat(),
   onMida: (geo) => colocaNen(geo),
 });
 if (conte) $("llibre").style.setProperty("--tapa-color", colorTapa(conte.id));

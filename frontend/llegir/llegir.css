@@ -15,8 +15,10 @@ body.lector { --digues: hsl(4 74% 38%); }
 .taula { position: relative; flex: 1; min-height: 0; display: flex; justify-content: center; overflow-x: clip;
   padding: var(--e2) max(var(--e4), env(safe-area-inset-right)) max(var(--e3), env(safe-area-inset-bottom)) max(var(--e4), env(safe-area-inset-left)); }
 .lector :is(button, a, label) { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-/* the box the book fits in: about 82 % of the width, the boy stands in the margin on the right */
-.llibre-lector { width: min(82%, 118rem); height: 100%; }
+/* the box the book fits in (#458: bigger, no bar under it): about 90 % of the width, the boy stands in the margin on
+   the right; on one page (phone portrait) the book takes the whole table and the boy steps aside */
+.llibre-lector { width: min(90%, 124rem); height: 100%; }
+.taula.sense-nen > .personatge { display: none; }
 .lector .personatge { z-index: 14; }
 /* the page contents start outside the book and are moved in by llegir.js */
 body > .pagina-esquerra, body > .pagina-dreta, body > .opcions-lectura { display: none; }
@@ -41,6 +43,7 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .opcions-lectura { display
 /* ── right page: the text, then the mic ── */
 .pagina-dreta { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--e2); container-type: size;
   padding: clamp(.9rem, 7.5%, 3rem) clamp(.9rem, 8%, 3.2rem) clamp(.7rem, 5%, 2rem) clamp(1.1rem, 11%, 3.8rem); }
+.llibre[data-pagines="2"] .pagina-dreta { padding-top: max(clamp(.9rem, 7.5%, 3rem), 3.4rem); } /* clear of the options button */
 .llibre[data-pagines="1"] .pagina-dreta { padding: var(--e3) var(--e3) var(--e2) var(--e4); }
 .llibre[data-pagines="1"] .pagina-esquerra { padding: var(--e4) var(--e4) var(--e1); }
 .text-pagina { position: relative; flex: 1; min-width: 0; min-height: 0; max-width: 100%; overflow-x: hidden; overflow-y: auto;
@@ -222,11 +225,13 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .opcions-lectura { display
 .fi-botons { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--e2); }
 .classroom { margin: var(--e3) 0 0; display: flex; justify-content: center; }
 
-/* ── options between the arrows ── */
+/* ── options: a small button in the book's top outer corner (#458), the slip unfolds below it ── */
 .opcions-lectura { position: relative; }
-.panell-opcions { position: absolute; bottom: calc(100% + var(--e2)); left: 50%; translate: -50% 0; z-index: 30; width: max-content;
+.opcions-lectura #obre-opcions { background: color-mix(in srgb, var(--full) 88%, transparent); border-radius: 50%; box-shadow: var(--ombra-1); color: var(--tinta); }
+.panell-opcions { position: absolute; top: calc(100% + var(--e2)); right: 0; z-index: 30; width: max-content;
   max-width: min(22rem, 86vw); display: grid; gap: .2rem; padding: var(--e2); background: var(--full); color: var(--tinta);
-  border-radius: 1.1rem 1.4rem 1rem 1.3rem; box-shadow: var(--ombra-2); transform-origin: 50% 100%; }
+  border-radius: 1.1rem 1.4rem 1rem 1.3rem; box-shadow: var(--ombra-2); transform-origin: 100% 0; }
+.llibre[data-rtl="1"] .panell-opcions { right: auto; left: 0; transform-origin: 0 0; }
 [data-moviment="ple"] .panell-opcions:not([hidden]) { animation: llista-obre .26s var(--ease-salt); }
 .opcio { display: flex; align-items: center; gap: var(--e2); min-height: 3rem; padding: .3rem .7rem; border-radius: .7rem; cursor: pointer; font-weight: 600; }
 .opcio:hover { background: var(--girasol-pastel); }
@@ -252,7 +257,6 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .opcions-lectura { display
   .taula { padding-top: var(--e1); padding-bottom: max(var(--e2), env(safe-area-inset-bottom)); }
   .estat-micro { display: none; }
   .micro-zona { width: auto; }
-  .llibre-lector .llibre-centre { left: 0; top: 0; bottom: auto; translate: none; }
 }
 @media (forced-colors: active) { .micro::before { background: ButtonText; } }
 

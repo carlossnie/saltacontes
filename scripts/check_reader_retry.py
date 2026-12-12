@@ -415,7 +415,7 @@ def run_live_kept_retry(br, url: str, mobile: bool, check, shot) -> None:
 
         page.wait_for_timeout(800)
         attempt(3, "document.querySelectorAll('#frase span[data-frase=\"1\"].ok').length >= 5")
-        page.wait_for_function("!document.querySelector('button.passa.endavant').disabled", timeout=5000)
+        page.wait_for_function("(b => !b.disabled && b.getAttribute('aria-disabled') !== 'true')(document.querySelector('button.passa.endavant'))", timeout=5000)
         check(not page.locator("button.passa.endavant").is_disabled(),
               f"live-kept ({tag}): reading the last sentence unlocks the page turn")
         check(not errors, f"live-kept ({tag}): zero console/JS errors ({errors[:3]})")
