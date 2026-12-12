@@ -86,7 +86,7 @@ function ambEnganxats(ws, j) {
  *  show what was read (green/amber) or wait (plain). `cascada`: newly green words paint one after another. */
 function mostraFrase(paraules, opcions) {
   pintaFrase(paraules, opcions);
-  seguiActual();
+  seguiActual(opcions?.j ?? i);
 }
 
 // #274: long pages scroll only the text pane so the current word (confirmed reading or narration, never the provisional
@@ -98,12 +98,13 @@ for (const ev of ["wheel", "touchmove", "pointerdown"]) {
     manualFins = performance.now() + 2500;
   }, { passive: true });
 }
-function seguiActual() {
+let seguida = 0; // sentence last followed, so a resize keeps following the narrated one
+function seguiActual(j = i) {
+  seguida = j;
   const zona = $("text-pagina");
   if (zona.scrollHeight <= zona.clientHeight + 2 || performance.now() < manualFins) return;
-  // while a later sentence is narrated, the sentence being read keeps its own first `.actual` word: follow the narrated one
-  const marcades = $("frase").querySelectorAll("span.actual");
-  const s = $("frase").classList.contains("escoltant") ? marcades[marcades.length - 1] : marcades[0];
+  // follow the `.actual` word of the sentence being painted (narrated or read), not another sentence's own cursor
+  const s = $("frase").querySelector(`span.actual[data-frase="${j}"]`) || $("frase").querySelector("span.actual");
   if (!s) return;
   const z = zona.getBoundingClientRect(), r = s.getBoundingClientRect();
   const linia = r.height || 24, marge = linia * 2.2;
@@ -111,7 +112,7 @@ function seguiActual() {
   const desti = zona.scrollTop + (r.top - z.top) - zona.clientHeight * 0.3;
   zona.scrollTo({ top: Math.max(0, desti), behavior: movimentReduit() ? "auto" : "smooth" });
 }
-addEventListener("resize", () => { manualFins = 0; seguiActual(); });
+addEventListener("resize", () => { manualFins = 0; seguiActual(seguida); });
 
 function pintaFrase(paraules, { j = i, cascada = false } = {}) {
   const cont = $("frase");
