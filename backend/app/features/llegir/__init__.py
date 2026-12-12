@@ -17,9 +17,9 @@ from ...core.context import Context
 from ...core.models import MATXA_VOICES, ModelError
 from ...core.security import heavy
 from ...domain import contes
-from ...domain.alineacio import alinea, segueix
+from ...domain.alineacio import alinea, avalua_paraula, segueix
 from ...domain.progres import PROGRES
-from ...domain.text import tokens
+from ...domain.text import normalitza, tokens
 
 class Pista(BaseModel):
     conte: str
@@ -119,6 +119,37 @@ def router(ctx: Context) -> APIRouter:
         else:
             raise HTTPException(400, "Llegeix la frase en veu alta.")
         return {**segueix(f["text"], sentit), "sentit": sentit}
+
+    @r.post("/api/llegir/practica")
+    async def practica_paraula(conte: str = Form(...), frase: int = Form(...), paraula_idx: int = Form(...),
+                               audio: Optional[UploadFile] = File(None), text: str = Form(""),
+                               escoltada: bool = Form(False), alumne: str = Form("anonim"),
+                               classe: str = Form("DEMO")):
+        """Voluntary single-word practice retry: evaluates one word without restarting the whole sentence."""
+        _, f = _frase(conte, frase)
+        words = [w for w in f["text"].split() if normalitza(w)]
+        if not 0 <= paraula_idx < len(words):
+            raise HTTPException(400, "Aquesta paraula no existeix a la frase.")
+        if audio is not None:
+            data = await read_audio(audio)
+            try:
+                sentit = await transcriu_async(ctx.models.asr, data, audio.content_type or "audio/webm")
+            except ModelError:
+                return asr_unavailable()
+        elif text.strip():
+            sentit = text.strip()[:120]
+        else:
+            raise HTTPException(400, "Digues la paraula en veu alta.")
+        res = avalua_paraula(words[paraula_idx], sentit)
+        PROGRES.alumne(classe, alumne).registra_practica(
+            words[paraula_idx], corregida=res["corregida"], escoltada=escoltada, incert=res["incert"]
+        )
+        missatge = (
+            "Molt bé, ho has aconseguit!" if res["corregida"]
+            else "Anem a poc a poc." if res["incert"]
+            else "Vols tornar-ho a provar?"
+        )
+        return {**res, "sentit": sentit, "missatge": missatge}
 
     @r.post("/api/llegir/pista")
     def demana_pista(p: Pista):
