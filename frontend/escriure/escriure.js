@@ -289,7 +289,8 @@ async function processa() {
     // nickname + class code + page id: the teacher's report counts words and sentences per page (never the text)
     const { alumne, classe } = perfil();
     pg.id ||= Math.random().toString(36).slice(2, 12);
-    const r = await api("/api/escriure/escenes", { json: { text: fr.join("\n"), alumne, classe, pagina: pg.id } });
+    // the server answers within ~10 s (ALIA, else the rules): past 20 s the network is gone, never an endless «Dibuixant…»
+    const r = await api("/api/escriure/escenes", { timeout: 20000, json: { text: fr.join("\n"), alumne, classe, pagina: pg.id } });
     if (gen !== generacio) return; // the child turned the page meanwhile
     if (!r.ok) {
       $("missatge").textContent = r.error;

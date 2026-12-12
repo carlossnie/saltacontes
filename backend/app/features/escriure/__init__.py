@@ -6,12 +6,17 @@ ALIA turns each sentence into a scene over our catalogue (`escriure_escenes` pro
 
 from __future__ import annotations
 
+import threading
+import time
+import weakref
+from collections import OrderedDict
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from ...core.context import Context
+from ...core.interactive import deadline
 from ...core.llm import ask, ask_json
 from ...core.security import heavy
 from ...domain.cataleg import resum
@@ -24,6 +29,17 @@ from ...domain.progres import PROGRES
 from ...domain.text import frases, normalitza, tokens
 
 MAX_FRASES = 12
+# The child is waiting in front of «Dibuixant la teva frase…»: ALIA gets this long, then the rules draw (12 Dec audit:
+# without it a page waited up to 30 s). A typed sentence takes ALIA ~2 s.
+LLM_S = 10.0
+# The page resends every finished sentence each time (to keep scenes continuous); ALIA only sees sentences it has not
+# answered yet, at most this many per call (a pasted story: older ones are drawn by the rules at once).
+NOVES_MAX = 4
+# ALIA's proposal per (previous sentence, sentence), normalised, one table per model object; None = the model had
+# nothing usable. Process memory, no names or pages: the same sentence after the same one gets the same scene.
+PROPOSTES: "weakref.WeakKeyDictionary[object, OrderedDict[tuple[str, str], Optional[dict]]]" = weakref.WeakKeyDictionary()
+PROPOSTES_MAX = 4000
+_PROPOSTES_LOCK = threading.Lock()
 # Words a children's story never animates (extend with the teachers). Normalised, no accents.
 INADEQUADES = {"merda", "puta", "collons", "cabro", "fotut", "imbecil", "idiota", "gilipolles"}
 
@@ -55,9 +71,7 @@ def escenes(llm, text: str) -> dict:
     text = "\n".join(frases(text)[:MAX_FRASES])
     per_regles, no_entes = regles(text)
     fr = frases(text)
-    peticio = f"Catàleg:\n{resum()}\n\nFrases:\n" + "\n".join(f"{i + 1}. {f}" for i, f in enumerate(fr))
-    data = ask_json(llm, "escriure_escenes", peticio, required=("escenes",), max_tokens=1200)
-    model = data["escenes"] if data and isinstance(data["escenes"], list) else []
+    model = propostes(llm, fr)
     entesos_ = entesos(no_entes)  # size, colour, numbers, weather: code reads them (domain.atributs)
     out, del_model, anterior, dibuixades = [], 0, None, set(entesos_)
     for i, (f, r) in enumerate(zip(fr, per_regles)):
@@ -76,6 +90,39 @@ def escenes(llm, text: str) -> dict:
         anterior = continua(anterior, e)
     no_entes = [w for w in no_entes if normalitza(w) not in dibuixades and not no_dibuixable(w)]
     return {"escenes": [e for e in out if e], "via": "model" if del_model else "regles", "no_entes": no_entes}
+
+
+def te_paraules(frase: str) -> bool:
+    """A sentence with at least one word of two letters or more: «a» or «...» never reach the model."""
+    return any(len(t) >= 2 and t.isalpha() for t in tokens(frase))
+
+
+def propostes(llm, fr: list[str]) -> list[Optional[dict]]:
+    """ALIA's scene proposal for each sentence (None where it had none), asking only for the ones not answered yet,
+    with the sentences just before as context, within `LLM_S`."""
+    claus = [(normalitza(fr[i - 1]) if i else "", normalitza(f)) for i, f in enumerate(fr)]
+    with _PROPOSTES_LOCK:
+        taula = PROPOSTES.setdefault(llm, OrderedDict())
+        falten = [i for i, k in enumerate(claus) if k not in taula]
+    massa, falten = falten[:-NOVES_MAX], [i for i in falten[-NOVES_MAX:] if te_paraules(fr[i])]
+    respostes: dict[int, Optional[dict]] = {i: None for i in massa}
+    if falten:
+        abans = fr[max(0, falten[0] - 3):falten[0]]
+        peticio = (f"Catàleg:\n{resum()}\n\n" + ("Abans:\n" + "\n".join(abans) + "\n\n" if abans else "")
+                   + "Frases:\n" + "\n".join(f"{n + 1}. {fr[i]}" for n, i in enumerate(falten)))
+        token = deadline.set(time.monotonic() + LLM_S)
+        try:
+            data = ask_json(llm, "escriure_escenes", peticio, required=("escenes",), max_tokens=300 * len(falten))
+        finally:
+            deadline.reset(token)
+        if data and isinstance(data["escenes"], list):  # an outage is not remembered: the next sentence asks again
+            respostes |= {i: (data["escenes"][n] if n < len(data["escenes"]) else None) for n, i in enumerate(falten)}
+    with _PROPOSTES_LOCK:
+        for i, p in respostes.items():
+            taula[claus[i]] = p if isinstance(p, dict) else None
+        while len(taula) > PROPOSTES_MAX:
+            taula.popitem(last=False)
+        return [taula.get(k) for k in claus]
 
 
 def router(ctx: Context) -> APIRouter:

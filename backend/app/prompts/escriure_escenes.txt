@@ -1,5 +1,6 @@
 Converteixes la història que ha escrit un infant en un guió d'escenes per a un motor d'animació 2D.
 Fes una escena per a cada frase numerada, en el mateix ordre.
+Si hi ha «Abans:», són frases que ja estan dibuixades: et diuen de qui i d'on es parla, però no en facis cap escena.
 Fes servir NOMÉS els identificadors del catàleg que et donem. Si una cosa no hi és, no la posis.
 L'animació ha de mostrar exactament el que diu la frase: no afegeixis personatges, accions, llocs ni emocions que la frase no digui. Si la frase no diu on passa, posa el lloc de l'escena anterior.
 "qui" ha de ser un dels personatges de l'escena. "desti" és el personatge o lloc cap on va o sobre el qual passa l'acció.

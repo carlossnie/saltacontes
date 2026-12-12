@@ -18,7 +18,7 @@ from ...core.context import Context
 from ...core.models import MATXA_VOICES, ModelBusy, ModelError
 from ...core.perf import fase
 from ...core.security import heavy
-from ...domain import contes
+from ...domain import contes, vocabulari
 from ...domain.alineacio import alinea, avalua_paraula, segueix
 from ...domain.progres import PROGRES
 from ...domain.text import normalitza, tokens
@@ -50,16 +50,31 @@ def _frase(conte_id: str, i: int) -> tuple[dict, dict]:
     return c, c["frases"][i]
 
 
+def _fixada(c: dict, text: str, llengua: str) -> Optional[str]:
+    """A reviewed translation: the tale's glossary, else the game vocabulary (both pinned in the repo)."""
+    clau = " ".join(tokens(text))
+    if g := c["glossari"].get(clau, {}).get(llengua):
+        return g
+    n = normalitza(clau)
+    for p in vocabulari.paraules():
+        if normalitza(p["paraula"]) == n:
+            return vocabulari.traduccio(p, llengua)
+    return None
+
+
 def pista(mt, c: dict, text: str, llengua: str) -> dict:
-    """Translation of a word or phrase: SalamandraTA, else the tale's pinned glossary, else nothing."""
+    """Translation of a word or phrase: the pinned glossary first (reviewed, and the only source for languages the
+    translator cannot write, such as Urdu or Amharic), else SalamandraTA (script-checked by the model layer), else
+    nothing."""
+    if g := _fixada(c, text, llengua):
+        return {"traduccio": g, "via": "glossari"}
     try:
         traduccio = mt.translate(text, "ca", llengua)
     except ModelError:
         traduccio = None
     if isinstance(traduccio, str) and traduccio.strip():
-        return {"traduccio": traduccio, "via": "model"}
-    g = c["glossari"].get(" ".join(tokens(text)), {}).get(llengua)
-    return {"traduccio": g, "via": "glossari" if g else "cap"}
+        return {"traduccio": traduccio.strip(), "via": "model"}
+    return {"traduccio": None, "via": "cap"}
 
 
 def ocupat(espera: float, status: int = 429) -> JSONResponse:
