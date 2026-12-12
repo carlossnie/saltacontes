@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import io
 import logging
+import math
 import re
 import shutil
 import subprocess
@@ -106,4 +107,69 @@ def a_8k(wav_bytes: bytes, rate: int = 8000) -> bytes:
         w.setsampwidth(2)
         w.setframerate(rate)
         w.writeframes(s.tobytes())
+    return buf.getvalue()
+
+
+# Matxa voice level (#283): the TTS WAVs come out quiet and uneven between sentences. Bring every sentence to the
+# same speech level, within bounds: never more than +18 dB, never above -1 dBFS, silence left untouched.
+VEU_RMS_OBJECTIU = 0.14   # active-speech RMS, ≈ -17 dBFS
+VEU_TOSTRE = 0.89         # ceiling, ≈ -1 dBFS
+VEU_GUANY = (0.25, 8.0)   # gain bounds (-12 dB … +18 dB)
+_SILENCI = 0.003          # ≈ -50 dBFS: below this a 20 ms block is a pause, not speech
+
+
+def nivell_veu(s: array) -> tuple[float, float]:
+    """(active-speech RMS, peak) of 16-bit samples, both 0..1. Pauses do not count (a rough ITU-T P.56)."""
+    if not s:
+        return 0.0, 0.0
+    bloc = 441  # ≈ 20 ms at 22.05 kHz; fine at any rate for a level estimate
+    energia, mostres = 0.0, 0
+    for i in range(0, len(s), bloc):
+        b = s[i:i + bloc]
+        e = sum(x * x for x in b)
+        if e / len(b) >= (_SILENCI * 32768) ** 2:
+            energia, mostres = energia + e, mostres + len(b)
+    pic = max(max(s), -min(s)) / 32768
+    return ((energia / mostres) ** 0.5 / 32768 if mostres else 0.0), pic
+
+
+def normalitza_veu(wav: bytes) -> bytes:
+    """Matxa WAV → the same WAV at a steady speech level (bounded gain, soft knee under -1 dBFS, no clipping).
+    Anything that is not 16-bit PCM, cannot be parsed, or is silence is returned unchanged."""
+    try:
+        with wave.open(io.BytesIO(wav)) as w:
+            params, raw = w.getparams(), w.readframes(w.getnframes())
+    except (wave.Error, EOFError, ValueError):
+        return wav
+    if params.sampwidth != 2 or len(raw) < 2:
+        return wav
+    s = array("h", raw[: len(raw) // 2 * 2])
+    rms, pic = nivell_veu(s)
+    if rms == 0.0:
+        return wav
+    guany = min(max(VEU_RMS_OBJECTIU / rms, VEU_GUANY[0]), VEU_GUANY[1])
+    # a few stray peaks may go into the soft knee, the body of the speech may not: bound by the 99.9th percentile
+    ordre = sorted(map(abs, s))
+    p999 = ordre[min(len(s) - 1, int(len(s) * 0.999))] / 32768
+    guany = min(guany, VEU_TOSTRE / max(p999, 1e-9))
+    if abs(guany - 1) < 0.02:
+        return wav
+    sostre, genoll = VEU_TOSTRE * 32767, 0.75 * VEU_TOSTRE * 32767
+    ample = sostre - genoll
+
+    def mostra(x: int) -> int:
+        y = x * guany
+        a = abs(y)
+        if a > genoll:  # smooth knee: approaches the ceiling, never crosses it
+            a = genoll + ample * math.tanh((a - genoll) / ample)
+            y = a if y > 0 else -a
+        return int(round(y))
+
+    out = array("h", map(mostra, s))
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(params.nchannels)
+        w.setsampwidth(2)
+        w.setframerate(params.framerate)
+        w.writeframes(out.tobytes())
     return buf.getvalue()
