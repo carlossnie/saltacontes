@@ -43,7 +43,7 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   size/colour/number, negation, night and weather on their pages (`domain/rica.py`, shared with Escriure). Literary
   sentences still give some odd stickers (a 💔 for «desolat» was fixed by hand); «El drac petit» now shows a small dragon,
   as its text says.
-- **Jocs**: pinned multiple-choice questions; review list of looked-up and missed words with «Escolta».
+- **Jocs (#203)**: four general vocabulary games on 40 everyday words: «Troba-la a l'escena» (Matxa says a word, the child taps it in an animated scene), «Pont de llengües» (Catalan ↔ home language), «Memory parlant» (picture ↔ word, every card speaks), «Completa la frase» (the missing word is parsed and animated like Escriure). Words to review come first; results reach the teacher (`jocs`, `paraules_practicades`). The per-tale comprehension questions are off the page (API kept), so the report's comprehension stays empty unless another screen uses them.
 - **Mestres**: per class code, per child: sentences read, words/minute, comprehension, looked up, stuck at.
 - **Teacher report on classic metrics (#181):** words correct per minute with its weekly growth and the XTEC
   orientative benchmark of the class's course, accuracy levels (≥97/90-96/<90 %), literal vs inferential comprehension,

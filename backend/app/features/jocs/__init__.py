@@ -1,6 +1,9 @@
-"""Jocs: comprehension questions per tale and review of the words the child looked up or missed.
+"""Jocs: general vocabulary games (#203) and review of the words the child looked up or missed.
 
-Questions are pinned in each tale (literal and inference, human-reviewed). API: docs/API.md#jocs.
+The page plays four games on `vocabulari` (everyday words with an emoji and translations: pinned, else SalamandraTA):
+find the word in an animated scene, match Catalan with the home language, a talking memory, and complete a sentence
+(parsed and animated like Escriure). The per-tale comprehension questions stay in the API (pinned in each tale,
+human-reviewed) but the page no longer shows them. API: docs/API.md#jocs.
 """
 
 from __future__ import annotations
@@ -9,8 +12,22 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from ...core.context import Context
-from ...domain import contes
+from ...core.models import ModelError
+from ...domain import contes, vocabulari
+from ...domain.contes import LLENGUES
 from ...domain.progres import PROGRES
+
+JOCS = ("troba", "pont", "memory", "completa")
+TRADUIDES: dict[tuple[str, str], str | None] = {}  # (word, language) -> SalamandraTA translation, once per word
+
+
+class Partida(BaseModel):
+    joc: str
+    encerts: int = 0
+    intents: int = 0
+    paraules: list[str] = []  # words practised (Catalan, from the game vocabulary only)
+    alumne: str = "anonim"
+    classe: str = "DEMO"
 
 
 class Resposta(BaseModel):
@@ -43,6 +60,36 @@ def router(ctx: Context) -> APIRouter:
         ok = p.opcio == qs[p.pregunta]["correcta"]
         PROGRES.alumne(p.classe, p.alumne).registra_resposta(qs[p.pregunta].get("tipus", "literal"), ok)
         return {"correcta": ok, "solucio": qs[p.pregunta]["correcta"]}
+
+    def tradueix(p: dict, llengua: str) -> str | None:
+        t = vocabulari.traduccio(p, llengua)
+        if t or llengua == "ca" or ctx.models.mt.name == "mock":
+            return t
+        clau = (p["paraula"], llengua)
+        if clau not in TRADUIDES:
+            try:
+                TRADUIDES[clau] = (ctx.models.mt.translate(p["paraula"], "ca", llengua) or "").strip()[:60] or None
+            except ModelError:
+                return None  # not cached: try again next time
+        return TRADUIDES[clau]
+
+    @r.get("/api/jocs/vocabulari")
+    def vocab(llengua: str = "es", alumne: str = "anonim", classe: str = "DEMO"):
+        a = PROGRES.busca(classe, alumne)
+        repassar = set(a.consultades) | set(a.encallades) if a else set()
+        llengua = llengua if llengua in LLENGUES else "es"
+        return {"llengua": llengua, "nom_llengua": LLENGUES[llengua], "paraules": [
+            {"paraula": p["paraula"], "tipus": p["tipus"], "emoji": p["emoji"], "traduccio": tradueix(p, llengua),
+             "repassar": p["paraula"] in repassar} for p in vocabulari.paraules()]}
+
+    @r.post("/api/jocs/partida")
+    def partida(p: Partida):
+        if p.joc not in JOCS:
+            raise HTTPException(422, "Aquest joc no existeix.")
+        conegudes = {x["paraula"] for x in vocabulari.paraules()}
+        PROGRES.alumne(p.classe, p.alumne).registra_joc(
+            p.joc, max(0, min(p.encerts, 50)), max(0, min(p.intents, 100)), [w for w in p.paraules if w in conegudes][:20])
+        return {"ok": True}
 
     @r.get("/api/jocs/repas")
     def repas(alumne: str = "anonim", classe: str = "DEMO"):
