@@ -50,3 +50,26 @@ def test_report_text_has_nicknames_and_numbers_only():
                              "no_enteses": 0, "t": 0})
     t = text_informe("CR3")
     assert "Aya" in t and "100 paraules correctes/minut" in t and "Escriptura: 12 paraules en 2 frases" in t
+
+
+def test_homework_goes_to_classroom_with_its_group_and_due_date():
+    c = connectat("CR4")
+    cursos = c.get("/api/classroom/cursos").json()["cursos"]
+    c.post("/api/classroom/vincula", json={"classe": "CR4", "curs_id": cursos[0]["id"]})
+    c.post("/api/mestre/grups", json={"classe": "CR4", "grups": ["Verd"], "alumnes": {}})
+    d = c.post("/api/mestre/tasques", json={"classe": "CR4", "conte": "drac-petit", "grup": "Verd",
+                                           "data": "2030-01-15", "nota": "Fixa't en el final."}).json()["tasca"]
+    t = c.post("/api/classroom/tasca", json={"classe": "CR4", "tasca": d["id"]}).json()["tasca"]
+    assert t["titol"].startswith("Grup Verd · Llegim:")
+    assert c.post("/api/classroom/tasca", json={"classe": "CR4", "tasca": "nope"}).status_code == 404
+    deure = c.get("/api/mestre/tasques", params={"classe": "CR4"}).json()["tasques"][0]
+    assert deure["classroom"]["estat"] == "PUBLISHED"
+
+
+def test_google_body_carries_the_due_date():
+    from app.core.classroom import GoogleClassroom, Sessio
+    g = GoogleClassroom("id", "secret")
+    enviat = {}
+    g._crida = lambda s, metode, path, json=None, **kw: enviat.update(json) or {"id": "1", "state": "PUBLISHED"}
+    g.crea_tasca(Sessio(), "c1", titol="T", descripcio="D", enllac="http://x", data="2030-01-15")
+    assert enviat["dueDate"] == {"year": 2030, "month": 1, "day": 15} and enviat["dueTime"] == {"hours": 21, "minutes": 59}

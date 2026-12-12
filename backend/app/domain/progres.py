@@ -7,6 +7,7 @@ report.
 from __future__ import annotations
 
 import time
+import uuid
 from collections import Counter
 from dataclasses import dataclass, field
 from statistics import median
@@ -209,6 +210,8 @@ class Progres:
         self._llistes: dict[str, list[str]] = {}  # class code -> nicknames the teacher expects (roster)
         self._valoracions: dict[tuple[str, str], dict] = {}  # (class, nickname) -> teacher's assessment
         self._cursos: dict[str, str] = {}  # class code -> school year (1r…6è), for the orientative benchmarks
+        self._grups: dict[str, dict] = {}  # class code -> {"grups": [name, …], "alumnes": {nickname: group}}
+        self._tasques: dict[str, list[dict]] = {}  # class code -> homework: a tale for the class or a group, due date
         self._lock = Lock()
 
     @staticmethod
@@ -281,8 +284,59 @@ class Progres:
         with self._lock:
             return self._cursos.get(self._clau(classe, "x")[0])
 
+    def posa_grups(self, classe: str, grups: list[str], alumnes: dict[str, str]) -> dict:
+        """Replace the class's groups (≤ 8 names) and who is in each (unknown groups dropped)."""
+        c = self._clau(classe, "x")[0]
+        noms = [g for g in dict.fromkeys(g.strip()[:30] for g in grups) if g][:8]
+        membres = {self._clau(c, n)[1]: g.strip()[:30] for n, g in alumnes.items() if n.strip() and g.strip()[:30] in noms}
+        with self._lock:
+            self._grups[c] = {"grups": noms, "alumnes": membres}
+        return {"grups": list(noms), "alumnes": dict(membres)}
+
+    def grups(self, classe: str) -> dict:
+        with self._lock:
+            g = self._grups.get(self._clau(classe, "x")[0], {"grups": [], "alumnes": {}})
+            return {"grups": list(g["grups"]), "alumnes": dict(g["alumnes"])}
+
+    def grup(self, classe: str, alumne: str) -> Optional[str]:
+        """The child's group, matching the nickname in any case."""
+        nom = self._clau(classe, alumne)[1].lower()
+        return next((g for n, g in self.grups(classe)["alumnes"].items() if n.lower() == nom), None)
+
+    def afegeix_tasca(self, classe: str, tasca: dict) -> dict:
+        c = self._clau(classe, "x")[0]
+        with self._lock:
+            ll = self._tasques.setdefault(c, [])
+            t = {**tasca, "id": uuid.uuid4().hex[:10], "creada": round(time.time()),
+                 "classroom": None}
+            ll.insert(0, t)
+            del ll[60:]
+            return dict(t)
+
+    def tasques(self, classe: str) -> list[dict]:
+        with self._lock:
+            return [dict(t) for t in self._tasques.get(self._clau(classe, "x")[0], [])]
+
+    def actualitza_tasca(self, classe: str, id_: str, **canvis) -> Optional[dict]:
+        with self._lock:
+            for t in self._tasques.get(self._clau(classe, "x")[0], []):
+                if t["id"] == id_:
+                    t.update(canvis)
+                    return dict(t)
+        return None
+
+    def esborra_tasca(self, classe: str, id_: str) -> bool:
+        c = self._clau(classe, "x")[0]
+        with self._lock:
+            ll = self._tasques.get(c, [])
+            n = len(ll)
+            self._tasques[c] = [t for t in ll if t["id"] != id_]
+            return len(self._tasques[c]) < n
+
     def esborra(self) -> None:
         with self._lock:
+            self._grups.clear()
+            self._tasques.clear()
             self._cursos.clear()
             self._d.clear()
             self._assignats.clear()

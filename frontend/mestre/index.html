@@ -68,6 +68,7 @@
       <div class="eines no-imprimir">
         <nav class="pestanyes" role="tablist" aria-label="Seccions">
           <button type="button" role="tab" id="tab-resum" data-panell="p-resum" aria-controls="p-resum" aria-selected="true">Resum</button>
+          <button type="button" role="tab" id="tab-tasques" data-panell="p-tasques" aria-controls="p-tasques" aria-selected="false">Tasques <span class="comptador" id="n-tasques"></span></button>
           <button type="button" role="tab" id="tab-alumnes" data-panell="p-alumnes" aria-controls="p-alumnes" aria-selected="false">Alumnes <span class="comptador" id="n-alumnes"></span></button>
           <button type="button" role="tab" id="tab-contes" data-panell="p-contes" aria-controls="p-contes" aria-selected="false">Contes assignats <span class="comptador" id="n-contes"></span></button>
           <button type="button" role="tab" id="tab-classroom" data-panell="p-classroom" aria-controls="p-classroom" aria-selected="false">Classroom</button>
@@ -90,6 +91,10 @@
           <span id="barem" class="nota"></span>
         </div>
         <div id="kpis" class="kpis"></div>
+        <article class="targeta" id="resum-tasques" hidden>
+          <div class="fila entre"><h3>Tasques en curs</h3><button type="button" class="boto-text no-imprimir" id="veure-tasques">Veure-les totes</button></div>
+          <ul id="resum-tasques-llista" class="tasques-mini"></ul>
+        </article>
         <div class="dues">
           <article class="targeta">
             <h3>Qui necessita una mirada</h3>
@@ -129,6 +134,31 @@
         </details>
       </section>
 
+      <!-- Tasques: homework with a due date, for the class or a group, followed child by child -->
+      <section id="p-tasques" role="tabpanel" aria-labelledby="tab-tasques" class="panell" hidden>
+        <article class="targeta no-imprimir nova-tasca">
+          <h3>Nova tasca de lectura</h3>
+          <form id="form-tasca" class="graella-tasca">
+            <label>Conte <select id="tasca-conte" required></select></label>
+            <label>Per a <select id="tasca-grup"><option value="">Tota la classe</option></select></label>
+            <label>Data de lliurament <input id="tasca-data" type="date"></label>
+            <label class="ample">Indicació per als infants (opcional) <input id="tasca-nota" maxlength="300" placeholder="Per exemple: fixa't en com acaba el conte"></label>
+            <label class="interruptor" id="tasca-cr-caixa" hidden><input type="checkbox" id="tasca-cr" checked> Publica-la també a Classroom</label>
+            <button class="boto boto-petit">Crea la tasca</button>
+          </form>
+          <p class="nota">El conte surt primer a la biblioteca dels infants, amb la data. Una tasca està feta quan l'infant ha llegit totes les pàgines.</p>
+        </article>
+        <div class="fila filtres no-imprimir">
+          <select id="filtre-tasques" aria-label="Quines tasques">
+            <option value="actives">En curs</option>
+            <option value="vencudes">Data passada</option>
+            <option value="totes">Totes</option>
+          </select>
+        </div>
+        <p id="tasques-buit" class="targeta buit">Encara no hi ha tasques. Crea'n una a dalt: tria un conte, per a qui és i per a quan.</p>
+        <div id="llista-tasques" class="tasques"></div>
+      </section>
+
       <!-- Alumnes -->
       <section id="p-alumnes" role="tabpanel" aria-labelledby="tab-alumnes" class="panell" hidden>
         <div class="targeta no-imprimir">
@@ -138,6 +168,18 @@
           </form>
           <p class="nota">Així veus també qui encara no ha llegit. Cada infant entra amb el seu sobrenom i el codi de la classe.</p>
         </div>
+        <div class="targeta no-imprimir grups-caixa">
+          <div class="fila entre">
+            <h3>Grups</h3>
+            <button type="button" class="boto-contorn boto-petit" id="suggereix-grups" title="Agrupa segons com llegeixen: sols, amb suport o amb textos més fàcils">✨ Suggereix grups per nivell</button>
+          </div>
+          <div id="grups" class="xips"></div>
+          <form id="form-grup" class="fila">
+            <input id="nou-grup" maxlength="30" placeholder="Nom del grup (p. ex. Dracs)" aria-label="Nom del grup nou">
+            <button class="boto-contorn boto-petit">+ Afegeix el grup</button>
+          </form>
+          <p class="nota">Tria el grup de cada infant a la taula. Pots donar tasques a un sol grup.</p>
+        </div>
         <div class="fila filtres no-imprimir">
           <input id="cerca" type="search" placeholder="Cerca un alumne…" aria-label="Cerca un alumne" autocomplete="off">
           <select id="filtre" aria-label="Filtra els alumnes">
@@ -145,7 +187,9 @@
             <option value="atencio">Necessiten una mirada</option>
             <option value="sense">Encara no han llegit</option>
             <option value="be">Sense alertes</option>
+            <option value="tasques">Amb tasques pendents</option>
           </select>
+          <select id="filtre-grup" aria-label="Filtra per grup"><option value="">Tots els grups</option></select>
         </div>
         <p id="buit" class="targeta buit" hidden>Encara no hi ha alumnes en aquesta classe. Afegeix-los a dalt o comparteix el codi perquè entrin.</p>
         <div class="taula-caixa"><table id="informe" class="taula"></table></div>
@@ -214,6 +258,10 @@
         </div>
         <div id="fitxa-kpis" class="kpis"></div>
         <article class="targeta recomanacio"><h3>Proper pas suggerit</h3><p id="fitxa-recomanacio"></p></article>
+        <article class="targeta" id="fitxa-tasques-caixa" hidden>
+          <h3>Tasques</h3>
+          <ul id="fitxa-tasques" class="tasques-mini"></ul>
+        </article>
         <div class="dues">
           <article class="targeta">
             <h3>Evolució lectura a lectura</h3>

@@ -24,7 +24,7 @@ repo root: `python -m pytest -q tests`. Endpoint shapes: `docs/API.md` (read it 
 | `features/llegir/` | Tales, reading attempt (audio or typed), hints (SalamandraTA → glossary) | Reading flow |
 | `features/escriure/` | Story → scenes (`escriure_escenes` + `valida`, rules fallback), word filter | Writing flow |
 | `features/jocs/` | Pinned questions, answers, review words | Games |
-| `features/mestre/` | Class report, roster, rule-based alerts and next step, teacher's assessment | Teacher view |
+| `features/mestre/` | Class report, roster, groups, homework with due dates (tracked per child), rule-based alerts and next step, teacher's assessment | Teacher view |
 | `features/classroom/` | Google Classroom link: sign-in, link class ↔ course, publish tale, teacher-only report draft (`docs/classroom.md`) | Classroom |
 | `features/familia/` | One child's read-only report (nickname + class code) | Family view |
 | `features/parlar/` | Retell a tale to its character, 2-3 questions, kind feedback (ALIA, rules fallback) | Speaking flow |
