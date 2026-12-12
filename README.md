@@ -249,7 +249,7 @@ entregada.
 
 L'inventari de drets dels 226 contes i de les portades és a [`docs/entrega/atribucions.md`](docs/entrega/atribucions.md).
 Els noms catalans dels emojis (`emoji_ca.json`) provenen d'Unicode CLDR (Unicode License v3). Les tipografies Andika,
-Bagel Fat One i Lato tenen llicència OFL ([`frontend/comu/fonts/`](frontend/comu/fonts/)).
+Bagel Fat One, Lato i Playwrite ES tenen llicència OFL ([`frontend/comu/fonts/`](frontend/comu/fonts/)).
 
 ---
 

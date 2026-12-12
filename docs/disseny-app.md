@@ -406,7 +406,7 @@ Values the settings page writes (pages read them with `ajust(k)` or the `<html>`
 | `midaInterficie` | `petita` \| `normal` \| `gran` | `--escala-ui` (root font size) |
 | `midaText` | 1–5 | `--escala-text` (`--cos`, `--lectura`) |
 | `interlineat`, `espaiLletres`, `espaiParaules` | 1.4–2.2, 0–0.12 em, 0–0.4 em | `--interlineat`, `--espai-*` (body) |
-| `lletra` | `andika` \| `pal` \| `dislexia` | `data-lletra` (`pal`: every text in capitals, `comu/lletra.css`) |
+| `lletra` | `andika` \| `pal` \| `lligada` \| `dislexia` | `data-lletra` (`comu/lletra.css`: `pal` every text in capitals, `lligada` Playwrite ES joined school handwriting) |
 | `contrast`, `regla`, `cursorGran`, `textures`, `celebracions`, `personatge`, `modeSimple` | boolean | `data-contrast`, `data-regla` (ruler made by `tema.js`), `data-cursor`, `data-textures`, `data-celebracions`, `data-personatge`, `data-simple` |
 | `moviment` | `auto` \| `redueix` \| `ple` | `data-moviment` |
 | `velocitat` | 0.5–1.5 | `--velocitat` (the character's clock) |

@@ -1,6 +1,18 @@
-/* «Lletra de pal» (setting accessibilitat.lletra = "pal", put on <html data-lletra> by comu/tema.js): every text in
-   capitals for children who only read uppercase so far. Visual only (text-transform): textContent, reading tracking
-   and what the child types stay as they are. Imported by tactil.css, so it reaches every page. */
+/* Reading fonts of the setting accessibilitat.lletra, put on <html data-lletra> by comu/tema.js. Imported by
+   tactil.css, so it reaches every page (paper pages read --lletra, the old comu.css pages set body directly).
+
+   «Lletra de pal» (pal): every text in capitals for children who only read uppercase so far. Visual only
+   (text-transform): textContent, reading tracking and what the child types stay as they are.
+   «Lletra lligada» (lligada): Playwrite ES (SIL OFL, TypeTogether, vendored and subset to Latin in comu/fonts/), the
+   joined school handwriting taught in Spain. Its x-height is small, so font-size-adjust brings it to Andika's;
+   buttons and form chrome keep Andika so the controls stay easy to scan, titles keep --titol. `html[...]` because this file loads before marca.css sets --lletra on :root. */
+@font-face { font-family: "Playwrite ES"; font-weight: 100 400; font-display: swap;
+  src: url("/static/comu/fonts/playwrite-es-latin.woff2") format("woff2"); }
+
 [data-lletra="pal"] body { text-transform: uppercase; }
 /* the brand mark keeps its shape */
 [data-lletra="pal"] .logo { text-transform: none; }
+
+html[data-lletra="lligada"] { --lletra: "Playwrite ES", "Andika", system-ui, sans-serif; }
+html[data-lletra="lligada"] body { font-family: var(--lletra); font-size-adjust: ex-height .5; }
+html[data-lletra="lligada"] :is(button, select, input:not([type="text"]), .boto, .xip) { font-family: "Andika", system-ui, sans-serif; }

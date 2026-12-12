@@ -189,7 +189,7 @@ const OPCIONS_ACC = [
   ["interlineat", "Espai entre línies", [[1.4, "Juntes"], [1.7, "Normal"], [1.9, "Separades"], [2.2, "Molt separades"]], Number],
   ["espaiLletres", "Espai entre lletres", [[0, "Normal"], [0.04, "Una mica"], [0.08, "Més"], [0.12, "Molt"]], Number],
   ["espaiParaules", "Espai entre paraules", [[0, "Normal"], [0.15, "Una mica"], [0.25, "Més"], [0.4, "Molt"]], Number],
-  ["lletra", "Tipus de lletra", [["andika", "Andika"], ["pal", "Lletra de pal (majúscules)"], ["dislexia", "Lletra espaiada (dislèxia)"]], String],
+  ["lletra", "Tipus de lletra", [["andika", "Andika"], ["pal", "Lletra de pal (majúscules)"], ["lligada", "Lletra lligada (escolar)"], ["dislexia", "Lletra espaiada (dislèxia)"]], String],
   ["moviment", "Animacions", [["auto", "Com l'aparell"], ["redueix", "Menys moviment"], ["ple", "Tot el moviment"]], String],
   ["contrast", "Contrast alt", "interruptor"],
   ["regla", "Regle de lectura: una franja segueix el ratolí o el dit", "interruptor"],
