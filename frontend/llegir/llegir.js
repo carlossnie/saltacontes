@@ -6,7 +6,7 @@
 import { $, api, perfil, veu, mantenPerGravar } from "/static/comu/api.js";
 import { pinta } from "/static/comu/escena.js";
 import { botoLliura, demanaNom, enllacSaltacontes } from "/static/comu/classroom.js";
-import { aplicaParcial, confirmadesViu, creaSeguiment, decideixRepas, esParaula, lecturaCompleta, vistaFinalPronunciacio, vistaSeguiment } from "/static/llegir/seguiment.js";
+import { aplicaParcial, confirmadesViu, creaSeguiment, decideixFinal, decideixRepas, esParaula, MAX_FALLADES, lecturaCompleta, vistaFinalPronunciacio, vistaSeguiment } from "/static/llegir/seguiment.js";
 import { muntaLlibre } from "/static/comu/llibre.js";
 import { muntaCapcalera, LLENGUES } from "/static/comu/capcalera.js";
 import { crearPersonatge } from "/static/comu/personatge.js";
@@ -40,6 +40,7 @@ const vistes = new Map();        // `${pg}:${frase}` → [{ text, estat }]
 const enganxats = new Map();     // frase → Set of word positions already read right (kept across retries)
 const llegides = new Set();      // pages read
 const intents = new Map();       // frase → attempts
+const fallades = new Map();      // frase → failed requests in a row (ASR down): the fallback lets the child go on
 
 // ── the book, the header, the boy ───────────────────────────────────────────────────────────────────────────────────
 muntaCapcalera(document.querySelector(".capcalera"), {
@@ -54,13 +55,9 @@ function colocaNen(geo) {
   if (!nen || !geo) return;
   const t = taula.getBoundingClientRect();
   const rect = llibre?.obert() || !geo.portada ? geo.cos : geo.portada;
-  if (geo.unaPagina) {
-    // one page: small, standing on the floor between the options and the next arrow
-    const mida = Math.round(Math.max(56, Math.min(84, geo.nav.height + 8)));
-    nen.mesura(mida);
-    nen.posa({ x: geo.nav.left - t.left + geo.nav.width * 0.72, y: Math.max(0, t.bottom - geo.nav.bottom), mirant: "front" });
-    return;
-  }
+  // #458 one page (phone portrait): the book takes the whole table, the boy steps aside (llegir.css hides him)
+  taula.classList.toggle("sense-nen", Boolean(geo.unaPagina));
+  if (geo.unaPagina) return;
   // in the margin right of the book, as tall as fits (his drawing is about half as wide as tall)
   const marge = t.right - rect.right - 8;
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
@@ -158,6 +155,17 @@ function pintaFrase(paraules, { j = i, cascada = false } = {}) {
     }
     return parts.map((text) => ({ text, estat: "", frase: jj, fase: jj < i ? "llegida" : "despres" }));
   });
+  // #458: during a word retry every word still to say is red («digues-me!») until it is said right; the current one glows
+  const fets = !pronunciacio && !lliure ? enganxats.get(i) : null;
+  if (fets && fets.size) {
+    let b = 0;
+    for (const w of ws) {
+      if (w.frase !== i || !esParaula(w.text)) continue;
+      const idx = b++;
+      if (!fets.has(idx) && w.estat !== "ok" && w.estat !== "aprox") w.pendent = true;
+    }
+  }
+  const classe = (w) => [w.estat || "", w.actual ? "actual" : "", w.pendent ? "pendent" : ""].filter(Boolean).join(" ");
   const spans = cont.children;
   const mateix = spans.length === ws.length && ws.every((w, k) =>
     spans[k].dataset.text === w.text && spans[k].dataset.frase === String(w.frase));
@@ -165,7 +173,7 @@ function pintaFrase(paraules, { j = i, cascada = false } = {}) {
     let ordre = 0;
     for (let k = 0; k < ws.length; k++) {
       const w = ws[k], s = spans[k], estatW = w.estat || "";
-      const cls = w.actual ? (estatW ? `${estatW} actual` : "actual") : estatW;
+      const cls = classe(w);
       if (s.dataset.fase !== w.fase) s.dataset.fase = w.fase;
       if (s.className === cls && s.dataset.estat === estatW) continue;
       if (cascada && estatW && s.dataset.estat !== estatW) {
@@ -184,7 +192,7 @@ function pintaFrase(paraules, { j = i, cascada = false } = {}) {
     const s = document.createElement("span"), estatW = w.estat || "";
     const idxReal = esParaula(w.text) ? wordIdx++ : -1;
     s.textContent = w.text;
-    s.className = w.actual ? (estatW ? `${estatW} actual` : "actual") : estatW;
+    s.className = classe(w);
     s.dataset.text = w.text;
     s.dataset.frase = String(w.frase);
     s.dataset.estat = estatW;
@@ -321,12 +329,44 @@ function posa() {
   permetGir();
 }
 
+let convidat = -1; // the page whose forward corner already invited the child once
 function permetGir() {
   if (!llibre || !conte) return;
   const n = conte.pagines.length;
   const pot = lliure || llegides.has(pg) || alFinal();
   llibre.permet({ enrere: pg > 0, endavant: !alFinal() && pot });
   llibre.progres(Math.min(1, pg / n));
+  // the page was just read: the forward corner waves once (lower-right, like a real book)
+  if (!lliure && pot && !alFinal() && convidat !== pg && llegides.has(pg)) {
+    convidat = pg;
+    const c = llibre.fletxes.endavant;
+    c.classList.remove("convida");
+    void c.offsetWidth;
+    c.classList.add("convida");
+    setTimeout(() => c.classList.remove("convida"), 3400);
+  }
+}
+
+// #458 a forward tap on a page still to read: say why, kindly, and point at what to do (the red words or the mic)
+function girBloquejat() {
+  if (girant || lliure || !conte || alFinal()) return;
+  const c = llibre.fletxes.endavant;
+  c.classList.remove("tremola");
+  void c.offsetWidth;
+  c.classList.add("tremola");
+  setTimeout(() => c.classList.remove("tremola"), 500);
+  const fets = !pronunciacio ? enganxats.get(i) : null;
+  const enRepas = Boolean(fets && fets.size);
+  const text = !micro.disabled && micro.dataset.estat === "escolta"
+    ? "Quan acabis de llegir, passarem la pàgina."
+    : enRepas ? "Primer digues les paraules vermelles 🎤" : "Primer llegeix la pàgina en veu alta 🎤";
+  $("missatge").textContent = text;
+  anuncia(text);
+  nen?.reacciona("anima");
+  if (!movimentReduit() && !micro.disabled) {
+    micro.animate([{ transform: "scale(1)" }, { transform: "scale(1.14)" }, { transform: "scale(.96)" }, { transform: "scale(1)" }],
+      { duration: 620, easing: "ease-out" });
+  }
 }
 
 // Free mode: the whole page is shown and its scene plays at once; the arrows are always open.
@@ -640,32 +680,47 @@ function completaFrase(vista, { ppm = null } = {}) {
 
 async function resultat(r, viu = null) {
   if (!r.ok) {
+    const n = (fallades.get(i) || 0) + 1;
+    fallades.set(i, n);
+    if (r.status !== 400 && n >= MAX_FALLADES && !pronunciacio) {
+      // rule-based fallback (#458): the ears are down; after a gentle number of tries the child goes on anyway
+      fallades.delete(i);
+      enganxats.delete(i);
+      const vista = paraulesFrase(i);
+      mostraFrase(vista);
+      completaFrase(vista);
+      $("missatge").textContent = "Ara no et puc escoltar bé. Seguim igualment!";
+      return;
+    }
     $("missatge").textContent = r.status === 503
       ? "Ara mateix no et puc escoltar. Pots tocar l'altaveu per sentir la frase."
       : r.error;
     estatMicro("llest");
     return;
   }
+  fallades.delete(i);
   tancaPractica();
   intents.set(i, (intents.get(i) || 0) + 1);
   let vista = pronunciacio && !lliure
     ? vistaFinalPronunciacio(r.data.paraules, r.data.classificacio)
     : r.data.paraules;
-  let repas = null;
+  let repas = null, completa = Boolean(r.data.llegida || r.data.assistida);
   if (!pronunciacio) {
+    // #458: every missed word is asked again before the sentence counts, whatever the backend's tolerance said
     vista = ambFetes(ambEnganxats(vista, i), viu);
-    if (!r.data.llegida && !r.data.assistida) {
-      repas = decideixRepas(vista, enganxats.get(i));
-      if (repas.mode === "paraules") {
-        enganxats.set(i, repas.fetes);
-        vista = vista.map((w, k) => ({ ...w, actual: k === repas.pendents[0] }));
-      } else {
-        enganxats.delete(i);
-      }
+    const d = decideixFinal(vista, { prevFetes: enganxats.get(i), llegida: r.data.llegida, assistida: r.data.assistida,
+      intents: intents.get(i) });
+    repas = d.repas;
+    completa = d.completa;
+    if (!completa && repas.mode === "paraules") {
+      enganxats.set(i, repas.fetes);
+      vista = vista.map((w, k) => ({ ...w, actual: k === repas.pendents[0] }));
+    } else {
+      enganxats.delete(i);
     }
   }
   mostraFrase(vista, { cascada: true });
-  if (r.data.llegida || r.data.assistida || repas?.mode === "completada") {
+  if (completa) {
     completaFrase(vista, { ppm: r.data.ppm });
   } else {
     estatMicro("llest");
@@ -673,10 +728,11 @@ async function resultat(r, viu = null) {
     if (tePractica) {
       $("missatge").textContent = "Vols tornar-ho a provar? Toca una paraula per escoltar-la.";
     } else if (repas?.mode === "paraules") {
+      // the red words on the page say it; the line only names them (short, no instruction to read)
       const noms = repas.pendents.map((k) => net(vista[k].text)).filter(Boolean);
       $("missatge").textContent = noms.length && noms.length <= 3
-        ? `Gairebé! Digues només: ${noms.map((t) => `«${t}»`).join(", ")}.`
-        : "Gairebé! Digues només les paraules marcades en ambre.";
+        ? `Digues només: ${noms.map((t) => `«${t}»`).join(", ")}.`
+        : "Digues només les paraules vermelles.";
     } else if (repas?.mode === "frase") {
       $("missatge").textContent = "Tornem-hi amb tota la frase!";
     } else {
@@ -961,7 +1017,7 @@ microCtl = mantenPerGravar(micro, async (blob, ms) => {
     guia = creaGuia();
     const enRepas = Boolean(jaFetes && jaFetes.size);
     $("missatge").textContent = enRepas
-      ? "Digues les paraules marcades."
+      ? "Digues les paraules marcades en vermell."
       : (tactil ? "Llegeix la frase en veu alta." : "Llegeix la frase en veu alta. Esc per cancel·lar.");
     mostraFrase(vistaSeguiment(seguiment));
   },
@@ -1010,6 +1066,7 @@ llibre = muntaLlibre($("llibre"), {
   portada: conte ? { src: conte.portada, titol: conte.titol, autor: conte.autor } : null,
   etiqueta: conte ? `El llibre «${conte.titol}»` : "Llibre",
   onPassa: (dir) => { if (!girant && !$("llegeix").disabled) gira(dir); },
+  onBloquejat: () => girBloquejat(),
   onMida: (geo) => colocaNen(geo),
 });
 if (conte) $("llibre").style.setProperty("--tapa-color", colorTapa(conte.id));

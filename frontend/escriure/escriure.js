@@ -71,19 +71,9 @@ function reaccionaNen(tipus) {
 function colocaNen(geo) {
   if (!nen || !geo) return;
   const t = taula.getBoundingClientRect();
-  if (geo.unaPagina) {
-    // one page: small, standing on the floor between the «He acabat» slip and the next arrow (works in LTR and RTL)
-    const ein = $("obre-eines").getBoundingClientRect(), fl = llibre?.fletxes.endavant.getBoundingClientRect();
-    const rtl = fl && ein.width && fl.left < ein.left;
-    const buit = fl && ein.width ? (rtl ? ein.left - fl.right : fl.left - ein.right) : geo.nav.width * 0.3;
-    const mida = Math.round(Math.max(28, Math.min(84, geo.nav.height + 8, buit - 6)));
-    nen.mesura(mida);
-    const x = fl && ein.width
-      ? ((rtl ? fl.right + ein.left : ein.right + fl.left) / 2) - t.left
-      : geo.nav.left - t.left + geo.nav.width * 0.76;
-    nen.posa({ x, y: Math.max(0, t.bottom - geo.nav.bottom), mirant: "front" });
-    return;
-  }
+  // #458 one page (phone portrait): the book takes the whole table, the boy steps aside (escriure.css hides him)
+  taula.classList.toggle("sense-nen", Boolean(geo.unaPagina));
+  if (geo.unaPagina) return;
   // in the margin right of the book, as tall as fits (his drawing is about half as wide as tall)
   const rect = geo.cos;
   const marge = t.right - rect.right - 8;
@@ -97,6 +87,16 @@ function colocaNen(geo) {
 llibre = muntaLlibre($("llibre"), {
   etiqueta: "El teu conte",
   onPassa: (dir) => passaPagina(dir),
+  // #458 the forward corner of an empty last page: say how a new page comes, instead of doing nothing
+  onBloquejat: () => {
+    if (gravant) return;
+    $("missatge").textContent = "Escriu una frase i fes-la moure: després tindràs una pàgina nova.";
+    const c = llibre.fletxes.endavant;
+    c.classList.remove("tremola");
+    void c.offsetWidth;
+    c.classList.add("tremola");
+    setTimeout(() => c.classList.remove("tremola"), 500);
+  },
   onMida: (geo) => { colocaNen(geo); pintaMirall(); },
 });
 llibre.paginaEsquerra.append($("pagina-esquerra"));

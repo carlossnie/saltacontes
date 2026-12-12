@@ -254,3 +254,64 @@ test("#445 live-confirmed words survive a final transcript that lost them", () =
   assert.equal(confirmadesViu(creaSeguiment(frase6, { pronunciacio: true })).size, 0);
   assert.equal(confirmadesViu(null).size, 0);
 });
+
+// #458: a missed word is always asked again, whatever the backend tolerance said
+import { decideixFinal, MAX_INTENTS } from "../frontend/llegir/seguiment.js";
+
+const vistaAmb = (text, falten) => text.split(" ").map((t, k) => ({ text: t, estat: falten.includes(k) ? "falta" : "ok" }));
+
+test("decideixFinal: a word missed in the middle is asked again even when the backend says llegida", () => {
+  const llarga = vistaAmb("El drac petit vola molt alt pel cel blau.", [3]); // 1 of 9 missing: backend llegida (>= 70 %)
+  const d = decideixFinal(llarga, { llegida: true, intents: 1 });
+  assert.equal(d.completa, false);
+  assert.equal(d.repas.mode, "paraules");
+  assert.deepEqual(d.repas.pendents, [3]);
+  // the same skip in a short sentence behaves the same (it used to be the only case asked again)
+  const curta = vistaAmb("El drac vola.", [1]);
+  const c = decideixFinal(curta, { llegida: false, intents: 1 });
+  assert.equal(c.completa, false);
+  assert.deepEqual(c.repas.pendents, [1]);
+});
+
+test("decideixFinal: several missed words are kept one retry list; completes once all are said", () => {
+  const v = vistaAmb("La nena corre pel bosc amb el seu gos petit.", [2, 5, 8]);
+  const d1 = decideixFinal(v, { llegida: true, intents: 1 });
+  assert.equal(d1.completa, false);
+  assert.deepEqual(d1.repas.pendents, [2, 5, 8]);
+  // retry: only «corre» said right
+  const v2 = vistaAmb("La nena corre pel bosc amb el seu gos petit.", [5, 8]);
+  const d2 = decideixFinal(v2, { prevFetes: d1.repas.fetes, intents: 2 });
+  assert.equal(d2.completa, false);
+  assert.deepEqual(d2.repas.pendents, [5, 8]);
+  const v3 = vistaAmb("La nena corre pel bosc amb el seu gos petit.", [0, 1, 2, 3, 4, 6, 7, 9]); // only the pending ones heard
+  const d3 = decideixFinal(v3, { prevFetes: d2.repas.fetes, intents: 3 });
+  assert.equal(d3.completa, true);
+  assert.equal(d3.forcada, false);
+});
+
+test("decideixFinal: the same word missed twice stays pending, then the gentle limit lets the child go on", () => {
+  const v = vistaAmb("El gat dorm al sofà vermell.", [4]);
+  let prev = null;
+  for (let n = 1; n < MAX_INTENTS; n++) {
+    const d = decideixFinal(v, { prevFetes: prev, llegida: true, intents: n });
+    assert.equal(d.completa, false, `attempt ${n}`);
+    assert.deepEqual(d.repas.pendents, [4]);
+    prev = d.repas.fetes;
+  }
+  const fi = decideixFinal(v, { prevFetes: prev, intents: MAX_INTENTS });
+  assert.equal(fi.completa, true);
+  assert.equal(fi.forcada, true);
+});
+
+test("decideixFinal: assistida keeps a mostly read sentence in word retry; an empty transcript (ASR outage) never blocks", () => {
+  const v = vistaAmb("Un dia de sol al mar.", [3, 4, 5]); // half missing: normally the whole sentence again
+  assert.equal(decideixFinal(v, { intents: 1 }).repas.mode, "frase");
+  const a = decideixFinal(v, { assistida: true, intents: 1 });
+  assert.equal(a.completa, false);
+  assert.equal(a.repas.mode, "paraules");
+  assert.deepEqual(a.repas.pendents, [3, 4, 5]);
+  // the ASR hears nothing every time: whole-sentence retries, then the fallback opens the way
+  const buida = vistaAmb("Un dia de sol al mar.", [0, 1, 2, 3, 4, 5]);
+  assert.equal(decideixFinal(buida, { intents: 1 }).completa, false);
+  assert.equal(decideixFinal(buida, { intents: MAX_INTENTS }).completa, true);
+});

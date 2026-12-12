@@ -8,7 +8,9 @@ body.escriptor { height: 100dvh; display: flex; flex-direction: column; overflow
   padding: var(--e2) max(var(--e4), env(safe-area-inset-right)) max(var(--e3), env(safe-area-inset-bottom)) max(var(--e4), env(safe-area-inset-left)); }
 .escriptor :is(button, a, textarea) { -webkit-tap-highlight-color: transparent; }
 .escriptor :is(button, a) { touch-action: manipulation; }
-.llibre-escriptor { width: min(82%, 118rem); height: 100%; --tapa-color: var(--malva-fosc); }
+/* #458: bigger book, no bar under it; on one page (phone portrait) the boy steps aside */
+.llibre-escriptor { width: min(90%, 124rem); height: 100%; --tapa-color: var(--malva-fosc); }
+.taula.sense-nen > .personatge { display: none; }
 .escriptor .personatge { z-index: 14; }
 body > .pagina-esquerra, body > .pagina-dreta, body > .eines-conte { display: none; }
 
@@ -36,6 +38,7 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .eines-conte { display: no
 /* ── right page: the ruled sheet, then the messages and «Fes-ho moure» ── */
 .pagina-dreta { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--e2); container-type: size;
   padding: clamp(1.2rem, 9%, 3.6rem) clamp(.9rem, 8%, 3.2rem) clamp(.7rem, 5%, 2rem) clamp(1.1rem, 10%, 3.6rem); }
+.llibre[data-pagines="2"] .pagina-dreta { padding-top: max(clamp(1.2rem, 9%, 3.6rem), 3.8rem); } /* clear of «He acabat» */
 .llibre[data-pagines="1"] .pagina-dreta { padding: var(--e2) var(--e3) var(--e2) var(--e3); }
 .llibre[data-pagines="1"] .pagina-esquerra { padding: var(--e3) var(--e4) var(--e1); }
 
@@ -134,23 +137,25 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .eines-conte { display: no
 @keyframes espurna { 0% { transform: translate(-50%, 0) scale(0); opacity: 0; } 30% { opacity: 1; }
   100% { transform: translate(calc(-50% + var(--dx)), var(--dy)) scale(.5) rotate(90deg); opacity: 0; } }
 
-/* the page number, small in the outer bottom corner, as in a real book */
-.numero-pagina { position: absolute; inset-inline-end: clamp(.6rem, 4%, 1.4rem); bottom: clamp(.3rem, 2%, .8rem); margin: 0; font-size: .8rem; font-weight: 700;
+/* the page number, small at the bottom centre (the outer corner is the turn button, #458) */
+.numero-pagina { position: absolute; left: 50%; translate: -50% 0; bottom: clamp(.15rem, 1.2%, .5rem); margin: 0; font-size: .8rem; font-weight: 700;
   color: var(--tinta-suau); pointer-events: none; }
 [data-tema="fosc"] .numero-pagina { color: hsl(28 22% 30%); }
 [data-contrast="alt"] :is(.buit, .avisos, .estat-mou, .numero-pagina, .escriptura::placeholder) { color: var(--tinta); }
 [data-simple="si"] .espurna { display: none; }
 .llibre[data-pagines="1"] .numero-pagina { display: none; }
 
-/* ── «He acabat» between the arrows: the video, Classroom and the sound ── */
+/* ── «He acabat» in the book's top outer corner (#458): the video, Classroom and the sound unfold below it ── */
 .eines-conte { position: relative; }
 .obre-eines { min-width: 3rem; min-height: 3rem; padding-block: .3rem; padding-inline: .7rem 1rem; }
 .obre-eines svg { width: 1.5rem; height: 1.5rem; flex: none; }
 .obre-eines[aria-expanded="true"] svg { rotate: 18deg; }
 .obre-eines svg { transition: rotate .3s var(--ease-salt); }
-.panell-eines { position: absolute; bottom: calc(100% + var(--e2)); left: 50%; translate: -50% 0; z-index: 30; width: max-content;
+.obre-eines { box-shadow: var(--ombra-1); }
+.panell-eines { position: absolute; top: calc(100% + var(--e2)); right: 0; z-index: 30; width: max-content;
   max-width: min(20rem, 86vw); display: grid; gap: var(--e2); padding: var(--e3); background: var(--full); color: var(--tinta);
-  border-radius: 1.1rem 1.4rem 1rem 1.3rem; box-shadow: var(--ombra-2); transform-origin: 50% 100%; rotate: -.6deg; }
+  border-radius: 1.1rem 1.4rem 1rem 1.3rem; box-shadow: var(--ombra-2); transform-origin: 100% 0; rotate: -.6deg; }
+.llibre[data-rtl="1"] .panell-eines { right: auto; left: 0; transform-origin: 0 0; }
 [data-moviment="ple"] .panell-eines:not([hidden]) { animation: llista-obre .26s var(--ease-salt); }
 .panell-eines .boto-paper, .panell-eines .classroom > a { width: 100%; justify-content: center; }
 .panell-eines .boto-paper.principal { background: var(--tomaquet-fosc); color: hsl(42 100% 97%); }
@@ -184,8 +189,6 @@ body.gravant .quadern, body.gravant .mou-zona { opacity: .45; pointer-events: no
   .llibre-escriptor { width: 100%; }
   .taula { padding-top: var(--e1); padding-bottom: max(var(--e2), env(safe-area-inset-bottom)); }
   .estat-mou { display: none; }
-  .llibre-escriptor .llibre-centre { left: 0; top: 0; bottom: auto; translate: none; }
-  .llibre-escriptor .panell-eines { bottom: auto; top: calc(100% + var(--e2)); transform-origin: 50% 0; left: 0; translate: 0 0; }
   .obre-eines span { display: none; }
   .obre-eines { padding: .3rem .6rem; }
 }
@@ -234,9 +237,3 @@ body.gravant .quadern, body.gravant .mou-zona { opacity: .45; pointer-events: no
 /* on a phone: a slip over the bottom of the screen, no tail */
 .bombolla-paper.revisio.fixa { position: fixed; left: 50%; bottom: max(.8rem, env(safe-area-inset-bottom)); translate: -50% 0; }
 .bombolla-paper.revisio.fixa::after { display: none; }
-/* the page-turn corners keep their size on hover (only the peel's opacity and the cursor answer the pointer) */
-@media (hover: hover) {
-  .escriptor .cantonada:hover { width: 3.2rem; height: 3.2rem; top: calc(var(--ph) - 3.2rem); }
-  .escriptor .cantonada-dreta:hover { left: calc(var(--pw) * 2 - 3.2rem); }
-  .escriptor .llibre[data-pagines="1"] .cantonada-dreta:hover { left: calc(var(--pw) - 3.2rem); }
-}

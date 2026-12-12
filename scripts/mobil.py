@@ -82,7 +82,7 @@ def main() -> int:
             check(no_hscroll(page), "home: no horizontal scroll")
 
             page.goto(url + "/static/llegir/biblioteca.html")
-            page.locator("[data-obre-tots]").tap()  # «Per a tu» is empty with nothing assigned: glide down to every tale
+            page.locator("[data-obre-tots]:visible").first.tap()  # «Per a tu» is empty with nothing assigned: glide down to every tale
             page.wait_for_selector("#graella .quadre a.tapa img.carregada")
             page.wait_for_timeout(700)
             page.screenshot(path=str(out / "2-biblioteca.png"), full_page=True)
@@ -143,12 +143,30 @@ def main() -> int:
                 cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
             check(attempt.value.ok and attempt.value.json()["llegida"], "hold to read: mock reading accepted on release")
             check(page.get_attribute("#llegeix", "aria-pressed") == "false", "hold to read: button released")
-            page.locator(".llibre-nav .passa.endavant:enabled").wait_for(state="visible")
+            # #458: the page has a second sentence still to read, so the lower-right corner stays (aria-)disabled and a
+            # tap on it says why instead of doing nothing; no bar under the book
+            corner = page.locator(".llibre-nav .passa.endavant")
+            page.locator('#frase span[data-frase="1"][data-fase="actual"]').first.wait_for()
+            check(corner.get_attribute("aria-disabled") == "true", "corner: forward locked while the page is unread")
+            cb = corner.bounding_box()
+            bk = page.locator(".llibre-cos").bounding_box()
+            check(cb is not None and cb["width"] >= 48 and abs((cb["x"] + cb["width"]) - (bk["x"] + bk["width"])) < 2
+                  and abs((cb["y"] + cb["height"]) - (bk["y"] + bk["height"])) < 2,
+                  f"corner: forward is a >= 48 px button in the book's lower-right corner ({cb})")
+            corner.tap(force=True)  # aria-disabled: Playwright would wait for it to be enabled
+            page.locator("#missatge", has_text="Primer").wait_for()
+            check(True, "corner: a locked tap explains why (Primer llegeix…)")
+            mic = page.locator("#llegeix").bounding_box()
+            check(mic["x"] + mic["width"] <= cb["x"] + 2 or mic["y"] + mic["height"] <= cb["y"] + 2,
+                  "corner: the mic does not overlap the forward corner")
+            check(page.locator(".llibre-nav").evaluate("n => getComputedStyle(n).position") == "absolute"
+                  and (page.locator(".llibre-nav").bounding_box()["height"] - bk["height"]) < 2,
+                  "no bottom bar: the corners live inside the book")
             page.screenshot(path=str(out / "6-lector-resultat.png"), full_page=True)
             check(no_hscroll(page), "reader with a completed page: no horizontal scroll")
 
             page.goto(url + "/static/familia/index.html")
-            page.locator("#llista-contes li").filter(has_text="El drac petit: 1 de").wait_for()
+            page.locator("#llista-contes li").filter(has_text="El drac petit:").wait_for()
             page.screenshot(path=str(out / "7-familia.png"), full_page=True)
             check(no_hscroll(page), "family report: no horizontal scroll")
 

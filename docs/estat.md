@@ -45,15 +45,19 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   (#427), `decideixRepas` targets only the missed words if **< 50 %** were missed (highlights the first missed word as
   `.actual`, sends `fetes` to `/api/llegir/intent` and `/api/llegir/segueix`, and marks the sentence complete / unlocks
   the page once those words are said — including via single-word practice), or clears sticky words and asks for a
-  full-sentence retry from the start if **≥ 50 %** were missed. A read sentence plays its scene on the left page (the
+  full-sentence retry from the start if **≥ 50 %** were missed. Since #458 `decideixFinal` makes it deterministic: the
+  backend's `llegida`/`assistida` flags never complete a sentence with words still missing (they only keep it in
+  word retry); every word still to say is shown **red with a solid underline and dashed outline** («digues-me!», the
+  current one outlined, with a small mic, breathing), turning normal once said; after 4 attempts, or 2 failed ASR
+  requests in a row, the child goes on anyway. A forward corner tap on an unread page explains why. A read sentence plays its scene on the left page (the
   whole 2:1 stage fits inside a 3:2 box via `meet` so feet and low props are never cropped); on long pages (e.g. mobile
   or large font), only the text pane auto-scrolls smoothly to keep the current word (confirmed reading or narration,
   never the provisional guide) in view while respecting manual scrolling (`python scripts/check_reader_layout.py`); the
   speaker button **«Escolta el conte»** has Matxa read the whole page and highlights each word (timing shared out of the
   audio length by letters, no timestamps; with no voice or the mock's silence the same highlight runs silently at ~0.5 s
   per word); tapping **any word at any time** (no attempt needed first) gives a home-language hint (mock MT answers
-  `[<lang>] word`; pinned glossary on MT outage), with unlimited hints. The **«Opcions de lectura»** popover between the
-  page arrows (`Pàgina anterior` / `Pàgina següent`) holds **«Al meu aire, sense micròfon»** (free reading without
+  `[<lang>] word`; pinned glossary on MT outage), with unlimited hints. The **«Opcions de lectura»** popover (a small button in the book's top
+  outer corner, #458) holds **«Al meu aire, sense micròfon»** (free reading without
   checks or metrics) and the optional **«Pràctica de pronunciació»** mode (off by default: 5 visual states on the
   transcription + per-word practice box with **«Escolta la paraula»** and **«Mantén i repeteix»**; conservative Catalan
   rules on transcription, never acoustic phoneme scoring or clinical diagnosis; see `docs/pronunciacio.md`).
@@ -72,8 +76,9 @@ _Update it whenever a flow starts or stops working; the master and the people pr
 - **Escriure** (a two-page book the child writes, `/static/escriure/index.html`, #85, #424): the animated stage sits on
   the left page and a ruled notebook sheet sits on the right with the round **«Fes-ho moure»** button (`Ctrl`/`Cmd+Enter`).
   Each sentence is animated as soon as it is finished (. ! ? followed by a space, a pause of 0.8 s, Enter, or clicking
-  **«Fes-ho moure»**); later sentences add to the same scene; editing an earlier one rebuilds the page's scene. The page
-  arrows (`Pàgina anterior` / `Pàgina següent`, or `Pàgina nova` on the last page) replay earlier pages and add new ones.
+  **«Fes-ho moure»**); later sentences add to the same scene; editing an earlier one rebuilds the page's scene. The two
+  lower page corners (`Pàgina anterior` / `Pàgina següent`, or `Pàgina nova` on the last page; no bar under the book,
+  #458) replay earlier pages and add new ones; **«He acabat»** sits in the book's top outer corner.
   `/api/escriure/escenes` also accepts `context` (earlier pages), passing the story so far and current place/characters
   to ALIA (and seeding the rule path with `estat_de(context)`) so places, characters and pronouns persist across pages.
   The page sends the page's finished sentences (ALIA when configured, else rules, validated against the catalogue) and
@@ -227,7 +232,7 @@ steps 5–6 if time is tight).
    - Tap the cover to open page 1 (if closed).
    - Click the round mic button **«Llegeix en veu alta»** (`Toca o prem Espai`, or press `Space`) and read page 1 aloud:
      *«Hi havia una vegada un drac petit que vivia al bosc. El drac estava trist perquè no tenia amics.»*
-     (Optionally skip or misread *trist* to show the gentle amber underline — never a red ✗ — and targeted retry:
+     (Optionally skip or misread *trist*: it turns red «say me» with an underline — never a ✗ — for a targeted retry:
      missing < 50 % of the sentence lets the child repeat only the missed word to finish the sentence and unlock the
      page, whereas missing ≥ 50 % asks to repeat the full sentence.)
      Click the mic button again (`T'escolto. Toca per acabar`, or press `Space`) to finish.
@@ -239,9 +244,9 @@ steps 5–6 if time is tight).
    - *Expected:* Ukrainian hint appears (`trist → сумний` via SalamandraTA; unlimited, no attempt required first;
      language switchable any time from the header globe selector).
    - Click the speaker button **«Escolta el conte»** beside the text.
-   - *Expected:* Matxa reads the page aloud while highlighting each word in sync. Optionally click the right arrow
+   - *Expected:* Matxa reads the page aloud while highlighting each word in sync. Optionally tap the lower-right page corner
      (**«Pàgina següent»**) to show page 2 (*«Un dia, una nena va arribar al bosc.»*).
-   - *(Optional / if asked)* Open **«Opcions de lectura»** (sliders icon between the page arrows) to show
+   - *(Optional / if asked)* Open **«Opcions de lectura»** (sliders icon in the book's top corner) to show
      **«Al meu aire, sense micròfon»**, or check
      **«Pràctica de pronunciació»** (off by default: 5-state transcription feedback and per-word practice box with
      **«Escolta la paraula»** + **«Mantén i repeteix»**, noting it uses Catalan transcription rules rather than acoustic
@@ -262,7 +267,7 @@ steps 5–6 if time is tight).
      drawn catalogue still animate as stickers; only an unmapped verb shows «Encara no sé animar: …». *(Optional)* Write
      a typo or Spanish word (e.g. `hi havia un drac y un gat`) to show the boy's step-by-step writing assistant
      (`POST /api/escriure/revisa`, amber/green highlight, **«Canvia-ho»** / **«Deixa-ho així»**), or turn to a new page
-     to show that scene context carries over. Optionally open **«He acabat»** between the page arrows to show
+     to show that scene context carries over. Optionally open **«He acabat»** in the book's top corner to show
      **«Fes-ne un vídeo»** and **«Veu i sons»**.
    - *Plan B:* if ALIA is slow or unreachable, the rule-based parser + CLDR emoji stickers animate both sentences locally
      with no wait; if Matxa audio stalls, open **«He acabat»** and toggle **«Veu i sons»** off (`Veu i sons: no`) and
