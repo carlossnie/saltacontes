@@ -659,6 +659,17 @@ def segueix(
     heard = _sentits(sentit, exp)
     marks, spans = _alinea_detall(exp, heard, viu=True)
     estat, last = _accepta_runs(exp, marks)
+    if last >= 0:
+        # Rescue skipped content words said after reaching a later word (mirrors `alinea`'s tail rescue, #445/#487)
+        # without ever touching unread words after `last` or advancing `last` prematurely.
+        prefix_marks = [estat[k] if estat[k] in ("ok", "aprox") else "falta" for k in range(last + 1)]
+        prefix_spans = [spans[k] if estat[k] in ("ok", "aprox") else None for k in range(last + 1)]
+        if "falta" in prefix_marks:
+            rec_marks, rec_spans = _recupera(exp[:last + 1], heard, prefix_marks, prefix_spans, nomes_cua=True)
+            for k in range(last + 1):
+                if rec_marks[k] in ("ok", "aprox") and estat[k] not in ("ok", "aprox"):
+                    estat[k] = rec_marks[k]
+                    spans[k] = rec_spans[k]
     encerts = sum(e in ("ok", "aprox") for e in estat)
     llegida = total > 0 and (encerts / total) >= TOLERANCIA
     classificacio = _classifica(words, exp, heard, marks, spans, viu=True, acceptats=estat)

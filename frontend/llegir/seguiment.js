@@ -40,6 +40,7 @@ export function creaSeguiment(paraules, { pronunciacio = false, jaFetes = null, 
     acabada,
     pronunciacio: Boolean(pronunciacio),
     repas,
+    rebutParcial: false,
   };
 }
 
@@ -177,7 +178,7 @@ export function aplicaParcial(estat, resposta) {
     const primeraPendent = idx.find((k) => !paraules[k].estat);
     const actual = primeraPendent !== undefined ? primeraPendent : n;
     const acabada = idx.length > 0 && primeraPendent === undefined;
-    return { ...estat, paraules, actual, acabada };
+    return { ...estat, paraules, actual, acabada, rebutParcial: true };
   }
 
   const m = mapa.length;
@@ -188,7 +189,7 @@ export function aplicaParcial(estat, resposta) {
   const acabada = Boolean(estat.acabada || resposta.acabada || (n > 0 && actual >= n));
   if (acabada) actual = n;
 
-  return { ...estat, paraules, actual, acabada };
+  return { ...estat, paraules, actual, acabada, rebutParcial: true };
 }
 
 export function vistaSeguiment(estat) {
@@ -230,10 +231,11 @@ export function vistaFinalPronunciacio(paraules, classificacio) {
 // guess) and so were the words right before it (no distant isolated final word), and most of the sentence was
 // confirmed. Slow speech, pauses and repeats do not matter: it only ever becomes true once and stays true.
 export function lecturaCompleta(estat) {
-  if (!estat || !estat.acabada) return false;
+  if (!estat || !estat.acabada || !estat.rebutParcial) return false;
   const idx = indexosParaules(estat.paraules);
   if (!idx.length) return false;
   const ok = (k) => estat.paraules[k].estat === "ok" || estat.paraules[k].estat === "aprox";
+  if (estat.repas) return idx.every(ok);
   if (!ok(idx[idx.length - 1])) return false;
   const cua = idx.slice(-Math.min(3, idx.length));
   if (cua.some((k) => !ok(k))) return false;
