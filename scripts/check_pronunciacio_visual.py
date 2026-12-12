@@ -25,6 +25,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from check_reader_pause import CHROME_ARGS, FAKE_MIC_JS  # noqa: E402
 from mobil import ROOT, wait_up  # noqa: E402
 
 
@@ -50,13 +51,14 @@ def main() -> int:
     try:
         wait_up(url)
         with sync_playwright() as pw:
-            br = pw.chromium.launch()
+            br = pw.chromium.launch(args=CHROME_ARGS)
             for label, vp in (("375px", {"width": 375, "height": 812}), ("1024px", {"width": 1024, "height": 800})):
                 ctx = br.new_context(viewport=vp, bypass_csp=True, reduced_motion="reduce")
                 ctx.add_init_script(
                     "localStorage.setItem('alumne','Aya');localStorage.setItem('classe','4A');"
                     "localStorage.setItem('practica_pronunciacio','1');"
                 )
+                ctx.add_init_script(FAKE_MIC_JS)  # voice-only reader: a synthetic microphone
                 page = ctx.new_page()
                 page.goto(url + "/static/llegir/index.html?conte=drac-petit&pronunciacio=1")
                 page.wait_for_selector("#frase span")
@@ -74,11 +76,6 @@ def main() -> int:
                 check(target_style["bg"] == "color(srgb 0.95116 0.736264 0.23484 / 0.42)",
                       f"[{label}] current target has the sunflower highlight ({target_style})")
 
-                # Open typed form first so clicking <summary> does not scroll the viewport between measurements
-                page.locator("details summary").click()
-                page.fill("#text", "prova")
-                page.wait_for_timeout(100)
-
                 # Measure bounding boxes relative to #frase before state changes (zero layout shift check)
                 boxes_before = page.evaluate("""() => {
                     const p = document.getElementById('frase').getBoundingClientRect();
@@ -88,7 +85,7 @@ def main() -> int:
                     });
                 }""")
 
-                # Apply all 5 states directly via a typed attempt (stubbing intent to cover ok, aprox, incorrecta, incerta, pendent)
+                # Apply all 5 states directly via a spoken attempt (synthetic mic) (stubbing intent to cover ok, aprox, incorrecta, incerta, pendent)
                 def stub_intent(route):
                     ws = page.evaluate("[...document.querySelectorAll('#frase span[data-fase=actual]')].map(s => s.dataset.text)")
                     cls = [
@@ -105,7 +102,11 @@ def main() -> int:
 
                 page.route("**/api/llegir/intent", stub_intent)
                 with page.expect_response("**/api/llegir/intent"):
-                    page.locator("#escrit button").click()
+                    page.locator("#llegeix").click()
+                    page.locator("#llegeix[aria-pressed=true]").wait_for()
+                    page.evaluate("window.__mic.nivell(0.25)")
+                    page.wait_for_timeout(400)
+                    page.locator("#llegeix").click()
                 page.wait_for_timeout(200)
 
                 boxes_after = page.evaluate("""() => {

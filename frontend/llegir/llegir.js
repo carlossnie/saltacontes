@@ -84,7 +84,37 @@ function ambEnganxats(ws, j) {
 
 /** Paint the page's words: `paraules` is the view of sentence `j` (the one being read or heard); the other sentences
  *  show what was read (green/amber) or wait (plain). `cascada`: newly green words paint one after another. */
-function mostraFrase(paraules, { j = i, cascada = false } = {}) {
+function mostraFrase(paraules, opcions) {
+  pintaFrase(paraules, opcions);
+  seguiActual(opcions?.j ?? i);
+}
+
+// #274: long pages scroll only the text pane so the current word (confirmed reading or narration, never the provisional
+// guide) stays in view with some upcoming text. Nothing moves when the text fits, and a manual scroll is respected.
+let manualFins = 0;
+for (const ev of ["wheel", "touchmove", "pointerdown"]) {
+  $("text-pagina").addEventListener(ev, (e) => {
+    if (e.target.closest?.("button")) return; // tapping the listen button is not a manual scroll
+    manualFins = performance.now() + 2500;
+  }, { passive: true });
+}
+let seguida = 0; // sentence last followed, so a resize keeps following the narrated one
+function seguiActual(j = i) {
+  seguida = j;
+  const zona = $("text-pagina");
+  if (zona.scrollHeight <= zona.clientHeight + 2 || performance.now() < manualFins) return;
+  // follow the `.actual` word of the sentence being painted (narrated or read), not another sentence's own cursor
+  const s = $("frase").querySelector(`span.actual[data-frase="${j}"]`) || $("frase").querySelector("span.actual");
+  if (!s) return;
+  const z = zona.getBoundingClientRect(), r = s.getBoundingClientRect();
+  const linia = r.height || 24, marge = linia * 2.2;
+  if (r.bottom <= z.bottom - marge && r.top >= z.top + linia * 0.2) return;
+  const desti = zona.scrollTop + (r.top - z.top) - zona.clientHeight * 0.3;
+  zona.scrollTo({ top: Math.max(0, desti), behavior: movimentReduit() ? "auto" : "smooth" });
+}
+addEventListener("resize", () => { manualFins = 0; seguiActual(seguida); });
+
+function pintaFrase(paraules, { j = i, cascada = false } = {}) {
   const cont = $("frase");
   cont.classList.toggle("mode-pronunciacio", pronunciacio && !lliure);
   cont.classList.toggle("lliure", lliure);
@@ -144,7 +174,7 @@ function mostraFrase(paraules, { j = i, cascada = false } = {}) {
 // one listener for every word: tap → hint bubble + voice; double tap on an amber word → practise it
 $("frase").addEventListener("click", (e) => {
   const s = e.target.closest("span[data-text]");
-  if (!s || $("text").disabled) return;
+  if (!s || $("escolta").disabled) return;
   const idxReal = Number(s.dataset.idx), estatActual = s.dataset.estat;
   if (pronunciacio && !lliure && idxReal >= 0 && (estatActual === "aprox" || estatActual === "incorrecta")) {
     obrePractica(s, idxReal, Number(s.dataset.frase));
@@ -154,7 +184,7 @@ $("frase").addEventListener("click", (e) => {
 });
 $("frase").addEventListener("dblclick", (e) => {
   const s = e.target.closest("span[data-text]");
-  if (!s || lliure || pronunciacio || $("text").disabled) return;
+  if (!s || lliure || pronunciacio || $("escolta").disabled) return;
   if ((s.dataset.estat === "falta" || s.dataset.estat === "escolta") && Number(s.dataset.idx) >= 0) {
     tancaPista();
     obrePractica(s, Number(s.dataset.idx), Number(s.dataset.frase));
@@ -177,7 +207,7 @@ async function mostraEscenaOPortada(escena) {
   if (escena) {
     if ($("escenari").querySelector("img")) $("escenari").replaceChildren();
     const fet = pinta($("escenari"), escena, { text: false });
-    $("escenari").querySelector(":scope > svg")?.setAttribute("preserveAspectRatio", "xMidYMid slice");
+    $("escenari").querySelector(":scope > svg")?.setAttribute("preserveAspectRatio", "xMidYMid meet");
     await fet;
   } else {
     // a page with no scene (some corpus pages) still gets the soft page cue, never silence (#283)
@@ -251,6 +281,8 @@ function posa() {
   tancaPractica();
   tancaPista();
   $("missatge").textContent = "";
+  $("text-pagina").scrollTop = 0;
+  manualFins = 0;
   const fi = alFinal();
   contraportada(fi);
   micro.hidden = lliure || fi;
@@ -278,11 +310,10 @@ async function paginaLliure() {
 
 function posaLliure(on) {
   lliure = on;
-  $("suport-label").hidden = on;
   $("pronunciacio-label").hidden = on;
   $("lliure").checked = on;
   $("llegeix").hidden = on;
-  $("micro-zona").hidden = $("sense-micro").hidden = on;
+  $("micro-zona").hidden = on;
   document.body.classList.toggle("al-meu-aire", on);
   nen?.sosté(on ? "llibre" : "micro");
   if (on) tancaPractica();
@@ -551,9 +582,8 @@ function onadaDeParaules() {
 async function resultat(r) {
   if (!r.ok) {
     $("missatge").textContent = r.status === 503
-      ? "Ara mateix no et puc escoltar. Pots escriure la frase o tocar l'altaveu per sentir-la."
+      ? "Ara mateix no et puc escoltar. Pots tocar l'altaveu per sentir la frase."
       : r.error;
-    if (r.status === 503) $("sense-micro").open = true;
     estatMicro("llest");
     return;
   }
@@ -613,7 +643,6 @@ function forma(extra) {
   f.append("frase", i);
   f.append("alumne", p.alumne);
   f.append("classe", p.classe);
-  f.append("suport", $("suport").value);
   for (const [k, v] of Object.entries(extra)) f.append(k, v);
   return f;
 }
@@ -798,16 +827,6 @@ mantenPerGravar($("practica-grava"), async (blob) => {
   },
 });
 
-$("escrit").onsubmit = async (e) => {
-  e.preventDefault();
-  if (!$("text").value.trim()) { $("text").focus(); return; }
-  reiniciaSeguiment();
-  paraEscolta();
-  estatMicro("pensa");
-  await resultat(await api("/api/llegir/intent", { form: forma({ text: $("text").value }) }));
-  $("text").value = "";
-};
-
 // ── the round mic: ready, listening (a ring that breathes with the voice), thinking, done ────────────────────────
 const TEXTOS_MICRO = {
   llest: tactil ? "Toca i llegeix" : "Toca o prem Espai",
@@ -845,9 +864,8 @@ mantenPerGravar(micro, async (blob, ms) => {
   estatMicro("llest");
   const permis = /permís|micròfon/.test(msg);
   $("missatge").textContent = permis
-    ? "No sento el micròfon. Pots escriure la frase aquí sota, o tocar l'altaveu per escoltar-la."
+    ? "No sento el micròfon. Comprova'l i torna-ho a provar, o toca l'altaveu per escoltar la frase."
     : msg;
-  if (permis) $("sense-micro").open = true;
 }, segueix, {
   alterna: true,
   onVeu: posaVeuActiva,
@@ -857,8 +875,7 @@ mantenPerGravar(micro, async (blob, ms) => {
   },
   ocupat(on) {
     if (on) { paraEscolta(); paraAudioParaula(); tancaPista(); }
-    for (const id of ["lliure", "pronunciacio", "suport", "escolta", "text"]) $(id).disabled = on;
-    $("escrit").querySelector("button").disabled = on;
+    for (const id of ["lliure", "pronunciacio", "escolta"]) $(id).disabled = on;
     llibre?.permet(on ? { enrere: false, endavant: false } : {});
     if (!on) { permetGir(); nivell = 0; micro.style.setProperty("--nivell", "0"); }
   },
@@ -890,8 +907,6 @@ document.addEventListener("pointerdown", (e) => {
 });
 
 // ── start: the closed book arrives, the boy opens it ──────────────────────────────────────────────────────────────
-const suportDesat = ajust("tolerancia");
-if (["estandard", "flexible", "acompanyat"].includes(suportDesat)) $("suport").value = suportDesat;
 $("pronunciacio").checked = pronunciacio;
 
 const triat = params.get("conte"); // opened from the library
