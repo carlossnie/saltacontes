@@ -227,7 +227,8 @@ class Personatge {
 
   // ── the clock ──
   _avanca(dt) {
-    const v = Number(getComputedStyle(document.documentElement).getPropertyValue("--velocitat")) || 1;
+    // inline custom property set by tema.js: no style recalculation every frame (was getComputedStyle)
+    const v = Number(document.documentElement.style.getPropertyValue("--velocitat")) || 1;
     let resta = dt * v;
     while (resta > 1e-6) {
       const h = Math.min(PAS, resta);

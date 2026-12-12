@@ -463,18 +463,25 @@ function pintaMostres(a) {
 // the drawing style preview: the engine is loaded only when Aparença comes near
 const MOSTRA = { text: "El drac salta content.", lloc: "bosc", personatges: [{ id: "drac", emocio: "content" }], accions: [{ qui: "drac", fa: "saltar" }] };
 let motor = null;
-async function pintaEstil() {
+async function pintaEstil(estil = ajustos.estil) {
   const el = $("#mostra-estil");
   if (!el) return;
   motor = motor || await import("/static/comu/escena.js");
-  motor.triaEstil(ajustos.estil);
+  motor.triaEstil(estil);
   el.replaceChildren(); // a new stage, in the chosen style
-  el.dataset.estil = ajustos.estil;
+  el.dataset.estil = estil;
   try { await motor.pinta(el, MOSTRA); } catch { /* a preview never breaks the page */ }
 }
-new IntersectionObserver((entrades, obs) => {
-  if (entrades.some((e) => e.isIntersecting)) { obs.disconnect(); pintaEstil(); }
-}, { rootMargin: "400px 0px" }).observe($("#aparenca"));
+// painted when Aparença comes near, repainted when the style changes; its engine pauses while off screen
+let estilPintat = null, estilVisible = false;
+new IntersectionObserver((entrades) => {
+  estilVisible = entrades.some((e) => e.isIntersecting);
+  const e = motor && $("#mostra-estil") && motor.escenaDe($("#mostra-estil"));
+  if (!estilVisible) { e?.atura(); return; }
+  if (estilPintat !== ajustos.estil) { estilPintat = ajustos.estil; pintaEstil(); }
+  else if (e?.aturat) { e.aturat = false; e.engega(); }
+}, { rootMargin: "200px 0px" }).observe($("#mostra-estil") || $("#aparenca"));
+escolta((a) => { if (estilVisible && motor && a.estil !== estilPintat) { estilPintat = a.estil; pintaEstil(a.estil); } });
 
 // ── the character in the Perfil mirror ──
 const mirall = $("#mirall");

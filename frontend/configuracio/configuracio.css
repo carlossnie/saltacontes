@@ -14,6 +14,9 @@
   padding: var(--e2) max(var(--e4), env(safe-area-inset-right)) max(var(--e6), env(safe-area-inset-bottom)) max(var(--e4), env(safe-area-inset-left));
 }
 
+/* the shared header stays on screen so the child can always go back (#288) */
+body > .capcalera { position: sticky; top: 0; z-index: 8; background: var(--fons); }
+
 /* ── title + search ── */
 .cap-config { grid-area: cap; display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 26rem); align-items: end;
   column-gap: var(--e4); row-gap: var(--e2); padding-left: calc(var(--pestanya-w) + var(--solapa)); }
@@ -38,7 +41,7 @@
 
 /* ── the divider tabs ── */
 .pestanyes { grid-area: nav; position: relative; z-index: 2; }
-.pestanyes ul { position: sticky; top: var(--e4); margin: 0; padding: var(--e4) 0 0; list-style: none; display: grid; gap: var(--e1); }
+.pestanyes ul { position: sticky; top: calc(var(--e4) + 4.5rem); margin: 0; padding: var(--e4) 0 0; list-style: none; display: grid; gap: var(--e1); }
 .pestanya { --c: var(--girasol-pastel);
   display: flex; align-items: center; gap: var(--e2); min-height: 3rem; padding: .5rem var(--e3) .55rem;
   margin-right: .7rem; border-radius: 1.1rem .35rem .35rem 1.3rem; background: var(--c); color: var(--tinta);
@@ -61,7 +64,7 @@
   background: var(--full); color: var(--tinta); border-radius: var(--r-tall); box-shadow: var(--ombra-2);
   padding: clamp(var(--e3), 4.5cqi, var(--e5)) clamp(var(--e3), 5cqi, var(--e6)) var(--e5); }
 .full-ajustos:focus { outline: none; }
-.seccio { scroll-margin-top: var(--e4); padding-bottom: var(--e6); }
+.seccio { scroll-margin-top: calc(var(--e4) + 4.5rem); padding-bottom: var(--e6); }
 .seccio:last-child { padding-bottom: var(--e3); }
 .cap-seccio { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: var(--e2) var(--e3); margin-bottom: var(--e4); }
 .cap-seccio h2 { font: 700 var(--t2)/1.15 var(--lletra); overflow-wrap: anywhere; }
@@ -288,7 +291,7 @@ dialog.full p { margin: 0 0 var(--e4); max-width: 34rem; }
   .configuracio { grid-template-columns: minmax(0, 1fr); grid-template-areas: "cap" "nav" "full"; row-gap: var(--e3); }
   .cap-config { padding-left: 0; grid-template-columns: minmax(0, 1fr); }
   .cerca-estat { grid-column: 1; }
-  .pestanyes { position: sticky; top: 0; z-index: 6; margin: 0 calc(-1 * max(var(--e4), env(safe-area-inset-left))); }
+  .pestanyes { position: sticky; top: 4.2rem; z-index: 6; margin: 0 calc(-1 * max(var(--e4), env(safe-area-inset-left))); }
   .pestanyes::before { content: ""; position: absolute; inset: 0 0 -.4rem; background: var(--fons);
     -webkit-mask: linear-gradient(#000 80%, transparent); mask: linear-gradient(#000 80%, transparent); }
   [data-textures="si"] .pestanyes::before { background: var(--textura), var(--fons); background-attachment: fixed; }
@@ -301,7 +304,7 @@ dialog.full p { margin: 0 0 var(--e4); max-width: 34rem; }
   .pestanya:active { transform: scale(.95, .9); }
   .pestanya[aria-current="true"] { margin: 0; transform: translateY(-3px) rotate(-1.5deg); box-shadow: var(--ombra-1); }
   .pestanya[aria-current="true"]::before { left: .9rem; right: .9rem; top: auto; bottom: .25rem; width: auto; height: .22rem; }
-  .seccio { scroll-margin-top: 5.6rem; }
+  .seccio { scroll-margin-top: 9.8rem; }
 }
 @media (max-width: 36rem) {
   .configuracio { padding-left: max(var(--e3), env(safe-area-inset-left)); padding-right: max(var(--e3), env(safe-area-inset-right)); }
