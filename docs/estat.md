@@ -78,6 +78,15 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   page and records it in the browser (canvas + MediaRecorder, narration and sounds, the sentence as a subtitle; then
   shows **«Baixa el vídeo»**): `.mp4` in Chrome/Edge, `.webm` elsewhere; nothing is uploaded. Not checked yet: the real
   Matxa voice timing with long sentences.
+- **Voice level and sounds in every book (#283):** `/api/tts` levels every Matxa WAV to one speech level
+  (`core/audio_conv.normalitza_veu`: active-speech RMS ≈ -17 dBFS, gain bounded -12…+18 dB, soft knee under -1 dBFS,
+  silence and non-16-bit audio untouched). Every voice in Llegir/Escriure («Escolta el conte», word samples, hints,
+  scenes) goes through `comu/so.js`: voice slider, mute, a -1 dBFS limiter (also feeds the video export), effects at
+  0.7× and ducked under the voice, no effects while the mic records. Every catalogue action has a fitting sound
+  (`comu/so_accions.js`); a page that would play nothing gets a soft page cue (`pagina`), also pages with no scene.
+  Before: 2,782 of 4,107 reader pages and 15 whole books silent; now 0 (`python scripts/so_cobertura.py [--abans]`).
+  Browser check `python scripts/check_so_browser.py` measures the real output (quiet sample -25.6 → -17.0 dBFS RMS,
+  loud -8.2 → -16.7, peaks ≤ -8 dBFS) on synthetic speech; **not yet heard with the real Matxa voice**.
 - **Llegir animates like Escriure (#153):** all 226 active tales get stickers, sticker actions,
   size/colour/number, negation, night and weather on their pages (`domain/rica.py`, shared with Escriure). Literary
   sentences still give some odd stickers (a 💔 for «desolat» was fixed by hand); «El drac petit» now shows a small dragon,
