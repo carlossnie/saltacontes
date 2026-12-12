@@ -147,12 +147,13 @@ def main() -> int:
             # tap on it says why instead of doing nothing; no bar under the book
             corner = page.locator(".llibre-nav .passa.endavant")
             page.locator('#frase span[data-frase="1"][data-fase="actual"]').first.wait_for()
-            check(corner.get_attribute("aria-disabled") == "true", "corner: forward locked while the page is unread")
+            check(corner.get_attribute("aria-disabled") == "true",
+                  f"corner: forward locked while the page is unread (aria-disabled={corner.get_attribute('aria-disabled')!r}, disabled={corner.is_disabled()})")
             cb = corner.bounding_box()
             bk = page.locator(".llibre-cos").bounding_box()
             check(cb is not None and cb["width"] >= 48 and abs((cb["x"] + cb["width"]) - (bk["x"] + bk["width"])) < 2
                   and abs((cb["y"] + cb["height"]) - (bk["y"] + bk["height"])) < 2,
-                  f"corner: forward is a >= 48 px button in the book's lower-right corner ({cb})")
+                  f"corner: forward is a >= 48 px button in the book's lower-right corner ({cb} in {bk})")
             corner.tap(force=True)  # aria-disabled: Playwright would wait for it to be enabled
             page.locator("#missatge", has_text="Primer").wait_for()
             check(True, "corner: a locked tap explains why (Primer llegeix…)")
