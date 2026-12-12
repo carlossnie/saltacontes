@@ -5,6 +5,7 @@ import { $, api, digues, estat, mantenPerGravar, perfil, veu } from "/static/com
 import { pinta } from "/static/comu/escena.js";
 import { botoLliura, demanaNom, enllacSaltacontes } from "/static/comu/classroom.js";
 import { aplicaParcial, creaSeguiment, esParaula, vistaFinalPronunciacio, vistaSeguiment } from "/static/llegir/seguiment.js";
+import { creaGuia, estatGuia, fotogramesRevelat, notaResposta, notaVeu, veuTotal } from "/static/llegir/guia.js";
 
 demanaNom();
 const p = perfil();
@@ -156,6 +157,7 @@ function paraAudioParaula() {
 }
 
 function tancaPractica() {
+  aturaGuia();
   practicaActiva = null;
   paraAudioParaula();
   $("practica-paraula").hidden = true;
@@ -187,6 +189,7 @@ async function obrePractica(span, idx, frase) {
   const net = span.dataset.text.replace(/[.,;:!?«»]/g, "").trim();
   if (!net) return;
   paraAudioParaula();
+  aturaGuia();
   practicaActiva = { idx, text: net, frase, escoltada: false, span };
   $("practica-grava").disabled = false;
   $("practica-titol").textContent = net;
@@ -256,10 +259,66 @@ let seguiment = null, sessio = 0, seq = 0;
 function nomAudio(blob) {
   return (blob.type || "").includes("ogg") ? "veu.ogg" : "veu.webm";
 }
+
+// Provisional visual guidance (#202, `guia.js`): a blue underline that fills the current target word only while the
+// mic hears speech, at the reader's measured pace, capped below the word's end; plus at most a faint dotted hint on
+// the next word. It never changes `seguiment` (colours, cursor, credit, reports): only ASR responses do that.
+const movimentReduit = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+let guia = null, rafGuia = 0, revelat = 0;
+const timersRevelat = [];
+function aturaRevelat() {
+  revelat++;
+  while (timersRevelat.length) clearTimeout(timersRevelat.pop());
+}
+function netejaGuia() {
+  for (const s of $("frase").children) {
+    if (s.style.getPropertyValue("--guia")) s.style.removeProperty("--guia");
+    if (s.dataset.guia) delete s.dataset.guia;
+  }
+}
+function aturaGuia() {
+  guia = null;
+  cancelAnimationFrame(rafGuia);
+  rafGuia = 0;
+  aturaRevelat();
+  netejaGuia();
+}
+function pintaGuia() {
+  rafGuia = 0;
+  if (!guia || !seguiment || seguiment.acabada) return netejaGuia();
+  const textos = seguiment.paraules.map((w) => w.text);
+  const e = estatGuia(guia, performance.now(), textos, seguiment.actual);
+  // Reduced motion: the fill moves in quarter steps instead of continuously.
+  const q = movimentReduit?.matches ? 4 : 50;
+  const valor = String(Math.floor(e.fraccio * q) / q);
+  const spans = $("frase").children;
+  for (let k = 0; k < spans.length; k++) {
+    const s = spans[k];
+    const v = k === e.idx ? valor : "";
+    if (s.style.getPropertyValue("--guia") !== v) v ? s.style.setProperty("--guia", v) : s.style.removeProperty("--guia");
+    const g = k === e.propera ? "propera" : "";
+    if ((s.dataset.guia || "") !== g) g ? (s.dataset.guia = g) : delete s.dataset.guia;
+  }
+  if (guia.parlant) rafGuia = requestAnimationFrame(pintaGuia); // silence: freeze the fill, drop the hint, stop
+}
 function posaVeuActiva(activa) {
-  $("frase").classList.toggle("veu-activa", Boolean(activa && seguiment && !seguiment.acabada));
+  const on = Boolean(activa && seguiment && !seguiment.acabada);
+  $("frase").classList.toggle("veu-activa", on);
+  if (guia) notaVeu(guia, on, performance.now());
+  if (!rafGuia) rafGuia = requestAnimationFrame(pintaGuia);
+}
+// Several words confirmed at once are revealed in reading order (<= 200 ms total); a newer render cancels the rest.
+function revela(abans, despres) {
+  aturaRevelat();
+  const tok = revelat;
+  const frames = movimentReduit?.matches ? [{ ms: 0, vista: despres }] : fotogramesRevelat(abans, despres);
+  mostraFrase(frames[0].vista);
+  for (const f of frames.slice(1)) {
+    timersRevelat.push(setTimeout(() => { if (tok === revelat) mostraFrase(f.vista); }, f.ms));
+  }
 }
 function reiniciaSeguiment() {
+  aturaGuia();
   seguiment = null;
   sessio++;
   seq++;
@@ -268,11 +327,15 @@ function reiniciaSeguiment() {
 async function segueix(blob, signal) {
   if (!seguiment || seguiment.acabada) return;
   const sess = sessio, n = ++seq, audio = new File([blob], nomAudio(blob), { type: blob.type });
+  const veuEnviada = guia ? veuTotal(guia, performance.now()) : 0;
   const r = await api("/api/llegir/segueix", { signal, timeout: 5000, form: forma({ audio }) });
   if (signal.aborted || !r.ok || sess !== sessio || n < seq || !seguiment) return; // a newer chunk, reset or final wins
+  const abans = vistaSeguiment(seguiment), actualAbans = seguiment.actual;
   seguiment = aplicaParcial(seguiment, r.data);
+  notaResposta(guia, { abans: actualAbans, actual: seguiment.actual, paraules: seguiment.paraules.map((w) => w.text), veuEnviada });
   if (seguiment.acabada) posaVeuActiva(false);
-  mostraFrase(vistaSeguiment(seguiment));
+  revela(abans, vistaSeguiment(seguiment));
+  if (!rafGuia) rafGuia = requestAnimationFrame(pintaGuia);
 }
 
 // Listen mode «Escolta el conte»: Matxa reads the whole page, sentence by sentence, and each word lights up as it is
@@ -396,6 +459,7 @@ mantenPerGravar($("llegeix"), async (blob, ms) => {
     reiniciaSeguiment();
     tancaPractica();
     seguiment = creaSeguiment(paraulesFrase(i), { pronunciacio: pronunciacio && !lliure });
+    guia = creaGuia();
     $("missatge").textContent = "Espai o un toc per acabar. Esc per cancel·lar.";
     mostraFrase(vistaSeguiment(seguiment));
   },
