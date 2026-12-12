@@ -240,7 +240,7 @@ export const Acompanyar = () => {
         <Bubble who="Laia" at={m.said} top={230}>
           {typed(P.said, f, m.said + 4, m.saidEnd)}
         </Bubble>
-        <Bubble who="Saltacontes" mine at={m.ask} top={400}>
+        <Bubble who="Acompanya'm" mine at={m.ask} top={400}>
           {P.ask}
         </Bubble>
         <Bubble who="Laia" at={m.answer} top={570}>

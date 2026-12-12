@@ -695,7 +695,6 @@ function pintaGuia() {
 let microCtl = null, tokenAuto = null;
 const autoAtura = creaAutoAtura(() => { if (microCtl && tokenAuto) microCtl.acaba(tokenAuto); });
 function posaVeuActiva(activa) {
-  autoAtura.veu(activa);
   const on = Boolean(activa && seguiment && !seguiment.acabada);
   $("frase").classList.toggle("veu-activa", on);
   $("llegeix").classList.toggle("sent-veu", Boolean(activa));
@@ -712,7 +711,8 @@ function reiniciaSeguiment() {
   posaVeuActiva(false);
 }
 async function segueix(blob, signal) {
-  if (!seguiment || seguiment.acabada) return;
+  // keep evaluating fresh previews until completion evidence is sufficient (an isolated last word is not enough)
+  if (!seguiment || lecturaCompleta(seguiment)) return;
   const sess = sessio, n = ++seq, audio = new File([blob], nomAudio(blob), { type: blob.type });
   const veuEnviada = guia ? veuTotal(guia, performance.now()) : 0;
   const r = await api("/api/llegir/segueix", { signal, timeout: 5000, form: forma({ audio }) });
@@ -878,7 +878,8 @@ microCtl = mantenPerGravar(micro, async (blob, ms) => {
     : msg;
 }, segueix, {
   alterna: true,
-  onVeu: posaVeuActiva,
+  // the real mic speech state feeds the auto-stop; posaVeuActiva(false) on completion is only visual
+  onVeu(activa) { autoAtura.veu(activa); posaVeuActiva(activa); },
   onNivell(rms) {
     nivell += (Math.min(1, rms / 0.12) - nivell) * 0.5;
     micro.style.setProperty("--nivell", nivell.toFixed(3));
