@@ -13,6 +13,7 @@ mobile (375 px touch):
   6. on a 375 px touch phone: no horizontal scroll, touch targets ≥ 44 px, and full multi-page, sticker, sentence edit
      rebuild, «Veu i sons» toggle, «Fes-ne un vídeo» export, and `?pagina=` Classroom replay flows;
   7. desktop + 375 px mobile across light, dark, high contrast, RTL (ar) and a11y settings.
+  8. the page-turn corners (`.cantonada`) keep their exact box on hover (1280 px and 375 px, mouse) and still turn pages.
 Fails on any console/page error or any 4xx/5xx response; the one 422 allowed is the deliberate rude-word request. Exits 1 with a FAIL line each.
 Needs `pip install playwright && python -m playwright install chromium` (dev only, not in requirements.txt).
 """
@@ -534,6 +535,40 @@ def main() -> int:
                 if not (kb_bub and kb_pop):
                     detail.append(f"kb(bub={kb_bub},pop={kb_pop})")
                 check(ok, f"7. {label}: layout, >=44px, contrast, lines, keyboard" + (f" ({', '.join(detail)})" if detail else ""))
+                ctx.close()
+
+            # 8. the page-turn corners keep their exact box on hover (#391) and a click still turns forward and back;
+            # a mouse context (no touch) at 375 px too, so `(hover: hover)` applies to the 1-page layout
+            caixa = "(s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 10) / 10); }"
+            for vp in ({"width": 1280, "height": 800}, {"width": 375, "height": 812}):
+                ctx = br.new_context(viewport=vp)
+                page = ctx.new_page()
+                watch(page)
+                page.goto(url + ESC + "?moviment=ple&" + q)
+                espera_actor(page, "drac")
+                pagines = page.get_attribute("#llibre", "data-pagines")
+                res = []
+                for sel, torna in ((".cantonada-dreta", "gat"), (".cantonada-esquerra", "drac")):
+                    page.wait_for_selector(sel + ":not([hidden])", timeout=5000)
+                    page.mouse.move(2, 2)
+                    page.wait_for_timeout(400)
+                    abans = page.evaluate(caixa, sel)
+                    page.hover(sel)
+                    page.wait_for_timeout(400)
+                    sobre = page.evaluate(caixa, sel)
+                    n = page.text_content("#numero")
+                    page.click(sel)
+                    try:
+                        page.wait_for_function("(n) => document.getElementById('numero').textContent !== n", arg=n, timeout=4000)
+                        espera_actor(page, torna)
+                        girat = True
+                    except Exception:
+                        girat = False
+                    page.wait_for_timeout(300)
+                    res.append((sel, abans == sobre, girat, abans, sobre))
+                ok = all(r[1] and r[2] for r in res)
+                check(ok, f"8. {vp['width']} px ({pagines} pàg.): corners keep their box on hover and turn pages"
+                      + ("" if ok else f" {res}"))
                 ctx.close()
 
             br.close()
