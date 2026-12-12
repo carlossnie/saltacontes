@@ -99,7 +99,7 @@ Live follow-along: the page sends the audio recorded **so far** every ~1.5 s whi
 ```
 `escolta` = skipped/misread (amber underline, offer «Escolta»). Same errors as `intent`, plus **load signals (#218,
 previews only)**: `429` + `Retry-After: <s>` when the gateway answered 429 or this server's own preview limiter
-(token bucket, `LLEGIR_PREVIEWS_PER_MIN`, default 40 of the team's 60/min gateway quota, `0` = off; shared fairly: with N readers active in the last 15 s each gets at most 1/N, keyed by `classe` + `alumne` (optional form fields), else the client address; local to one process, not a team-wide guarantee) dropped
+(token bucket, `LLEGIR_PREVIEWS_PER_MIN`, default 40 of the team's 60/min gateway quota with a real ASR and off with the mock ASR, `0` = off; shared fairly: with N readers active in the last 15 s each gets at most 1/N, keyed by `classe` + `alumne` (optional form fields; children without a nickname only meet the shared bucket); local to one process, not a team-wide guarantee) dropped
 the request; `503` + `Retry-After` when the gateway answered 5xx. Both bodies are `{ "error", "ocupat": true, "retry_after": s }`;
 a plain `503` without them still means «ASR down». The page backs off previews (header, else 3 s doubling to 20 s, reset
 on success), keeps one preview in flight and never counts a refused preview as a mistake. The final `intent` on release

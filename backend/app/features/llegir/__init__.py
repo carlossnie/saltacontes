@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -100,7 +100,7 @@ def ocupat(espera: float, status: int = 429) -> JSONResponse:
 
 def router(ctx: Context) -> APIRouter:
     r = APIRouter()
-    limitador = desde_entorn()
+    limitador = desde_entorn(ctx.models.asr)
     heavy("/api/llegir/")
 
     @r.get("/api/llegir/contes")
@@ -166,14 +166,14 @@ def router(ctx: Context) -> APIRouter:
     @r.post("/api/llegir/segueix")
     async def segueix_veu(conte: str = Form(...), frase: int = Form(...), audio: Optional[UploadFile] = File(None),
                           text: str = Form(""), fetes: str = Form(""),
-                          alumne: str = Form(""), classe: str = Form(""),
-                          request: Request = None):
+                          alumne: str = Form(""), classe: str = Form("")):
         """Live word-by-word follow: the audio recorded so far (or typed text) -> where the child is. Stores nothing."""
         _, f = _frase(conte, frase)
         if audio is not None:
-            # fair share per reader: nickname + class, else (children without a nickname) the device's address
-            nom = alumne.strip().lower()
-            lector = f"{classe}\x00{nom}" if nom and nom != "anonim" else (request.client.host if request and request.client else "")
+            # fair share per named reader (nickname + class, any case); children without a nickname only meet the
+            # shared bucket: one address is often a whole class behind the school router
+            nom = " ".join(alumne.split()).casefold()
+            lector = f"{classe.strip().upper()}\x00{nom}" if nom and nom != "anonim" else ""
             if espera := limitador.take(lector):  # drop the preview before spending any gateway quota
                 return ocupat(espera)
             data = await read_audio(audio)

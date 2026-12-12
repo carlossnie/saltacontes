@@ -53,11 +53,13 @@ class PreviewLimiter:
             return (1 - self.tokens) / self.rate
 
 
-def desde_entorn() -> PreviewLimiter:
-    """`LLEGIR_PREVIEWS_PER_MIN` (default 40, 0 disables), burst 8. The team's gateway quota is 60 requests/min
-    for everything (docs/aina-models.md): previews keep 40 so final readings, the voice and hints still get through."""
+def desde_entorn(asr=None) -> PreviewLimiter:
+    """`LLEGIR_PREVIEWS_PER_MIN` (0 disables), burst 8. Unset: 40 for a real ASR (the team's gateway quota is 60
+    requests/min for everything, docs/aina-models.md: previews keep 40 so final readings, the voice and hints still get
+    through) and off for the mock ASR, which spends no quota."""
+    per_defecte = "0" if getattr(asr, "name", "") == "mock" else "40"
     try:
-        per_min = float(os.environ.get("LLEGIR_PREVIEWS_PER_MIN", "40"))
+        per_min = float(os.environ.get("LLEGIR_PREVIEWS_PER_MIN", per_defecte))
     except ValueError:
-        per_min = 40.0
+        per_min = float(per_defecte)
     return PreviewLimiter(per_min, burst=8)
