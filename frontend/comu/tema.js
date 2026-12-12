@@ -24,7 +24,7 @@
     d.celebracions = a.celebracions === false ? "no" : "si";
     d.contrast = a.contrast ? "alt" : "normal";
     d.textures = a.textures === false ? "no" : "si";
-    d.lletra = a.lletra === "dislexia" ? "dislexia" : "andika";
+    d.lletra = a.lletra === "dislexia" || a.lletra === "pal" ? a.lletra : "andika";
     d.cursor = a.cursorGran ? "gran" : "normal";
     d.regla = a.regla ? "si" : "no";
     d.simple = a.modeSimple ? "si" : "no";

@@ -1,0 +1,6 @@
+/* «Lletra de pal» (setting accessibilitat.lletra = "pal", put on <html data-lletra> by comu/tema.js): every text in
+   capitals for children who only read uppercase so far. Visual only (text-transform): textContent, reading tracking
+   and what the child types stay as they are. Imported by tactil.css, so it reaches every page. */
+[data-lletra="pal"] body { text-transform: uppercase; }
+/* the brand mark keeps its shape */
+[data-lletra="pal"] .logo { text-transform: none; }

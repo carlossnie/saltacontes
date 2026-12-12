@@ -1,3 +1,4 @@
+@import url("/static/comu/lletra.css"); /* «lletra de pal» font setting (capitals) */
 /* Touch screens (Chromebooks, tablets) for children of 3 to 9: big targets, a clear press, no accidental
    selection, callout, drag or pull-to-refresh. Imported by comu/marca.css and comu/comu.css (every page);
    comu/tactil.js adds hold-to-hear and sets `html.tactil` while a finger (not a mouse) is in use, so touch laptops
