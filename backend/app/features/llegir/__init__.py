@@ -84,12 +84,14 @@ def router(ctx: Context) -> APIRouter:
         a = PROGRES.busca(classe, alumne)
         llegides = a.pagines_per_conte() if a else {}
         assignats = PROGRES.assignats(classe)
+        modes = PROGRES.modes_assignats(classe)
         grup = PROGRES.grup(classe, alumne)
         dates: dict[str, str] = {}  # tale -> earliest due date of homework for this child (whole class or their group)
         for t in PROGRES.tasques(classe):
             if t["data"] and (not t["grup"] or t["grup"] == grup):
                 dates[t["conte"]] = min(dates.get(t["conte"], t["data"]), t["data"])
         cs = [{**c, "pagines_llegides": llegides.get(c["id"], 0), "assignat": c["id"] in assignats,
+               "mode_assignat": modes.get(c["id"], "veu") if c["id"] in assignats else None,
                "data_lliurament": dates.get(c["id"])} for c in contes.llista_tots()]
         cs.sort(key=lambda c: (not c["assignat"], assignats.index(c["id"]) if c["assignat"] else 0,
                                not c.get("destacat", False), c["nivell"]))

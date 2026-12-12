@@ -29,6 +29,8 @@
     d.regla = a.regla ? "si" : "no";
     d.simple = a.modeSimple ? "si" : "no";
     d.marques = a.marques || "tot";
+    d.llibre = a.midaLlibre || "normal";
+    d.direccio = a.direccio || "auto";
     var s = h.style;
     s.setProperty("--escala-text", String(MIDES[(a.midaText || 3) - 1] || 1));
     s.setProperty("--escala-ui", String(INTERFICIE[a.midaInterficie] || 1));
@@ -50,6 +52,27 @@
     var t = JSON.parse(sessionStorage.getItem("saltacontes.transicio") || "null");
     if (t && Date.now() - t.t < 6000) document.documentElement.classList.add("iris-arriba");
   } catch (e) { /* private mode */ }
+
+  // reading ruler (Accessibilitat, paper.css .regla): a band that follows the pointer, or the focused control when
+  // moving with the keyboard. Created on every paper page; shown only while data-regla="si".
+  function regla() {
+    if (!document.body || document.querySelector(".regla")) return;
+    var r = document.createElement("div");
+    r.className = "regla";
+    r.setAttribute("aria-hidden", "true");
+    document.body.appendChild(r);
+    function mou(y) {
+      if (document.documentElement.dataset.regla !== "si") return;
+      var mig = (parseFloat(getComputedStyle(r).fontSize) || 18) * 1.8;
+      r.style.setProperty("--regla-y", Math.max(0, y - mig) + "px");
+    }
+    addEventListener("pointermove", function (e) { mou(e.clientY); }, { passive: true });
+    addEventListener("focusin", function (e) {
+      var b = e.target && e.target.getBoundingClientRect ? e.target.getBoundingClientRect() : null;
+      if (b && b.height) mou(b.top + b.height / 2);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", regla); else regla();
 
   window.SaltacontesTema = { aplica: aplica, llegeix: llegeix };
 })();

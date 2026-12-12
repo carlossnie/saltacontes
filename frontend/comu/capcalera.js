@@ -134,6 +134,7 @@ function menuPerfil() {
   const pintaCara = () => { cara.innerHTML = capSVG(ajust("avatar")); }; // fixed markup: only the colour map varies
   const nom = ajust("alumne") || "Saltacontes";
   const boto = nou("button", { type: "button", class: "avatar", "aria-haspopup": "menu", "aria-label": `El meu perfil: ${nom}` }, cara);
+  const nomEl = nou("strong", { text: nom });
   const fosc = nou("li", { role: "menuitemcheckbox", tabindex: "-1" }, nou("span", { text: "Mode fosc" }), nou("span", { class: "interruptor", "aria-hidden": "true" }));
   const item = (text, accio) => {
     const li = nou("li", { role: "menuitem", tabindex: "-1" }, nou("span", { text }));
@@ -144,7 +145,7 @@ function menuPerfil() {
   };
   const surt = (on) => { try { localStorage.removeItem("sessio"); } catch { /* */ } location.href = on; };
   const llista = nou("ul", { role: "menu", class: "llista dreta", "aria-label": "Menú del perfil" },
-    nou("li", { class: "qui", role: "presentation" }, nou("strong", { text: nom }), nou("span", { text: `Classe ${ajust("classe")}` })),
+    nou("li", { class: "qui", role: "presentation" }, nomEl, nou("span", { text: `Classe ${ajust("classe")}` })),
     item("El meu perfil", () => { location.href = `${CONFIG}#perfil`; }),
     item("Configuració", () => { location.href = CONFIG; }),
     fosc,
@@ -159,7 +160,15 @@ function menuPerfil() {
   const menu = desplegable(boto, llista);
   pintaCara();
   pintaFosc();
-  escolta((_, canvis) => { if ("avatar" in canvis) pintaCara(); pintaFosc(); });
+  escolta((a, canvis) => {
+    const tot = !Object.keys(canvis).length; // a section reset or another tab
+    if (tot || "avatar" in canvis) pintaCara();
+    if (tot || "alumne" in canvis) { // the settings page renames the child live
+      nomEl.textContent = a.alumne || "Saltacontes";
+      boto.setAttribute("aria-label", `El meu perfil: ${nomEl.textContent}`);
+    }
+    pintaFosc();
+  });
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", pintaFosc);
   return nou("div", { class: "desplegable" }, boto, llista);
 }

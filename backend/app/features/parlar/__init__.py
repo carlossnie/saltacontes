@@ -7,23 +7,30 @@ validated; without the model, rules match tale words and the pinned answers. API
 
 from __future__ import annotations
 
+import logging
 from collections import Counter
 from typing import Optional
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
-from ...core.api import asr_unavailable, read_audio
+from ...core.api import read_audio
 from ...core.audio_conv import transcriu_async
 from ...core.context import Context
 from ...core.interactive import interactiu
 from ...core.llm import ask_json
-from ...core.models import ModelError
+from ...core.models import ModelBusy, ModelError
 from ...core.security import heavy
 from ...domain import contes
 from ...domain.cataleg import formes, ids
 from ...domain.text import parells, tokens
 
+log = logging.getLogger(__name__)
+
 MAX_PREGUNTES = 3
+# Kind replies when Whisper cannot hear the child: the flow stays on the same step (`repeteix`), typed mode offered.
+NO_SENTIT = "Ui, ara no t'he pogut sentir bé. M'ho tornes a dir, o m'ho escrius a «Sense micròfon»?"
+OCUPAT = "Ara mateix hi ha molts nens parlant amb mi. Torna-ho a provar d'aquí a una estona, o escriu-m'ho!"
+BUIT = "No t'he sentit cap paraula. M'ho tornes a dir una mica més fort?"
 MAX_RESPOSTA = 300  # characters of a model reply read aloud to a child
 # Short function words that never count as "remembering" the tale (normalised, no accents).
 BUIDES = {"el", "la", "els", "les", "un", "una", "uns", "unes", "i", "o", "de", "del", "dels", "a", "al", "als",
@@ -145,22 +152,38 @@ def router(ctx: Context) -> APIRouter:
     heavy("/api/parlar/")
 
     async def _feedback(fn, *args):
+        """ALIA's feedback within 8 s; on any model failure (outage, busy, timeout, bad reply) the rule path."""
         try:
             return await interactiu(8, fn, ctx.models.llm, *args)
-        except ModelError:
-            return fn(None, *args)
+        except ModelError as e:
+            log.info("parlar: model unavailable (%s), rules", type(e).__name__)
+        except Exception:  # noqa: BLE001 - a demo must never leave the child without an answer
+            log.exception("parlar: unexpected model failure, rules")
+        return fn(None, *args)
 
     async def _sentit(audio: Optional[UploadFile], text: str):
-        """What the child said: Whisper on the audio (never stored), or the typed text (no-microphone mode)."""
+        """(what the child said, kind retry message or None). Whisper on the audio (never stored, never logged),
+        or the typed text (no-microphone mode)."""
         if audio is not None:
             data = await read_audio(audio)
             try:
-                return await transcriu_async(ctx.models.asr, data, audio.content_type or "audio/webm")
+                sentit = await transcriu_async(ctx.models.asr, data, audio.content_type or "audio/webm")
+            except ModelBusy:
+                return "", OCUPAT
             except ModelError:
-                return None
+                return "", NO_SENTIT
+            except Exception:  # noqa: BLE001 - e.g. an undecodable recording
+                log.warning("parlar: transcription failed")
+                return "", NO_SENTIT
+            return (sentit or "").strip()[:1000], None
         if text.strip():
-            return text.strip()[:1000]
+            return text.strip()[:1000], None
         raise HTTPException(400, "Explica-m'ho amb la teva veu.")
+
+    def _repeteix(c: dict, missatge: str) -> dict:
+        """Stay on the same step: the character kindly asks again (200, so the page keeps the talk going)."""
+        return {"sentit": "", "resposta": missatge, "via": "regles", "repeteix": True, "emocio": "sorpres",
+                "escena": escena(c, personatge(c)["id"], "sorpres")}
 
     @r.get("/api/parlar/{conte_id}")
     def inici(conte_id: str):
@@ -173,11 +196,11 @@ def router(ctx: Context) -> APIRouter:
     @r.post("/api/parlar/explica")
     async def fes_explica(conte: str = Form(...), audio: Optional[UploadFile] = File(None), text: str = Form("")):
         c = _conte(conte)
-        sentit = await _sentit(audio, text)
-        if sentit is None:
-            return asr_unavailable()
+        sentit, problema = await _sentit(audio, text)
+        if problema:
+            return _repeteix(c, problema)
         res = await _feedback(explica, c, sentit)
-        return {**res, "sentit": sentit, "escena": escena(c, personatge(c)["id"], res["emocio"])}
+        return {**res, "sentit": sentit, "repeteix": False, "escena": escena(c, personatge(c)["id"], res["emocio"])}
 
     @r.post("/api/parlar/respon")
     async def fes_respon(conte: str = Form(...), pregunta: int = Form(...), audio: Optional[UploadFile] = File(None),
@@ -185,10 +208,10 @@ def router(ctx: Context) -> APIRouter:
         c = _conte(conte)
         if not 0 <= pregunta < len(c["preguntes"]):
             raise HTTPException(404, "Aquesta pregunta no existeix.")
-        sentit = await _sentit(audio, text)
-        if sentit is None:
-            return asr_unavailable()
+        sentit, problema = await _sentit(audio, text)
+        if problema or not sentit:  # an empty answer is not a miss: ask again
+            return _repeteix(c, problema or BUIT)
         res = await _feedback(respon, c, pregunta, sentit)
-        return {**res, "sentit": sentit, "escena": escena(c, personatge(c)["id"], res["emocio"])}
+        return {**res, "sentit": sentit, "repeteix": False, "escena": escena(c, personatge(c)["id"], res["emocio"])}
 
     return r

@@ -40,7 +40,7 @@ const VAD_INTERVAL_MS = 40;
 const FLUSH_STALE_MS = 40;
 const FLUSH_FALLBACK_MS = 60;
 
-function iniciaMonitorVeu(s, onVeu, onActivitat) {
+function iniciaMonitorVeu(s, onVeu, onActivitat, onNivell) {
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
   if (!AC || !s.stream) return false;
   try {
@@ -66,6 +66,7 @@ function iniciaMonitorVeu(s, onVeu, onActivitat) {
         energia += x * x;
       }
       const rms = Math.sqrt(energia / buf.length);
+      onNivell?.(rms); // optional live level (the reader's mic ring breathes with it)
       if (pic > s.vadPicMax) s.vadPicMax = pic;
       if (rms > s.vadRmsMax) s.vadRmsMax = rms;
       // Track steady room noise conservatively so quiet voices (<0.010 RMS) are never suppressed
@@ -184,7 +185,7 @@ export function mantenPerGravar(boto, onAudio, onError, onProgres, opcions = {})
       let primeraVeuAt = null, represaAt = null, darrerChunkAt = 0, demanatFlush = false;
       const netejaTimers = () => { clearTimeout(timer); clearTimeout(flushTimer); };
       signal.addEventListener("abort", netejaTimers, { once: true });
-      const vadActiu = (onProgres || opcions.onVeu)
+      const vadActiu = (onProgres || opcions.onVeu || opcions.onNivell)
         ? iniciaMonitorVeu(s, opcions.onVeu, (ara = performance.now()) => {
           if (primeraVeuAt === null) {
             primeraVeuAt = ara;
@@ -197,7 +198,7 @@ export function mantenPerGravar(boto, onAudio, onError, onProgres, opcions = {})
             if (sentCount > 0) represaAt = ara;
             if (onProgres) preview();
           }
-        })
+        }, opcions.onNivell)
         : false;
       let veuNova = !vadActiu;
       async function preview(despresFlush = false) {

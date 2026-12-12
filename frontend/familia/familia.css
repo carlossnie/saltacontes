@@ -1,0 +1,10 @@
+/* Keep long nicknames and tale titles inside the report on narrow screens. */
+main { overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  #form input { min-height: 44px; }
+}
+@media print {
+  main { max-width: none; padding: 0; }
+  header, main > p, #form, #imprimeix { display: none !important; }
+  #resum, #contes, #paraules { break-inside: avoid; }
+}

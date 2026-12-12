@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Configuració de Saltacontes</title>
+  <script src="/static/comu/porta.js"></script>
+  <script src="/static/comu/tema.js"></script>
+  <link rel="stylesheet" href="/static/comu/marca.css">
+  <link rel="stylesheet" href="/static/comu/paper.css">
+  <link rel="stylesheet" href="/static/configuracio/configuracio.css">
+</head>
+<body>
+  <a class="salta" href="#seccions-ajustos">Salta als ajustos</a>
+  <header class="capcalera"></header>
+
+  <main class="configuracio" id="configuracio">
+    <div class="cap-config">
+      <h1>Configuració</h1>
+      <div class="cerca" role="search">
+        <label class="visualment-amagat" for="cerca">Busca un ajust</label>
+        <svg class="lupa" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 L20.5 20.5"/></svg>
+        <input id="cerca" type="search" autocomplete="off" spellcheck="false" placeholder="Busca: lletra, so, fosc…"
+          aria-describedby="cerca-pista" aria-controls="seccions-ajustos">
+        <kbd class="tecla-cerca no-essencial" aria-hidden="true">/</kbd>
+      </div>
+      <p id="cerca-pista" class="cerca-estat" role="status"></p>
+    </div>
+
+    <nav class="pestanyes" aria-label="Seccions de la configuració">
+      <ul id="pestanyes"></ul>
+    </nav>
+
+    <div class="full-ajustos" id="seccions-ajustos" tabindex="-1">
+      <div class="sense-resultats" id="sense-resultats" hidden>
+        <p class="sense-titol">Aquí no hi ha cap ajust amb aquest nom.</p>
+        <p>Prova amb una d'aquestes paraules:</p>
+        <div class="suggeriments" id="suggeriments"></div>
+      </div>
+      <section id="perfil" class="seccio" data-color="girasol" aria-labelledby="t-perfil">
+        <div class="cap-seccio"><h2 id="t-perfil">Perfil</h2></div>
+        <div class="perfil-graella">
+          <div class="mirall" id="mirall" aria-hidden="true"><span class="cap-gran" id="cap-gran"></span></div>
+          <div class="ajustos" data-ajustos="perfil"></div>
+        </div>
+      </section>
+
+      <section id="lectura" class="seccio" data-color="salvia" aria-labelledby="t-lectura">
+        <div class="cap-seccio"><h2 id="t-lectura">Lectura</h2></div>
+        <figure class="mostra-llibre" id="mostra-lectura">
+          <p class="text-mostra" lang="ca"></p>
+          <figcaption class="no-essencial">Així es veurà una pàgina del conte.</figcaption>
+        </figure>
+        <div class="ajustos" data-ajustos="lectura"></div>
+      </section>
+
+      <section id="so" class="seccio" data-color="malva" aria-labelledby="t-so">
+        <div class="cap-seccio"><h2 id="t-so">Veu i so</h2></div>
+        <div class="ajustos" data-ajustos="so"></div>
+      </section>
+
+      <section id="idioma" class="seccio" data-color="fulla" aria-labelledby="t-idioma">
+        <div class="cap-seccio"><h2 id="t-idioma">Idioma</h2></div>
+        <div class="ajustos" data-ajustos="idioma"></div>
+      </section>
+
+      <section id="aparenca" class="seccio" data-color="girasol" aria-labelledby="t-aparenca">
+        <div class="cap-seccio"><h2 id="t-aparenca">Aparença</h2></div>
+        <div class="ajustos" data-ajustos="aparenca"></div>
+      </section>
+
+      <section id="accessibilitat" class="seccio" data-color="salvia" aria-labelledby="t-accessibilitat">
+        <div class="cap-seccio"><h2 id="t-accessibilitat">Accessibilitat</h2></div>
+        <figure class="mostra-llibre" id="mostra-accessibilitat">
+          <p class="text-mostra" lang="ca"></p>
+          <figcaption class="no-essencial">Prova-ho aquí: el text canvia mentre tries.</figcaption>
+        </figure>
+        <div class="ajustos" data-ajustos="accessibilitat"></div>
+      </section>
+
+      <section id="privacitat" class="seccio" data-color="malva" aria-labelledby="t-privacitat">
+        <div class="cap-seccio"><h2 id="t-privacitat">Privacitat</h2></div>
+        <div class="ajustos text-llarg">
+          <div class="ajust bloc" data-cerca="privacitat dades guardar veu audio que es guarda per a tu">
+            <h3>Per a tu</h3>
+            <p>Aquí només guardem el teu sobrenom, el codi de la classe i com t'agrada llegir. Tot es queda en aquest aparell.</p>
+            <p>La teva veu no es guarda mai: el Saltacontes t'escolta, t'ajuda i se n'oblida.</p>
+          </div>
+          <div class="ajust bloc" data-cerca="privacitat families pares mares dades localstorage servidor audio analitiques">
+            <h3>Per a les famílies</h3>
+            <p>Saltacontes no demana correu, contrasenya ni nom real: l'infant entra amb un sobrenom i el codi de la classe.</p>
+            <p>Els ajustos d'aquesta pàgina es guarden només en aquest navegador i no s'envien enlloc. L'àudio de la lectura
+              s'envia al servidor perquè els models AINA el passin a text, i no es desa mai. El progrés que veu la mestra
+              es guarda a la memòria del servidor i desapareix quan es reinicia. No hi ha publicitat ni analítiques.</p>
+          </div>
+          <div class="ajust bloc esborra" data-cerca="esborra dades aparell dispositiu oblida tanca sessio privacitat">
+            <h3 id="t-esborra">Esborra les dades d'aquest dispositiu</h3>
+            <p id="p-esborra">Treu el sobrenom, els ajustos i el que has llegit en aquest aparell. Hauràs de tornar a entrar.</p>
+            <button type="button" class="boto-paper perill" id="esborra" aria-describedby="p-esborra">Esborra les dades</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="ajuda" class="seccio" data-color="girasol" aria-labelledby="t-ajuda">
+        <div class="cap-seccio"><h2 id="t-ajuda">Ajuda</h2></div>
+        <div class="ajustos text-llarg">
+          <div class="ajust bloc" data-cerca="ajuda portes inici llegir escriure com funciona">
+            <h3>Les dues portes</h3>
+            <p>A l'inici hi ha dues portes: Llegir i Escriure. Toca'n una per entrar. Amb el teclat, canvia de porta amb les
+              fletxes i entra amb la fletxa amunt o la tecla de retorn.</p>
+          </div>
+          <div class="ajust bloc" data-cerca="ajuda llegir conte microfon veu alta al meu aire paraules colors traduccio">
+            <h3>Llegir</h3>
+            <p>Tria un conte. En veu alta, toca el micròfon i llegeix: les paraules que has dit es tornen verdes, i les que
+              cal repassar, de color mel. Al meu aire, llegeixes tu i passes les pàgines.</p>
+            <p>Toca qualsevol paraula per veure-la en la teva llengua i sentir com sona.</p>
+          </div>
+          <div class="ajust bloc" data-cerca="ajuda escriure fes-ho moure frase escena dibuix">
+            <h3>Escriure</h3>
+            <p>Escriu una frase al full ratllat i toca «Fes-ho moure»: el que has escrit es dibuixa i es mou.</p>
+          </div>
+          <div class="ajust bloc" data-cerca="ajuda teclat dreceres tecles fletxes espai escape tab">
+            <h3 id="t-dreceres">Dreceres de teclat</h3>
+            <table class="dreceres" aria-labelledby="t-dreceres">
+              <tbody>
+                <tr><th scope="row"><kbd>←</kbd> <kbd>→</kbd></th><td>Canvia de porta o de pàgina</td></tr>
+                <tr><th scope="row"><kbd>↑</kbd> o <kbd>Retorn</kbd></th><td>Entra per la porta</td></tr>
+                <tr><th scope="row"><kbd>Espai</kbd></th><td>Engega i para el micròfon</td></tr>
+                <tr><th scope="row"><kbd>Esc</kbd></th><td>Tanca menús i finestres</td></tr>
+                <tr><th scope="row"><kbd>Tab</kbd></th><td>Passa al botó següent</td></tr>
+                <tr><th scope="row"><kbd>/</kbd></th><td>Busca un ajust, en aquesta pàgina</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="sobre" class="seccio" data-color="fulla" aria-labelledby="t-sobre">
+        <div class="cap-seccio"><h2 id="t-sobre">Sobre Saltacontes</h2></div>
+        <div class="ajustos text-llarg">
+          <div class="ajust bloc" data-cerca="sobre credits equip mondongotv aina hack">
+            <h3>Qui l'ha fet</h3>
+            <p>Saltacontes és «Contes que es mouen amb la teva veu». L'ha fet l'equip MondongoTV (Equip 15) a l'AINA Hack 2026.</p>
+          </div>
+          <div class="ajust bloc" data-cerca="sobre models aina intel·ligencia artificial whisper alia prelude salamandrata matxa catdecide">
+            <h3>Els models AINA que fem servir</h3>
+            <dl class="models">
+              <div><dt>Whisper</dt><dd>Escolta com llegeixes i ho passa a text.</dd></div>
+              <div><dt>ALIA i Prelude</dt><dd>Entenen el que escrius i ho converteixen en una escena.</dd></div>
+              <div><dt>SalamandraTA</dt><dd>Tradueix les paraules a la teva llengua de casa.</dd></div>
+              <div><dt>Matxa</dt><dd>Llegeix els contes en veu alta, amb accents catalans.</dd></div>
+              <div><dt>CatDecide</dt><dd>Tria entre opcions, per exemple si una resposta encaixa amb el conte.</dd></div>
+            </dl>
+            <p class="nota">Si un model no respon, Saltacontes continua amb unes regles senzilles: mai et quedes sense resposta.</p>
+          </div>
+          <div class="ajust bloc" data-cerca="sobre llicencies lletres fonts andika bagel ofl">
+            <h3>Les lletres</h3>
+            <p>Andika (SIL International) i Bagel Fat One (els autors del projecte Bagel Fat): totes dues amb la llicència SIL Open Font License 1.1.
+              <a href="/static/comu/fonts/OFL-Andika.txt">Llicència d'Andika</a> i
+              <a href="/static/comu/fonts/OFL-BagelFatOne.txt">llicència de Bagel Fat One</a>.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog class="full" id="dialeg-esborra" aria-labelledby="d-esborra-t" aria-describedby="d-esborra-p">
+    <h2 id="d-esborra-t">Esborrem les dades?</h2>
+    <p id="d-esborra-p">Aquest aparell oblidarà el teu sobrenom i els teus ajustos. Després tornaràs a la porta d'entrada.</p>
+    <form method="dialog" class="botons-dialeg">
+      <button class="boto-paper" value="no" autofocus>No, deixa-ho</button>
+      <button class="boto-paper perill" value="si">Sí, esborra-ho</button>
+    </form>
+  </dialog>
+
+  <script type="module" src="/static/configuracio/configuracio.js"></script>
+</body>
+</html>

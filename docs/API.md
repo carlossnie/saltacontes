@@ -40,8 +40,12 @@ default `"DEMO"`) key the in-memory progress; nothing is stored. Children are ne
 ### Llegir (`llegir`)
 #### `GET /api/llegir/contes` → `{ "contes": [{ "id", "titol", "autor", "nivell", "nivell_etiqueta", "edat_min", "edat_max", "tipus", "genere", "generes", "epoca", "portada", "resum", "frases", "pagines", "destacat" }], "llengues": { "es": "castellà", … }, "catalegs": { … }, "edats": [3..8] }`
 Returns the full unified library (curated Saltacontes originals + all scraped corpus books), all with uniform `/static/comu/portades/<id>.webp` covers and ready for `llegir`, `jocs`, `parlar` and `mestre`. `nivell_etiqueta` = school years (`"P3-P5"`, `"1r-2n"`, `"3r-4t"`, `"5è-6è"`).
-#### `GET /api/llegir/biblioteca?alumne=&classe=` → `{ "contes": [{ …as above, "pagines_llegides", "assignat" }], "catalegs": { … }, "edats": [3..8] }`
-The child's library (each tale also has `data_lliurament`: the earliest due date of homework for this child, or null): tales the teacher assigned to the class first (in the teacher's order), then curated originals, then the rest by level. `pagines_llegides` = pages whose sentences were all read (in memory).
+#### `GET /api/llegir/biblioteca?alumne=&classe=` → `{ "contes": [{ …as above, "pagines_llegides", "assignat", "mode_assignat", "data_lliurament" }], "catalegs": { … }, "edats": [3..8] }`
+`mode_assignat`: the teacher's reading mode for an assigned tale, `"veu"` (aloud, word by word) or `"lliure"` (on
+their own, `llegir/index.html?lliure=1`); `null` when the tale is not assigned. The library opens assigned tales in
+that mode whatever the child's own toggle says.
+`data_lliurament`: the earliest due date of homework for this child, or null.
+The child's library: tales the teacher assigned to the class first (in the teacher's order), then curated originals, then the rest by level. `pagines_llegides` = pages whose sentences were all read (in memory).
 #### `GET /api/llegir/contes/{id}` → `{ "id", "titol", "autor", "nivell", "portada", "frases": [{ "text", "escena" }], "pagines": [{ "text", "frases": [index, …], "escena" }] }` (404 unknown). A page groups 1-3 consecutive sentences with one scene (`escena` may be `null` on a corpus page without catalogue words; the reader displays `portada` as fallback). `frases` stays for per-sentence reading (`intent`/`pista` still index sentences).
 Questions and glossary are not sent.
 
@@ -138,8 +142,11 @@ character alone on the tale's first place, talking, with the reply's emotion (`c
 ```
 #### `POST /api/parlar/respon` (multipart: `conte`, `pregunta` (n), `audio` **or** `text`)
 → `{ "sentit", "resposta", "via", "encert": true, "solucio": "Al bosc", "emocio", "escena" }`. `resposta` is always
-kind (a miss gives the tale's answer, never "wrong"). 400 neither audio nor text, 404 unknown tale/question, 503
-`{"error"}` ASR down (offer typed mode).
+kind (a miss gives the tale's answer, never "wrong"). 400 neither audio nor text, 404 unknown tale/question.
+Both POSTs return `"repeteix": false` normally. Whisper down, busy or the audio undecodable (and, in `/respon`, an
+empty transcription) → 200 `{ "sentit": "", "resposta": "Ui, ara no t'he pogut sentir bé…", "via": "regles",
+"repeteix": true, "emocio": "sorpres", "escena" }`: stay on the same step and offer typed mode (no `preguntes`/`encert`).
+ALIA outage, busy, timeout or any error → rules (`via: "regles"`), never a 5xx.
 
 ### Mestre (`mestre`)
 Teacher-only. Alerts and the suggested next step are rule-based (no model) and never reach the child or the family.
@@ -211,9 +218,11 @@ Also appends the tale to the class's assigned tales. 404 unknown tale; 422 unkno
 #### `DELETE /api/mestre/tasques/{id}?classe=` → `{ "esborrada": id }` (404 if gone)
 #### `GET /api/mestre/curs?classe=` → `{ "curs": "2n"|null, "cursos": ["1r",…,"6è"], "barems": {"1r": 40, …} }`
 #### `POST /api/mestre/curs` (JSON `{ "classe", "curs" }`, `""` clears) → `{ "curs" }`; 422 for anything but 1r-6è.
-#### `GET /api/mestre/assignats?classe=DEMO` → `{ "contes": ["drac-petit", …] }`
-#### `POST /api/mestre/assignats` (JSON `{ "classe", "contes": [id, …] }`) → `{ "contes": [...] }`
-Replaces the class's assigned tales (unknown ids dropped, ≤ 50).
+#### `GET /api/mestre/assignats?classe=DEMO` → `{ "contes": ["drac-petit", …], "modes": { "drac-petit": "veu", … } }`
+#### `POST /api/mestre/assignats` (JSON `{ "classe", "contes": [{ "id", "mode": "veu|lliure" }, …] }`) → `{ "contes": [id, …], "modes": { id: mode } }`
+Replaces the class's assigned tales (unknown ids dropped, ≤ 50) and the teacher's reading mode for each: `"veu"`
+aloud, `"lliure"` on their own (any other value reads `"veu"`). The old form `{ "classe", "contes": [id, …] }` still
+works and assigns every tale in `"veu"`.
 Readers record with `PROGRES.registra_lectura(classe, alumne, conte, frase, res, durada_s)` (`domain/progres.py`).
 
 ### Classroom (`classroom`, #181, guide: `docs/classroom.md`)

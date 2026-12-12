@@ -215,10 +215,14 @@ class Alumne:
                 "encerts_comprensio": sum(self.respostes)}
 
 
+MODES = ("veu", "lliure")  # reading modes a teacher can set per assigned tale: aloud / on their own
+
+
 class Progres:
     def __init__(self) -> None:
         self._d: dict[tuple[str, str], Alumne] = {}
         self._assignats: dict[str, list[str]] = {}  # class code -> tale ids the teacher assigned
+        self._modes: dict[str, dict[str, str]] = {}  # class code -> tale id -> reading mode ("veu" | "lliure")
         self._llistes: dict[str, list[str]] = {}  # class code -> nicknames the teacher expects (roster)
         self._valoracions: dict[tuple[str, str], dict] = {}  # (class, nickname) -> teacher's assessment
         self._cursos: dict[str, str] = {}  # class code -> school year (1r…6è), for the orientative benchmarks
@@ -249,17 +253,27 @@ class Progres:
         with self._lock:
             return {k[1]: v for k, v in self._d.items() if k[0] == c}
 
-    def assigna(self, classe: str, ids: list[str]) -> list[str]:
-        """Replace the tales assigned to a class (unknown ids dropped, order kept); returns the stored list."""
+    def assigna(self, classe: str, ids: list[str], modes: Optional[dict[str, str]] = None) -> list[str]:
+        """Replace the tales assigned to a class (unknown ids dropped, order kept); returns the stored list.
+
+        `modes` maps a tale id to the reading mode the teacher wants ("veu" aloud, "lliure" on their own); a tale
+        without a valid mode reads aloud ("veu"), as before modes existed."""
         c = self._clau(classe, "x")[0]
         ok = [i for i in dict.fromkeys(ids) if contes.conte(i)]
+        modes = modes or {}
         with self._lock:
             self._assignats[c] = ok
+            self._modes[c] = {i: modes.get(i) if modes.get(i) in MODES else "veu" for i in ok}
         return list(ok)
 
     def assignats(self, classe: str) -> list[str]:
         with self._lock:
             return list(self._assignats.get(self._clau(classe, "x")[0], []))
+
+    def modes_assignats(self, classe: str) -> dict[str, str]:
+        """Tale id -> the teacher's reading mode ("veu" | "lliure") for every tale assigned to the class."""
+        with self._lock:
+            return dict(self._modes.get(self._clau(classe, "x")[0], {}))
 
     def posa_llista(self, classe: str, noms: list[str]) -> list[str]:
         """Replace the class roster (nicknames, trimmed, no duplicates, ≤ 60); returns the stored list."""
@@ -352,6 +366,7 @@ class Progres:
             self._cursos.clear()
             self._d.clear()
             self._assignats.clear()
+            self._modes.clear()
             self._llistes.clear()
             self._valoracions.clear()
 

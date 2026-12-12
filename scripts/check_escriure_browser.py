@@ -5,7 +5,7 @@
 Starts the backend on mock models (unless --url is given) and drives the real Escriure page:
   1. «El drac vola per sobre del castell.» → the dragon flies (rises well above the ground) at the castle;
   2. «Hi havia un unicorn.» → the 🦄 sticker is on the stage;
-  3. «Pàgina nova», «Enrere»/«Següent» replay each page's own scene, editing an earlier sentence rebuilds the scene,
+  3. The book arrows (new page, back, next) replay each page's own scene, editing an earlier sentence rebuilds the scene,
      a rude word is refused kindly (the only 4xx allowed);
   4. a Classroom hand-in link (`?pagina=…&pagina=…`) writes the pages back and plays them;
   5. «🔊 Veu i sons» toggles, «🎬 He acabat: fes-ne un vídeo» records and offers the download;
@@ -34,6 +34,33 @@ ACTOR_Y = """async (id) => { const m = await import('/static/comu/escena.js');
   const e = m.escenaDe(document.getElementById('escenari')); const a = e && e.actors.find((x) => x.id === id);
   return a ? a.y + a.alt : null; }"""
 IDS = "[...document.querySelectorAll('#escenari .actor')].map((a) => a.dataset.id)"
+
+
+
+# the book's turn arrows (comu/llibre.js) and the «finished tale» panel holding video and sound
+NOVA, ENRERE = "button.passa.endavant", "button.passa.enrere"
+
+
+def gira(page, boto):
+    """Turn the page with a book arrow and wait for the animated turn to land (the page number changes)."""
+    abans = page.text_content("#numero")
+    for _ in range(8):  # a click during the previous turn's push is ignored on purpose: try again, as a child would
+        page.locator(boto).click()
+        try:
+            page.wait_for_function("(n) => document.getElementById('numero').textContent !== n", arg=abans, timeout=1500)
+            break
+        except Exception:
+            continue
+    else:
+        raise AssertionError(f"the page did not turn with {boto}")
+    page.wait_for_timeout(300)
+
+
+def eines(page):
+    """Open the finished-tale panel if it is closed."""
+    if page.locator("#panell-eines").is_hidden():
+        page.locator("#obre-eines").click()
+        page.wait_for_selector("#panell-eines:not([hidden])", timeout=5000)
 
 
 def main() -> int:
@@ -118,28 +145,28 @@ def main() -> int:
             shot(page, "2-unicorn.png")
 
             # 3. pages, replay, edit, refusal
-            page.locator("#nova").click()
+            gira(page, NOVA)
             check(page.input_value("#text") == "", "3a. a new page starts empty")
             escriu(page, "El gat salta.")
             espera_actor(page, "gat")
             check("drac" not in page.evaluate(IDS), "3b. the new page has its own scene")
-            page.locator("#enrere").click()
+            gira(page, ENRERE)
             espera_actor(page, "drac")
             espera_actor(page, "extra:unicorn")  # the page's scenes replay one after another
             check("castell" in page.input_value("#text") and "extra:unicorn" in page.evaluate(IDS),
                   "3c. «Enrere» replays page 1 with its text and scene")
-            page.locator("#nova").click()  # «Següent ▶» on an earlier page
+            gira(page, NOVA)  # the forward arrow on an earlier page
             espera_actor(page, "gat")
             check("gat" in page.input_value("#text"), "3d. «Següent» replays page 2")
-            page.locator("#enrere").click()
+            gira(page, ENRERE)
             espera_actor(page, "drac")
             page.locator("#text").fill("El gat vola per sobre del castell. Hi havia un unicorn. ")
             page.locator("#text").dispatch_event("input")
             espera_actor(page, "gat")
             page.wait_for_function(f"() => !{IDS}.includes('drac')", timeout=12000)
             check(True, "3e. editing an earlier sentence rebuilds the scene (the cat replaces the dragon)")
-            page.locator("#nova").click()
-            page.locator("#nova").click()  # to a fresh third page
+            gira(page, NOVA)
+            gira(page, NOVA)  # to a fresh third page
             escriu(page, RUDE)
             page.wait_for_function("() => /no fem servir/.test(document.getElementById('missatge').textContent)",
                                    timeout=8000)
@@ -147,14 +174,18 @@ def main() -> int:
             shot(page, "3-refusal.png")
 
             # 5. sound toggle and video export
+            eines(page)
             antes = page.get_attribute("#so", "aria-pressed")
             page.locator("#so").click()
             check(page.get_attribute("#so", "aria-pressed") != antes, "5a. «Veu i sons» toggles")
             page.locator("#so").click()
-            page.locator("#enrere").click()
+            gira(page, ENRERE)
+            eines(page)
             page.wait_for_selector("#video:not([disabled])", timeout=10000)
             page.locator("#video").click()
-            page.wait_for_selector("#baixa:not([hidden])", timeout=180000)
+            # the panel closes while recording; the link waits in «He acabat»
+            page.wait_for_selector("#baixa:not([hidden])", state="attached", timeout=180000)
+            eines(page)
             with page.expect_download() as d:
                 page.locator("#baixa").click()
             check(d.value.suggested_filename.startswith("el-meu-conte."), "5b. the video is recorded and offered")
@@ -167,7 +198,9 @@ def main() -> int:
             q = urllib.parse.urlencode([("pagina", "El drac vola per sobre del castell."), ("pagina", "El gat salta.")])
             page.goto(url + ESC + "?moviment=ple&" + q)
             espera_actor(page, "drac")
-            check("drac" in page.input_value("#text") and "2" in page.text_content("#numero"),
+            # two pages: the book's forward arrow leads to the next one, not a new one
+            check("drac" in page.input_value("#text")
+                  and page.get_attribute(NOVA, "aria-label") == "Pàgina següent",
                   "4. a Classroom link writes the pages back and plays them")
             ctx.close()
 
@@ -182,7 +215,7 @@ def main() -> int:
             espera_actor(page, "drac")
             hscroll = page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1")
             check(not hscroll, "6a. 375 px: no horizontal scroll")
-            petits = page.evaluate("""() => ['#enrere', '#nova', '#so', '#video'].map((s) => [s, document.querySelector(s)])
+            petits = page.evaluate("""() => ['button.passa.enrere', 'button.passa.endavant', '#obre-eines'].map((s) => [s, document.querySelector(s)])
               .filter(([, e]) => e && e.offsetParent).map(([s, e]) => [s, e.getBoundingClientRect()])
               .filter(([, r]) => r.height < 44 || r.width < 44).map(([s, r]) => `${s} ${Math.round(r.width)}x${Math.round(r.height)}`)""")
             check(not petits, f"6b. 375 px: touch targets ≥ 44 px {petits}")
