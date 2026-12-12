@@ -1,10 +1,12 @@
-// Photo of the child's own writing → text, on the phone. The photo never leaves the device: it is read here and only
-// the text the child accepts goes on, exactly as if typed (same /api/escriure/escenes path).
+// Photo of the child's own writing → text. The phone cleans the photo; the team's server reads it (POST
+// /api/escriure/foto: Tesseract in memory, nothing stored, ALIA fixes only reading errors) and the child checks the
+// text before it goes on, exactly as if typed (same /api/escriure/escenes path).
 //
 // prepara(file) → a canvas ready to read: oriented (EXIF), at most 1600 px, greyscale, contrast stretched and
 // lined-paper / shadow flattened (a big blur subtracted), so pencil on any paper reads as dark ink on white.
-// llegeix(canvas) → { text, confianca } or null when this phone has no recogniser yet.
+// llegeix(canvas) → { text, via } or { error } (no server, no OCR installed, not a photo).
 
+import { api } from "./api.js";
 const MAX = 1600;
 
 export async function prepara(file) {
@@ -46,7 +48,11 @@ export async function prepara(file) {
   return c;
 }
 
-/** The recogniser: none is bundled yet (the choice of engine is pending, see movil/AGENTS.md). */
-export async function llegeix(_canvas) {
-  return null;
+/** Sends the cleaned page (JPEG, ≤ 1600 px) to the server's reader. */
+export async function llegeix(canvas) {
+  const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.9));
+  if (!blob) return { error: "No he pogut preparar la foto." };
+  const res = await api("/api/escriure/foto", { form: { imatge: new File([blob], "pagina.jpg", { type: "image/jpeg" }) } });
+  if (!res.ok) return { error: res.status === 503 ? "Ara no puc llegir fotos. Escriu-ho o dicta-ho." : "No he pogut llegir la foto. Torna-ho a provar." };
+  return { text: res.data.text || "", via: res.data.via };
 }

@@ -13,7 +13,7 @@ HTTP contract (`docs/API.md`) and the cover URLs the API returns (`/static/comu/
 | `nucli/ajustos.js` | Settings in `localStorage` key `saltacontes.movil` (own key, not the web's), `aplica()` → `html[data-*]`, `magatzem(nom)` for small stores (written pages, bookmarks) |
 | `nucli/api.js` | `api()`, `apiCau()`, TTS `digues()`, `grava()` (MediaRecorder + level), `transcriu()` |
 | `nucli/ui.js` | `h()` element builder, icons, `barra()`, `full()` bottom sheet, spoken `guia()` |
-| `nucli/lletra.js` | Photo of a written page → cleaned canvas (orientation, size, background, contrast). `llegeix()` returns `null` until a recognizer is chosen (see the PR) |
+| `nucli/lletra.js` | Photo of a written page → cleaned canvas (orientation, size, background, contrast). `llegeix()` posts it to `/api/escriure/foto` (Tesseract on the server, in memory; ALIA fixes reading errors) and the child checks the text |
 | `motor/`, `fonts/` | **Frozen copy** of the web's engine, styles, character, sounds and fonts, paths rewritten to `/movil/`. Re-copy on purpose, never import from `frontend/` |
 | `pantalles/*.js` | One file per screen: `inici` (two doors), `hola` (first run), `biblioteca`, `llegir`, `escriure` (+ photo), `jocs`, `parlar`, `ajustos` |
 
