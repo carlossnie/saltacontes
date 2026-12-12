@@ -88,8 +88,8 @@ llibre = muntaLlibre($("llibre"), {
   etiqueta: "El teu conte",
   onPassa: (dir) => passaPagina(dir),
   // #458 the forward corner of an empty last page: say how a new page comes, instead of doing nothing
-  onBloquejat: () => {
-    if (gravant) return;
+  onBloquejat: (dir) => {
+    if (dir <= 0 || gravant) return;
     $("missatge").textContent = "Escriu una frase i fes-la moure: després tindràs una pàgina nova.";
     const c = llibre.fletxes.endavant;
     c.classList.remove("tremola");
@@ -594,7 +594,11 @@ function espurnes() {
 function permetGir() {
   const pg = pagines[actual];
   const ultima = actual === pagines.length - 1;
-  llibre.permet({ enrere: actual > 0 && !gravant, endavant: !gravant && (!ultima || pg.jugades.length > 0) });
+  llibre.permet({
+    enrere: actual > 0 && !gravant,
+    endavant: !gravant && (!ultima || pg.jugades.length > 0),
+    bloquejat: !gravant && ultima && pg.jugades.length === 0,
+  });
   llibre.fletxes.endavant.setAttribute("aria-label", ultima ? "Pàgina nova" : "Pàgina següent");
   llibre.progres(pagines.length > 1 ? actual / (pagines.length - 1) : 0);
 }

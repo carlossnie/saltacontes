@@ -72,13 +72,12 @@
   clip-path: polygon(0 0, 100% 100%, 0 100%); }
 .passa.cantonada svg { position: absolute; width: 46%; height: 46%; bottom: 8%; right: 8%; overflow: visible; opacity: .7;
   transition: opacity .2s, translate .22s var(--ease-salt); }
-.passa.cantonada.cantonada-esquerra svg { right: auto; left: 8%; }
-.passa.cantonada.enrere svg { scale: -1 1; }
+.passa.cantonada.cantonada-esquerra svg { right: auto; left: 8%; scale: -1 1; }
 .passa .plec-fletxa { stroke: var(--tinta); }
 .passa.cantonada:is(:hover, :focus-visible):not(:disabled)::before { transform: scale(1.32); }
 .passa.cantonada:is(:hover, :focus-visible):not(:disabled) svg { opacity: 1; }
-.passa.cantonada.endavant:is(:hover, :focus-visible):not(:disabled) svg { translate: 8% 0; }
-.passa.cantonada.enrere:is(:hover, :focus-visible):not(:disabled) svg { translate: -8% 0; }
+.passa.cantonada.cantonada-dreta:is(:hover, :focus-visible):not(:disabled) svg { translate: 8% 0; }
+.passa.cantonada.cantonada-esquerra:is(:hover, :focus-visible):not(:disabled) svg { translate: -8% 0; }
 .passa.cantonada:focus-visible { outline: 3px solid var(--focus, var(--tinta)); outline-offset: -3px; }
 .passa.cantonada:active:not(:disabled)::before { transform: scale(1.1); }
 .passa.cantonada:disabled { visibility: hidden; }

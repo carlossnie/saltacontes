@@ -18,7 +18,7 @@
 //   await llibre.creixDes(rect)                  // closed book grows from a viewport rect (the library's cover)
 //   await llibre.obre()                          // the cover turns open (with a slight bend); resolves when open
 //   await llibre.passa(dir, canvia)              // a leaf turns; `canvia()` (may be async) swaps the content first
-//   llibre.permet({ enrere, endavant })          // which turns are allowed (corners, keys, swipe)
+//   llibre.permet({ enrere, endavant, bloquejat }) // which turns are allowed; bloquejat keeps forward tappable to explain
 //   llibre.fletxes.{enrere, endavant}            // the corner buttons (button.passa.cantonada)
 //   llibre.progres(0…1)                          // page stacks thickness + the ribbon
 //   llibre.geometria(), llibre.unaPagina(), llibre.obert(), llibre.destrueix()
@@ -184,11 +184,15 @@ export function muntaLlibre(el, { portada = null, etiqueta = "Llibre", onPassa =
   nav.append(enrere, endavant);
   const esRtl = () => getComputedStyle(el).direction === "rtl";
 
-  let permes = { enrere: false, endavant: false };
+  let permes = { enrere: false, endavant: false, bloquejat: Boolean(onBloquejat) };
   let ocupat = false;
+  const explicaEndavant = () => Boolean(onBloquejat) && permes.bloquejat && !permes.endavant && !ocupat;
   const demana = (dir) => {
     if (ocupat || cos.dataset.estat !== "obert") return;
-    if (dir < 0 ? !permes.enrere : !permes.endavant) { onBloquejat?.(dir); return; }
+    if (dir < 0 ? !permes.enrere : !permes.endavant) {
+      if (dir > 0 && explicaEndavant()) onBloquejat?.(dir);
+      return;
+    }
     onPassa?.(dir);
   };
   const pinta = () => {
@@ -202,7 +206,7 @@ export function muntaLlibre(el, { portada = null, etiqueta = "Llibre", onPassa =
     endavant.classList.toggle("cantonada-esquerra", rtl);
     for (const [b, ok] of [[enrere, permes.enrere], [endavant, permes.endavant]]) {
       // a forbidden forward turn the page can explain stays tappable (aria-disabled); otherwise the corner is off
-      const explica = Boolean(onBloquejat) && b === endavant && obert && !ok && !ocupat;
+      const explica = b === endavant && obert && explicaEndavant();
       b.disabled = !obert || (!ok && !explica);
       if (explica) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
     }

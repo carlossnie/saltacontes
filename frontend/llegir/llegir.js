@@ -333,11 +333,12 @@ let convidat = -1; // the page whose forward corner already invited the child on
 function permetGir() {
   if (!llibre || !conte) return;
   const n = conte.pagines.length;
-  const pot = lliure || llegides.has(pg) || alFinal();
-  llibre.permet({ enrere: pg > 0, endavant: !alFinal() && pot });
+  const fi = alFinal();
+  const pot = lliure || llegides.has(pg) || fi;
+  llibre.permet({ enrere: pg > 0, endavant: !fi && pot, bloquejat: !fi && !pot });
   llibre.progres(Math.min(1, pg / n));
   // the page was just read: the forward corner waves once (lower-right, like a real book)
-  if (!lliure && pot && !alFinal() && convidat !== pg && llegides.has(pg)) {
+  if (!lliure && pot && !fi && convidat !== pg && llegides.has(pg)) {
     convidat = pg;
     const c = llibre.fletxes.endavant;
     c.classList.remove("convida");
@@ -1006,7 +1007,7 @@ microCtl = mantenPerGravar(micro, async (blob, ms) => {
   ocupat(on) {
     if (on) { paraEscolta(); paraAudioParaula(); tancaPista(); }
     for (const id of ["lliure", "pronunciacio", "escolta"]) $(id).disabled = on;
-    llibre?.permet(on ? { enrere: false, endavant: false } : {});
+    llibre?.permet(on ? { enrere: false, endavant: false, bloquejat: !alFinal() && !lliure } : {});
     if (!on) { permetGir(); nivell = 0; micro.style.setProperty("--nivell", "0"); }
   },
   inici() {
@@ -1066,7 +1067,7 @@ llibre = muntaLlibre($("llibre"), {
   portada: conte ? { src: conte.portada, titol: conte.titol, autor: conte.autor } : null,
   etiqueta: conte ? `El llibre «${conte.titol}»` : "Llibre",
   onPassa: (dir) => { if (!girant && !$("llegeix").disabled) gira(dir); },
-  onBloquejat: () => girBloquejat(),
+  onBloquejat: (dir) => { if (dir > 0) girBloquejat(); },
   onMida: (geo) => colocaNen(geo),
 });
 if (conte) $("llibre").style.setProperty("--tapa-color", colorTapa(conte.id));
