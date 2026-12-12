@@ -5,32 +5,76 @@
   "font": "https://github.com/carlossnie/saltacontes",
   "llicencia": "CC BY 4.0 (Equip Saltacontes)",
   "frases": [
-    {"text": "El peix neda al mar."},
-    {"text": "Un gos corre a la platja."},
-    {"text": "El gos mira el peix."},
-    {"text": "El peix salta al mar."},
-    {"text": "El gos riu content a la platja."},
-    {"text": "El peix dorm al mar."}
+    {
+      "text": "El peix neda al mar."
+    },
+    {
+      "text": "Un gos corre a la platja."
+    },
+    {
+      "text": "El gos mira el peix."
+    },
+    {
+      "text": "El peix salta al mar."
+    },
+    {
+      "text": "El gos riu content a la platja."
+    },
+    {
+      "text": "El peix dorm al mar."
+    }
   ],
   "pagines": [
-    {"frases": [0]},
-    {"frases": [1]},
-    {"frases": [2]},
-    {"frases": [3]},
-    {"frases": [4]},
-    {"frases": [5]}
+    {
+      "frases": [
+        0
+      ]
+    },
+    {
+      "frases": [
+        1
+      ]
+    },
+    {
+      "frases": [
+        2
+      ]
+    },
+    {
+      "frases": [
+        3
+      ]
+    },
+    {
+      "frases": [
+        4
+      ]
+    },
+    {
+      "frases": [
+        5
+      ]
+    }
   ],
   "preguntes": [
     {
       "tipus": "literal",
       "pregunta": "On neda el peix?",
-      "opcions": ["Al bosc", "Al mar", "Al castell"],
+      "opcions": [
+        "Al bosc",
+        "Al mar",
+        "Al castell"
+      ],
       "correcta": 1
     },
     {
       "tipus": "literal",
       "pregunta": "Qui corre a la platja?",
-      "opcions": ["Un gos", "Un gat", "Un drac"],
+      "opcions": [
+        "Un gos",
+        "Un gat",
+        "Un drac"
+      ],
       "correcta": 0
     },
     {
@@ -45,11 +89,148 @@
     }
   ],
   "glossari": {
-    "peix": {"es": "pez", "en": "fish", "fr": "poisson", "ar": "سمكة", "uk": "риба", "ro": "pește", "ru": "рыба", "zh": "鱼", "pt": "peixe"},
-    "mar": {"es": "mar", "en": "sea", "fr": "mer", "ar": "بحر", "uk": "море", "ro": "mare", "ru": "море", "zh": "大海", "pt": "mar"},
-    "gos": {"es": "perro", "en": "dog", "fr": "chien", "ar": "كلب", "uk": "собака", "ro": "câine", "ru": "собака", "zh": "狗", "pt": "cão"},
-    "platja": {"es": "playa", "en": "beach", "fr": "plage", "ar": "شاطئ", "uk": "пляж", "ro": "plajă", "ru": "пляж", "zh": "海滩", "pt": "praia"},
-    "neda": {"es": "nada", "en": "swims", "fr": "nage", "ar": "يسبح", "uk": "плаває", "ro": "înoată", "ru": "плавает", "zh": "游泳", "pt": "nada"},
-    "content": {"es": "contento", "en": "happy", "fr": "content", "ar": "سعيد", "uk": "радісний", "ro": "fericit", "ru": "радостный", "zh": "开心", "pt": "contente"}
+    "peix": {
+      "es": "pez",
+      "en": "fish",
+      "fr": "poisson",
+      "ar": "سمكة",
+      "ur": "مچھلی",
+      "uk": "риба",
+      "ru": "рыба",
+      "ro": "pește",
+      "pt": "peixe",
+      "zh": "鱼",
+      "am": "ዓሣ"
+    },
+    "neda": {
+      "es": "nada",
+      "en": "swims",
+      "fr": "nage",
+      "ar": "يسبح",
+      "ur": "تیرتا ہے",
+      "uk": "плаває",
+      "ru": "плавает",
+      "ro": "înoată",
+      "pt": "nada",
+      "zh": "游泳",
+      "am": "ይዋኛል"
+    },
+    "mar": {
+      "es": "mar",
+      "en": "sea",
+      "fr": "mer",
+      "ar": "بحر",
+      "ur": "سمندر",
+      "uk": "море",
+      "ru": "море",
+      "ro": "mare",
+      "pt": "mar",
+      "zh": "海",
+      "am": "ባሕር"
+    },
+    "gos": {
+      "es": "perro",
+      "en": "dog",
+      "fr": "chien",
+      "ar": "كلب",
+      "ur": "کتا",
+      "uk": "собака",
+      "ru": "собака",
+      "ro": "câine",
+      "pt": "cão",
+      "zh": "狗",
+      "am": "ውሻ"
+    },
+    "corre": {
+      "es": "corre",
+      "en": "runs",
+      "fr": "court",
+      "ar": "يركض",
+      "ur": "دوڑتا ہے",
+      "uk": "біжить",
+      "ru": "бежит",
+      "ro": "aleargă",
+      "pt": "corre",
+      "zh": "跑",
+      "am": "ይሮጣል"
+    },
+    "platja": {
+      "es": "playa",
+      "en": "beach",
+      "fr": "plage",
+      "ar": "شاطئ",
+      "ur": "ساحل",
+      "uk": "пляж",
+      "ru": "пляж",
+      "ro": "plajă",
+      "pt": "praia",
+      "zh": "海滩",
+      "am": "የባሕር ዳርቻ"
+    },
+    "mira": {
+      "es": "mira",
+      "en": "looks",
+      "fr": "regarde",
+      "ar": "ينظر",
+      "ur": "دیکھتا ہے",
+      "uk": "дивиться",
+      "ru": "смотрит",
+      "ro": "privește",
+      "pt": "olha",
+      "zh": "看",
+      "am": "ያያል"
+    },
+    "salta": {
+      "es": "salta",
+      "en": "jumps",
+      "fr": "saute",
+      "ar": "يقفز",
+      "ur": "کودتا ہے",
+      "uk": "стрибає",
+      "ru": "прыгает",
+      "ro": "sare",
+      "pt": "salta",
+      "zh": "跳",
+      "am": "ይዘላል"
+    },
+    "riu": {
+      "es": "ríe",
+      "en": "laughs",
+      "fr": "rit",
+      "ar": "يضحك",
+      "ur": "ہنستا ہے",
+      "uk": "сміється",
+      "ru": "смеётся",
+      "ro": "râde",
+      "pt": "ri",
+      "zh": "笑",
+      "am": "ይስቃል"
+    },
+    "content": {
+      "es": "contento",
+      "en": "happy",
+      "fr": "content",
+      "ar": "سعيد",
+      "ur": "خوش",
+      "uk": "щасливий",
+      "ru": "счастливый",
+      "ro": "fericit",
+      "pt": "feliz",
+      "zh": "高兴",
+      "am": "ደስተኛ"
+    },
+    "dorm": {
+      "es": "duerme",
+      "en": "sleeps",
+      "fr": "dort",
+      "ar": "ينام",
+      "ur": "سوتا ہے",
+      "uk": "спить",
+      "ru": "спит",
+      "ro": "doarme",
+      "pt": "dorme",
+      "zh": "睡觉",
+      "am": "ይተኛል"
+    }
   }
 }
