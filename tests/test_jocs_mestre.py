@@ -58,3 +58,24 @@ def test_ppm_global_maths():
     a.registra_lectura("x", 1, {"encerts": 3, "total": 4, "llegida": True, "paraules": []}, 6.0)
     r = a.resum()
     assert r["ppm_global"] == 30.0 and r["precisio"] == 0.75 and r["temps_s"] == 12.0
+
+
+def test_classroom_share_links_are_served_and_keyless():
+    """Google Classroom: plain «Share to Classroom» links (no OAuth, no script from Google, no child data)."""
+    js = client.get("/static/comu/classroom.js")
+    assert js.status_code == 200 and "https://classroom.google.com/share" in js.text
+    assert 'id="classroom"' in client.get("/static/mestre/index.html").text
+    assert 'id="classroom"' in client.get("/static/llegir/index.html").text
+    assert "classroom.js" in client.get("/static/mestre/mestre.js").text
+    assert "classroom.js" in client.get("/static/llegir/llegir.js").text
+    assert "classe" in client.get("/static/comu/api.js").text
+    assert "classroom.google.com" not in client.get("/").headers.get("content-security-policy", "")
+
+
+def test_every_pupil_page_can_hand_in_to_classroom():
+    for page in ("llegir", "escriure", "jocs", "parlar"):
+        assert 'id="classroom"' in client.get(f"/static/{page}/index.html").text, page
+        assert "botoLliura" in client.get(f"/static/{page}/{page}.js").text, page
+    assert "pla-inici" in client.get("/static/mestre/index.html").text
+    assert "getAll(\"pagina\")" in client.get("/static/escriure/escriure.js").text
+    assert "nivellURL" in client.get("/static/llegir/biblioteca.js").text

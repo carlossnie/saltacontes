@@ -3,7 +3,9 @@
 // Touching a word asks for a translation, any time, in the child's language (SalamandraTA).
 import { $, api, digues, estat, mantenPerGravar, perfil, veu } from "/static/comu/api.js";
 import { pinta } from "/static/comu/escena.js";
+import { botoLliura, demanaNom, enllacSaltacontes } from "/static/comu/classroom.js";
 
+demanaNom();
 const p = perfil();
 const params = new URLSearchParams(location.search);
 // Free reading («Lectura lliure»): no microphone check, no marks, nothing recorded; the child just turns pages.
@@ -55,8 +57,19 @@ async function obre(id) {
   posa();
 }
 
+// End of the tale: the child can hand it in to the Google Classroom assignment (attach the link + turn in). Only the
+// tale link and class code go to Classroom, never what the child read or how.
+function lliura(ultima) {
+  const c = $("classroom");
+  c.hidden = !ultima;
+  if (!ultima) return c.replaceChildren();
+  c.replaceChildren(botoLliura({ url: enllacSaltacontes("/static/llegir/index.html", { conte: conte.id, classe: p.classe }),
+    titol: `He llegit «${conte.titol}»`, text: `He llegit «${conte.titol}» a Saltacontes.` }));
+}
+
 function posa() {
   paraEscolta();
+  lliura(false);
   $("seguent").disabled = true;
   $("missatge").textContent = "";
   mostraFrase();
@@ -68,6 +81,7 @@ async function paginaLliure() {
   const ultima = pg >= conte.pagines.length - 1;
   $("seguent").disabled = ultima;
   $("missatge").textContent = ultima ? "Has arribat al final del conte!" : "";
+  lliura(ultima);
   await mostraEscenaOPortada(pagina().escena);
 }
 
@@ -93,6 +107,7 @@ async function resultat(r) {
     $("missatge").textContent = ultima ? "Has acabat el conte! Ara pots anar als jocs." : "Molt bé! Mira què passa…";
     await mostraEscenaOPortada(pagina().escena);
     $("seguent").disabled = ultima;
+    lliura(ultima);
   } else {
     $("missatge").textContent = "Gairebé! Escolta-la i torna-ho a provar.";
   }

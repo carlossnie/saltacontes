@@ -2,6 +2,10 @@
 // Plain ES modules, no build. Inline scripts are blocked by the CSP: keep code in files.
 export const $ = (id) => document.getElementById(id);
 
+// A link shared in Google Classroom (comu/classroom.js) carries `?classe=CODE`: the child lands in that class.
+const classeURL = new URLSearchParams(location.search).get("classe");
+if (classeURL && /^[\p{L}\p{N}_-]{1,20}$/u.test(classeURL.trim())) localStorage.classe = classeURL.trim();
+
 export function perfil() {
   return {
     alumne: localStorage.alumne || "anonim",

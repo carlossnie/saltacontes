@@ -17,6 +17,14 @@
 .conte-info { display: flex; flex-direction: column; gap: .2rem; }
 .conte-meta { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; font-size: .82rem; color: var(--muted); }
 .conte-meta .etiqueta { font-size: .78rem; padding: .05rem .5rem; border-radius: 1rem; background: #efe3c8; color: var(--ink); }
+#classroom { margin-top: 1rem; }
+#classroom h2 { margin: 0 0 .25rem; font-size: 1.25rem; }
+.classroom-contes { list-style: none; padding: 0; margin: .6rem 0 0; display: grid; gap: .45rem; }
+.classroom-contes li { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.classroom-contes li strong { flex: 1; min-width: 10rem; }
+.classroom-grup { margin: 1rem 0 0; }
+.classroom-grup h4 { margin: 0; font-size: 1.05rem; }
+#classroom h3 { margin: 1rem 0 .2rem; font-size: 1.1rem; }
 .nomes-imprimir { display: none; }
 @media screen and (max-width: 800px) {
   #informe thead { display: none; }

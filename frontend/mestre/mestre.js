@@ -1,6 +1,7 @@
 // Mestres: class + per-child reading report (fluency, accuracy, time, pages, comprehension, words looked up),
 // printable to paper/PDF with window.print() (print CSS in mestre.css hides the navigation).
 import { $, api, estat, perfil } from "/static/comu/api.js";
+import { botoClassroom, enllacSaltacontes } from "/static/comu/classroom.js";
 
 const pct = (v) => (v == null ? "—" : `${Math.round(v * 100)} %`);
 const num = (v) => (v == null ? "—" : String(Math.round(v * 10) / 10));
@@ -88,6 +89,7 @@ function pintaContes(classe) {
       }
       assignatsIds = r.data?.contes || seg;
       $("assignats-estat").textContent = `Desat · ${textAssignats(classe, assignatsIds.length)}`;
+      pintaClassroom(classe);
     };
     const img = document.createElement("img");
     img.className = "conte-mini";
@@ -106,6 +108,7 @@ function pintaContes(classe) {
   }
   ul.append(frag);
   $("assignats-estat").textContent = textAssignats(classe, assignatsIds.length);
+  pintaClassroom(classe);
 }
 
 async function carregaAssignats(classe) {
@@ -127,6 +130,8 @@ async function informe() {
     api(`/api/mestre/informe?${new URLSearchParams({ classe })}`),
     carregaAssignats(classe),
   ]);
+  informeActual = data?.alumnes?.length ? data : null;
+  pintaClassroom(classe);
   const alumnes = (data && data.alumnes) || [];
   $("titol").textContent = `Informe de lectura · classe ${classe}`;
   resum(alumnes.length ? data.classe_resum : null);
@@ -157,9 +162,83 @@ async function informe() {
   }
 }
 
+// Google Classroom (comu/classroom.js): the class library as material, the class code as an announcement, a
+// class-level summary (no child named) and a reading plan: one assignment per assigned tale, one tale a week per level
+// group. Only links, the class code and class totals leave Saltacontes.
+let informeActual = null;
+
+const dataCurta = (d) => d.toLocaleDateString("ca", { day: "numeric", month: "long" });
+
+function textResum(classe) {
+  const r = informeActual?.classe_resum;
+  if (!r) return null;
+  const compta = new Map();
+  for (const a of informeActual.alumnes || []) for (const w of a.encallades || []) compta.set(w, (compta.get(w) || 0) + 1);
+  const dificils = [...compta].sort((x, y) => y[1] - x[1]).slice(0, 5).map(([w]) => w);
+  return [`Aquesta setmana a Saltacontes, la classe ${classe} ha llegit ${r.pagines_llegides} pàgines`
+    + ` durant ${minuts(r.temps_s)}`
+    + (r.paraules_consultades ? ` i ha consultat ${r.paraules_consultades} paraules a la seva llengua.` : "."),
+  dificils.length ? `Paraules per practicar junts: ${dificils.join(", ")}.` : "", "Molt bona feina, lectors!"]
+    .filter(Boolean).join(" ");
+}
+
+function pintaClassroom(classe) {
+  const biblio = enllacSaltacontes("/static/llegir/biblioteca.html", { classe });
+  const botons = [
+    botoClassroom({ url: biblio, titol: "Biblioteca de Saltacontes", tipus: "material",
+      text: `Els contes de la nostra classe. Codi de classe: ${classe}` }, "📚 Comparteix la biblioteca"),
+    botoClassroom({ url: enllacSaltacontes("/", { classe }), titol: "Entrem a Saltacontes", tipus: "announcement",
+      text: `Obre Saltacontes, escriu el teu nom i el codi de classe ${classe}.` }, "📣 Anuncia el codi de classe")];
+  const resum = textResum(classe);
+  if (resum) {
+    botons.push(botoClassroom({ url: biblio, titol: "Com hem llegit aquesta setmana", tipus: "announcement", text: resum },
+      "📝 Publica el resum de la classe"));
+  }
+  $("classroom-classe").replaceChildren(...botons);
+
+  const inici = $("pla-inici").value ? new Date(`${$("pla-inici").value}T12:00`) : null;
+  const perId = new Map((totsContes || []).map((c) => [c.id, c]));
+  const grups = new Map(); // level label → tales, in the teacher's order
+  for (const id of assignatsIds) {
+    const c = perId.get(id);
+    if (!c) continue;
+    const g = c.nivell_etiqueta || `Nivell ${c.nivell}`;
+    if (!grups.has(g)) grups.set(g, []);
+    grups.get(g).push(c);
+  }
+  const caixa = $("classroom-contes");
+  caixa.replaceChildren();
+  for (const [grup, contes] of grups) {
+    const cap = el("div", null, "fila classroom-grup");
+    cap.append(el("h4", `Grup ${grup}`), botoClassroom({
+      url: enllacSaltacontes("/static/llegir/biblioteca.html", { classe, nivell: String(contes[0].nivell) }),
+      titol: `Biblioteca del grup ${grup}`, tipus: "material",
+      text: `Contes del teu nivell (${grup}) a Saltacontes. Codi de classe: ${classe}` }, "📚 Biblioteca del grup"));
+    const ul = el("ul", null, "classroom-contes");
+    contes.forEach((c, n) => {
+      const dia = inici ? new Date(inici.getTime() + n * 7 * 864e5) : null;
+      const li = el("li");
+      li.append(el("strong", `Setmana ${n + 1}: ${c.titol}`), el("span", dia ? `setmana del ${dataCurta(dia)}` : "", "nota"), botoClassroom({
+        url: enllacSaltacontes("/static/llegir/index.html", { conte: c.id, classe }),
+        titol: `Setmana ${n + 1} · Llegim: ${c.titol}`, tipus: "assignment",
+        text: `Llegeix «${c.titol}» en veu alta a Saltacontes${dia ? ` durant la setmana del ${dataCurta(dia)}` : ""}.`
+          + " Després fes-ne els jocs i parla amb el seu personatge. Quan acabis, prem «Lliura a Classroom»." },
+      "🎓 Crea la tasca"));
+      ul.append(li);
+    });
+    caixa.append(cap, ul);
+  }
+  $("classroom-buit").hidden = grups.size > 0;
+}
+
 $("classe").value = perfil().classe;
 $("form").onsubmit = (e) => { e.preventDefault(); informe(); };
 $("imprimeix").onclick = () => window.print();
+// reading plan starts next Monday unless the teacher picks a date
+const dilluns = new Date();
+dilluns.setDate(dilluns.getDate() + ((8 - dilluns.getDay()) % 7 || 7));
+$("pla-inici").value = [dilluns.getFullYear(), dilluns.getMonth() + 1, dilluns.getDate()].map((x) => String(x).padStart(2, "0")).join("-");
+$("pla-inici").onchange = () => pintaClassroom(classeActual);
 $("cerca-contes").oninput = (e) => { filtreContes = e.target.value; pintaContes(classeActual); };
 informe();
 estat($("estat"));
