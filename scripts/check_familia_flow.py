@@ -59,7 +59,7 @@ def run(browser, url, mobile):
         assert page.locator("#resum div").count() == 6
         assert page.locator("#resum div").nth(0).locator("b").inner_text() == str(report["pagines_llegides"])
         assert page.locator("#resum div").nth(1).locator("b").inner_text() == str(report["frases_llegides"])
-        assert page.locator("main input").count() == 2
+        assert page.locator("main input").count() == 2  # the shared header has its own controls
         assert page.locator("main button").count() == 2
         assert all(method == "GET" and target.startswith(url + "/") for method, target in requests), requests
         assert page.evaluate("Object.keys(localStorage)") == []
