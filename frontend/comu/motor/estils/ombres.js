@@ -291,10 +291,11 @@ export default {
   // limbs hang and swing like real rod puppets: low damping on the parts, a softer body
   molles: {cos: {f: 2.2, z: 0.5}, cua: {f: 1.5, z: 0.2}, ala: {f: 2.2, z: 0.25}, cap: {f: 1.8, z: 0.28}, "pota-e": {f: 2, z: 0.22}, "pota-d": {f: 2, z: 0.22}},
   css: `.estil-ombres { position: relative; background: radial-gradient(ellipse 70% 80% at 50% 42%, #FFF1C9 0%, #FFC873 32%, #F08A3C 62%, #9A3B1E 86%, #3B1810 100%); }
-    .estil-ombres::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5; mix-blend-mode: multiply;
+    .estil-ombres .actor { filter: url(#omb-tela); }
+    .estil-ombres::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
       background: repeating-linear-gradient(0deg, rgba(90,40,10,.06) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(90,40,10,.05) 0 1px, transparent 1px 3px); }
     .estil-ombres .llum { position: absolute; inset: 0; pointer-events: none; transition: background-color 1.2s ease; }
-    .estil-ombres .flama { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 40%, rgba(255,240,200,.35), transparent 60%); }`,
+    .estil-ombres .flama { position: absolute; inset: 0; pointer-events: none; will-change: opacity; background: radial-gradient(ellipse at 50% 40%, rgba(255,240,200,.35), transparent 60%); }`,
   defs: `<filter id="omb-lluny" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="5"/></filter>
     <filter id="omb-prop" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="1.2"/></filter>
     <filter id="omb-tela" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation=".7"/></filter>`,
@@ -316,31 +317,57 @@ export default {
   },
   ambient: false, // the screen's light colour already carries the emotion; no drifting clouds or rain in this theatre
   prepara(e) {
-    e.capa("actors").setAttribute("filter", "url(#omb-tela)");
     const rods = document.createElementNS("http://www.w3.org/2000/svg", "g");
     rods.classList.add("varetes");
     e.capa("actors").before(rods);
-    this._rods = rods;
+    e._ombRods = rods;
+    e._ombLines = [];
     for (const cls of ["llum", "flama"]) {
       const d = document.createElement("div");
       d.className = cls;
       e.el.appendChild(d);
+      e[cls === "llum" ? "_ombLlum" : "_ombFlama"] = d;
     }
   },
   onEmocio(e, nom) {
-    e.el.querySelector(".llum").style.backgroundColor = ESTATS[nom] ?? ESTATS.neutre;
+    (e._ombLlum ?? e.el.querySelector(".llum")).style.backgroundColor = ESTATS[nom] ?? ESTATS.neutre;
   },
-  // rods follow the puppet's control points; the candle flickers (opacity only: compositor-cheap)
+  // rods follow the puppet's control points (reusing <line> nodes); the candle flickers (opacity only: compositor-cheap)
   tick(e) {
-    const lines = e.actors.filter((a) => !a.amagat).map((a) => {
+    const rods = e._ombRods, pool = e._ombLines;
+    let idx = 0;
+    for (const a of e.actors) {
+      if (a.amagat) continue;
       const h = a.y + a.alt;
       const k = a.alcada * a.s; // control points follow the puppet's size: body at 30 %, head at 62 % of its height
-      const body = [a.x - 6 * a.dir * a.s, h - 0.3 * k];
-      const head = [a.x + 0.32 * a.alcada * a.dir * a.s, h - 0.62 * k];
-      return [body, head].map(([x, y], i) => `<line x1="${(x + (i ? 40 : -30) * a.dir).toFixed(1)}" y1="640" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${OMBRA}" stroke-width="${i ? 2.5 : 3.5}" stroke-linecap="round" opacity=".85"/>`).join("");
-    });
-    this._rods.innerHTML = lines.join("");
-    const fl = 0.75 + 0.25 * Math.sin(e.t * 7.3) * Math.sin(e.t * 3.1 + 1) + 0.1 * Math.sin(e.t * 17);
-    e.el.querySelector(".flama").style.opacity = fl.toFixed(3);
+      const pts = [[a.x - 6 * a.dir * a.s, h - 0.3 * k, -30, "3.5"], [a.x + 0.32 * a.alcada * a.dir * a.s, h - 0.62 * k, 40, "2.5"]];
+      for (const [x, y, off, sw] of pts) {
+        let el = pool[idx];
+        if (!el) {
+          el = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          el.setAttribute("y1", "640");
+          el.setAttribute("stroke", OMBRA);
+          el.setAttribute("stroke-linecap", "round");
+          el.setAttribute("opacity", ".85");
+          rods.appendChild(el);
+          pool[idx] = el;
+        }
+        const x1 = (x + off * a.dir).toFixed(1), x2 = x.toFixed(1), y2 = y.toFixed(1);
+        if (el._x1 !== x1) { el._x1 = x1; el.setAttribute("x1", x1); }
+        if (el._x2 !== x2) { el._x2 = x2; el.setAttribute("x2", x2); }
+        if (el._y2 !== y2) { el._y2 = y2; el.setAttribute("y2", y2); }
+        if (el._sw !== sw) { el._sw = sw; el.setAttribute("stroke-width", sw); }
+        if (el._hid) { el._hid = false; el.removeAttribute("display"); }
+        idx++;
+      }
+    }
+    for (let i = idx; i < pool.length; i++) {
+      if (!pool[i]._hid) { pool[i]._hid = true; pool[i].setAttribute("display", "none"); }
+    }
+    const fl = (0.75 + 0.25 * Math.sin(e.t * 7.3) * Math.sin(e.t * 3.1 + 1) + 0.1 * Math.sin(e.t * 17)).toFixed(2);
+    if (fl !== e._ombFl) {
+      e._ombFl = fl;
+      (e._ombFlama ?? e.el.querySelector(".flama")).style.opacity = fl;
+    }
   },
 };

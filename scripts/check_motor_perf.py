@@ -1,6 +1,6 @@
-"""Frame-time check of the 2D engine during camera moves in «Conte dibuixat» and «Drac pintat» (#385).
+"""Frame-time check of the 2D engine during camera moves across visual styles (#385, #416).
 
-  python scripts/check_motor_perf.py [--port 8385] [--url URL] [--budget-p95 MS]
+  python scripts/check_motor_perf.py [--port 8385] [--url URL] [--budget-p95 MS] [--estil ESTIL]
 
 Plays a multi-beat scene (establishing shot, close-ups, a flight, a jump with screen shake) through `pinta()` on
 /static/galeria/ and samples requestAnimationFrame deltas for each style at desktop (1280 px) and phone (375 px)
@@ -21,7 +21,7 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mobil import ROOT, wait_up  # noqa: E402
 
-ESTILS = ("dibuixat", "drac_pintat")
+ESTILS = ("dibuixat", "drac_pintat", "paper", "ombres", "plastilina")
 VIEWPORTS = {"desktop": (1280, 900), "mobil": (375, 740)}
 
 RUN = """async (estil) => {
@@ -66,6 +66,7 @@ def main() -> int:
     ap.add_argument("--port", type=int, default=8385)
     ap.add_argument("--budget-p95", type=float, default=34.0, help="max p95 frame time in ms (default 34)")
     ap.add_argument("--viewport", choices=sorted(VIEWPORTS), help="only this viewport")
+    ap.add_argument("--estil", choices=ESTILS, help="only this style")
     a = ap.parse_args()
     srv, url = None, a.url
     if not url:
@@ -82,6 +83,8 @@ def main() -> int:
         with sync_playwright() as p:
             br = p.chromium.launch()
             for estil in ESTILS:
+                if a.estil and estil != a.estil:
+                    continue
                 for nom, (w, h) in VIEWPORTS.items():
                     if a.viewport and nom != a.viewport:
                         continue

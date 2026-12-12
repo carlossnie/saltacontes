@@ -128,8 +128,16 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   watercolour splash, dip-pen line, dust puffs, sighs, drifting leaves in the forest; mood tint kept light (`llum`).
   Camera with parallax sky (clouds drift at half the pan), framing per beat and landing shake; mood light, grey
   cloud, drizzle or birds from the sentence's strongest emotion (#79). The filtered background is cached as a bitmap (camera moves do not re-run it); the boil filters of actors/fx use one
-  noise octave (cheaper repaints). `scripts/check_motor_perf.py` reports p50/p95 frame time per style at 1280 and 375 px
-  (headless software rendering: compare runs, not absolutes; still not measured on a real phone).
+  noise octave (cheaper repaints). In #416, `paper`, `ombres`, and `plastilina` moved actor filters to per-`.actor`
+  bounds (1 drop shadow per puppet in `paper` instead of 6–7 per-part filters; tight puppet blur/shadow in `ombres` and
+  `plastilina`), replaced `plastilina`'s per-lump `feGaussianBlur` highlights with a radial gradient, removed full-stage
+  `mix-blend-mode: multiply` overlays in favour of alpha-blended grain/weave, reused rod `<line>` nodes in `ombres`,
+  and cached layer lookups / unchanged transforms in `motor.js`. `scripts/check_motor_perf.py` (headless Chromium
+  software rendering, 6-scene camera benchmark; compare runs, not absolutes; still not measured on a real phone) improved
+  1280 px desktop p50/p95 from `133.4/366.6 → 33.3/83.4 ms` (`paper`), `149.9/316.7 → 33.4/83.3 ms` (`ombres`), and
+  `66.7/133.4 → 33.3/66.6 ms` (`plastilina`), and 375 px mobile from `33.3/66.7 → 16.7/16.7 ms` (`paper`, drops
+  `434 → 11`), `16.7/33.4 → 16.7/16.8 ms` (`ombres`, drops `137 → 7`), and `16.7/16.7 → 16.7/16.8 ms` (`plastilina`,
+  drops `7 → 3`).
 - **Live on the AINA gateway (checked 11 Dec, `.env` in the main checkout):** `aina_check.py --live` all OK (each call
   0.5–1 s). Matxa reads «El drac petit» and Whisper recognises it 11/11 and 9/9 words (~0.9 s); SalamandraTA hints
   in uk/ar/es (~0.4 s); ALIA story → scenes in 3–5 s (`via: model`).
