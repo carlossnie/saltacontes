@@ -2,6 +2,7 @@
    (height = --w × φ); the character stands on the doors' floor line in .actor (inici.js). */
 
 body { display: grid; grid-template-rows: auto 1fr; }
+.capcalera .logo { min-height: 44px; align-items: center; direction: ltr; }
 
 .inici { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; min-width: 0; overflow-x: clip;
   padding: 0 max(var(--e3), env(safe-area-inset-right)) max(var(--e4), env(safe-area-inset-bottom)) max(var(--e3), env(safe-area-inset-left)); }
@@ -22,17 +23,20 @@ body { display: grid; grid-template-rows: auto 1fr; }
   --w: min(calc(38dvh / var(--phi)), calc(var(--amp) / 3.3));
   --h: calc(var(--w) * var(--phi));
   --gap: clamp(calc(var(--w) * .4), calc(var(--amp) - var(--w) * 2.6), var(--w));
-  position: relative; align-self: center; width: 100%; display: grid; justify-items: center;
+  position: relative; align-self: center; width: 100%; display: grid; justify-items: center; direction: ltr;
   padding-top: calc(var(--h) * .13); touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 .portes { display: flex; gap: var(--gap); align-items: flex-start; }
 .actor { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
 
-@media (max-width: 34rem) { .escena { --w: min(calc(38dvh / var(--phi)), calc(var(--amp) / 2.6)); } }
+@media (max-width: 34rem) {
+  .escena { --w: min(calc(38dvh / var(--phi)), calc(var(--amp) / 2.6)); }
+  .etiqueta { font-size: clamp(.95rem, min(1.35vw + .5rem, 3.2dvh), 3rem); }
+}
 @media (orientation: landscape) and (max-height: 34rem) {
   .escena { --w: min(calc(45dvh / var(--phi)), calc(var(--amp) / 3.4)); padding-top: calc(var(--h) * .1); }
   .salutacio { margin-top: 0; max-width: min(100%, 52ch); }
   .salutacio .crida { display: inline; font-size: clamp(1.4rem, 7dvh, 3rem); }
-  .salutacio .resta { display: inline; margin: 0 0 0 .3em; font-size: clamp(1rem, 4.4dvh, 1.6rem); }
+  .salutacio .resta { display: inline; margin: 0; margin-inline-start: .3em; font-size: clamp(1rem, 4.4dvh, 1.6rem); }
 }
 
 /* ── a door: link wrapping the paper door and its label ── */
@@ -189,7 +193,7 @@ body { display: grid; grid-template-rows: auto 1fr; }
 /* key hint: little paper keys, only for keyboards, gone after the first use */
 .pista-tecles { margin: var(--e3) 0 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .35rem .5rem;
   color: var(--text-suau); font-size: clamp(.92rem, .62vw, 2rem); }
-.pista-tecles .tecles { display: inline-flex; gap: .25rem; margin-left: .5rem; }
+.pista-tecles .tecles { display: inline-flex; gap: .25rem; margin-inline-start: .5rem; }
 .pista-tecles kbd { display: inline-grid; place-items: center; min-width: 2.1em; height: 2em; padding: 0 .5em;
   font: 700 1em/1 var(--lletra); color: var(--tinta); background: var(--full); border-radius: .45rem .55rem .4rem .5rem;
   box-shadow: 0 2px 0 var(--plec), 0 3px 6px -2px hsl(var(--ombra-color) / .3); }

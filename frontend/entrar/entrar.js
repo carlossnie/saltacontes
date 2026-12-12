@@ -13,6 +13,7 @@ $("alumne").value = p.alumne === "anonim" ? "" : p.alumne;
 $("classe").value = (params.get("classe") || localStorage.classe || "").toUpperCase();
 $("traduccio").textContent = DRAC[p.llengua] || DRAC.es;
 $("traduccio").lang = p.llengua;
+$("traduccio").dir = p.llengua === "ar" || p.llengua === "ur" ? "rtl" : "ltr";
 
 // three tales for the fan: the first three of the landing wall
 fetch("/static/benvinguda/mur.json").then((r) => r.json()).then((ids) => {
