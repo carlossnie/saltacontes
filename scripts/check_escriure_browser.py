@@ -13,6 +13,11 @@ mobile (375 px touch):
   6. on a 375 px touch phone: no horizontal scroll, touch targets ≥ 44 px, and full multi-page, sticker, sentence edit
      rebuild, «Veu i sons» toggle, «Fes-ne un vídeo» export, and `?pagina=` Classroom replay flows;
   7. desktop + 375 px mobile across light, dark, high contrast, RTL (ar) and a11y settings.
+  9. the step-by-step spelling review (#429): «Fes-ho moure» → one note at a time, the word lit on the sheet,
+     «Canvia-ho» / «Deixa-ho així» / «Canvia-les totes», light → dark toggled live, 1280 px and 375 px (no overflow,
+     bubble inside the screen, contrast, ≥44 px targets);
+ 10. multi-sentence scene context (#429): the earlier pages travel as `context`, so «Salta molt alt.» on page 2 keeps
+     the dragon and the castle of page 1; at 1280 px and 375 px.
   8. the page-turn corners (`.cantonada`) keep their exact box on hover (1280 px and 375 px, mouse) and still turn pages.
 Fails on any console/page error or any 4xx/5xx response; the one 422 allowed is the deliberate rude-word request. Exits 1 with a FAIL line each.
 Needs `pip install playwright && python -m playwright install chromium` (dev only, not in requirements.txt).
@@ -122,6 +127,9 @@ A11Y_PROBE = """() => {
     contrastOf('#obre-eines'), contrastOf('#video'), contrastOf('#so'),
     contrastOf('.suggeriment-text'), contrastOf('.suggeriment-text strong'),
     contrastOf('.suggeriment .xip'), contrastOf('#no-entes .xip'),
+    contrastOf('.revisio-titol'), contrastOf('.revisio-perque'), contrastOf('.revisio-frase.abans s'),
+    contrastOf('.revisio-frase.ara strong'), contrastOf('.revisio-etiqueta'), contrastOf('.revisio-fes'),
+    contrastOf('.revisio-deixa'), contrastOf('.revisio-totes'),
   ].filter(Boolean);
 
   let ratlla = null;
@@ -137,7 +145,7 @@ A11Y_PROBE = """() => {
   }
 
   const clipped = [];
-  for (const sel of ['#panell-eines', '.bombolla-paper.suggeriment']) {
+  for (const sel of ['#panell-eines', '.bombolla-paper.suggeriment', '.bombolla-paper.revisio']) {
     const el = document.querySelector(sel);
     if (el && !el.hidden && getComputedStyle(el).display !== 'none') {
       const r = el.getBoundingClientRect();
@@ -569,6 +577,110 @@ def main() -> int:
                 ok = all(r[1] and r[2] for r in res)
                 check(ok, f"8. {vp['width']} px ({pagines} pàg.): corners keep their box on hover and turn pages"
                       + ("" if ok else f" {res}"))
+                ctx.close()
+
+
+            # 9. the step-by-step spelling review (#429): rules on mock, so the notes are El / i / després
+            ESCRIT = "el drac vola per sobre del castell y despres el gat salta"
+            for vp, mobile in (({"width": 1280, "height": 860}, False), ({"width": 375, "height": 812}, True)):
+                et = f"{vp['width']} px"
+                ctx = br.new_context(viewport=vp, is_mobile=mobile, has_touch=mobile)
+                ctx.add_init_script("localStorage.setItem('alumne','Prova429');localStorage.setItem('classe','T429');"
+                                    "localStorage.setItem('sessio','1');"
+                                    f"localStorage.setItem('saltacontes.ajustos',{json.dumps(json.dumps({'tema': 'clar', 'moviment': 'redueix'}))});")
+                page = ctx.new_page()
+                watch(page)
+                page.goto(url + ESC)
+                page.wait_for_selector("#text")
+                page.locator("#text").fill(ESCRIT)
+                page.locator("#text").dispatch_event("input")
+                page.locator("#mou").click()
+                page.wait_for_selector(".bombolla-paper.revisio .revisio-fes", timeout=10000)
+                lit = "document.querySelector('#mirall .revisant')?.textContent"
+                check(page.evaluate(lit) == "el" and "3 coses" in page.text_content(".revisio-titol")
+                      and page.locator(".revisio-passos li").count() == 3,
+                      f"9a. {et}: the review opens on the first note with the word lit on the sheet")
+                check(page.text_content(".revisio-frase.ara strong") == "El"
+                      and page.locator(".revisio-fes").get_attribute("aria-label").startswith("Canvia «el»"),
+                      f"9b. {et}: «Millor així» shows the fix and the button says what it changes")
+                r1 = page.evaluate(A11Y_PROBE)
+                shot(page, f"9-revisio-clar-{vp['width']}.png")
+                # light → dark while the bubble is open: it follows, still readable
+                page.evaluate("import('/static/comu/ajustos.js').then((m) => m.desa('tema', 'fosc'))")
+                page.wait_for_function("document.documentElement.dataset.tema === 'fosc'", timeout=3000)
+                page.wait_for_timeout(200)
+                r2 = page.evaluate(A11Y_PROBE)
+                shot(page, f"9-revisio-fosc-{vp['width']}.png")
+                dolents = sorted({f"{c['sel']}={c['cr']}" for r in (r1, r2) for c in r["contrasts"] if c["cr"] < 4.5})
+                menuts = sorted({t for r in (r1, r2) for t in r["smallTargets"]})
+                retallat = sorted({t for r in (r1, r2) for t in r["clipped"]})
+                check(not dolents and not menuts and not retallat and not r1["hscroll"] and not r2["hscroll"],
+                      f"9c. {et}: light and dark: no overflow, bubble on screen, contrast >= 4.5, targets >= 44 px"
+                      + (f" {dolents} {menuts} {retallat}" if dolents or menuts or retallat else ""))
+                page.evaluate("import('/static/comu/ajustos.js').then((m) => m.desa('tema', 'clar'))")
+                page.locator(".revisio-fes").click()  # El
+                page.wait_for_function(f"() => {lit} === 'y'", timeout=4000)
+                check(page.input_value("#text").startswith("El drac") and page.evaluate("[...document.querySelectorAll('.revisio-passos li')].findIndex((li) => li.classList.contains('ara'))") == 1,
+                      f"9d. {et}: «Canvia-ho» fixes the capital and moves on to «y»")
+                page.locator(".revisio-deixa").click()
+                page.wait_for_function(f"() => {lit} === 'despres'", timeout=4000)
+                check(" y despres " in page.input_value("#text"), f"9e. {et}: «Deixa-ho així» leaves «y» as it was")
+                page.locator(".revisio-fes").click()
+                page.wait_for_selector(".bombolla-paper.revisio.acaba", timeout=4000)
+                check(page.input_value("#text") == "El drac vola per sobre del castell y després el gat salta."
+                      and "repassat" in page.text_content(".revisio-titol") and page.evaluate(lit) is None,
+                      f"9f. {et}: the last fix lands, the word light goes out and he closes kindly")
+                page.wait_for_selector(".bombolla-paper.revisio", state="detached", timeout=5000)
+                # «Canvia-les totes»: every note in one go, without breaking the text
+                page.locator("#text").fill("hi havia un gos y un gat tambe")
+                page.locator("#text").dispatch_event("input")
+                page.locator("#mou").click()
+                page.wait_for_selector(".revisio-totes", timeout=10000)
+                page.locator(".revisio-totes").click()
+                page.wait_for_selector(".bombolla-paper.revisio.acaba", timeout=4000)
+                check(page.input_value("#text") == "Hi havia un gos i un gat també.",
+                      f"9g. {et}: «Canvia-les totes» applies every note from the end of the text")
+                ok_ = sense_overflow(page)
+                check(ok_, f"9h. {et}: no horizontal overflow after the review")
+                ctx.close()
+
+            # 10. multi-sentence context (#429): earlier pages travel along, the next page keeps the cast and the place
+            for vp, mobile in (({"width": 1280, "height": 860}, False), ({"width": 375, "height": 812}, True)):
+                et = f"{vp['width']} px"
+                ctx = br.new_context(viewport=vp, is_mobile=mobile, has_touch=mobile)
+                ctx.add_init_script("localStorage.setItem('alumne','Prova429b');localStorage.setItem('classe','T429');"
+                                    "localStorage.setItem('sessio','1');")
+                page = ctx.new_page()
+                watch(page)
+                enviats: list[dict] = []
+                page.on("request", lambda r: enviats.append(r.post_data_json)
+                        if r.url.endswith("/api/escriure/escenes") and r.method == "POST" else None)
+                page.goto(url + ESC + "?moviment=ple")
+                page.wait_for_selector("#text")
+                escriu(page, "El drac és al castell. El drac està content.", tap=mobile)
+                espera_actor(page, "drac")
+                page.wait_for_function("() => !document.getElementById('pensant').textContent", timeout=12000)
+                gira(page, NOVA)
+                escriu(page, "Salta molt alt.", tap=mobile)
+                espera_actor(page, "drac")  # nobody is named on this page: the dragon comes from the story so far
+                mostres = [page.evaluate(POS, "drac") for _ in range(6)]
+                check(enviats and "drac" in enviats[-1].get("context", "") and "castell" in enviats[-1]["context"]
+                      and "Salta molt alt" in enviats[-1]["text"] and "context" in enviats[0],
+                      f"10a. {et}: page 2 sends page 1 as `context` (and page 1 sends an empty one)")
+                check(any(m["lloc"] == "castell" for m in mostres),
+                      f"10b. {et}: «Salta molt alt.» keeps the dragon and the castle of the earlier page")
+                check(sense_overflow(page), f"10c. {et}: no horizontal overflow on page 2")
+                # editing page 1 later changes what page 2 gets: the context is the current text, not a stale copy
+                gira(page, ENRERE)
+                page.locator("#text").fill("El gat és al bosc. ")
+                page.locator("#text").dispatch_event("input")
+                espera_actor(page, "gat")
+                gira(page, NOVA)
+                page.locator("#text").fill("Salta ben alt. ")
+                page.locator("#text").dispatch_event("input")
+                espera_actor(page, "gat")
+                check("gat" in enviats[-1].get("context", "") and "drac" not in enviats[-1].get("context", ""),
+                      f"10d. {et}: editing page 1 updates the context page 2 sends")
                 ctx.close()
 
             br.close()
