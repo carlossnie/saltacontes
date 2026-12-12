@@ -218,3 +218,4 @@ task branch; to correct a decision, open a task. Format: date · PR (agent, titl
 - 2026-12-12 · PR #273 (C2, #262 Jocs: Paper theme, unified header, accessibility settings): `#avis-joc` sits on a paper chip so the ok/amber text stays readable in dark mode.
 - 2026-12-12 · PR #273 (C2, #262 Jocs: Paper theme, unified header, accessibility settings): Old `<header>` with the `<h1>` link removed; `#estat` kept at the page foot.
 - 2026-12-12 · PR #273 (C2, #262 Jocs: Paper theme, unified header, accessibility settings): The branch had a partial autosave by C4; merged it keeping this complete version of the jocs files.
+- 2026-12-12 · PR #271 (X1, #269 Fix Parlar outage fallback expectations): Keep the existing 200 response with `repeteix: true`: it gives the child a kind prompt and a typing option while keeping the conversation on the same step.
