@@ -168,9 +168,14 @@ function tapa(c, { lloc = "graella", n = 0 } = {}) {
   const text = nou("span", "text-tapa");
   text.append(nou("span", "titol-tapa", c.titol));
   if (c.autor) text.append(nou("span", "autor-tapa", c.autor));
+  // homework due date from the teacher (only while the tale is unfinished)
+  const data = c.data_lliurament && !(c.pagines && fet >= c.pagines)
+    ? new Date(`${c.data_lliurament}T12:00`).toLocaleDateString("ca", { day: "numeric", month: "short" }) : "";
+  if (data) text.append(nou("span", "data-tapa", `📅 Per al ${data}`));
   a.append(text);
   const parts = [c.titol];
   if (c.assignat) parts.push(c.mode_assignat === "lliure" ? "la mestra te'l proposa al teu aire" : "la mestra te'l proposa en veu alta");
+  if (data) parts.push(`per al ${data}`);
   if (estat) parts.push(estat);
   a.setAttribute("aria-label", parts.join(". "));
   li.append(a);

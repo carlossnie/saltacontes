@@ -10,6 +10,7 @@ Mounted by `main.py` when listed in `FEATURES` (default `llegir,escriure,jocs,me
 | `jocs` | `/api/jocs/preguntes/{conte}`, `/api/jocs/resposta`, `/api/jocs/repas` | `frontend/jocs/` | `test_jocs_mestre.py` |
 | `mestre` | `/api/mestre/informe` | `frontend/mestre/` | `test_jocs_mestre.py` |
 | `parlar` | `/api/parlar/{conte}`, `/api/parlar/explica`, `/api/parlar/respon` | `frontend/parlar/` | `test_parlar.py` |
+| `classroom` | `/api/classroom/*` (Google sign-in, link, publish, report draft) | `frontend/mestre/` (Classroom tab) | `test_classroom.py` |
 | `familia` | `/api/familia/informe` (read-only) | `frontend/familia/` | `test_familia.py` |
 
 ## Contract

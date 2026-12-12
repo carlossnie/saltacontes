@@ -10,7 +10,7 @@ enllaços a presentació, codi, vídeo de demo i models).
 - Fer la selfie de l'equip dissabte al matí (tothom amb cares llegibles) i inserir-la al `.pptx`.
 - Omplir les URL de vídeo de la demo (YouTube/Vimeo no llistat, renderitzat des de `video/`), presentació (Drive/Dropbox amb accés públic d'enllaç) i codi (GitHub privat compartit amb el jurat).
 - Verificar que els 4 models d'Aina continuen responent a la passarel·la (`python scripts/aina_check.py --live`).
-- Traslladar els camps, el resum i la selfie a `plantilles/Fitxa_tancament_EquipXX.pptx` i reanomenar-lo a `Fitxa_tancament_Equip15.pptx`.
+- Completar els enllaços i la selfie pendents a `Fitxa_tancament_Equip15.pptx` (ja preparada a partir de `plantilles/Fitxa_tancament_EquipXX.pptx`) i revisar-ne la visualització abans d'enviar.
 
 ## Camps
 
@@ -28,15 +28,17 @@ enllaços a presentació, codi, vídeo de demo i models).
 
 ## Resum del projecte (català; límit 200 paraules)
 
-> **Saltacontes · Contes que es mouen amb la teva veu.** Molts infants —especialment a les aules d'acollida— tenen dificultats de comprensió lectora en català, i el professorat no té temps d'escoltar llegir cada alumne sovint.
+> **Saltacontes · Contes que es mouen amb la teva veu.** Molts infants —sobretot a les aules d'acollida— tenen dificultats lectores en català i el professorat té poc temps per escoltar-los.
 >
-> **Què fa.** A *Llegir*, l'infant llegeix en veu alta un conte (com «El drac petit») amb seguiment en directe; quan es reconeix la frase, l'escena 2D s'anima com a recompensa, sense creus vermelles, amb àudio en català i pistes en la seva llengua materna. A *Escriure*, inventa una història —«El drac vola per sobre del castell»— i veu animat exactament el que ha escrit. *Parlar* permet reexplicar el conte al protagonista per veu, *Jocs* repassa comprensió i vocabulari, i *Mestres* i *Famílies* mostren l'informe en directe (precisió, paraules/min, pistes i encallaments).
+> **Què fa.** A *Llegir*, una biblioteca per nivells (226 contes actius) ofereix lectura guiada en directe (senyal immediat de veu i paraules confirmades): l'escena 2D s'anima sense creus vermelles, amb «Escolta el conte», «Lectura lliure», «Pràctica de pronunciació» opcional i pistes en llengua materna. A *Escriure*, l'infant inventa històries animades fidelment amb catàleg 2D, adhesius emoji i dibuixos SVG. *Parlar* permet reexplicar per veu, *Jocs* repassa comprensió i vocabulari, i *Mestres* i *Famílies* ofereixen informes en directe (PDF) sense IA.
 >
-> **Per a qui.** Infants de 3 a 12 anys (aules d'acollida i primària), mestres i famílies, amb privacitat per a menors (sobrenom i codi de classe, sense desar àudio).
+> **Per a qui i privacitat.** Infants de 3 a 12 anys, mestres i famílies; sobrenom i codi de classe en memòria, sense comptes ni àudio desat.
 >
-> **Models d'Aina.** Whisper, ALIA, SalamandraTA i Matxa escolten, interpreten, tradueixen i parlen en català. El codi valida i ancora cada escena al text amb alternativa per regles si falla l'API.
+> **Models d'Aina.** Whisper, ALIA, SalamandraTA i Matxa (API d'Aina) escolten, interpreten, tradueixen i parlen en català; el codi valida i ancora cada escena amb alternativa per regles.
 
 ## Eines d’IA utilitzades en el vídeo de reserva
 
-- Codex va ajudar a preparar el guió de captura, el muntatge amb Remotion i els subtítols.
-- Matxa va generar la veu que es fa servir per provar la lectura al prototip.
+Alineat amb [`ia-transparencia.md`](ia-transparencia.md):
+
+- **Ajuda al desenvolupament (fora del producte, amb revisió humana):** Codex (OpenAI) va ajudar a preparar el guió de captura, el muntatge amb Remotion i els subtítols (la llista completa d'eines de desenvolupament —Claude Code, Codex i Gemini / Antigravity— figura a `ia-transparencia.md`).
+- **Models d'Aina a la captura (via passarel·la API d'Aina):** `matxa-tts-ca` (català central) genera la veu sintètica de lectura usada a la captura de reserva (sense veus humanes), i el prototip gravat fa servir els mateixos 4 models del producte (`whisper-large-v3-ca`, `alia-40b`, `salamandra-ta-7b` i `matxa-tts-ca`). No s'ha utilitzat cap IA generativa de vídeo.
