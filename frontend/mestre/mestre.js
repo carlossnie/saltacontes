@@ -426,6 +426,18 @@ function pintaFitxa(a) {
   grafic(a.evolucio);
   xips($("fitxa-encallades"), a.encallades_freq, "Cap paraula de moment.");
   xips($("fitxa-consultades"), a.paraules_consultades, "No n'ha consultat cap.");
+  // reading observations from the pronunciation practice (#152): educational, never a diagnosis
+  const obs = a.observacions;
+  $("fitxa-observacions").hidden = !obs;
+  if (obs) {
+    const ll = (v) => (v && v.length ? v.join(", ") : "—");
+    $("fitxa-obs").replaceChildren(...[
+      `Possibles substitucions: ${obs.possibles_substitucions} · Possibles omissions: ${obs.possibles_omissions} · Paraules incompletes: ${obs.paraules_incompletes}`,
+      `Autocorreccions: ${obs.autocorreccions} · Paraules a practicar: ${ll(obs.paraules_a_practicar)}`,
+      `Corregides després d'escoltar: ${ll(obs.corregides_despres_escoltar)}`,
+      `Reconeixements incerts: ${obs.reconeixements_incerts} · Avanços amb ajuda: ${obs.avancos_assistits}`,
+    ].map((t) => el("li", t)));
+  }
 
   const t = $("fitxa-contes");
   t.replaceChildren();

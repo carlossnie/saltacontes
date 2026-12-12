@@ -47,7 +47,10 @@ Questions and glossary are not sent.
 
 #### `POST /api/llegir/intent` (multipart: `conte`, `frase` (index), `audio` **or** `text`, `suport?`, `durada_ms?`, `alumne?`, `classe?`)
 ```jsonc
-{ "paraules": [{ "text": "drac", "estat": "ok|aprox|falta" }], "encerts": 10, "total": 11,
+{ "paraules": [{ "text": "drac", "estat": "ok|aprox|falta" }],
+  "classificacio": [{ "text": "drac", "categoria": "correcta|aproximada|pronunciacio_possible|incompleta|omesa|substituida|repetida|autocorregida|incerta|pendent",
+                      "estat_visual": "ok|aprox|incorrecta|pendent", "incert": false, "autocorregida": false, "repetida": false }],
+  "encerts": 10, "total": 11,
   "llegida": true,             // ≥ 70 % of the words read: the scene plays
   "assistida": false,           // extra advancement only, leaves llegida and word counts unchanged
   "sentit": "what Whisper heard", "ppm": 110.0,    // words correct per minute, null without durada_ms
@@ -59,17 +62,31 @@ ASR down (offer the typed mode).
 Support defaults to estandard. Flexible (flexible, at least 2/3) and accompanied (acompanyat, at least 1/2)
 allow assisted advancement with two matches including one direct match of at least three letters.
 Preview and final use the same ordered alignment including sound-like spellings and split/joined tokens.
-Only final requests record progress. These are text matches, not a pronunciation score.
+Only final requests record progress. `classificacio` provides conservative transcript-based reading observations
+(not clinical pronunciation assessment or acoustic confidence); uncertain words map to `estat_visual: "pendent"`.
 
 #### `POST /api/llegir/segueix` (multipart: `conte`, `frase`, `audio` **or** `text`)
 Live follow-along: the page sends the audio recorded **so far** every ~1.5 s while the button is held. Stores nothing
 (no progress, audio dropped after transcribing).
 ```jsonc
-{ "paraules": [{ "text": "drac", "estat": "ok|aprox|escolta|pendent" }], "actual": 3,  // index of the next word
+{ "paraules": [{ "text": "drac", "estat": "ok|aprox|escolta|pendent" }],
+  "classificacio": [{ "text": "drac", "categoria": "…", "estat_visual": "ok|aprox|incorrecta|pendent",
+                      "incert": false, "autocorregida": false, "repetida": false }],
+  "actual": 3,  // index of the next word
   "acabada": false, "encerts": 3, "total": 11, "llegida": false, "sentit": "…" }
 ```
 `escolta` = skipped/misread (amber underline, offer «Escolta»). Same errors as `intent`. The final `intent` on release
 still decides `llegida` and records progress.
+
+#### `POST /api/llegir/practica` (multipart: `conte`, `frase`, `paraula_idx`, `audio` **or** `text`, `escoltada?`, `alumne?`, `classe?`)
+Voluntary single-word practice retry in Pronunciation Practice mode: evaluates one word without restarting the sentence.
+Audio is dropped after transcribing; only the expected-word outcome is recorded in memory.
+```jsonc
+{ "paraula": "princesa", "categoria": "correcta|aproximada|pronunciacio_possible|incompleta|substituida|autocorregida|incerta",
+  "estat_visual": "ok|aprox|incorrecta|pendent", "incert": false, "corregida": true,
+  "sentit": "princesa", "missatge": "Molt bé, ho has aconseguit!" }
+```
+400 invalid `paraula_idx` or missing audio/text, 404 unknown tale/sentence, 503 ASR down.
 
 #### `POST /api/llegir/pista` (JSON `{ "conte", "frase", "text", "llengua?", "alumne?", "classe?", "lliure?" }`)
 `lliure: true` (free reading mode «Lectura lliure») answers the hint but records nothing (no hint count, no looked-up word). Free mode never calls `intent`/`segueix`, so no accuracy, missed-word or pace metric exists for it.
@@ -130,7 +147,12 @@ keys data by class code. Everything below is in memory only, like progress.
     "comprensio": 0.75, "paraules_consultades": ["amics"], "encallades": ["trist"],
     "pistes": 2, "respostes": 4, "darrera_activitat": 1765500000,  // hints used, quiz answers, epoch s (null if none)
     "a_la_llista": true,         // on the class roster (case-insensitive); roster pupils with no reading appear too
-    "alertes": ["Coincidència baixa"] }],  // or "Sense lectures", "Comprensió a reforçar", "Molta ajuda"
+    "alertes": ["Coincidència baixa"],   // or "Sense lectures", "Comprensió a reforçar", "Molta ajuda"
+    "observacions": { "coincidencies_directes": 34, "coincidencies_aproximades": 4,
+                      "possibles_substitucions": 1, "possibles_omissions": 0, "paraules_incompletes": 1,
+                      "autocorreccions": 2, "paraules_a_practicar": ["castell"],
+                      "corregides_despres_escoltar": ["castell"], "reconeixements_incerts": 3,
+                      "avancos_assistits": 1 } }],
   "classe_resum": { "alumnes": 1, "pagines_llegides": 3, "temps_s": 57.0, "paraules_consultades": 1,
     "ppm_global": 40.1, "precisio": 0.86, "comprensio": 0.75,  // rates = mean over children that have one
     "actius": 1, "amb_alertes": 0,                               // children who read; readers with an alert

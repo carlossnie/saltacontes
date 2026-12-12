@@ -274,3 +274,4 @@ th[aria-sort="descending"] .ordena::after { content: " ↓"; color: var(--tomaqu
 .classroom-contes .nota { margin: 0; }
 a.boto-contorn { text-decoration: none; display: inline-block; }
 #pla-inici { font: 1rem var(--lletra); padding: .45rem .7rem; border: 2px solid hsl(42 30% 72%); border-radius: .7rem; background: #fff; }
+.llista-obs { margin: .3rem 0 0; padding-left: 1.1rem; display: grid; gap: .2rem; font-size: .92rem; }
