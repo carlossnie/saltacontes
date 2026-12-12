@@ -1,0 +1,8 @@
+{
+  "_": "Look of each catalogue id (backend/app/data/cataleg.json). Placeholder emoji until the drawn library lands: replace values, keep ids.",
+  "personatges": {"drac": "🐉", "princesa": "👸", "cavaller": "🤺", "bruixa": "🧙‍♀️", "nena": "👧", "nen": "👦",
+                  "gat": "🐈", "gos": "🐕", "ocell": "🐦", "peix": "🐟", "llop": "🐺", "conill": "🐇"},
+  "llocs": {"castell": "🏰", "bosc": "🌳", "mar": "🌊", "platja": "🏖️", "muntanya": "⛰️", "casa": "🏠",
+            "escola": "🏫", "ciutat": "🏘️", "riu": "🏞️", "cova": "🕳️", "cel": "☁️"},
+  "emocions": {"content": "😊", "trist": "😢", "enfadat": "😠", "espantat": "😨", "sorpres": "😮", "cansat": "😴"}
+}

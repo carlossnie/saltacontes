@@ -30,6 +30,7 @@ from ...domain.metriques import mesures_escrit
 from ...domain.ortografia import corregeix, lexic, missatge, revisa_regles, valida_model
 from ...domain.progres import PROGRES
 from ...domain.text import frases, normalitza, per_al_model, tokens
+from .foto import registra as registra_foto
 
 MAX_FRASES = 12
 # The child is waiting in front of «Dibuixant la teva frase…»: ALIA gets this long, then the rules draw (12 Dec audit:
@@ -258,4 +259,5 @@ def router(ctx: Context) -> APIRouter:
                                      max_tokens=1500, temperatura=0.4)
         return {"paraula": paraula, "svg": DIBUIXOS[clau]}
 
+    registra_foto(r, ctx)  # the phone's photo button (core.ocr + ALIA)
     return r

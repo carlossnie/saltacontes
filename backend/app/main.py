@@ -14,12 +14,12 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from .core import api as core_api
 from .core import perf, persist
-from .core.config import FRONTEND_DIR, ROOT_DIR
+from .core.config import FRONTEND_DIR, MOVIL_DIR, ROOT_DIR
 from .core.context import get_context
 from .core.security import install as install_security
 from .core.security import protect_routes
@@ -102,6 +102,14 @@ if _persist is not None:
     app.router.on_shutdown.append(_persist.atura)  # uvicorn re-raises SIGTERM after this, so atexit alone is not enough
     atexit.register(_persist.atura)
 
+
+if MOVIL_DIR.exists():
+    # The phone app is a single page with its own service worker (scope /movil/); its code never comes from /static.
+    @app.get("/movil")
+    def movil_arrel():
+        return RedirectResponse("/movil/", status_code=308)
+
+    app.mount("/movil", StaticFiles(directory=MOVIL_DIR, html=True), name="movil")
 
 if FRONTEND_DIR.exists():
     app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
