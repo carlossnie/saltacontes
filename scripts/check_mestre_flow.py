@@ -1,6 +1,6 @@
 """Exercise writing, teacher metrics, Classroom mock and family privacy in Chromium.
 
-Run: python scripts/check_mestre_flow.py [--port 8029]
+Run: python scripts/check_mestre_flow.py [--port 8029] [--chromium /path/to/chrome]
 Requires the dev-only Playwright package and its Chromium browser. Starts an isolated,
 mock-only backend in this process, so the actual in-memory writing records can be inspected.
 """
@@ -43,6 +43,7 @@ def run(page, context, url, classe, progress, classroom_create, mobile):
     with page.expect_response(lambda r: "/api/escriure/escenes" in r.url and r.request.method == "POST") as response:
         page.locator("#text").fill(story)
     assert response.value.ok
+    page.locator("#obre-eines").click()  # the Classroom hand-in waits in the «He acabat» panel
     expect(page.locator("#classroom")).to_be_visible()
     layout("writing")
     pupil = progress.busca(classe, "Aya")
@@ -145,14 +146,15 @@ def run(page, context, url, classe, progress, classroom_create, mobile):
     for page_index, tale_page in enumerate(tale["pagines"]):
         for sentence_index in tale_page["frases"]:
             text = tale["frases"][sentence_index]["text"]
-            expect(page.locator("#frase")).to_have_text(text)
+            expect(page.locator("#frase")).to_contain_text(text)  # the open book shows the whole page
             page.locator("#text").fill(text)
             with page.expect_response(lambda r: "/api/llegir/intent" in r.url and r.request.method == "POST") as attempt:
                 page.locator("#escrit button").click()
             assert attempt.value.ok and attempt.value.json()["llegida"]
         if page_index < len(tale["pagines"]) - 1:
-            expect(page.locator("#seguent")).to_be_enabled(timeout=30000)
-            page.locator("#seguent").click()
+            seguent = page.locator(".llibre-nav .passa.endavant")  # the book's forward arrow
+            expect(seguent).to_be_enabled(timeout=30000)
+            seguent.click()
     expect(page.locator("#missatge")).to_contain_text("Has acabat el conte")
     layout("pupil reading")
 
@@ -183,6 +185,7 @@ def run(page, context, url, classe, progress, classroom_create, mobile):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8029)
+    parser.add_argument("--chromium", help="path to a Chromium binary (default: Playwright's own)")
     args = parser.parse_args()
     os.environ.update({"DOTENV": "0", "PUBLIC": "0", "CLASSROOM_PROVIDER": "mock",
                        **{f"{name}_PROVIDER": "mock" for name in ("ASR", "LLM", "MT", "TTS")}})
@@ -199,7 +202,7 @@ def main():
         wait_up(url)
         assert server.started, "Test server did not start (is the port in use?)"
         with patch.object(MockClassroom, "crea_tasca", autospec=True, side_effect=MockClassroom.crea_tasca) as classroom_create, sync_playwright() as pw:
-            browser = pw.chromium.launch()
+            browser = pw.chromium.launch(executable_path=args.chromium)
             try:
                 for mobile in (False, True):
                     context = browser.new_context(viewport={"width": 375 if mobile else 1440, "height": 812},
