@@ -224,6 +224,10 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .opcions-lectura { display
   .llibre-lector { width: 100%; }
   .taula { padding-left: max(var(--e3), env(safe-area-inset-left)); padding-right: max(var(--e3), env(safe-area-inset-right)); }
 }
+@media (max-width: 30rem) {
+  .lector .capcalera { gap: var(--e1); }
+  .lector .capcalera .accions { gap: var(--e1); }
+}
 @media (max-width: 37.5rem) and (max-height: 42rem) { .llibre-lector[data-pagines="1"] { --part-esquerra: .3; } }
 @media (max-height: 30rem) and (orientation: landscape) {
   .lector .capcalera { padding-top: max(var(--e2), env(safe-area-inset-top)); padding-bottom: var(--e1); }
