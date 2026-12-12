@@ -69,7 +69,7 @@ Sempre explica en veu alta què fas. Temps orientatius dins de la diapositiva 7.
 
 ### Pas 4 — Parlar / Jocs (4:10–4:20, opcional i breu)
 - **🗣 Parlar** (`/static/parlar/index.html`): tria «El drac petit» i reexplica'l amb **🎙 Parla · Espai o un toc**; el personatge respon. Pla B: desplegable **Sense micròfon** → escriu al camp «Escriu-ho aquí» → **Envia**.
-- **🎲 Jocs** (`/static/jocs/index.html`): una pregunta de comprensió i la llista de repàs amb «Escolta». Pla B: saltar-ho (és el pas més prescindible).
+- **🎲 Jocs** (`/static/jocs/index.html`): quatre jocs de vocabulari; el més vistós és «Troba-la a l'escena» (la veu diu una paraula i la toquem al dibuix). Pla B: saltar-ho (és el pas més prescindible).
 
 ### Pas 5 — Mestres i Famílies (4:20–4:40)
 1. **🍎 Mestres** (`/static/mestre/index.html`): obre la classe `DEMO`. Mostra **Resum** i **Alumnes**: coincidència amb el text, paraules/min (paraules correctes per minut, creixement i barem orientatiu del curs), pistes demanades, encallaments, escriptura. Marca **En directe** o prem **Actualitza** perquè surti el que acabes de fer amb *Nur*. **Imprimeix** per a «Imprimeix / desa en PDF».
@@ -98,7 +98,7 @@ Sempre explica en veu alta què fas. Temps orientatius dins de la diapositiva 7.
 | Llegir | `/static/llegir/index.html?conte=drac-petit` | `#llegeix`, `#escolta`, `#seguent`, `#conte`, `#lliure`, `#pronunciacio`, `#practica-escolta`, `#practica-grava`, `#text` (Sense micròfon) |
 | Escriure | `/static/escriure/index.html` | `#text`, `#nova`, `#enrere`, `#so`, `#video`, `#baixa` |
 | Parlar | `/static/parlar/index.html` | `#parla`, `#escolta`, `#torna`, `#text` |
-| Jocs | `/static/jocs/index.html` | `#conte` |
+| Jocs | `/static/jocs/index.html` | `[data-joc]` |
 | Mestres | `/static/mestre/index.html` | `#actualitza`, `#auto`, `#imprimeix`, `#csv`, `#tab-classroom` |
 | Famílies | `/static/familia/index.html` | `#alumne`, `#classe` |
 | Salut | `/api/salut` | `{"ok": true}` |
