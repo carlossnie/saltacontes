@@ -118,8 +118,25 @@ def test_worksheet_includes_instructions_and_negative_controls():
     assert "no invented results" in lower
     assert "provisional blue" in lower
     assert "confirmed advance" in lower
+    assert "confirmed cursor" in lower
     assert "first confirmed green" in lower
     assert "leave" in lower and "blank" in lower
+    # Guided reading setup, tap-toggle mic, active retry target, and outcome distinctions (#501).
+    assert "open guided reading" in lower
+    assert "al meu aire" in lower
+    assert "pràctica de pronunciació" in lower
+    assert "tap-toggle" in lower
+    assert "space" in lower
+    assert "while holding the mic" not in lower
+    assert "hold-to-read" not in lower
+    assert "one active retry target" in lower
+    assert "solid red outline" in lower
+    assert "aria-current" in lower
+    assert "do not complete a sentence" in lower
+    assert "recognised word" in lower
+    assert "missed word" in lower
+    assert "assisted advance" in lower
+    assert "4 stalled" in lower
 
     neg_section = markdown.split("## Negative Controls", 1)[1]
     neg_rows = [ln for ln in neg_section.splitlines() if ln.startswith("|")][2:]
