@@ -46,7 +46,7 @@ def main() -> int:
     ap.add_argument("--out", default=str(ROOT / "docs" / "captures" / "mobil"))
     ap.add_argument("--url")
     ap.add_argument("--port", type=int, default=8018)
-    ap.add_argument("--chromium", default=os.environ.get("CHROMIUM"), help="Chromium binary when Playwright's is not installed")
+    ap.add_argument("--chromium", default=os.environ.get("CHROMIUM"), help="a Chromium when Playwright's own is not installed")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -70,9 +70,7 @@ def main() -> int:
     try:
         wait_up(url)
         with sync_playwright() as pw:
-            extra = {"executable_path": a.chromium} if a.chromium else {}
-            br = pw.chromium.launch(args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream",
-                                          *(["--no-sandbox", "--no-zygote"] if a.chromium else [])], **extra)
+            br = pw.chromium.launch(executable_path=a.chromium or None, args=["--no-sandbox", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"])
             ctx = br.new_context(viewport={"width": 375, "height": 812}, device_scale_factor=2, is_mobile=True,
                                  has_touch=True, permissions=["microphone"])
             ctx.add_init_script("localStorage.setItem('alumne','Aya');localStorage.setItem('classe','4A');localStorage.setItem('sessio','1');")
@@ -84,7 +82,7 @@ def main() -> int:
             check(no_hscroll(page), "home: no horizontal scroll")
 
             page.goto(url + "/static/llegir/biblioteca.html")
-            page.wait_for_selector(".llibre")
+            page.wait_for_selector("#graella a.tapa")
             page.screenshot(path=str(out / "2-biblioteca.png"), full_page=True)
             check(no_hscroll(page), "library: no horizontal scroll")
             page.get_by_role("link", name="El drac petit", exact=False).tap()

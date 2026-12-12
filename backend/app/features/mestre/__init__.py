@@ -9,6 +9,7 @@ NA/AS/AN/AE and a note). Everything in memory only (domain.progres). API: docs/A
 from __future__ import annotations
 
 from collections import Counter
+from typing import Union
 from datetime import date
 
 from fastapi import APIRouter, HTTPException
@@ -142,9 +143,23 @@ def _agrega(rs: list[dict], alumnes: dict[str, Alumne]) -> dict:
             "paraules_dificils": _plenes(dificils, 10), "mes_consultades": _plenes(consultades, 10)}
 
 
+class ConteAssignat(BaseModel):
+    id: str
+    mode: str = "veu"  # the teacher's reading mode: "veu" aloud (word by word) or "lliure" on their own; else "veu"
+
+
 class Assignacio(BaseModel):
+    """New form `contes: [{id, mode}]`; the old form `contes: [id, …]` still works (mode "veu")."""
     classe: str = "DEMO"
-    contes: list[str]
+    contes: list[Union[ConteAssignat, str]]
+
+    def ids_i_modes(self) -> tuple[list[str], dict[str, str]]:
+        ids, modes = [], {}
+        for c in self.contes[:50]:
+            i, m = (c, "veu") if isinstance(c, str) else (c.id, c.mode)
+            ids.append(i)
+            modes.setdefault(i, m)
+        return ids, modes
 
 
 class Llista(BaseModel):
@@ -183,11 +198,12 @@ def router(ctx: Context) -> APIRouter:
 
     @r.get("/api/mestre/assignats")
     def assignats(classe: str = "DEMO"):
-        return {"contes": PROGRES.assignats(classe)}
+        return {"contes": PROGRES.assignats(classe), "modes": PROGRES.modes_assignats(classe)}
 
     @r.post("/api/mestre/assignats")
     def assigna(a: Assignacio):
-        return {"contes": PROGRES.assigna(a.classe, a.contes[:50])}
+        ids, modes = a.ids_i_modes()
+        return {"contes": PROGRES.assigna(a.classe, ids, modes), "modes": PROGRES.modes_assignats(a.classe)}
 
     @r.get("/api/mestre/llista")
     def llista(classe: str = "DEMO"):
@@ -262,7 +278,7 @@ def router(ctx: Context) -> APIRouter:
             except ValueError:
                 raise HTTPException(422, "La data ha de ser AAAA-MM-DD.") from None
         if t.conte not in PROGRES.assignats(t.classe):  # homework also shows first in the class library
-            PROGRES.assigna(t.classe, [*PROGRES.assignats(t.classe), t.conte][-50:])
+            PROGRES.assigna(t.classe, [*PROGRES.assignats(t.classe), t.conte][-50:], PROGRES.modes_assignats(t.classe))
         nova = PROGRES.afegeix_tasca(t.classe, {"conte": t.conte, "grup": t.grup or None, "data": t.data or None,
                                                 "nota": t.nota.strip()[:300]})
         alumnes = PROGRES.classe(t.classe)
