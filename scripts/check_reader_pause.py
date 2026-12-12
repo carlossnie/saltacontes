@@ -46,7 +46,7 @@ FAKE_MIC_JS = """
 
 
 def words(page) -> list[str]:
-    return page.evaluate("[...document.querySelectorAll('#frase span')].map(s => s.textContent.trim())")
+    return page.evaluate("[...document.querySelectorAll('#frase span[data-fase=actual]')].map(s => s.textContent.trim())")
 
 
 def reply(route, body: dict) -> None:
@@ -109,9 +109,10 @@ def main() -> int:
             page.route("**/api/llegir/segueix", preview)
             page.route("**/api/llegir/intent", final)
             page.goto(url + "/static/llegir/biblioteca.html")
-            page.wait_for_selector(".llibre")
+            page.wait_for_selector("#graella a.tapa")
             page.get_by_role("link", name="El drac petit", exact=False).tap()
             page.wait_for_selector("#frase span")
+            page.wait_for_selector(".llibre-cos[data-estat=obert]", timeout=8000)
             page.wait_for_timeout(600)
             ws = words(page)
             check(len(ws) >= 4, f"setup: sentence has enough words to follow ({len(ws)})")

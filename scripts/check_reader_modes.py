@@ -5,12 +5,12 @@
 Starts the backend on mock models (unless --url is given), opens the real Llegir page as a 375x812 touch phone with
 Chromium's fake microphone (no device, no audio saved, no gateway) and mocks `/segueix`, `/intent`, `/practica`
 with deterministic replies built from the words on screen. One page load, no reload, so state must reset by itself:
-  1. «Pràctica de pronunciació» on: a held read ends in a misread; tapping the red word opens the practice panel and a
+  1. «Pràctica de pronunciació» on: a held read ends in a misread; tapping the amber word opens the practice panel and a
      held word recording is answered;
   2. practice off (checkbox): the panel is gone;
   3. ordinary guided reading again: no stale panel or marks, exactly one initial target, greens that stay put through
      a shorter preview, no premature amber while reading, and on release the missed words get the amber wavy
-     underline and the «Escolta» prompt.
+     underline and the «paraules ambre» prompt.
 Exits 1 with a FAIL line per regression. Does not replace the team trials (#16).
 Needs `pip install playwright && python -m playwright install chromium` (dev only, not in requirements.txt).
 """
@@ -77,7 +77,7 @@ def main() -> int:
             st = {"mode": "practice", "previews": 0}
 
             def words() -> list[str]:
-                return page.evaluate("[...document.querySelectorAll('#frase span')].map(s => s.dataset.text)")
+                return page.evaluate("[...document.querySelectorAll('#frase span[data-fase=actual]')].map(s => s.dataset.text)")
 
             def classes() -> list[str]:
                 return page.evaluate("[...document.querySelectorAll('#frase span')].map(s => s.className)")
@@ -128,7 +128,9 @@ def main() -> int:
                 return page.get_attribute(sel, "aria-pressed") == "true"
 
             # 1) practice mode: misread, then the word practice panel
+            page.locator("#obre-opcions").tap()
             page.locator("#pronunciacio").check()
+            page.keyboard.press("Escape")
             st["mode"] = "practice"
             touch("#llegeix", "touchStart")
             page.wait_for_function("document.getElementById('llegeix').getAttribute('aria-pressed') === 'true'", timeout=8000)
@@ -137,10 +139,10 @@ def main() -> int:
                 touch("#llegeix", "touchEnd")
             page.wait_for_function("document.querySelector('#frase span.incorrecta')", timeout=5000)
             check(page.evaluate("document.querySelectorAll('#frase span.incorrecta').length") == 1,
-                  "practice: the misread word is marked (soft red)")
+                  "practice: the misread word is marked (amber)")
             page.locator("#frase span.incorrecta").tap()
             page.wait_for_function("!document.getElementById('practica-paraula').hidden", timeout=3000)
-            check(True, "practice: tapping the red word opens the practice panel")
+            check(True, "practice: tapping the amber word opens the practice panel")
             page.wait_for_function("!document.getElementById('practica-grava').disabled", timeout=3000)
             touch("#practica-grava", "touchStart")
             page.wait_for_function("document.getElementById('practica-grava').getAttribute('aria-pressed') === 'true'", timeout=8000)
@@ -152,7 +154,9 @@ def main() -> int:
             shot(page, "modes-1-practice.png")
 
             # 2) leave practice
+            page.locator("#obre-opcions").tap()
             page.locator("#pronunciacio").uncheck()
+            page.keyboard.press("Escape")
             page.wait_for_timeout(200)
             check(page.evaluate("document.getElementById('practica-paraula').hidden"), "leave practice: panel closed")
 
@@ -198,7 +202,7 @@ def main() -> int:
             amber = page.evaluate("""() => { const s = document.querySelector('#frase span.falta');
                 return getComputedStyle(s).textDecorationLine + ' ' + getComputedStyle(s).textDecorationStyle; }""")
             check("underline" in amber and "wavy" in amber, f"final: missed words underlined amber wavy ({amber.strip()})")
-            check("Escolta" in page.locator("#missatge").inner_text(), "final: «Escolta» prompt shown")
+            check("paraules ambre" in page.locator("#missatge").inner_text(), "final: «paraules ambre» prompt shown")
             check(page.evaluate("document.querySelectorAll('#frase span.incorrecta, #frase span.aprox').length") == 0
                   and page.evaluate("document.getElementById('practica-paraula').hidden"),
                   "final: no practice marks or panel")

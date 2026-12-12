@@ -60,7 +60,7 @@ def run(url: str, delay_ms: int, check) -> None:
         def preview(route):
             k = len(previews)
             sentit = TRANSCRIPTS[k] if k < len(TRANSCRIPTS) else TRANSCRIPTS[-1]
-            esperat = page.evaluate("[...document.querySelectorAll('#frase span')].map(s => s.textContent.trim()).join(' ')")
+            esperat = page.evaluate("[...document.querySelectorAll('#frase span[data-fase=actual]')].map(s => s.textContent.trim()).join(' ')")
             if delay_ms:
                 time.sleep(delay_ms / 1000)
             previews.append({"n": k, "sentit": sentit, "t": page.evaluate("performance.now()")})
@@ -69,9 +69,10 @@ def run(url: str, delay_ms: int, check) -> None:
 
         page.route("**/api/llegir/segueix", preview)
         page.goto(url + "/static/llegir/biblioteca.html")
-        page.wait_for_selector(".llibre")
+        page.wait_for_selector("#graella a.tapa")
         page.get_by_role("link", name=TITLE, exact=False).first.tap()
         page.wait_for_selector("#frase span")
+        page.wait_for_selector(".llibre-cos[data-estat=obert]", timeout=8000)
         page.wait_for_timeout(600)
         page.evaluate(OBSERVER)
         box = page.locator("#llegeix").bounding_box()

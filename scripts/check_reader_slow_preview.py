@@ -10,7 +10,7 @@ deterministic replies built from the words on screen. Holding «Mantén premut i
   2. when preview 1 finally answers (provisional «aprox» for word 1) nothing counts as a confirmed green (`.ok`);
   3. the next preview is sent right away, carries MORE audio than preview 1 (catches up to recent speech) and its
      «ok» answer confirms greens and moves the cursor;
-  4. preview 3 is parked and never released: stopping delivers the final scoring (amber + «Escolta») anyway, within
+  4. preview 3 is parked and never released: stopping delivers the final scoring (amber + «paraules ambre») anyway, within
      --final-ms of the stop, without waiting for the pending preview.
 Prints timings and request counts (SYNTHETIC: simulated delay, mock server, fake mic; not the live Whisper latency).
 Every wait has a safety timeout. Exits 1 with a FAIL line per regression. Does not replace the team trials (#16).
@@ -41,7 +41,7 @@ SNAP = """() => { const s = [...document.querySelectorAll('#frase span')];
 
 
 def words(page) -> list[str]:
-    return page.evaluate("[...document.querySelectorAll('#frase span')].map(s => s.textContent.trim())")
+    return page.evaluate("[...document.querySelectorAll('#frase span[data-fase=actual]')].map(s => s.textContent.trim())")
 
 
 def reply(route, body: dict) -> None:
@@ -121,9 +121,10 @@ def main() -> int:
             page.route("**/api/llegir/segueix", preview)
             page.route("**/api/llegir/intent", final)
             page.goto(url + "/static/llegir/biblioteca.html")
-            page.wait_for_selector(".llibre")
+            page.wait_for_selector("#graella a.tapa")
             page.get_by_role("link", name="El drac petit", exact=False).tap()
             page.wait_for_selector("#frase span")
+            page.wait_for_selector(".llibre-cos[data-estat=obert]", timeout=8000)
             page.wait_for_timeout(600)
             ws = words(page)
             check(len(ws) >= 3, f"reader: sentence has enough words to follow ({len(ws)})")
@@ -188,8 +189,8 @@ def main() -> int:
             final_ms = round((time.monotonic() - t_stop) * 1000)
             check(done, f"stop delivers final scoring with preview 3 still pending ({final_ms} ms, limit {a.final_ms})")
             if done:
-                check("Escolta" in page.locator("#missatge").inner_text() and page.evaluate(SNAP)["amber"] > 0,
-                      "final feedback: amber mark and «Escolta»")
+                check("paraules ambre" in page.locator("#missatge").inner_text() and page.evaluate(SNAP)["amber"] > 0,
+                      "final feedback: amber mark and «paraules ambre»")
                 check(page.get_attribute("#llegeix", "aria-pressed") == "false", "capture ended")
             shot(page, "slow-3-final.png")
             # a late answer of the abandoned preview must not undo the final feedback

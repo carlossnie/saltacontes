@@ -68,11 +68,11 @@ def main() -> int:
             def preview(route):
                 before.append(page.evaluate(SNAP))
                 transcript = transcripts[min(len(before) - 1, len(transcripts) - 1)]
-                expected = " ".join(page.evaluate(SNAP)["words"])
+                expected = page.evaluate("[...document.querySelectorAll('#frase span[data-fase=actual]')].map(s => s.dataset.text).join(' ')")
                 route.fulfill(status=200, json={**segueix(expected, transcript), "sentit": transcript})
 
             def final(route):
-                words = page.evaluate(SNAP)["words"]
+                words = page.evaluate("[...document.querySelectorAll('#frase span[data-fase=actual]')].map(s => s.dataset.text)")
                 route.fulfill(status=200, json={
                     "paraules": [{"text": w, "estat": "ok" if i < 2 else "falta"} for i, w in enumerate(words)],
                     "encerts": 2, "total": len(words), "llegida": False, "assistida": False,
@@ -87,10 +87,14 @@ def main() -> int:
             page.wait_for_function("document.querySelector('#escolta').getAttribute('aria-pressed') === 'true'")
             page.wait_for_function("document.querySelector('#missatge').textContent.includes('Ara llegeix-ho tu')", timeout=60000)
             check(True, "listen mode completed the page")
+            page.locator("#obre-opcions").tap()
             page.locator("#lliure").check()
+            page.keyboard.press("Escape")
             free = page.evaluate(SNAP)
             check(len(free["words"]) > 0 and not free["amber"], f"free mode has no amber marks: {free['amber']}")
+            page.locator("#obre-opcions").tap()
             page.locator("#lliure").uncheck()
+            page.keyboard.press("Escape")
             page.locator("#llegeix").scroll_into_view_if_needed()
             box = page.locator("#llegeix").bounding_box()
             point = {"x": box["x"] + box["width"] / 2, "y": box["y"] + box["height"] / 2}
@@ -124,8 +128,8 @@ def main() -> int:
             style = page.locator("#frase span.falta").first.evaluate(
                 "e => getComputedStyle(e).textDecorationLine + ' ' + getComputedStyle(e).textDecorationStyle")
             check(end["green"] == [0, 1] and bool(end["amber"]) and "underline" in style and "wavy" in style
-                  and "Escolta" in page.locator("#missatge").inner_text(),
-                  f"final scoring applies missed-word underline and Escolta: {end}, {style}")
+                  and "paraules ambre" in page.locator("#missatge").inner_text(),
+                  f"final scoring applies missed-word underline and the amber-word prompt: {end}, {style}")
             browser.close()
     except Exception as exc:
         check(False, f"check could not complete: {type(exc).__name__}: {exc}")
