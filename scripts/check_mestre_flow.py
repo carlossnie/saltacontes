@@ -76,9 +76,39 @@ def run(page, context, url, classe, progress, classroom_create, mobile):
     expect(page.locator("#cr-cursos option").first).to_be_attached()
     page.locator("#cr-vincula").click()
     expect(page.locator("#cr-estat")).to_contain_text("Vinculada")
+    # accessibility menu (the children's settings): text size and contrast apply to this page at once
+    page.locator("#obre-acc").click()
+    expect(page.locator("#d-acc")).to_be_visible()
+    base = page.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)")
+    page.locator("#acc-controls select").first.select_option("5")
+    assert page.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)") > base * 1.2
+    page.get_by_label("Contrast alt").check()
+    expect(page.locator("html")).to_have_attribute("data-contrast", "alt")
+    layout("accessibility menu")
+    page.locator("#acc-restableix").click()
+    expect(page.locator("html")).to_have_attribute("data-contrast", "normal")
+    assert page.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)") == base
+    page.keyboard.press("Escape")
+    expect(page.locator("#d-acc")).to_be_hidden()
+    expect(page.locator("#d-ajustos")).to_be_visible()
     page.keyboard.press("Escape")
     expect(page.locator("#d-ajustos")).to_be_hidden()
     layout("settings")
+
+    # light/dark toggle in the top bar, next to the settings button; the choice survives a reload
+    toggle = page.locator(".barra-fi .boto-tema")
+    expect(toggle).to_be_visible()
+    before = page.locator("html").get_attribute("data-tema")
+    toggle.click()
+    after = "fosc" if before == "clar" else "clar"
+    expect(page.locator("html")).to_have_attribute("data-tema", after)
+    assert page.evaluate("getComputedStyle(document.body).backgroundColor") != "rgb(245, 246, 244)" or after == "clar"
+    layout("dark page")
+    page.reload()
+    expect(page.locator("html")).to_have_attribute("data-tema", after)
+    page.locator(".barra-fi .boto-tema").click()
+    expect(page.locator("html")).to_have_attribute("data-tema", before)
+    page.evaluate("localStorage.removeItem('saltacontes.ajustos')")
 
     page.locator("#mostra-afegeix").click()
     page.locator("#nous").fill("Aya, Biel")
@@ -94,8 +124,47 @@ def run(page, context, url, classe, progress, classroom_create, mobile):
     layout("groups")
 
     page.locator("#nova-tasca").click()
-    expect(page.locator("#tasca-conte option[value='drac-petit']")).to_have_count(1)
-    page.locator("#tasca-conte").select_option("drac-petit")
+    # tale picker: a combobox that filters while typing (accents ignored), works with the keyboard and by tap
+    combo = page.locator("#tasca-conte-cerca")
+    llista = page.locator("#tasca-conte-llista")
+    expect(combo).to_have_attribute("role", "combobox")
+    expect(combo).to_be_focused()
+    expect(combo).to_have_attribute("aria-expanded", "true")
+    expect(llista.locator("[role=option]").first).to_be_visible()
+    total = llista.locator("[role=option]").count()
+    assert total > 3, total
+    combo.fill("DRÀC pet")
+    expect(llista.locator("[role=option]")).to_have_count(1)
+    expect(llista.locator("[role=option]")).to_contain_text("El drac petit")
+    combo.fill("zzzz")
+    expect(llista.locator("[role=option]")).to_have_count(0)
+    expect(llista).to_contain_text("Cap conte")
+    page.keyboard.press("Escape")  # closes the list, not the dialog
+    expect(llista).to_be_hidden()
+    expect(page.locator("#d-tasca")).to_be_visible()
+    combo.fill("drac")
+    expect(combo).to_have_attribute("aria-expanded", "true")
+    page.keyboard.press("ArrowDown")
+    first = llista.locator("[role=option]").first
+    expect(combo).to_have_attribute("aria-activedescendant", first.get_attribute("id"))
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("ArrowUp")
+    page.keyboard.press("Enter")  # picks the highlighted tale, does not send the form
+    expect(llista).to_be_hidden()
+    expect(page.locator("#d-tasca")).to_be_visible()
+    picked = page.locator("#tasca-conte").input_value()
+    assert picked, "keyboard pick left no tale"
+    page.locator("#tasca-conte-cerca").fill("")  # clear, then pick by pointer or finger
+    page.locator("#tasca-conte").evaluate("e => e.value = ''")
+    page.locator("#tasca-error").evaluate("e => e.textContent = ''")
+    page.locator("#crea-tasca").click()  # nothing chosen: a clear message, no request
+    expect(page.locator("#tasca-error")).to_contain_text("Tria un conte")
+    combo.fill("petit")
+    press(llista.locator("[role=option]").filter(has_text="El drac petit"), mobile)
+    assert page.locator("#tasca-conte").input_value() == "drac-petit"
+    expect(combo).to_have_value("El drac petit")
+    expect(llista).to_be_hidden()
+    layout("tale picker")
     page.locator("input[name='tasca-mode'][value='lliure']").check()
     page.locator("#tasca-grup").select_option("Dracs")
     due = (date.today() + timedelta(days=30)).isoformat()
@@ -109,7 +178,7 @@ def run(page, context, url, classe, progress, classroom_create, mobile):
     expect(card).to_contain_text("Grup Dracs")
     expect(card).to_contain_text("al seu aire")
     expect(card).to_contain_text("a Classroom")
-    expect(card).to_contain_text("0/2")
+    expect(card).to_contain_text("0 de 2")
     assigned = context.request.get(url + f"/api/mestre/assignats?classe={classe}").json()
     assert assigned["modes"].get("drac-petit") == "lliure", assigned  # the task's mode is the tale's mode
     # the Library reads the tale in the mode the teacher chose; put it back to aloud for the child flow below
@@ -236,7 +305,7 @@ def run(page, context, url, classe, progress, classroom_create, mobile):
     expect(page.locator("#resum")).to_contain_text("1 de 2 han llegit")
     expect(page.locator("#resum")).to_contain_text(expected_prec)
     card = page.locator("#llista-tasques article").filter(has_text="El drac petit")
-    expect(card).to_contain_text("1/2")
+    expect(card).to_contain_text("1 de 2")
     card.locator("summary").click()
     expect(card.locator(".nom-enllac.fet")).to_contain_text("Aya")
     expect(card.locator(".nom-enllac.pendent")).to_contain_text("Biel")
