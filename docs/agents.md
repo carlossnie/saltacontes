@@ -7,6 +7,7 @@ Tasks live in **GitHub Issues**. A deterministic **dispatcher** (no AI) assigns 
 every PR; the dispatcher **merges into `dev`** when the review approves and CI passes. Every 30 min, if `dev` has
 news and its CI is green, the dispatcher **moves `main` to `dev` and publishes a release `vN`**: people try `main`
 and give feedback as ideas (`cola.py idea "…"`), which the master turns into tasks. No human merge step.
+**Review by risk:** a PR touching only one page folder (`frontend/<page>/`, not `frontend/comu/`) or `docs/` merges on green CI without cross-review (`modelo.riesgo_bajo`). CI mirrors it: those PRs run a quick frontend smoke; everything else, and anything into `main`, runs the full suite (`pytest -n auto`).
 An AI **master** only wakes for a new idea, a `/goal` or when agents run out of work.
 
 ```

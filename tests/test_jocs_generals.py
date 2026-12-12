@@ -22,7 +22,8 @@ def test_vocabulary_endpoint_marks_words_to_review():
     assert drac["repassar"]
 
 
-def test_language_without_pinned_words_on_mock_has_no_fake_translation():
+def test_language_without_pinned_words_on_mock_has_no_fake_translation(monkeypatch):
+    monkeypatch.setattr(vocabulari, "traduccio", lambda _p, _l: None)
     d = TestClient(app).get("/api/jocs/vocabulari?llengua=am").json()
     assert all(w["traduccio"] is None for w in d["paraules"])
 

@@ -43,9 +43,10 @@ transcription, 4 s for a live preview and 8 s for Parlar feedback before rule fa
 long, 503 `{"error"}` when the ASR is down (the page should offer to type).
 
 ### `POST /api/tts` (JSON `{ "text", "accent?", "veu?" }`) → `audio/wav`
-Text cut at 2,000 characters. `accent` only matters with a local multi-accent Matxa (`TTS_PROVIDER=local`); the event
-voice is central, `veu` `"0"`–`"7"` picks its speaker. 503 `{"detail"}` when the voice is down (show the text anyway). The WAV is
-levelled to one speech level (16-bit PCM; same format, rate and length; silence untouched, #283).
+Text cut at 2,000 characters. Blank text returns 400. `accent` only matters with a local multi-accent Matxa
+(`TTS_PROVIDER=local`). The event voice is central and `veu` `"0"`–`"7"` picks its speaker. 503 `{"detail"}` when the
+voice is down (show the text anyway). The WAV is levelled to one speech level (16-bit PCM; same format, rate and
+length; silence untouched, #283).
 
 ## Saltacontes features
 `escena` = a scene script (`contracts/escena.md`). `alumne` (nickname, default `"anonim"`) and `classe` (class code,
@@ -54,12 +55,15 @@ default `"DEMO"`) key the in-memory progress; nothing is stored. Children are ne
 ### Llegir (`llegir`)
 #### `GET /api/llegir/contes` → `{ "contes": [{ "id", "titol", "autor", "nivell", "nivell_etiqueta", "edat_min", "edat_max", "tipus", "genere", "generes", "epoca", "font_nom", "portada", "resum", "paraules", "temps_lectura_min", "frases", "pagines", "escenes_detectades", "destacat" }], "llengues": { "es": "castellà", … }, "catalegs": { … }, "edats": [3..8] }`
 Returns the full unified library (curated Saltacontes originals + all scraped corpus books), all with uniform `/static/comu/portades/<id>.webp` covers and ready for `llegir`, `jocs`, `parlar` and `mestre`. `nivell_etiqueta` = school years (`"P3-P5"`, `"1r-2n"`, `"3r-4t"`, `"5è-6è"`).
-#### `GET /api/llegir/biblioteca?alumne=&classe=` → `{ "contes": [{ …as above, "pagines_llegides", "assignat", "mode_assignat", "data_lliurament" }], "catalegs": { … }, "edats": [3..8] }`
+#### `GET /api/llegir/biblioteca?alumne=&classe=` → `{ "contes": [{ …as above, "pagines_llegides", "assignat", "mode_assignat", "data_lliurament" }], "catalegs": { … }, "edats": [3..8], "curs": "2n"|null, "nivell_recomanat": 0|1|3|4 }`
+`curs`: the class school year the teacher set (`/api/mestre/curs`); `nivell_recomanat`: the library level it maps to
+(1r-2n → 1, 3r-4t → 3, 5è-6è → 4; no school year → 1, newcomer classes). Tales by «Equip MondongoTV» (the team's demo
+tales) are left out unless the teacher assigned them (#289).
 `mode_assignat`: the teacher's reading mode for an assigned tale, `"veu"` (aloud, word by word) or `"lliure"` (on
 their own, `llegir/index.html?lliure=1`); `null` when the tale is not assigned. The library opens assigned tales in
 that mode whatever the child's own toggle says.
 `data_lliurament`: the earliest due date of homework for this child, or null.
-The child's library: tales the teacher assigned to the class first (in the teacher's order), then curated originals, then the rest by level. `pagines_llegides` = pages whose sentences were all read (in memory).
+The child's library: tales the teacher assigned to the class first (in the teacher's order), then the rest by distance from `nivell_recomanat` (curated originals first within a level). `pagines_llegides` = pages whose sentences were all read (in memory).
 #### `GET /api/llegir/contes/{id}` → `{ "id", "titol", "autor", "nivell", "portada", "frases": [{ "text", "escena" }], "pagines": [{ "text", "frases": [index, …], "escena" }] }` (404 unknown). A page groups 1-3 consecutive sentences with one scene (`escena` may be `null` on a corpus page without catalogue words; the reader displays `portada` as fallback). `frases` stays for per-sentence reading (`intent`/`pista` still index sentences).
 Questions and glossary are not sent.
 
@@ -74,8 +78,8 @@ Questions and glossary are not sent.
   "sentit": "what Whisper heard", "ppm": 110.0,    // words correct per minute, null without durada_ms
   "escena": { … } }            // null unless llegida or assistida
 ```
-`text` is the no-microphone mode (and tests). 400 neither audio nor text (or empty audio), 404 unknown tale/sentence,
-413 audio > 10 MB, 503 `{"error"}` ASR down (offer the typed mode).
+`text` is the no-microphone mode (and tests). 400 neither audio nor text, empty audio or a duration beyond the
+server's numeric range. 404 unknown tale/sentence, 413 audio > 10 MB, 503 `{"error"}` ASR down (offer the typed mode).
 
 Support defaults to estandard. Flexible (flexible, at least 2/3) and accompanied (acompanyat, at least 1/2)
 allow assisted advancement with two matches including one direct match of at least three letters.
@@ -137,7 +141,10 @@ for the process. `null` (mock or outage): keep the sign. 400 empty or inappropri
 #### `GET /api/jocs/preguntes/{conte}` → `{ "preguntes": [{ "tipus": "literal|inferencia", "pregunta", "opcions" }] }` (404 unknown tale)
 #### `POST /api/jocs/resposta` (JSON `{ "conte", "pregunta", "opcio", "alumne?", "classe?" }`) → `{ "correcta", "solucio" }` (404 unknown tale/question)
 #### `GET /api/jocs/vocabulari?llengua=es&alumne=anonim&classe=DEMO` → `{ "llengua", "nom_llengua", "paraules": [{ "paraula", "tipus": "personatge|lloc|emocio|cosa", "emoji", "traduccio"|null, "repassar" }] }`
-Game vocabulary (#203, `data/vocabulari.json`): unknown `llengua` falls back to `"es"`; pinned translations (es, en, fr, ar, uk, ro, ru, zh, pt), else SalamandraTA (cached; none on mock). `repassar`: the child looked it up or got stuck on it.
+Game vocabulary (#203, `data/vocabulari.json`): unknown `llengua` falls back to `"es"`; pinned translations (es, en,
+fr, ar, uk, ro, ru, zh, pt), else SalamandraTA (successful translations are cached; none on mock). If SalamandraTA
+fails, the request returns pinned and cached translations and `null` for the remaining words.
+`repassar` marks words the child looked up or got stuck on.
 #### `POST /api/jocs/partida` (JSON `{ "joc": "troba|pont|memory|completa", "encerts?", "intents?", "paraules?", "alumne?", "classe?" }`) → `{ "ok": true }`; 422 unknown game. `encerts` capped 0–50, `intents` 0–100, `paraules` filtered to known game vocabulary (≤ 20). The teacher's child entry gets `jocs` `{joc: {partides, encerts, intents}}` and `paraules_practicades`.
 The Jocs page (#203) no longer shows the per-tale questions below; their endpoints stay.
 #### `GET /api/jocs/repas?alumne=anonim&classe=DEMO` → `{ "consultades": ["amics"], "encallades": ["trist"] }` (top 10 missed words)

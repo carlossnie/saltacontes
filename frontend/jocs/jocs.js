@@ -50,10 +50,23 @@ function pintaJoc(stage, escena, opcions) {
 
 let jocActual = null;
 let marcador = { encerts: 0, intents: 0, paraules: new Set() };
+// a game opened from a tale (`?conte=<id>`, read before obre() rewrites the address): when it ends, this browser
+// remembers which games the child played from that tale, and the library's frame climbs with them (#289)
+const conteOrigen = new URLSearchParams(location.search).get("conte");
+function recordaJocDelConte(joc) {
+  if (!conteOrigen) return;
+  try {
+    const clau = "saltacontes.jocs_contes";
+    const tots = JSON.parse(localStorage.getItem(clau) || "{}") || {};
+    tots[conteOrigen] = [...new Set([...(tots[conteOrigen] || []), joc])];
+    localStorage.setItem(clau, JSON.stringify(tots));
+  } catch { /* private mode */ }
+}
 
 async function acaba(joc, titol) {
   avis("Has acabat! 🌟 Molt bona feina.", "be");
   so("musica");
+  recordaJocDelConte(joc);
   await api("/api/jocs/partida", { json: { joc, encerts: marcador.encerts, intents: marcador.intents,
     paraules: [...marcador.paraules], alumne: p.alumne, classe: p.classe } });
   const f = $("classroom");

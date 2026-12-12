@@ -5,32 +5,76 @@
   "font": "https://github.com/carlossnie/saltacontes",
   "llicencia": "CC BY 4.0 (Equip Saltacontes)",
   "frases": [
-    {"text": "Un conill petit caminava pel bosc i estava molt content."},
-    {"text": "Un dia, un llop va arribar al bosc."},
-    {"text": "El conill estava espantat i va córrer cap al riu."},
-    {"text": "El conill es va amagar dins una cova."},
-    {"text": "El llop mirava el riu i estava enfadat."},
-    {"text": "Un ocell cantava per sobre de la muntanya."},
-    {"text": "El llop va caminar cap a la muntanya."},
-    {"text": "El conill va saltar content i va abraçar l'ocell."}
+    {
+      "text": "Un conill petit caminava pel bosc i estava molt content."
+    },
+    {
+      "text": "Un dia, un llop va arribar al bosc."
+    },
+    {
+      "text": "El conill estava espantat i va córrer cap al riu."
+    },
+    {
+      "text": "El conill es va amagar dins una cova."
+    },
+    {
+      "text": "El llop mirava el riu i estava enfadat."
+    },
+    {
+      "text": "Un ocell cantava per sobre de la muntanya."
+    },
+    {
+      "text": "El llop va caminar cap a la muntanya."
+    },
+    {
+      "text": "El conill va saltar content i va abraçar l'ocell."
+    }
   ],
   "pagines": [
-    {"frases": [0, 1]},
-    {"frases": [2, 3]},
-    {"frases": [4, 5]},
-    {"frases": [6, 7]}
+    {
+      "frases": [
+        0,
+        1
+      ]
+    },
+    {
+      "frases": [
+        2,
+        3
+      ]
+    },
+    {
+      "frases": [
+        4,
+        5
+      ]
+    },
+    {
+      "frases": [
+        6,
+        7
+      ]
+    }
   ],
   "preguntes": [
     {
       "tipus": "literal",
       "pregunta": "On es va amagar el conill?",
-      "opcions": ["Dins una cova", "Al castell", "A l'escola"],
+      "opcions": [
+        "Dins una cova",
+        "Al castell",
+        "A l'escola"
+      ],
       "correcta": 0
     },
     {
       "tipus": "literal",
       "pregunta": "Com estava el llop quan mirava el riu?",
-      "opcions": ["Content", "Enfadat", "Cansat"],
+      "opcions": [
+        "Content",
+        "Enfadat",
+        "Cansat"
+      ],
       "correcta": 1
     },
     {
@@ -45,12 +89,278 @@
     }
   ],
   "glossari": {
-    "conill": {"es": "conejo", "en": "rabbit", "fr": "lapin", "ar": "أرنب", "uk": "кролик", "ro": "iepure", "ru": "кролик", "zh": "兔子", "pt": "coelho"},
-    "llop": {"es": "lobo", "en": "wolf", "fr": "loup", "ar": "ذئب", "uk": "вовк", "ro": "lup", "ru": "волк", "zh": "狼", "pt": "lobo"},
-    "cova": {"es": "cueva", "en": "cave", "fr": "grotte", "ar": "كهف", "uk": "печера", "ro": "peșteră", "ru": "пещера", "zh": "洞穴", "pt": "caverna"},
-    "riu": {"es": "río", "en": "river", "fr": "rivière", "ar": "نهر", "uk": "річка", "ro": "râu", "ru": "река", "zh": "河", "pt": "rio"},
-    "espantat": {"es": "asustado", "en": "scared", "fr": "effrayé", "ar": "خائف", "uk": "наляканий", "ro": "speriat", "ru": "испуганный", "zh": "害怕", "pt": "assustado"},
-    "enfadat": {"es": "enfadado", "en": "angry", "fr": "fâché", "ar": "غاضب", "uk": "сердитий", "ro": "supărat", "ru": "сердитый", "zh": "生气", "pt": "zangado"},
-    "muntanya": {"es": "montaña", "en": "mountain", "fr": "montagne", "ar": "جبل", "uk": "гора", "ro": "munte", "ru": "гора", "zh": "山", "pt": "montanha"}
+    "conill": {
+      "es": "conejo",
+      "en": "rabbit",
+      "fr": "lapin",
+      "ar": "أرنب",
+      "ur": "خرگوش",
+      "uk": "кролик",
+      "ru": "кролик",
+      "ro": "iepure",
+      "pt": "coelho",
+      "zh": "兔子",
+      "am": "ጥንቸል"
+    },
+    "petit": {
+      "es": "pequeño",
+      "en": "small",
+      "fr": "petit",
+      "ar": "صغير",
+      "ur": "چھوٹا",
+      "uk": "маленький",
+      "ru": "маленький",
+      "ro": "mic",
+      "pt": "pequeno",
+      "zh": "小",
+      "am": "ትንሽ"
+    },
+    "caminava": {
+      "es": "caminaba",
+      "en": "walked",
+      "fr": "marchait",
+      "ar": "كان يمشي",
+      "ur": "چل رہا تھا",
+      "uk": "йшов",
+      "ru": "шёл",
+      "ro": "mergea",
+      "pt": "caminhava",
+      "zh": "走",
+      "am": "ይሄድ ነበር"
+    },
+    "bosc": {
+      "es": "bosque",
+      "en": "forest",
+      "fr": "forêt",
+      "ar": "غابة",
+      "ur": "جنگل",
+      "uk": "ліс",
+      "ru": "лес",
+      "ro": "pădure",
+      "pt": "floresta",
+      "zh": "森林",
+      "am": "ጫካ"
+    },
+    "content": {
+      "es": "contento",
+      "en": "happy",
+      "fr": "content",
+      "ar": "سعيد",
+      "ur": "خوش",
+      "uk": "щасливий",
+      "ru": "счастливый",
+      "ro": "fericit",
+      "pt": "feliz",
+      "zh": "高兴",
+      "am": "ደስተኛ"
+    },
+    "dia": {
+      "es": "día",
+      "en": "day",
+      "fr": "jour",
+      "ar": "يوم",
+      "ur": "دن",
+      "uk": "день",
+      "ru": "день",
+      "ro": "zi",
+      "pt": "dia",
+      "zh": "天",
+      "am": "ቀን"
+    },
+    "llop": {
+      "es": "lobo",
+      "en": "wolf",
+      "fr": "loup",
+      "ar": "ذئب",
+      "ur": "بھیڑیا",
+      "uk": "вовк",
+      "ru": "волк",
+      "ro": "lup",
+      "pt": "lobo",
+      "zh": "狼",
+      "am": "ተኩላ"
+    },
+    "arribar": {
+      "es": "llegar",
+      "en": "arrive",
+      "fr": "arriver",
+      "ar": "يصل",
+      "ur": "پہنچنا",
+      "uk": "прийти",
+      "ru": "прийти",
+      "ro": "a ajunge",
+      "pt": "chegar",
+      "zh": "到达",
+      "am": "መድረስ"
+    },
+    "espantat": {
+      "es": "asustado",
+      "en": "scared",
+      "fr": "effrayé",
+      "ar": "خائف",
+      "ur": "ڈرا ہوا",
+      "uk": "наляканий",
+      "ru": "испуганный",
+      "ro": "speriat",
+      "pt": "assustado",
+      "zh": "害怕",
+      "am": "የፈራ"
+    },
+    "correr": {
+      "es": "correr",
+      "en": "run",
+      "fr": "courir",
+      "ar": "يركض",
+      "ur": "دوڑنا",
+      "uk": "бігти",
+      "ru": "бежать",
+      "ro": "a alerga",
+      "pt": "correr",
+      "zh": "跑",
+      "am": "መሮጥ"
+    },
+    "riu": {
+      "es": "río",
+      "en": "river",
+      "fr": "rivière",
+      "ar": "نهر",
+      "ur": "دریا",
+      "uk": "річка",
+      "ru": "река",
+      "ro": "râu",
+      "pt": "rio",
+      "zh": "河",
+      "am": "ወንዝ"
+    },
+    "amagar": {
+      "es": "esconderse",
+      "en": "hide",
+      "fr": "se cacher",
+      "ar": "يختبئ",
+      "ur": "چھپنا",
+      "uk": "сховатися",
+      "ru": "спрятаться",
+      "ro": "a se ascunde",
+      "pt": "esconder-se",
+      "zh": "躲藏",
+      "am": "መደበቅ"
+    },
+    "cova": {
+      "es": "cueva",
+      "en": "cave",
+      "fr": "grotte",
+      "ar": "كهف",
+      "ur": "غار",
+      "uk": "печера",
+      "ru": "пещера",
+      "ro": "peșteră",
+      "pt": "caverna",
+      "zh": "洞穴",
+      "am": "ዋሻ"
+    },
+    "mirava": {
+      "es": "miraba",
+      "en": "watched",
+      "fr": "regardait",
+      "ar": "كان ينظر",
+      "ur": "دیکھ رہی تھی",
+      "uk": "дивилася",
+      "ru": "смотрела",
+      "ro": "privea",
+      "pt": "olhava",
+      "zh": "看",
+      "am": "ታይ ነበር"
+    },
+    "enfadat": {
+      "es": "enfadado",
+      "en": "angry",
+      "fr": "fâché",
+      "ar": "غاضب",
+      "ur": "ناراض",
+      "uk": "сердитий",
+      "ru": "сердитый",
+      "ro": "supărat",
+      "pt": "zangado",
+      "zh": "生气",
+      "am": "የተናደደ"
+    },
+    "ocell": {
+      "es": "pájaro",
+      "en": "bird",
+      "fr": "oiseau",
+      "ar": "طائر",
+      "ur": "پرندہ",
+      "uk": "птах",
+      "ru": "птица",
+      "ro": "pasăre",
+      "pt": "pássaro",
+      "zh": "鸟",
+      "am": "ወፍ"
+    },
+    "cantava": {
+      "es": "cantaba",
+      "en": "sang",
+      "fr": "chantait",
+      "ar": "كان يغني",
+      "ur": "گا رہا تھا",
+      "uk": "співав",
+      "ru": "пел",
+      "ro": "cânta",
+      "pt": "cantava",
+      "zh": "唱歌",
+      "am": "ይዘምር ነበር"
+    },
+    "muntanya": {
+      "es": "montaña",
+      "en": "mountain",
+      "fr": "montagne",
+      "ar": "جبل",
+      "ur": "پہاڑ",
+      "uk": "гора",
+      "ru": "гора",
+      "ro": "munte",
+      "pt": "montanha",
+      "zh": "山",
+      "am": "ተራራ"
+    },
+    "caminar": {
+      "es": "caminar",
+      "en": "walk",
+      "fr": "marcher",
+      "ar": "يمشي",
+      "ur": "چلنا",
+      "uk": "йти",
+      "ru": "идти",
+      "ro": "a merge",
+      "pt": "caminhar",
+      "zh": "走路",
+      "am": "መሄድ"
+    },
+    "saltar": {
+      "es": "saltar",
+      "en": "jump",
+      "fr": "sauter",
+      "ar": "يقفز",
+      "ur": "کودنا",
+      "uk": "стрибати",
+      "ru": "прыгать",
+      "ro": "a sări",
+      "pt": "saltar",
+      "zh": "跳",
+      "am": "መዝለል"
+    },
+    "abracar": {
+      "es": "abrazar",
+      "en": "hug",
+      "fr": "serrer dans ses bras",
+      "ar": "يعانق",
+      "ur": "گلے لگانا",
+      "uk": "обійняти",
+      "ru": "обнять",
+      "ro": "a îmbrățișa",
+      "pt": "abraçar",
+      "zh": "拥抱",
+      "am": "ማቀፍ"
+    }
   }
 }

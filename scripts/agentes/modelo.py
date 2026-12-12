@@ -245,6 +245,11 @@ class PR:
     labels: set[str]
     revisiones: list[Revision] = field(default_factory=list)
     checks: str = "pendiente"   # pendiente | ok | falla | ninguno
+    archivos: list[str] | None = None   # changed paths; None = unknown (then cross-review is required)
+
+    @property
+    def riesgo_bajo(self) -> bool:
+        return riesgo_bajo(self.archivos)
 
     @property
     def autor(self) -> dict:
@@ -266,6 +271,15 @@ class PR:
             if r.herramienta != a.get("herramienta") or r.login != self.login:
                 return r
         return None
+
+
+# Review by risk: a PR that only touches one page folder (or docs) may merge on green CI without cross-review.
+# Shared frontend (`frontend/comu/`), backend, tests, contracts, CI, scripts and root files always need review.
+RIESGO_BAJO_RE = re.compile(r"^(?:frontend/(?!comu/)[^/]+/|docs/)")
+
+
+def riesgo_bajo(archivos: list[str] | None) -> bool:
+    return bool(archivos) and all(RIESGO_BAJO_RE.match(f) for f in archivos)
 
 
 def checks_de(check_runs: list[dict]) -> str:
@@ -429,6 +443,9 @@ def planificar(issues: list[dict], prs: list[PR], agentes: list[Agente], t: date
             continue
         if pr.checks == "falla":
             devolver(n, autor, f"❌ La CI de la PR #{pr.number} falla: arréglala antes de la revisión.")
+            continue
+        if pr.riesgo_bajo and pr.checks in ("ok", "ninguno"):  # low risk: green CI is enough, no cross-review
+            acc.append(Accion("fusionar", pr.number, texto=f"#{n}"))
             continue
         if any(l.startswith("revisa:") for l in pr.labels):
             continue

@@ -57,7 +57,7 @@ def test_hint_falls_back_to_the_glossary():
 
     c = contes.conte(C)
     assert pista(Down(), c, "Drac", "uk") == {"traduccio": "дракон", "via": "glossari"}
-    assert pista(Down(), c, "petit", "uk") == {"traduccio": None, "via": "cap"}
+    assert pista(Down(), c, "elefant", "uk") == {"traduccio": None, "via": "cap"}
 
 
 def test_every_page_has_a_scene_for_the_page_view():
@@ -69,9 +69,12 @@ def test_every_page_has_a_scene_for_the_page_view():
 def test_library_shows_level_progress_and_assigned_first():
     from app.domain.progres import PROGRES
     q = {"alumne": "t-biblio", "classe": "BIB"}
-    cs = client.get("/api/llegir/biblioteca", params=q).json()["contes"]
-    d = next(c for c in cs if c["id"] == C)
-    assert d["pagines_llegides"] == 0 and not d["assignat"] and d["nivell_etiqueta"] == "1r-2n"
+    r = client.get("/api/llegir/biblioteca", params=q).json()
+    cs = r["contes"]
+    assert C not in {c["id"] for c in cs}  # the team's demo tales stay hidden until the teacher assigns them (#289)
+    assert not any("MondongoTV" in c["autor"] for c in cs)
+    assert r["curs"] is None and r["nivell_recomanat"] == 1  # no school year: newcomer level 1r-2n first
+    assert cs[0]["nivell"] == 1
     assert "t-biblio" not in PROGRES.classe("BIB")  # browsing the library adds no pupil to the teacher's report
     t = client.get(f"/api/llegir/contes/{C}").json()
     for i in t["pagines"][0]["frases"]:
@@ -83,9 +86,20 @@ def test_library_shows_level_progress_and_assigned_first():
     assert [c["id"] for c in cs[:2]] == ["el-peix-al-mar", C] and all(c["assignat"] for c in cs[:2])
     assert [c["mode_assignat"] for c in cs[:2]] == ["veu", "veu"]  # the old form reads aloud
     assert all(c["mode_assignat"] is None for c in cs[2:])
-    assert next(c for c in cs if c["id"] == C)["pagines_llegides"] == 1
+    d = next(c for c in cs if c["id"] == C)
+    assert d["pagines_llegides"] == 1 and d["nivell_etiqueta"] == "1r-2n"
     assert client.get("/api/mestre/assignats", params={"classe": "BIB"}).json()["contes"] == ["el-peix-al-mar", C]
     PROGRES.assigna("BIB", [])
+
+
+def test_library_sorts_by_the_class_school_year():
+    from app.domain.progres import PROGRES
+    PROGRES.posa_curs("CURS5", "5è")
+    r = client.get("/api/llegir/biblioteca", params={"classe": "CURS5"}).json()
+    assert r["curs"] == "5è" and r["nivell_recomanat"] == 4
+    nivells = [c["nivell"] for c in r["contes"]]
+    assert nivells[0] == 3 and nivells == sorted(nivells, key=lambda n: abs(n - 4))  # no 5è-6è tale but the team's
+    PROGRES.posa_curs("CURS5", "")
 
 
 def test_assign_with_reading_mode_new_and_old_form():

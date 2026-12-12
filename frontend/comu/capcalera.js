@@ -1,9 +1,9 @@
 // The header of every paper page: optional back arrow, the Saltacontes logo, an optional centre slot (the library's
 // mode toggle), and on the right the home-language selector (globe + code, endonyms, right-to-left where needed) and
-// the avatar with the profile menu (El meu perfil, Configuració, Mode fosc, Ajuda, Canvia d'usuari, Surt).
+// the avatar with the profile menu (Configuració, which holds the profile, the theme and the help; Canvia d'usuari; Surt).
 // Both menus: aria-expanded, arrow keys, Home/End, Escape returns focus, Tab or a click outside closes.
 import { capSVG } from "./personatge.js";
-import { ajust, desa, escolta, esFosc } from "./ajustos.js";
+import { ajust, desa, escolta } from "./ajustos.js";
 import { anuncia } from "./anuncia.js";
 
 export const LLENGUES = [
@@ -135,7 +135,6 @@ function menuPerfil() {
   const nom = ajust("alumne") || "Saltacontes";
   const boto = nou("button", { type: "button", class: "avatar", "aria-haspopup": "menu", "aria-label": `El meu perfil: ${nom}` }, cara);
   const nomEl = nou("strong", { text: nom });
-  const fosc = nou("li", { role: "menuitemcheckbox", tabindex: "-1" }, nou("span", { text: "Mode fosc" }), nou("span", { class: "interruptor", "aria-hidden": "true" }));
   const item = (text, accio) => {
     const li = nou("li", { role: "menuitem", tabindex: "-1" }, nou("span", { text }));
     const fes = () => { menu.tanca(false); accio(); };
@@ -146,20 +145,12 @@ function menuPerfil() {
   const surt = (on) => { try { localStorage.removeItem("sessio"); } catch { /* */ } location.href = on; };
   const llista = nou("ul", { role: "menu", class: "llista dreta", "aria-label": "Menú del perfil" },
     nou("li", { class: "qui", role: "presentation" }, nomEl, nou("span", { text: `Classe ${ajust("classe")}` })),
-    item("El meu perfil", () => { location.href = `${CONFIG}#perfil`; }),
-    item("Configuració", () => { location.href = CONFIG; }),
-    fosc,
-    item("Ajuda", () => { location.href = `${CONFIG}#ajuda`; }),
+    item("Configuració", () => { location.href = CONFIG; }), // one door: profile, look, help all live there (#289)
     item("Canvia d'usuari", () => surt("/static/entrar/index.html")),
     item("Surt", () => surt("/static/benvinguda/index.html")),
   );
-  const pintaFosc = () => fosc.setAttribute("aria-checked", String(esFosc()));
-  const giraFosc = () => { desa("tema", esFosc() ? "clar" : "fosc"); pintaFosc(); anuncia(esFosc() ? "Mode fosc" : "Mode clar"); };
-  fosc.addEventListener("click", giraFosc);
-  fosc.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); giraFosc(); } });
   const menu = desplegable(boto, llista);
   pintaCara();
-  pintaFosc();
   escolta((a, canvis) => {
     const tot = !Object.keys(canvis).length; // a section reset or another tab
     if (tot || "avatar" in canvis) pintaCara();
@@ -167,9 +158,7 @@ function menuPerfil() {
       nomEl.textContent = a.alumne || "Saltacontes";
       boto.setAttribute("aria-label", `El meu perfil: ${nomEl.textContent}`);
     }
-    pintaFosc();
   });
-  matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", pintaFosc);
   return nou("div", { class: "desplegable" }, boto, llista);
 }
 

@@ -1,6 +1,6 @@
 """Exercise writing, teacher metrics, Classroom mock and family privacy in Chromium.
 
-Run: python scripts/check_mestre_flow.py [--port 8029]
+Run: python scripts/check_mestre_flow.py [--port 8029] [--chromium /path/to/chrome]
 Requires the dev-only Playwright package and its Chromium browser. Starts an isolated,
 mock-only backend in this process, so the actual in-memory writing records can be inspected.
 """
@@ -184,6 +184,7 @@ def run(page, context, url, classe, progress, classroom_create, mobile):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8029)
+    parser.add_argument("--chromium", help="path to a Chromium binary (default: Playwright's own)")
     args = parser.parse_args()
     os.environ.update({"DOTENV": "0", "PUBLIC": "0", "CLASSROOM_PROVIDER": "mock",
                        **{f"{name}_PROVIDER": "mock" for name in ("ASR", "LLM", "MT", "TTS")}})
@@ -200,7 +201,7 @@ def main():
         wait_up(url)
         assert server.started, "Test server did not start (is the port in use?)"
         with patch.object(MockClassroom, "crea_tasca", autospec=True, side_effect=MockClassroom.crea_tasca) as classroom_create, sync_playwright() as pw:
-            browser = pw.chromium.launch()
+            browser = pw.chromium.launch(executable_path=args.chromium)
             try:
                 for mobile in (False, True):
                     context = browser.new_context(viewport={"width": 375 if mobile else 1440, "height": 812},

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import atexit
 import json
+import math
 import time
 
 import httpx
@@ -108,9 +109,28 @@ def _post(url: str, *, token: str | None, timeout: float, retries: int = 2, **kw
 def _retry_after(r: httpx.Response) -> float | None:
     """Seconds from a numeric `Retry-After` header (HTTP dates are ignored), clamped to 0..120."""
     try:
-        return min(max(float(r.headers.get("Retry-After", "")), 0.0), 120.0)
+        seconds = float(r.headers.get("Retry-After", ""))
     except (TypeError, ValueError):
         return None
+    return min(max(seconds, 0.0), 120.0) if math.isfinite(seconds) else None
+
+
+def _response_text(value: object) -> str:
+    if not isinstance(value, str):
+        raise ModelError("Resposta inesperada: el text no és una cadena")
+    try:
+        value.encode("utf-8")  # JSON escapes can decode into invalid Unicode.
+    except UnicodeEncodeError as e:
+        raise ModelError("Resposta inesperada: text invàlid") from e
+    return value.strip()
+
+
+def _transcript(r: httpx.Response) -> str:
+    try:
+        text = r.json()["text"]
+    except (ValueError, KeyError, TypeError, RecursionError) as e:
+        raise ModelError("Resposta inesperada") from e
+    return _response_text(text)
 
 
 class OpenAICompatLLM(LLM):
@@ -127,12 +147,13 @@ class OpenAICompatLLM(LLM):
         r = _post(self.url, token=self.token, timeout=self.timeout, content=json.dumps(body),
                   headers={"Content-Type": "application/json"})
         try:
-            text = r.json()["choices"][0]["message"]["content"] or ""
-        except (ValueError, KeyError, IndexError, TypeError) as e:
-            raise ModelError(f"Resposta inesperada: {e}") from e
-        if not text.strip():
+            text = r.json()["choices"][0]["message"]["content"]
+        except (ValueError, KeyError, IndexError, TypeError, RecursionError) as e:
+            raise ModelError("Resposta inesperada") from e
+        text = _response_text(text)
+        if not text:
             raise ModelError("Resposta buida")
-        return text.strip()
+        return text
 
 
 class SalamandraTA(MT):
@@ -155,10 +176,7 @@ class HFEndpointASR(ASR):
 
     def transcribe(self, data: bytes, mime: str = "audio/wav") -> str:
         r = _post(self.url, token=self.token, timeout=self.timeout, content=data, headers={"Content-Type": mime})
-        try:
-            return r.json()["text"].strip()
-        except (ValueError, KeyError, AttributeError) as e:
-            raise ModelError(f"Resposta inesperada: {e}") from e
+        return _transcript(r)
 
 
     def transcribe_segments(self, data: bytes, mime: str = "audio/wav") -> list[ASRSegment]:
@@ -200,13 +218,7 @@ class GatewayASR(ASR):
         r = _post(self.url, token=self.token, timeout=self.timeout,
                   data={"model": self.model, "language": self.language},
                   files={"file": (f"audio.{ext}", data, mime.split(";")[0] or "audio/wav")})
-        try:
-            text = r.json()["text"]
-        except (ValueError, KeyError, AttributeError, TypeError) as e:
-            raise ModelError(f"Resposta inesperada: {e}") from e
-        if not isinstance(text, str):
-            raise ModelError("Resposta inesperada: el text no és una cadena")
-        return text.strip()
+        return _transcript(r)
 
 
 class GatewayTTS(TTS):
@@ -218,7 +230,7 @@ class GatewayTTS(TTS):
         self.name = model
 
     def synthesize(self, text: str, accent: str = "central", voice: str | None = None) -> bytes:
-        v = voice if voice and voice.isdigit() and 0 <= int(voice) <= 7 else self.voice
+        v = voice if voice in {"0", "1", "2", "3", "4", "5", "6", "7"} else self.voice
         body = {"model": self.model, "input": text, "voice": v, "response_format": "wav"}
         r = _post(self.url, token=self.token, timeout=self.timeout, content=json.dumps(body),
                   headers={"Content-Type": "application/json"})
