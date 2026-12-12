@@ -59,24 +59,49 @@ NO_STICKER = {
     "renaixement", "transformacio", "vergonya", "naixement", "naixements", "urgencia", "accident", "accidents",
     "canvi", "resposta", "igualtat", "informacio", "fantasia", "esport", "brillantor",
     "dret", "drets", "dreta", "senyal", "senyals", "repartiment", "recollida", "llancament",
+    "terra", "reflexos", "passeig", "cerimonia", "decoracio", "encantament", "construccio",
+    "art", "noticies", "casaments", "obertura", "espiral", "espurna", "transport",
+    "depredadors", "criatura", "pet", "medicina", "brossa",
+    # Detached body parts / facial hair
+    "barba", "bigotis", "trenes", "ullal",
     # Catalan CLDR homographs and off-tone icon mappings (mare→🤶, pare→🎅, flors→🎴, plaça→🧫, taula→🏄, plat→🛸…)
-    "mare", "pare", "pares", "flors", "jardi", "placa", "taula", "coses", "granja", "cara", "aire", "aires",
+    "mare", "pare", "pares", "fill", "fills", "filles", "flors", "jardi", "placa", "taula", "coses", "granja", "cara", "aire", "aires",
     "ossos", "mercat", "mercats", "marc", "pell", "coll", "plat", "plats", "fum", "banda", "golfes",
     "botes", "bot", "avis", "palla", "tros", "boto", "botons", "parada", "rodes", "flames", "roses", "fades",
-    "monitor", "monitores", "full", "banc", "pols", "taques", "bala", "boles", "pic", "francesos", "llet", "cuina",
+    "monitor", "monitores", "full", "banc", "pols", "taques", "bala", "bola", "boles", "pic", "francesos", "llet", "cuina",
     "forn", "mel", "nadal", "petals", "sant", "cercle", "puntes", "japo", "sales",
     "mars", "ocea", "coca", "portador", "portadors", "floretes", "conilleta", "costes", "partits", "partida",
     "obra", "cresta", "para", "boletes", "ratlla", "corrents", "guia", "barres", "barra", "maquina",
     "mofeta", "gel", "vel", "sirena", "arc", "focs", "gralles", "gols",
+    "pinya", "cabina", "blocs", "airefresc", "tinta", "duesnoies", "embolcalls",
+    "comerciant", "comerciants", "uniforme", "moble", "mobles", "vidre", "vidres", "sucre", "india",
     "mon",  # «el món» is an idea, not a map (#373)
 }
 
-# CLDR picks a near-miss emoji for a few concrete words (rei→🤴 prince, reina→👸 princess, sabates→👢 boots): swap them
-# for the faithful one so the sticker never contradicts the text (#373).
-EMOJI_CORREGIT = {"rei": "👑", "reis": "👑", "reina": "👑", "reines": "👑", "sabata": "👞", "sabates": "👞"}
+# CLDR picks a near-miss emoji for a few concrete words (rei→🤴 prince, reina→👸 princess, sabates→👢 boots,
+# formatge→🍕 pizza, blat→🍞 bread…): swap them for the faithful one so the sticker never contradicts the text (#373, #394).
+EMOJI_CORREGIT = {
+    "rei": "👑",
+    "reis": "👑",
+    "reina": "👑",
+    "reines": "👑",
+    "monarca": "👑",
+    "sabata": "👞",
+    "sabates": "👞",
+    "formatge": "🧀",
+    "guant": "🧤",
+    "cotxes": "🚗",
+    "camiodebombers": "🚒",
+    "pantalons": "👖",
+    "blat": "🌾",
+    "metge": "🧑‍⚕️",
+    "metges": "🧑‍⚕️",
+    "ballarina": "💃",
+    "fonts": "⛲",
+}
 
-# Proper names that collide with concrete CLDR nouns when capitalised («L'Ona» ≠ wave).
-_NOMS_PROPIS_HOMOGRAFS = {"ona"}
+# Proper names that collide with concrete CLDR nouns when capitalised («L'Ona» ≠ wave, «L'Estel» ≠ kite, «El Ram» ≠ bouquet).
+_NOMS_PROPIS_HOMOGRAFS = {"ona", "estel", "ram"}
 
 
 def _emoji_no_concret(emoji: str) -> bool:
@@ -129,6 +154,8 @@ def _sticker_fidel(x: dict) -> bool:
         return False
     if w in _NOMS_PROPIS_HOMOGRAFS and paraula and paraula[0].isupper():
         return False
+    if w == "llac" and "ç" not in paraula.lower():
+        return False  # «el llac» (lake) must not match CLDR «llaç» (🎀 ribbon)
     emoji = x.get("emoji")
     if emoji and _emoji_no_concret(emoji):
         return False
