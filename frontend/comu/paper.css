@@ -200,7 +200,7 @@ dialog.full::backdrop { background: hsl(232 42% 14% / .55); }
 [data-simple="si"] .no-essencial { display: none !important; }
 
 /* iris: the night that closes on a door or a cover and opens on the next page (comu/transicio.js) */
-html.iris-arriba::after { content: ""; position: fixed; inset: 0; z-index: 9999; background: var(--nit); }
+html.iris-arriba::after { content: ""; position: fixed; inset: 0; z-index: 9999; pointer-events: none; background: var(--nit); }
 .iris { position: fixed; inset: 0; z-index: 9999; pointer-events: none; background: var(--nit);
   -webkit-mask: radial-gradient(circle at var(--ix, 50%) var(--iy, 50%), transparent var(--ir, 0px), #000 calc(var(--ir, 0px) + 1px));
   mask: radial-gradient(circle at var(--ix, 50%) var(--iy, 50%), transparent var(--ir, 0px), #000 calc(var(--ir, 0px) + 1px)); }
