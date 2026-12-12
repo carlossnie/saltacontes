@@ -300,6 +300,12 @@ dialog.full::backdrop { background: hsl(232 42% 14% / .55); }
 .carta.girada.text { font-size: 1.05rem; }
 .carta.feta { background: hsl(94.5 50% 80%); color: var(--tinta); }
 .pregunta-joc { display: flex; align-items: center; gap: .7rem; }
+.pregunta-joc h2 { margin: 0; }
+.ajuda-llengua { color: var(--text-2, inherit); font-weight: 700; opacity: .8; }
+.ajuda-llengua:empty { display: none; }
+.consell { font-weight: 700; text-align: center; }
+.jocs-inici { min-height: calc(100dvh - 6.5rem - env(safe-area-inset-top)); }
+.jocs-inici .rajoles { min-height: 18rem; }
 .pregunta-joc .paraula { font: 400 1.9rem/1.1 var(--titol); flex: 1; min-width: 0; }
 
 /* ── talk ─────────────────────────────────────────────── */
@@ -347,6 +353,8 @@ dialog.full::backdrop { background: hsl(232 42% 14% / .55); }
   .p-inici .rajoles { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; margin-top: calc(var(--toc) + .3rem); }
   .rajola .icona { font-size: 4rem; } .rajola .nom { font-size: 1.9rem; }
   .opcions { grid-template-columns: repeat(4, 1fr); }
+  .jocs-inici .rajoles { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; min-height: 12rem; }
+  .opcio { min-height: 6rem; }
   .cartes { grid-template-columns: repeat(6, 1fr); }
   .final { flex-direction: row; flex-wrap: wrap; }
 }

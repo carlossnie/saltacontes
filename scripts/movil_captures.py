@@ -49,6 +49,8 @@ PANTALLES = [
      " dt.items.add(new File([b], 'foto.jpg', { type: 'image/jpeg' })); const i = document.querySelector('input[type=file]');"
      " i.files = dt.files; i.dispatchEvent(new Event('change')); await new Promise(r => setTimeout(r, 2500)); }"),
     ("6-jocs", "#/jocs", PERFIL, None),
+    ("6a-jocs-troba", "#/jocs/troba", PERFIL, None),
+    ("6b-jocs-parelles", "#/jocs/parelles", PERFIL, "async () => { await new Promise(r => setTimeout(r, 800)); const c = document.querySelectorAll('.carta'); c[0].click(); c[1].click(); }"),
     ("7-parlar", "#/parlar", PERFIL, None),
     ("8-ajustos", "#/ajustos", PERFIL, None),
 ]
