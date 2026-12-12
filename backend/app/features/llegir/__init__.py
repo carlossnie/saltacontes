@@ -15,6 +15,7 @@ from ...core.api import asr_unavailable, read_audio
 from ...core.audio_conv import transcriu_async
 from ...core.context import Context
 from ...core.models import MATXA_VOICES, ModelError
+from ...core.perf import fase
 from ...core.security import heavy
 from ...domain import contes
 from ...domain.alineacio import alinea, avalua_paraula, segueix
@@ -72,9 +73,14 @@ def router(ctx: Context) -> APIRouter:
         llegides = a.pagines_per_conte() if a else {}
         assignats = PROGRES.assignats(classe)
         modes = PROGRES.modes_assignats(classe)
+        grup = PROGRES.grup(classe, alumne)
+        dates: dict[str, str] = {}  # tale -> earliest due date of homework for this child (whole class or their group)
+        for t in PROGRES.tasques(classe):
+            if t["data"] and (not t["grup"] or t["grup"] == grup):
+                dates[t["conte"]] = min(dates.get(t["conte"], t["data"]), t["data"])
         cs = [{**c, "pagines_llegides": llegides.get(c["id"], 0), "assignat": c["id"] in assignats,
-               "mode_assignat": modes.get(c["id"], "veu") if c["id"] in assignats else None}
-              for c in contes.llista_tots()]
+               "mode_assignat": modes.get(c["id"], "veu") if c["id"] in assignats else None,
+               "data_lliurament": dates.get(c["id"])} for c in contes.llista_tots()]
         cs.sort(key=lambda c: (not c["assignat"], assignats.index(c["id"]) if c["assignat"] else 0,
                                not c.get("destacat", False), c["nivell"]))
         return {"contes": cs, "catalegs": contes.catalegs(), "edats": [3, 4, 5, 6, 7, 8]}
@@ -101,7 +107,8 @@ def router(ctx: Context) -> APIRouter:
             sentit = text.strip()[:500]  # typed reading: tests and the no-microphone mode
         else:
             raise HTTPException(400, "Llegeix la frase en veu alta.")
-        res = alinea(f["text"], sentit, suport=suport)
+        with fase("alineacio"):
+            res = alinea(f["text"], sentit, suport=suport)
         ppm = PROGRES.alumne(classe, alumne).registra_lectura(conte, frase, res, durada_ms / 1000 or None)
         return {**res, "sentit": sentit, "ppm": ppm, "escena": f["escena"] if res["llegida"] or res["assistida"] else None}
 
@@ -120,7 +127,9 @@ def router(ctx: Context) -> APIRouter:
             sentit = text.strip()[:500]
         else:
             raise HTTPException(400, "Llegeix la frase en veu alta.")
-        return {**segueix(f["text"], sentit), "sentit": sentit}
+        with fase("alineacio"):
+            res = segueix(f["text"], sentit)
+        return {**res, "sentit": sentit}
 
     @r.post("/api/llegir/practica")
     async def practica_paraula(conte: str = Form(...), frase: int = Form(...), paraula_idx: int = Form(...),
