@@ -79,3 +79,22 @@ def test_unreachable_gateway_fails_fast_for_a_while(monkeypatch):
     with pytest.raises(ModelError):
         llm.chat([{"role": "user", "content": "x"}])
     assert len(calls) == 6
+
+
+def test_http_client_reused_across_requests(monkeypatch):
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        return httpx.Response(200, json={"text": "hola"})
+
+    pooled = httpx.Client(transport=httpx.MockTransport(handler))
+    monkeypatch.setattr(http_models, "_client", pooled)
+    try:
+        asr = http_models.GatewayASR("https://gw.test/v1", "whisper-large-v3-ca", token="t")
+        assert asr.transcribe(b"abc", "audio/ogg") == "hola"
+        assert asr.transcribe(b"def", "audio/ogg") == "hola"
+        assert http_models._http_client() is pooled
+        assert seen == ["https://gw.test/v1/audio/transcriptions", "https://gw.test/v1/audio/transcriptions"]
+    finally:
+        pooled.close()

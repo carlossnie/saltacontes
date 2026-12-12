@@ -2,6 +2,57 @@
 export const veu = { channelCount: { ideal: 1 }, echoCancellation: { ideal: true },
   noiseSuppression: { ideal: true }, autoGainControl: { ideal: true } };
 
+// Prefer compact mono Opus speech encoding; native OGG avoids backend webm->ogg remuxing when supported.
+function opcionsGravacio() {
+  const opts = { audioBitsPerSecond: 32000 };
+  if (typeof MediaRecorder?.isTypeSupported === "function") {
+    for (const mime of ["audio/ogg;codecs=opus", "audio/webm;codecs=opus"]) {
+      if (MediaRecorder.isTypeSupported(mime)) {
+        opts.mimeType = mime;
+        break;
+      }
+    }
+  }
+  return opts;
+}
+
+function iniciaMonitorVeu(s, onVeu, onActivitat) {
+  const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
+  if (!AC || !s.stream) return false;
+  try {
+    const ctx = s.audioCtx = new AC();
+    const src = ctx.createMediaStreamSource(s.stream);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 512;
+    src.connect(analyser);
+    const buf = new Float32Array(analyser.fftSize);
+    let parlant = false, darreraVeu = 0;
+    s.vadTimer = setInterval(() => {
+      if (s.control.signal.aborted) return;
+      analyser.getFloatTimeDomainData(buf);
+      let pic = 0, energia = 0;
+      for (let k = 0; k < buf.length; k++) {
+        const x = buf[k];
+        const a = Math.abs(x);
+        if (a > pic) pic = a;
+        energia += x * x;
+      }
+      const rms = Math.sqrt(energia / buf.length);
+      if (pic >= 0.004) onActivitat?.();
+      const ara = performance.now();
+      if (rms >= 0.012) darreraVeu = ara;
+      const actiu = rms >= 0.012 || (parlant && ara - darreraVeu < 350);
+      if (actiu !== parlant) {
+        parlant = actiu;
+        onVeu?.(parlant);
+      }
+    }, 80);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Measure the finished recording, not room noise during a pause. Never gate on average
 // volume: slow readers can have long gaps. A missing decoder must not prevent ASR.
 export async function mesura(blob) {
@@ -28,8 +79,18 @@ export function mantenPerGravar(boto, onAudio, onError, onProgres, opcions = {})
     boto.textContent = text;
     boto.setAttribute("aria-pressed", String(grava));
   }
+  function aturaMonitor(s) {
+    clearInterval(s.vadTimer);
+    s.vadTimer = null;
+    if (s.audioCtx) {
+      s.audioCtx.close?.().catch?.(() => {});
+      s.audioCtx = null;
+    }
+    opcions.onVeu?.(false);
+  }
   function allibera(s) {
     clearTimeout(s.timer);
+    aturaMonitor(s);
     s.control.abort();
     s.stream?.getTracks().forEach(t => t.stop());
     if (actual === s) {
@@ -62,18 +123,30 @@ export function mantenPerGravar(boto, onAudio, onError, onProgres, opcions = {})
     }
     if (actual !== s) return allibera(s);
     try {
-      const rec = s.rec = new MediaRecorder(s.stream);
+      let rec;
+      try { rec = new MediaRecorder(s.stream, opcionsGravacio()); }
+      catch { rec = new MediaRecorder(s.stream); }
+      s.rec = rec;
       const parts = [], signal = s.control.signal;
       const blob = () => new Blob(parts, { type: rec.mimeType || parts[0]?.type || "audio/webm" });
       const { channelCount, sampleRate, noiseSuppression, echoCancellation, autoGainControl } =
         s.stream.getAudioTracks()[0].getSettings?.() || {};
       const settings = { channelCount, sampleRate, noiseSuppression, echoCancellation, autoGainControl };
-      // Keep just the newest cumulative preview while Whisper is busy. Start it
-      // as soon as the previous result lands, respecting the team's 1.5 s cadence.
-      let pending = false, next = 0, timer;
+      // Collect 750 ms slices so the first preview lands early and catch-up has fresh audio,
+      // while strictly keeping >= 1.5 s between requests and skipping pure-silence pauses.
+      let pending = false, next = 0, sentCount = 0, veuNova = true, timer;
       signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
+      const vadActiu = (onProgres || opcions.onVeu)
+        ? iniciaMonitorVeu(s, opcions.onVeu, () => {
+          const abans = veuNova;
+          veuNova = true;
+          if (!abans && onProgres) preview();
+        })
+        : false;
       async function preview() {
         if (signal.aborted || pending || rec.state !== "recording") return;
+        if (parts.length <= sentCount) return;
+        if (sentCount > 0 && vadActiu && !veuNova) return;
         clearTimeout(timer);
         const delay = next - performance.now();
         if (delay > 0) {
@@ -81,13 +154,14 @@ export function mantenPerGravar(boto, onAudio, onError, onProgres, opcions = {})
           return;
         }
         pending = true;
-        const count = parts.length;
+        sentCount = parts.length;
+        veuNova = false;
         next = performance.now() + 1500;
         try { await onProgres(blob(), signal); }
         catch { /* optional preview: the final attempt still runs */ }
         finally {
           pending = false;
-          if (parts.length > count) preview();
+          if (parts.length > sentCount) preview();
         }
       }
       rec.ondataavailable = ev => {
@@ -102,6 +176,7 @@ export function mantenPerGravar(boto, onAudio, onError, onProgres, opcions = {})
       };
       rec.onstop = async () => {
         if (actual !== s) return;
+        aturaMonitor(s);
         s.stream.getTracks().forEach(t => t.stop());
         s.control.abort();
         try {
@@ -115,7 +190,7 @@ export function mantenPerGravar(boto, onAudio, onError, onProgres, opcions = {})
         } catch { onError("No s’ha pogut processar l’àudio. Torna-ho a provar."); }
         finally { allibera(s); }
       };
-      rec.start(onProgres ? 1500 : undefined);
+      rec.start(onProgres ? 750 : undefined);
       s.inici = performance.now();
       mostra(opcions.alterna ? "🟢 Parla · Prem per acabar" : "🎙 Ara sí, parla!", true);
       if (opcions.alterna) {

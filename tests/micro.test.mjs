@@ -139,3 +139,56 @@ test("a slow preview immediately catches up with the latest cumulative audio", a
   await recorder.done;
   assert.deepEqual(ui.results, ["onetwothreeend"]);
 });
+
+test("VAD emits provisional speech activity and skips silent pauses between previews", async t => {
+  let now = 1000, level = 0.05;
+  t.mock.method(performance, "now", () => now);
+  let vadTick = null;
+  t.mock.method(globalThis, "setInterval", (fn) => { vadTick = fn; return 1; });
+  t.mock.method(globalThis, "clearInterval", () => { vadTick = null; });
+  globalThis.AudioContext = class {
+    createMediaStreamSource() { return { connect() {} }; }
+    createAnalyser() {
+      return {
+        fftSize: 8,
+        getFloatTimeDomainData(buf) { buf.fill(level); },
+      };
+    }
+    close() { return Promise.resolve(); }
+  };
+  try {
+    const blobs = [], veuEvents = [];
+    const ui = setup(stream, blob => { blobs.push(blob); }, { onVeu: v => veuEvents.push(v) });
+    ui.down();
+    await Promise.resolve();
+    // Immediate voice activity -> provisional onVeu(true) before any preview lands.
+    vadTick();
+    assert.deepEqual(veuEvents, [true]);
+    recorder.chunk("first");
+    await Promise.resolve();
+    assert.equal(blobs.length, 1);
+
+    // Pure silence across the next 1.5 s cadence window: no redundant preview sent, provisional indicator turns off.
+    level = 0;
+    now += 1600;
+    vadTick();
+    assert.equal(veuEvents.at(-1), false);
+    recorder.chunk("silence");
+    await Promise.resolve();
+    assert.equal(blobs.length, 1);
+
+    // Child resumes speaking -> provisional onVeu(true) and preview fires immediately.
+    level = 0.05;
+    vadTick();
+    await Promise.resolve();
+    assert.equal(veuEvents.at(-1), true);
+    assert.equal(blobs.length, 2);
+    assert.equal(await blobs[1].text(), "firstsilence");
+
+    ui.up();
+    await recorder.done;
+    assert.equal(veuEvents.at(-1), false);
+  } finally {
+    delete globalThis.AudioContext;
+  }
+});
