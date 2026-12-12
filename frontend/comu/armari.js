@@ -158,6 +158,8 @@ export async function actualitza() {
         }
         g.vist.respostes = Math.max(g.vist.respostes || 0, Number(d.respostes) || 0);
         for (const [joc, x] of Object.entries(d.jocs || {})) g.vist.jocs[joc] = Math.max(g.vist.jocs[joc] || 0, Number(x?.partides) || 0);
+      } else {
+        await r.body?.cancel();
       }
     } catch { /* offline: keep what we had */ }
   }

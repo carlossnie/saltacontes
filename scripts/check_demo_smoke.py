@@ -387,6 +387,60 @@ def run_http_checks(
     return results
 
 
+def _check_configuracio_ui(page) -> list[str]:
+    """Verify #288 Settings grouped sections, wardrobe + coin shop, and visible voice test."""
+    issues: list[str] = []
+    page.wait_for_selector("#peces > *", timeout=5000)
+    families = page.locator(".familia").count()
+    if families < 4:
+        issues.append(f"expected >=4 grouped sections (.familia), got {families}")
+    if not page.locator("#armari").is_visible():
+        issues.append("#armari not visible")
+    if not page.locator("#escenari").is_visible():
+        issues.append("#escenari not visible")
+    saldo_txt = (page.locator("#saldo").text_content() or "").strip()
+    try:
+        saldo_val = int(saldo_txt)
+        if saldo_val < 10:
+            issues.append(f"expected #saldo >= 10 welcome coins, got {saldo_val}")
+    except ValueError:
+        issues.append(f"non-numeric #saldo: {saldo_txt!r}")
+    parts_count = page.locator("#parts [role='tab']").count()
+    if parts_count < 2:
+        issues.append(f"expected >=2 wardrobe tabs (#parts), got {parts_count}")
+    else:
+        page.locator("#parts [role='tab']").nth(1).click()
+        if page.locator("#peces > *").count() < 1:
+            issues.append("wardrobe #peces empty after switching tab")
+    if page.locator("#so button.prova").count() < 1 or not page.locator("#so button.prova").first.is_visible():
+        issues.append("visible voice test button (#so button.prova) missing")
+    return issues
+
+
+def _check_biblioteca_ui(page) -> list[str]:
+    """Verify #289 Library one-screen carousel, filter sheet, and hopping mascot floor."""
+    issues: list[str] = []
+    page.wait_for_selector("#pista > li", timeout=5000)
+    tales_count = page.locator("#pista > li").count()
+    if tales_count < 1:
+        issues.append("carousel #pista has no tales")
+    for sel in ("#sala", "#coleccions", "#obre-filtres", "#terra"):
+        if not page.locator(sel).is_visible():
+            issues.append(f"{sel} not visible")
+    counter_before = (page.locator("#comptador").text_content() or "").strip()
+    if not counter_before:
+        issues.append("#comptador is empty")
+    if tales_count > 1 and page.locator("#seguent").is_visible():
+        page.locator("#seguent").click()
+        page.wait_for_timeout(150)
+    page.locator("#obre-filtres").click()
+    if not page.locator("#filtres[open]").is_visible():
+        issues.append("filter dialog #filtres did not open")
+    else:
+        page.locator("#tanca-filtres").click()
+    return issues
+
+
 def run_browser_checks(
     base_url: str,
     *,
@@ -400,6 +454,14 @@ def run_browser_checks(
     base = base_url.rstrip("/")
     results: list[CheckResult] = []
     timeout_ms = int(timeout * 1000)
+
+    # Register the browser smoke pupil so GET /api/familia/informe (used by Settings wardrobe & Family) returns 200.
+    httpx.post(
+        f"{base}/api/llegir/perfil",
+        json={"alumne": "SmokeAya", "classe": "DEMO", "llengua": "es", "accent": "central"},
+        headers=headers or {},
+        timeout=timeout,
+    )
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=chromium)
@@ -452,6 +514,10 @@ def run_browser_checks(
                         issues: list[str] = []
                         if status != 200:
                             issues.append(f"HTTP {status}")
+                        if label == "configuracio" and status == 200:
+                            issues.extend(_check_configuracio_ui(page))
+                        elif label == "llegir/biblioteca" and status == 200:
+                            issues.extend(_check_biblioteca_ui(page))
                         if page_errors:
                             issues.append(f"pageerror: {'; '.join(page_errors[:3])}")
                         if console_errors:
