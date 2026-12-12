@@ -11,9 +11,105 @@ from .atributs import atributs
 from .cataleg import formes
 from .dibuixos import extres, id_extra, lliga
 from .escena import regles
+from .text import normalitza
 
 
 MAX_EXTRES_CONTE = 3  # a tale's page stays readable: the catalogue characters first, a few things around them
+
+# Words that must never become stickers in scenes: numbers/ordinals, function words, time/season words,
+# adjectives/verbs colliding with CLDR keywords, abstract nouns, and misleading Catalan CLDR homographs (#315).
+NO_STICKER = {
+    # Numbers, ordinals, function words, time units and seasons
+    "dos", "dues", "tres", "quatre", "cinc", "sis", "set", "vuit", "nou", "deu", "onze", "dotze",
+    "primer", "primera", "primers", "primeres", "segon", "segona", "segons", "tercer", "tercera", "tercers", "terceres",
+    "unic", "unica", "unics", "uniques", "seguent", "seguents", "anterior", "anteriors",
+    "aixo", "allo", "prou", "potser", "tothom", "gracies", "hola", "bondia", "malasort", "sos", "fet", "fets",
+    "hora", "hores", "minut", "minuts", "estiu", "hivern", "primavera", "tardor", "estacio", "estacions",
+    "futur", "passat", "present", "crepuscle", "alba",
+    # Adjectives and verbs colliding with CLDR emoji keywords
+    "millor", "millors", "pitjor", "pitjors", "estrany", "estranya", "estranys", "estranyes",
+    "terrible", "terribles", "horrible", "horribles", "antic", "antiga", "antics", "antigues",
+    "dur", "dura", "durs", "dures", "magic", "magica", "magics", "magiques",
+    "solitari", "solitaria", "noble", "nobles", "fosc", "fosca", "foscs", "fosques",
+    "rodo", "rodona", "brillant", "brillants", "ple", "plena", "plens", "plenes",
+    "net", "neta", "nets", "netes", "mitja", "mitjana", "insegur", "insegura", "invisible", "invisibles",
+    "jove", "joves", "vol", "vols", "aixecas",
+    # Abstract nouns and non-drawable concepts
+    "vida", "vides", "amor", "silenci", "silencis", "secret", "secrets", "magia", "aventura", "aventures",
+    "idea", "idees", "punt", "punts", "natura", "conte", "contes", "felicitat", "somni", "somnis",
+    "illusio", "calma", "problema", "problemes", "amistat", "sort", "paciencia", "lluita", "promesa", "promeses",
+    "desig", "desitjos", "admiracio", "gratitud", "entusiasme", "respecte", "ordres", "ordre",
+    "preocupacio", "perseveranca", "furia", "simbol", "missatge", "missatges", "xiuxiueig", "rialla", "rialles",
+    "ferida", "victoria", "premi", "meta", "perill", "perills", "descans", "celebracio", "orgull",
+    "justicia", "llibertat", "seguretat", "pau", "nom", "noms", "paraula", "paraules", "lletra", "lletres",
+    "identitat", "marca", "marques", "pausa", "prova", "proves", "recerca", "feina", "negoci",
+    "velocitat", "entrenament", "arribada", "sortida", "entrada", "afores", "interior", "centre", "paisatge",
+    "nord", "sud", "est", "oest", "espai", "matematiques", "gust", "olor", "vista", "batec", "pes",
+    "color", "colors", "ritme", "cursa", "ball", "salt", "salts", "mirada", "reflex", "ombra", "ombres",
+    "silueta", "sons", "so", "persona", "persones", "personatge", "personatges", "parella", "equip",
+    "milloramic", "peto", "abracada", "llagrimes", "festa", "festes", "festival", "joc", "jocs",
+    "diners", "dinar", "esmorzar", "sopar", "menjar", "aliments",
+    # Catalan CLDR homographs and off-tone icon mappings (mare→🤶, pare→🎅, flors→🎴, plaça→🧫, taula→🏄, plat→🛸…)
+    "mare", "pare", "pares", "flors", "jardi", "placa", "taula", "coses", "granja", "cara", "aire",
+    "ossos", "mercat", "mercats", "marc", "pell", "coll", "plat", "plats", "fum", "banda", "golfes",
+    "botes", "bot", "avis", "palla", "tros", "boto", "parada", "rodes", "flames", "roses", "fades",
+    "monitor", "full", "banc", "pols", "taques", "bala", "boles", "pic", "francesos", "llet", "cuina",
+    "forn", "mel", "nadal", "petals", "sant", "cercle", "puntes", "japo", "sales",
+}
+
+# Proper names that collide with concrete CLDR nouns when capitalised («L'Ona» ≠ wave).
+_NOMS_PROPIS_HOMOGRAFS = {"ona"}
+
+
+def _emoji_no_concret(emoji: str) -> bool:
+    """True for Unicode emoji blocks that represent faces, gestures, hearts, detached body parts,
+    UI/media/arrow/zodiac/badge symbols, clocks or medals rather than concrete storybook objects (#315)."""
+    cp = ord(emoji[0])
+    return (
+        0x1F600 <= cp <= 0x1F64F  # smileys, emotion faces, cat faces, person gestures
+        or 0x1F910 <= cp <= 0x1F92F  # supplemental faces
+        or 0x1F970 <= cp <= 0x1F97A  # supplemental emotion faces
+        or 0x1FAE0 <= cp <= 0x1FAE9  # melting/saluting/peeking/dotted faces
+        or cp in (0x2764, 0x2665, 0x1F5A4, 0x1F90D, 0x1F90E)  # hearts
+        or 0x1F493 <= cp <= 0x1F49F  # heart variants
+        or 0x1FA75 <= cp <= 0x1FA77  # coloured hearts
+        or 0x1F440 <= cp <= 0x1F450  # detached body parts & hand gestures
+        or cp in (0x1F4AA, 0x261D, 0x1F485)
+        or 0x270A <= cp <= 0x270D  # hand gestures
+        or 0x1F590 <= cp <= 0x1F596  # hand gestures
+        or 0x1F90C <= cp <= 0x1F90F  # pinched/pinching hand
+        or 0x1F918 <= cp <= 0x1F91F  # hand signs
+        or 0x1F9B0 <= cp <= 0x1F9B9  # hair, bone, leg, foot, tooth
+        or 0x1FAC0 <= cp <= 0x1FAC2  # anatomical heart, lungs, hugging
+        or 0x1FAF0 <= cp <= 0x1FAF8  # hand gestures
+        or cp in (0x1F937, 0x1F938, 0x1F93C)  # shrug, cartwheel, wrestling
+        or 0x2190 <= cp <= 0x21FF  # arrows
+        or 0x23E9 <= cp <= 0x23FA  # media controls
+        or cp in (0x25B6, 0x25C0, 0x25CF, 0x262E, 0x262F, 0x26A0, 0x26D3,
+                  0x2705, 0x2714, 0x2716, 0x274C, 0x274E, 0x2934, 0x2935, 0x2B05, 0x2B06, 0x2B07)
+        or 0x2648 <= cp <= 0x2653  # zodiac signs
+        or 0x1F170 <= cp <= 0x1F19A  # enclosed alphanumerics (🅿, Ⓜ, 🆘, 🆖, 🆔)
+        or 0x1F500 <= cp <= 0x1F50E  # shuffle/repeat/magnifying glass
+        or 0x1F516 <= cp <= 0x1F51D  # bookmark & directional labels
+        or 0x1F550 <= cp <= 0x1F567  # clock faces
+        or 0x1F947 <= cp <= 0x1F949  # medals
+        or cp in (0x1F464, 0x1F465, 0x1F4A0, 0x1F4A4, 0x1F4AC, 0x1F4AD,
+                  0x1F4B9, 0x1F4CD, 0x1F4DB, 0x1F4E4, 0x1F4E5, 0x1F530, 0x1F549, 0x1F9FE)
+    )
+
+
+def _sticker_fidel(x: dict) -> bool:
+    """Keep only concrete, faithful stickers: drop abstract/homograph words and non-concrete emoji symbols."""
+    paraula = x.get("paraula", "")
+    w = normalitza(paraula)
+    if w in NO_STICKER:
+        return False
+    if w in _NOMS_PROPIS_HOMOGRAFS and paraula and paraula[0].isupper():
+        return False
+    emoji = x.get("emoji")
+    if emoji and _emoji_no_concret(emoji):
+        return False
+    return True
 
 
 @lru_cache(maxsize=1)
@@ -62,7 +158,7 @@ def amb_extres(e: Optional[dict], frase: str, anterior: Optional[dict], nomes_em
         return e
     pers = [p["id"] for p in (e or {}).get("personatges", [])] or [p["id"] for p in (anterior or {}).get("personatges", [])]
     formes_pers = _formes_personatge()
-    ex = extres(frase, no, pers, formes_pers, nomes_emoji=nomes_emoji)
+    ex = [x for x in extres(frase, no, pers, formes_pers, nomes_emoji=nomes_emoji) if _sticker_fidel(x)]
     if not ex:
         return e
     e = dict(e) if e else {"text": frase[:300], "lloc": None, "personatges": [], "accions": []}
