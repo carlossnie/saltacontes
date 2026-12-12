@@ -2,13 +2,27 @@
 // narration, all through one master volume so the video export (comu/gravacio.js) records exactly what is heard.
 // The child (or the teacher) can turn it all off; the choice is kept in this browser only. The voice and the effects
 // have their own volume (settings: volumVeu, volumEfectes), each a gain under the master one.
+// #283: every voice (scenes, «Escolta el conte», word samples, hints) goes through the voice gain; the effects sit
+// below the voice and dip while it speaks; a limiter after the master keeps the sum from clipping; no effect plays
+// while the microphone records. Device volume is never touched.
 import { ajust, escolta } from "./ajustos.js";
+import { NOMS_SONS, SO_ACCIO, escenaSona, soAccio } from "./so_accions.js";
+
+export { NOMS_SONS, SO_ACCIO, escenaSona, soAccio };
 
 const CLAU = "saltacontes.so";
 let ctx = null;
 let mestre = null;
 let veuG = null;
 let efectesG = null;
+let efectesDuck = null;
+let limitador = null;
+let sonda = null;
+let parlant = 0;     // voices playing now (the effects dip under them)
+let micro = false;   // the microphone is recording: no effects
+let sonats = 0;      // effects played so far (tests and the scene cue)
+const EFECTES = 0.7; // effects sit under the voice at the same slider value
+const DUCK = 0.45;   // and dip further while a voice speaks
 const volum = (k) => { const v = Number(ajust(k)); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; };
 let actiu = (() => {
   try { return localStorage.getItem(CLAU) !== "0"; } catch { return true; }
@@ -21,20 +35,42 @@ function audio() {
     ctx = new AC();
     mestre = ctx.createGain();
     mestre.gain.value = actiu ? 1 : 0;
-    mestre.connect(ctx.destination);
+    // a brick-wall limiter at -1 dBFS: voice + effects together never clip (the voice WAV is already levelled)
+    limitador = ctx.createDynamicsCompressor();
+    limitador.threshold.value = -1;
+    limitador.knee.value = 0;
+    limitador.ratio.value = 20;
+    limitador.attack.value = 0.002;
+    limitador.release.value = 0.12;
+    mestre.connect(limitador).connect(ctx.destination);
     veuG = ctx.createGain();
     veuG.gain.value = volum("volumVeu");
     veuG.connect(mestre);
+    efectesDuck = ctx.createGain();
+    efectesDuck.gain.value = EFECTES;
+    efectesDuck.connect(mestre);
     efectesG = ctx.createGain();
     efectesG.gain.value = volum("volumEfectes");
-    efectesG.connect(mestre);
+    efectesG.connect(efectesDuck);
   }
   if (ctx.state === "suspended") ctx.resume().catch(() => {});
   return ctx;
 }
 
-// Browsers start audio only after a gesture: the first key or tap wakes it.
-for (const ev of ["keydown", "pointerdown"]) addEventListener(ev, () => audio(), { once: true, capture: true });
+// Browsers start audio only after a gesture: every key or tap tries until it runs (iOS wants touchend/click).
+const GESTOS = ["keydown", "pointerdown", "touchend", "click"];
+function desperta() {
+  const c = audio();
+  if (!c || c.state === "running") GESTOS.forEach((ev) => removeEventListener(ev, desperta, true));
+}
+GESTOS.forEach((ev) => addEventListener(ev, desperta, true));
+
+// comu/micro.js says when it records: effects wait (they would be heard by the microphone)
+addEventListener("saltacontes:micro", (e) => { micro = !!e.detail; });
+
+function duck() {
+  if (efectesDuck) efectesDuck.gain.setTargetAtTime(parlant > 0 ? EFECTES * DUCK : EFECTES, ctx.currentTime, 0.08);
+}
 
 export const soActiu = () => actiu;
 export function posaSo(on) {
@@ -56,18 +92,49 @@ export function flux() {
   const c = audio();
   if (!c) return null;
   const d = c.createMediaStreamDestination();
-  mestre.connect(d);
+  limitador.connect(d);
   return d.stream;
+}
+
+/** What is heard right now: an AnalyserNode after the limiter (browser checks measure real output with it). */
+export function sondaSortida() {
+  const c = audio();
+  if (!c) return null;
+  if (!sonda) { sonda = c.createAnalyser(); sonda.fftSize = 2048; limitador.connect(sonda); }
+  return sonda;
+}
+/** How many effects have played (tests). */
+export const sonsFets = () => sonats;
+
+const encaminats = new WeakSet();
+/**
+ * Route an <audio> (the Matxa voice) through the voice gain, the mute and the limiter, without playing it; returns it.
+ * Before the audio is unlocked (or without WebAudio) it plays on its own at the voice volume and the mute instead,
+ * so the voice is never lost to a suspended context.
+ */
+export function encamina(a) {
+  if (!a || encaminats.has(a)) return a;
+  const c = audio();
+  if (c && c.state === "running") {
+    try {
+      c.createMediaElementSource(a).connect(veuG);
+      encaminats.add(a);
+      const ara = () => { if (!a._parla) { a._parla = true; parlant++; duck(); } };
+      const prou = () => { if (a._parla) { a._parla = false; parlant--; duck(); } };
+      a.addEventListener("playing", ara);
+      for (const ev of ["pause", "ended", "error", "emptied"]) a.addEventListener(ev, prou);
+      return a;
+    } catch { /* already a source elsewhere: keep the element path */ }
+  }
+  a.muted = !actiu;
+  a.volume = volum("volumVeu");
+  return a;
 }
 
 /** Play an <audio> (the Matxa voice) through the master volume; resolves when it ends (at most `max` seconds). */
 export function reprodueix(a, max = 14) {
-  const c = audio();
   if (!a) return Promise.resolve();
-  try {
-    if (c) c.createMediaElementSource(a).connect(veuG);
-    else { a.muted = !actiu; a.volume = volum("volumVeu"); }
-  } catch { /* already connected */ }
+  encamina(a);
   return new Promise((ok) => {
     const fi = setTimeout(ok, max * 1000);
     a.onended = a.onerror = () => { clearTimeout(fi); ok(); };
@@ -131,21 +198,20 @@ const SONS = {
   riu: (c) => [0, 0.12, 0.24].forEach((t, i) => to(c, { tipus: "triangle", f0: 700 - i * 60, f1: 560 - i * 60, t, dur: 0.1, vol: 0.1 })),
   plora: (c) => to(c, { tipus: "triangle", f0: 520, f1: 340, dur: 0.7, vol: 0.08, corba: "lin" }),
   cop: (c) => brunzit(c, { dur: 0.2, vol: 0.3, filtre: "lowpass", f0: 250 }),
+  // #283: the quiet actions and the page cue (soft: they must never cover the voice)
+  parla: (c) => [0, 0.11, 0.24].forEach((t, i) => to(c, { tipus: "triangle", f0: [330, 392, 349][i], t, dur: 0.09, vol: 0.07 })),
+  amaga: (c) => brunzit(c, { dur: 0.35, vol: 0.14, filtre: "bandpass", f0: 2400, f1: 500, q: 0.8 }),
+  seu: (c) => { brunzit(c, { dur: 0.16, vol: 0.18, filtre: "lowpass", f0: 400 }); to(c, { f0: 140, f1: 110, dur: 0.14, vol: 0.08 }); },
+  mira: (c) => to(c, { f0: 880, f1: 1175, dur: 0.22, vol: 0.06 }),
+  espera: (c) => [0, 0.35, 0.7].forEach((t) => to(c, { tipus: "square", f0: 1800, t, dur: 0.025, vol: 0.025 })),
+  moneda: (c) => { to(c, { f0: 1568, dur: 0.12, vol: 0.08 }); to(c, { f0: 2093, t: 0.09, dur: 0.35, vol: 0.08 }); },
+  pagina: (c) => brunzit(c, { dur: 0.32, vol: 0.09, filtre: "bandpass", f0: 1800, f1: 4200, q: 0.7 }),
 };
 
 /** Play a named sound (silently ignored when off or unknown). */
 export function so(nom) {
-  if (!actiu) return;
+  if (!actiu || micro) return;
   const c = audio();
   if (!c || !SONS[nom] || c.state !== "running") return;
-  try { SONS[nom](c); } catch { /* a sound never breaks a scene */ }
+  try { SONS[nom](c); sonats++; } catch { /* a sound never breaks a scene */ }
 }
-
-/** The sound an action makes (comu/escena.js). */
-export const SO_ACCIO = {
-  volar: "vola", saltar: "salta", pujar: "salta", jugar: "salta", baixar: "pop", caure: "cau", menjar: "menja",
-  nedar: "esquitx", rentar: "esquitx", pescar: "esquitx", ballar: "musica", cantar: "musica", musica: "musica",
-  celebrar: "musica", abracar: "cor", donar: "cor", saludar: "pop", dormir: "dorm", arribar: "passos",
-  caminar: "passos", correr: "passos", entrar: "passos", sortir: "passos", riure: "riu", plorar: "plora",
-  empenyer: "cop", agafar: "pop", pensar: "espurna", buscar: "passos",
-};
