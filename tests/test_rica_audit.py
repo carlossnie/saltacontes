@@ -164,7 +164,7 @@ def test_flagship_demo_tales_keep_concrete_stickers():
     princess = contes.conte("la-princesa-i-el-pesol")
     assert princess is not None
     page6_stickers = {(normalitza(x["paraula"]), x["emoji"]) for x in princess["pagines"][6]["escena"].get("extres", [])}
-    assert {("reina", "👸"), ("llit", "🛏"), ("pesol", "🫛")} <= page6_stickers
+    assert {("reina", "👑"), ("llit", "🛏"), ("pesol", "🫛")} <= page6_stickers
 
     beach = contes.conte("gat-de-la-platja")
     assert beach is not None
