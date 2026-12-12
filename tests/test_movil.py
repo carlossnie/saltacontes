@@ -86,3 +86,21 @@ def test_vector_world_is_the_default_style():
     assert 'estil: "vectorial"' in (MOVIL / "nucli" / "ajustos.js").read_text(encoding="utf-8")
     escena = (MOVIL / "motor" / "escena.js").read_text(encoding="utf-8")
     assert "vectorial }" in escena and ': "vectorial";' in escena
+
+
+def test_phone_payloads_are_accepted_as_sent():
+    """The exact bodies the phone app sends (escriure.js, llegir.js, jocs.js): none may come back «Entrada no vàlida»."""
+    esc = (MOVIL / "pantalles" / "escriure.js").read_text(encoding="utf-8")
+    assert "pagina: pag + 1" not in esc  # the id is a string, like the web's
+    cos = {"text": "El drac vola sobre el castell.", "alumne": "Aya", "classe": "DEMO", "pagina": "k3j9x0a1b2",
+           "context": "Hi havia una vegada una nena."}
+    r = client.post("/api/escriure/escenes", json=cos)
+    assert r.status_code == 200, r.text
+    assert r.json()["escenes"]
+    # an older phone (cached code) sent the page as a number: still a page
+    assert client.post("/api/escriure/escenes", json={**cos, "pagina": 2}).status_code == 200
+    assert client.post("/api/escriure/revisa", json={"text": cos["text"]}).status_code == 200
+    assert client.post("/api/llegir/pista", json={"conte": "drac-petit", "frase": 0, "text": "drac", "llengua": None,
+                                                 "alumne": "Aya", "classe": "DEMO", "lliure": False}).status_code == 200
+    assert client.post("/api/jocs/partida", json={"joc": "memory", "encerts": 3, "intents": 4, "paraules": ["drac"],
+                                                 "alumne": "anonim", "classe": "DEMO"}).status_code == 200

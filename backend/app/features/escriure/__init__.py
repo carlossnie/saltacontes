@@ -14,7 +14,7 @@ from collections import Counter, OrderedDict
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from ...core.context import Context
 from ...core.consens import ask_json_consens, consens
@@ -60,6 +60,12 @@ class Historia(BaseModel):
     pagina: str = ""
     # the story so far (earlier pages), so the scenes keep its cast and place; read for this request only, never kept
     context: str = ""
+
+    @field_validator("pagina", mode="before")
+    @classmethod
+    def _pagina_text(cls, v):
+        # a page number (an older phone app sent `pagina: 1`) is a page id too, never «Entrada no vàlida»
+        return str(v) if isinstance(v, int) and not isinstance(v, bool) else v
 
 
 class Revisio(BaseModel):
