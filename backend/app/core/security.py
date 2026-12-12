@@ -19,10 +19,20 @@ import hmac
 import html
 import json
 import logging
+import re
 import time
 from collections import defaultdict, deque
+from contextlib import aclosing
 from http.cookies import SimpleCookie
 from urllib.parse import parse_qs, urlsplit
+
+from fastapi import Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
+from starlette.datastructures import UploadFile
+from starlette.formparsers import MultiPartParser
+from starlette.routing import request_response
 
 log = logging.getLogger("app.security")
 
@@ -41,6 +51,67 @@ CSP = ("default-src 'self'; script-src 'self'; "
        "media-src 'self' blob: data:; connect-src 'self'; "
        "worker-src 'self' blob:; object-src 'none'; base-uri 'self'; "
        "form-action 'self'; frame-ancestors 'self'")
+
+
+def _unsafe_input(value, key=""):
+    """Reject markup and control characters before user data reaches any API feature."""
+    if isinstance(value, str):
+        limit = 128 if key in {"nom", "alumne", "classe"} else 10000
+        return (len(value) > limit or bool(re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]|<\s*/?\s*[a-zA-Z!][^>]*>", value)))
+    if isinstance(value, dict):
+        return any(_unsafe_input(k) or _unsafe_input(v, k) for k, v in value.items())
+    if isinstance(value, (list, tuple)):
+        return any(_unsafe_input(v, key) for v in value)
+    return False
+
+
+class SafeInputRoute(APIRoute):
+    def get_route_handler(self):
+        handler = super().get_route_handler()
+
+        async def checked(request: Request):
+            if request.url.path.startswith("/api/"):
+                if any(_unsafe_input(k) or _unsafe_input(v, k) for k, v in request.query_params.multi_items()):
+                    return JSONResponse(status_code=422, content={"detail": "Entrada no vàlida."})
+                ctype = request.headers.get("content-type", "").lower()
+                if "application/json" in ctype:
+                    try:
+                        body = await request.json()
+                    except (ValueError, UnicodeDecodeError, RecursionError):
+                        body = None  # FastAPI handles malformed JSON
+                    try:
+                        invalid = _unsafe_input(body)
+                    except RecursionError:
+                        invalid = True
+                    if invalid:
+                        return JSONResponse(status_code=422, content={"detail": "Entrada no vàlida."})
+                elif "multipart/form-data" in ctype or "application/x-www-form-urlencoded" in ctype:
+                    try:
+                        if "multipart/form-data" in ctype and not request.url.path.startswith(tuple(UPLOAD_PREFIXES)):
+                            # The middleware caps these bodies at 12 MiB. Keep audio in memory,
+                            # including uploads larger than Starlette's default 1 MiB spool threshold.
+                            async with aclosing(request.stream()) as stream:
+                                parser = MultiPartParser(request.headers, stream)
+                                parser.spool_max_size = 12 * 1024 * 1024
+                                parser.max_file_size = 12 * 1024 * 1024  # Starlette before spool_max_size
+                                request._form = await parser.parse()
+                            form = request._form
+                        else:
+                            form = await request.form()
+                    except Exception:
+                        return JSONResponse(status_code=400, content={"detail": "Formulari no vàlid."})
+                    if any(_unsafe_input(k) or (not isinstance(v, UploadFile) and _unsafe_input(v, k))
+                           for k, v in form.multi_items()):
+                        await form.close()
+                        return JSONResponse(status_code=422, content={"detail": "Entrada no vàlida."})
+            return await handler(request)
+
+        return checked
+
+
+async def _validation_error(request: Request, exc: RequestValidationError):
+    # Pydantic's default error includes the submitted value, which may contain a secret or child data.
+    return JSONResponse(status_code=422, content={"detail": "Entrada no vàlida."})
 
 
 class SlidingWindow:
@@ -195,7 +266,7 @@ class SecurityMiddleware:
             tier, lim = self._limit_for(method, path)
             ok, retry = self.limiter.allow(f"{tier}:{ip}", lim)
             if not ok:
-                log.warning("Rate limit (%s) for %s on %s", tier, ip, path)
+                log.warning("Rate limit (%s)", tier)
                 return await self._err(send_h, 429, "Massa peticions. Espera un moment i torna-ho a provar.", retry)
 
         # body cap: Content-Length up front, and counted while streaming for chunked bodies
@@ -256,4 +327,14 @@ class SecurityMiddleware:
 
 
 def install(app, settings) -> None:
+    app.router.route_class = SafeInputRoute
+    app.add_exception_handler(RequestValidationError, _validation_error)
     app.add_middleware(SecurityMiddleware, settings=settings)
+
+
+def protect_routes(router) -> None:
+    # Included routers carry their original route class, so wrap before mounting.
+    for route in router.routes:
+        if isinstance(route, APIRoute) and not isinstance(route, SafeInputRoute):
+            route.__class__ = SafeInputRoute
+            route.app = request_response(route.get_route_handler())

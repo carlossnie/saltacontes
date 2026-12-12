@@ -294,3 +294,9 @@ Query params (all optional): `q` (accent-insensitive text search), `edat` (`3`�
 ```
 #### `GET /api/corpus/contes/{id}`
 Returns one tale with the fields above plus Saltacontes-ready `"frases": [{ "text": "...", "escena": {…}|null }]`, `"pagines": [{ "frases": [0, 1], "text": "...", "escena": {…}|null }]`, `"paragrafs": ["...", ...]`, `"preguntes": [{ "tipus", "pregunta", "opcions", "correcta" }]` and `"glossari": { "drac": { "es": "dragón", … } }`; 404 when unknown.
+# Input safety
+
+API requests reject HTML tags and control characters in submitted text, query parameters and form fields. Individual
+strings are limited to 10,000 characters, and `nom`, `alumne` and `classe` fields to 128 characters; endpoint-specific
+limits still apply. Invalid inputs return a generic 422 without echoing the submitted value. Malformed forms may return
+400, and the existing request-body limits return 413. Line breaks and tabs remain valid in text.
