@@ -10,9 +10,10 @@ import paper from "/static/comu/motor/estils/paper.js";
 import plastilina from "/static/comu/motor/estils/plastilina.js";
 import ombres from "/static/comu/motor/estils/ombres.js";
 import { SO_ACCIO, reprodueix, so } from "/static/comu/so.js";
+import vectorial from "/static/comu/motor/estils/vectorial.js";
 const DIBUIX = dibuixat; // the style that draws every catalogue id: the look other styles borrow
 
-export const ESTILS = { drac_pintat, dibuixat, paper, plastilina, ombres };
+export const ESTILS = { drac_pintat, dibuixat, paper, plastilina, ombres, vectorial };
 const params = new URLSearchParams(location.search);
 // ?estil= (gallery, demos) wins over the child's choice in the home profile
 const desat = (() => {
@@ -56,6 +57,23 @@ const PROPS = {
   riu: { x: 815, cim: 390, amplada: 160 }, cel: { x: 820, cim: 280, amplada: 260 },
 };
 const PROP_DEFECTE = { x: 820, cim: 290, amplada: 200 };
+// Buildings are drawn at a puppet-theatre size (a castle barely taller than a princess). The engine scales every
+// style's hero object (`<g class="heroi">`) about its base so a castle is ~2× a grown-up, a house ~1.5×, and the
+// relations (cim, amplada) follow the scaled drawing. Styles keep drawing at their usual coordinates.
+const ESCALA = { castell: 1.35, casa: 1.35, escola: 1.2 };
+for (const [id, k] of Object.entries(ESCALA)) {
+  const p = PROPS[id];
+  p.escala = k;
+  p.cim = Math.round(TERRA - (TERRA - p.cim) * k);
+  p.amplada = Math.round(p.amplada * k);
+}
+function posaFons(e, id, prop) {
+  e.lloc(id, prop);
+  e.llocId = id;
+  const p = PROPS[id];
+  if (p?.escala) for (const g of e.capa("fons").querySelectorAll(".heroi, .prop"))
+    g.setAttribute("transform", `translate(${p.x} ${TERRA}) scale(${p.escala}) translate(${-p.x} ${-TERRA})`);
+}
 const VORA = [90, W - 90];
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -251,7 +269,11 @@ async function juga(e, escena, { text = true, dibuixa = null, veu = null } = {})
     // copies («tres gats») do what the first one does, a beat apart
     const tots = g.flatMap((ac) => [ac, ...e.actors.filter((x) => x.id.startsWith(ac.qui + "#")).map((x) => ({ ...ac, qui: x.id }))]);
     await Promise.all(tots.map((ac, i) => e.espera(ac.qui.includes("#") ? 0.18 * i : 0).then(() => fes(e, ac)).catch((err) => console.error("escena:", ac, err))));
+    if (e.estil.pausa) await e.espera(e.estil.pausa); // a beat between actions, so each one reads on its own
   }
+  // after the sentence, characters left standing together turn to each other instead of staring away
+  for (const a of e.actors) if (!a.dormint) encara(a, veiNet(e, a));
+  e.estil.remat?.(e, nomenats.filter(Boolean)); // the style's payoff for the sentence (a pulse, a glow)
   e.enfoca(e.enquadra(nomenats, {zmax: 1.25})); // settle on the characters for the last beat
   await e.espera(escena.accions.length ? 0.6 : 1.2);
   if (parla) await parla;
@@ -280,11 +302,15 @@ async function posaLloc(e, id, s) {
   const prop = !id || e.estil.llocs?.includes(id) ? ""
     : DIBUIX.llocs.includes(id) ? `<g class="prop">${DIBUIX.objecte(id)}</g>`
     : `<text class="prop" x="${PROP_DEFECTE.x}" y="495" font-size="230" text-anchor="middle">${esc(s.llocs[id] ?? "")}</text>`;
+  if (e.llocId !== undefined && e.estil.transicio && !e.reduit) {
+    // the style owns the change of set (an iris, a wipe…): the new place is drawn under the old one, never a blank frame
+    await e.estil.transicio(e, () => posaFons(e, id, prop));
+    return;
+  }
   const capes = [e.capa("fons"), e.capa("davant")];
   const opacitat = (v) => capes.forEach((c) => c.setAttribute("opacity", v.toFixed(3)));
   if (e.llocId !== undefined) await e.anima(0.3, (k) => opacitat(1 - k)); // a soft change of set, never a cut
-  e.lloc(id, prop);
-  e.llocId = id;
+  posaFons(e, id, prop);
   await e.anima(0.35, (k) => opacitat(k));
 }
 
@@ -328,6 +354,15 @@ function objectiu(e, desti, jo) {
 }
 
 const costat = (a, t) => Math.sign(t.x - a.x) || 1;
+/** The other character on stage closest to `a` (who it talks to, or turns to when idle). */
+const veiNet = (e, a) => e.actors.filter((b) => b !== a && !b.amagat && b.opacitat > 0.5)
+  .reduce((m, b) => (!m || Math.abs(b.x - a.x) < Math.abs(m.x - a.x) ? b : m), null);
+/** Turn `a` to face `b` and rest its gaze on it (eyes and head follow the springs). */
+function encara(a, b) {
+  if (!b || a.camina || a.vola) return;
+  a.dir = Math.sign(b.x - a.x) || a.dir;
+  a.mira.t = 0.35;
+}
 /** Ground point for a relation to `t` (character or place). */
 function punt(a, t, relacio) {
   const vora = t.amplada / 2 + 0.3 * a.alcada * a.s + 20;
@@ -585,6 +620,11 @@ async function fes(e, ac) {
       // verbs that happen in place: move first if the sentence says where
       if (t) await camina(e, a, t, rel === "sobre" ? "al_costat" : rel, false);
       const verb = { dormir: "dorm", menjar: "menja", parlar: "parla", cantar: "canta", ballar: "balla", riure: "riu", plorar: "plora", caure: "cau" }[ac.fa];
+      if (ac.fa === "parlar") { // a conversation: speaker and listener look at each other while it lasts
+        const b = t?.actor ?? veiNet(e, a);
+        encara(a, b);
+        if (b && !b.dormint) encara(b, a);
+      }
       if (verb) await a[verb]();
       if (ac.fa === "menjar" && esExtra(t?.actor)) { // eaten: the cake is gone
         await t.actor.desapareix();

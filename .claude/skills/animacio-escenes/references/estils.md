@@ -28,11 +28,16 @@ own `tick` decorations). The four packs in `frontend/comu/motor/estils/*.js` imp
 ## Optional rig extras the engine animates
 
 A pack may draw these; the engine drives them when present and ignores them otherwise, so other packs need nothing.
+Legs follow a stance/swing step cycle whose stride is measured from the hip height, so planted feet never slide (bipeds alternate, quadrupeds need `pota-e2`/`pota-d2`). Give each new part a spring in the pack's `molles`.
 
 | Part / class | Where | What the engine does |
 | --- | --- | --- |
-| `pota-e2`, `pota-d2` | Far legs of a quadruped or dragon, own `data-pivot` at the hip/shoulder | Swing in the opposite phase to `pota-e` / `pota-d`: a trot on diagonal pairs instead of a rocking-horse walk; tucked in flight |
-| `<leg>-baix` (`pota-e-baix`, `pota-d-baix`, `pota-e2-baix`, `pota-d2-baix`) | A child group of its leg, `data-pivot` at the knee | Bends the knee while that leg swings forward (more when running), folded in flight. Paint the shin before the thigh inside the leg so the knee shows no seam |
+| `pota-e2`, `pota-d2` | Far legs of a quadruped or dragon, own `data-pivot` at the hip/shoulder | A four-beat walk (hind, fore, other hind, other fore) and a diagonal trot when running; trailing in flight |
+| `<leg>-baix` (`pota-e-baix`, `pota-d-baix`, `pota-e2-baix`, `pota-d2-baix`) | A child group of its leg, `data-pivot` at the knee | Folds the knee in the swing and gives a little as the weight lands, folded in flight and in a hop. Paint the shin before the thigh inside the leg so the knee shows no seam |
+| `braç-e-baix`, `braç-d-baix` | A child group of its arm, `data-pivot` at the elbow | Elbow bends as the arm swings forward, held high when running |
+| `testa` | A child group of `cap` (a long neck's head), `data-pivot` where the head meets the neck | Counters the neck's swing, so the head stays steady and level |
+| `cua-punta` | A child group of `cua`, `data-pivot` at the joint | Lags the tail's own motion: a whip instead of a stiff stick |
+| `cabell`, `cabell2` | Children of `cap` (pigtails, ponytail, ears that flop) | Swing with the head's motion and bounce with the body |
 | `.nina` | Inside a `data-ull` group, around the pupil and glint | Slides with the gaze (`mira`), so eyes look where the character looks |
 | `.heroi` | One group around the place's hero object inside `fons(lloc)` | Scaled about its base to the shared building size (castle ×1.35, house ×1.35, school ×1.2), so buildings dwarf people in every style; relations (`cim`, `amplada`) follow the scaled size. Keep drawing at the usual coordinates |
 
