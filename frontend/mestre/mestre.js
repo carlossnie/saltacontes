@@ -365,7 +365,12 @@ function pintaGrups() {
     if (id === "filtre-grup") sel.add(new Option("+ Nou grup…", "__nou"));
     sel.value = [...sel.options].some((o) => o.value === abans && o.value !== "__nou") ? abans : "";
   }
-  $("esborra-grup").hidden = !$("filtre-grup").value;
+  mostraEsborraGrup();
+}
+function mostraEsborraGrup() {
+  const g = $("filtre-grup").value;
+  $("esborra-grup").hidden = !g;
+  $("esborra-grup").setAttribute("aria-label", `Esborra el grup ${g}`);
 }
 let pendentGrup = null; // pupil that gets the new group (null = just create it)
 function demanaGrup(alumne) {
@@ -377,7 +382,7 @@ function demanaGrup(alumne) {
 }
 $("filtre-grup").onchange = () => {
   if ($("filtre-grup").value === "__nou") { $("filtre-grup").value = ""; demanaGrup(null); }
-  $("esborra-grup").hidden = !$("filtre-grup").value;
+  mostraEsborraGrup();
   pintaTaula();
 };
 $("form-grup").onsubmit = async (e) => {
@@ -392,7 +397,7 @@ $("form-grup").onsubmit = async (e) => {
   const err = await desaGrups([...gs, g], m);
   if (err) { $("grup-error").textContent = err; return; }
   $("d-grup").close();
-  if (!pendentGrup) { $("filtre-grup").value = g; $("esborra-grup").hidden = false; pintaTaula(); }
+  if (!pendentGrup) { $("filtre-grup").value = g; mostraEsborraGrup(); pintaTaula(); }
 };
 $("esborra-grup").onclick = async () => {
   const g = $("filtre-grup").value;

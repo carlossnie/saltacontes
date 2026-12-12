@@ -4,7 +4,7 @@
    Print CSS at the end. */
 :root {
   --m-fons: #F5F6F4; --m-blanc: #fff; --m-tinta: #1B2233; --m-suau: #5B6372; --m-regla: #E1E3E0; --m-regla-fosca: #C9CCD2;
-  --m-verd: #2E7D5B; --m-ambre: #B7791F; --m-ambre-text: #8A5A12; --m-gris: #8A909C; --m-tomaquet: #E8452C;
+  --m-verd: #2E7D5B; --m-ambre: #B7791F; --m-ambre-text: #8A5A12; --m-gris: #8A909C; --m-tomaquet: #CF3A22; /* deepened tomato: 4.5:1 on white and on the page background */
   color-scheme: light;
 }
 * { box-sizing: border-box; }
@@ -23,12 +23,12 @@ button, input, select, textarea { font: inherit; color: inherit; font-variant-nu
   text-decoration-color: var(--m-regla-fosca); }
 .boto-text:hover { text-decoration-color: currentColor; }
 .boto-contorn { background: var(--m-blanc); border: 1px solid var(--m-regla-fosca); border-radius: .5rem; padding: .45rem .8rem;
-  font-weight: 700; font-size: .92rem; cursor: pointer; text-decoration: none; display: inline-block; }
+  font-weight: 700; font-size: .92rem; cursor: pointer; color: var(--m-tinta); text-decoration: none; display: inline-block; }
 .boto-contorn:hover { border-color: var(--m-tinta); }
 .boto-contorn:disabled { opacity: .45; cursor: default; }
 .boto-nova { background: var(--m-tomaquet); color: #fff; border: 0; border-radius: .5rem; padding: .5rem .9rem; font-weight: 700;
   font-size: .92rem; cursor: pointer; }
-.boto-nova:hover { background: #cf3a22; }
+.boto-nova:hover { background: #B8331D; }
 .boto-icona, .icona { background: none; border: 1px solid transparent; border-radius: .5rem; min-width: 2.4rem; height: 2.4rem;
   display: inline-grid; place-items: center; cursor: pointer; font-weight: 700; color: var(--m-tinta); }
 .boto-icona:hover, .icona:hover { background: var(--m-fons); border-color: var(--m-regla); }
@@ -37,7 +37,7 @@ button, input, select, textarea { font: inherit; color: inherit; font-variant-nu
 /* ---------- top bar ---------- */
 .barra { display: flex; align-items: center; gap: 1.2rem; padding: .7rem clamp(1rem, 3vw, 2rem); background: var(--m-blanc);
   border-bottom: 1px solid var(--m-regla); position: sticky; top: 0; z-index: 20; }
-.logo { font: var(--t2)/1 var(--titol); color: var(--tomaquet); text-decoration: none; display: inline-flex;
+.logo { font: var(--t2)/1 var(--titol); color: var(--m-tomaquet); text-decoration: none; display: inline-flex;
   text-shadow: 0 2px 0 var(--tomaquet-fosc); flex: none; }
 .logo span { display: inline-block; }
 .logo span:nth-child(odd) { transform: translateY(.04em) rotate(-3deg); }

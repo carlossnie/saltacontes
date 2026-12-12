@@ -117,11 +117,13 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   (validated) with rule-based fallback, and Matxa speaks the character's replies («🔊 Escolta»).
 - **Jocs (#203)**: four general vocabulary games on 40 everyday words: «Troba-la a l'escena» (Matxa says a word, the child taps it in an animated scene), «Pont de llengües» (Catalan ↔ home language), «Memory parlant» (picture ↔ word, every card speaks), «Completa la frase» (the missing word is parsed and animated like Escriure). Words to review come first; results reach the teacher (`jocs`, `paraules_practicades`). The per-tale comprehension questions are off the page (API kept), so the report's comprehension stays empty unless another screen uses them.
   Browser check (#220): `python scripts/check_jocs.py` plays all four rounds on desktop and at 375 px with touch and Ukrainian home-language settings, using mock models. `python scripts/mobil.py` also checks the menu and Memory at 375 px. These are automated Chromium checks, not trials with children or real AINA voices.
-- **Mestres** (`/static/mestre/index.html`): per class code (multi-class sidebar, copyable class code and entry link),
-  tabs **Resum**, **Tasques** (reading tasks with due dates tracked per child), **Alumnes** (level groups with
-  «✨ Suggereix grups per nivell» and individual child sheets), **Contes assignats** and **Classroom**; per child:
-  sentences read, words/minute, comprehension, looked up, stuck at; plus **«Exporta CSV»** and browser print/PDF
-  (**«Imprimeix»** / **«Imprimeix la fitxa»**).
+- **Mestres** (`/static/mestre/index.html`): one screen, no tabs. Top bar: class selector (multi-class, «+ Nova classe»),
+  copyable class code and ⚙. Main area: «N de M han llegit · coincidència mitjana X %», the student table (search, group
+  filter and «+ Nou grup…», sort by match / words per minute / last reading / name, group per row, **«CSV»**,
+  **«Imprimeix»**) and a right column «Tasques» (reading tasks with due dates tracked per child, «+ Nova tasca», Classroom
+  button per task). Clicking a child opens a side panel: next step, evolution, stuck words, tales read, NA/AS/AN/AE
+  assessment, **«Imprimeix la fitxa»**. ⚙ opens a small dialog: class name/course/entry link, live data (every 20 s) and
+  Google Classroom.
 - **Teacher report on classic metrics (#181):** words correct per minute with its weekly growth and the XTEC
   orientative benchmark of the class's course, accuracy levels (≥97/90-96/<90 %), literal vs inferential comprehension,
   and writing counts from Escriure (words, sentences, words per sentence, variety, connectors, animated sentences; no
@@ -130,7 +132,7 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   links a course, publishes tales as assignments and sends the report as a teacher-only draft; `mock` by default, real
   Google needs the school's OAuth client (`docs/classroom.md`), not set up yet.
 - **Google Classroom** (`frontend/comu/classroom.js`): plain «Share to Classroom» links, no OAuth, no Google script.
-  Teacher (Mestres, «Classroom» tab): share the class library (material), announce the class code (login link), publish a class-level summary
+  Teacher (Mestres, Classroom in ⚙ and per task): share the class library (material), announce the class code (login link), publish a class-level summary
   (totals + most-stuck words, no child named), and a reading plan: assigned tales grouped by level, one a week, one
   assignment each, plus a per-level library link (`biblioteca.html?nivell=`). Pupil: «Lliura a Classroom» at the end
   of a tale (Llegir), of all questions (Jocs), of the talk (Parlar) and in Escriure, where the story travels in the

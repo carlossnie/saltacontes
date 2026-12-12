@@ -145,4 +145,4 @@ def test_audited_pages_js_imports_and_catalan_copy() -> None:
     assert "prem Enter" not in jocs_js, "Use Catalan 'prem Intro' instead of English 'prem Enter'"
 
     mestre_js = (FRONTEND / "mestre" / "mestre.js").read_text(encoding="utf-8")
-    assert 'b.setAttribute("aria-label", `Esborra el grup ${g}`)' in mestre_js
+    assert 'setAttribute("aria-label", `Esborra el grup ${g}`)' in mestre_js

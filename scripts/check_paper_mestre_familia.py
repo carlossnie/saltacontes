@@ -2,7 +2,7 @@
 
 Run: python scripts/check_paper_mestre_familia.py [--port 8296] [--out docs/captures/paper-mestre]
 For desktop (1280 px) and a 375 px touch phone, in light, dark, high contrast (light and dark), large text and
-simple mode, it opens every Mestres tab (Resum, Tasques, Alumnes, a child's sheet, Contes assignats, Classroom) and
+simple mode, it opens the one-screen Mestres page (class, a child's side panel, settings and new-task dialogs) and
 the Famílies report, then the print view of each. Checks: no horizontal overflow (page or any visible element),
 no JS console/page errors, and readable text (WCAG contrast >= 4.5 for small, 3 for large text on a flat
 background). Exits 1 on any failure. Needs the dev-only Playwright package and Chromium.
@@ -113,7 +113,8 @@ def sweep(browser, url, mobile, mode, ajustos, out):
         page = context.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        # favicon.ico 404 on pages without an icon link (Famílies) is not a page error
+        page.on("console", lambda m: errors.append(m.text) if m.type == "error" and not m.location.get("url", "").endswith("/favicon.ico") else None)
 
         def audit(view):
             page.wait_for_timeout(250)
@@ -131,21 +132,25 @@ def sweep(browser, url, mobile, mode, ajustos, out):
             page.emulate_media(media="screen")
 
         page.goto(url + f"/static/mestre/index.html?classe={classe}")
-        page.locator("#kpis").wait_for()
+        page.locator("#resum").wait_for()
+        page.wait_for_function("document.querySelector('#informe tbody tr')")
         page.wait_for_load_state("networkidle")
-        audit("resum")
-        printed("resum")
-        for tab in ("tasques", "alumnes", "contes", "classroom"):
-            page.locator(f"#tab-{tab}").click()
-            page.locator(f"#p-{tab}").wait_for()
-            page.wait_for_load_state("networkidle")
-            audit(tab)
-        page.locator("#tab-alumnes").click()
+        audit("classe")
+        printed("classe")
         page.get_by_role("button", name="Aya", exact=True).first.click()
-        page.locator("#p-fitxa").wait_for()
+        page.locator("#p-fitxa").wait_for(state="visible")
         page.wait_for_load_state("networkidle")
         audit("fitxa")
         printed("fitxa")
+        page.keyboard.press("Escape")
+        page.locator("#obre-ajustos").click()
+        page.locator("#d-ajustos").wait_for(state="visible")
+        audit("ajustos")
+        page.keyboard.press("Escape")
+        page.locator("#nova-tasca").click()
+        page.locator("#d-tasca").wait_for(state="visible")
+        audit("nova-tasca")
+        page.keyboard.press("Escape")
 
         page.goto(url + f"/static/familia/index.html?alumne=Aya&classe={classe}")
         page.locator("#contes").wait_for()
@@ -162,6 +167,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8296)
     parser.add_argument("--out", type=Path, help="save full-page screenshots here")
+    parser.add_argument("--chromium", help="path to a Chromium binary (default: Playwright's own)")
     args = parser.parse_args()
     if args.out:
         args.out.mkdir(parents=True, exist_ok=True)
@@ -177,7 +183,7 @@ def main():
         if server.poll() is not None:
             raise RuntimeError("The test port is already in use")
         with sync_playwright() as pw:
-            browser = pw.chromium.launch()
+            browser = pw.chromium.launch(executable_path=args.chromium)
             try:
                 for mobile in (False, True):
                     for mode, ajustos in MODES.items():
