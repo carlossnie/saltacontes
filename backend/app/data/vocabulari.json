@@ -1,0 +1,645 @@
+{
+ "_": "Game vocabulary (#203): everyday words a newcomer child meets first, with an emoji and translations written by the team (checked by hand). Other home languages are translated by SalamandraTA at runtime.",
+ "paraules": [
+  {
+   "paraula": "drac",
+   "tipus": "personatge",
+   "emoji": "🐉",
+   "traduccions": {
+    "es": "dragón",
+    "en": "dragon",
+    "fr": "dragon",
+    "ar": "تنين",
+    "uk": "дракон",
+    "ro": "dragon",
+    "ru": "дракон",
+    "zh": "龙",
+    "pt": "dragão"
+   }
+  },
+  {
+   "paraula": "princesa",
+   "tipus": "personatge",
+   "emoji": "👸",
+   "traduccions": {
+    "es": "princesa",
+    "en": "princess",
+    "fr": "princesse",
+    "ar": "أميرة",
+    "uk": "принцеса",
+    "ro": "prințesă",
+    "ru": "принцесса",
+    "zh": "公主",
+    "pt": "princesa"
+   }
+  },
+  {
+   "paraula": "cavaller",
+   "tipus": "personatge",
+   "emoji": "🤺",
+   "traduccions": {
+    "es": "caballero",
+    "en": "knight",
+    "fr": "chevalier",
+    "ar": "فارس",
+    "uk": "лицар",
+    "ro": "cavaler",
+    "ru": "рыцарь",
+    "zh": "骑士",
+    "pt": "cavaleiro"
+   }
+  },
+  {
+   "paraula": "bruixa",
+   "tipus": "personatge",
+   "emoji": "🧙‍♀️",
+   "traduccions": {
+    "es": "bruja",
+    "en": "witch",
+    "fr": "sorcière",
+    "ar": "ساحرة",
+    "uk": "відьма",
+    "ro": "vrăjitoare",
+    "ru": "ведьма",
+    "zh": "女巫",
+    "pt": "bruxa"
+   }
+  },
+  {
+   "paraula": "nena",
+   "tipus": "personatge",
+   "emoji": "👧",
+   "traduccions": {
+    "es": "niña",
+    "en": "girl",
+    "fr": "fille",
+    "ar": "بنت",
+    "uk": "дівчинка",
+    "ro": "fată",
+    "ru": "девочка",
+    "zh": "女孩",
+    "pt": "menina"
+   }
+  },
+  {
+   "paraula": "nen",
+   "tipus": "personatge",
+   "emoji": "👦",
+   "traduccions": {
+    "es": "niño",
+    "en": "boy",
+    "fr": "garçon",
+    "ar": "ولد",
+    "uk": "хлопчик",
+    "ro": "băiat",
+    "ru": "мальчик",
+    "zh": "男孩",
+    "pt": "menino"
+   }
+  },
+  {
+   "paraula": "gat",
+   "tipus": "personatge",
+   "emoji": "🐈",
+   "traduccions": {
+    "es": "gato",
+    "en": "cat",
+    "fr": "chat",
+    "ar": "قطة",
+    "uk": "кіт",
+    "ro": "pisică",
+    "ru": "кошка",
+    "zh": "猫",
+    "pt": "gato"
+   }
+  },
+  {
+   "paraula": "gos",
+   "tipus": "personatge",
+   "emoji": "🐕",
+   "traduccions": {
+    "es": "perro",
+    "en": "dog",
+    "fr": "chien",
+    "ar": "كلب",
+    "uk": "собака",
+    "ro": "câine",
+    "ru": "собака",
+    "zh": "狗",
+    "pt": "cão"
+   }
+  },
+  {
+   "paraula": "ocell",
+   "tipus": "personatge",
+   "emoji": "🐦",
+   "traduccions": {
+    "es": "pájaro",
+    "en": "bird",
+    "fr": "oiseau",
+    "ar": "طائر",
+    "uk": "птах",
+    "ro": "pasăre",
+    "ru": "птица",
+    "zh": "鸟",
+    "pt": "pássaro"
+   }
+  },
+  {
+   "paraula": "peix",
+   "tipus": "personatge",
+   "emoji": "🐟",
+   "traduccions": {
+    "es": "pez",
+    "en": "fish",
+    "fr": "poisson",
+    "ar": "سمكة",
+    "uk": "риба",
+    "ro": "pește",
+    "ru": "рыба",
+    "zh": "鱼",
+    "pt": "peixe"
+   }
+  },
+  {
+   "paraula": "llop",
+   "tipus": "personatge",
+   "emoji": "🐺",
+   "traduccions": {
+    "es": "lobo",
+    "en": "wolf",
+    "fr": "loup",
+    "ar": "ذئب",
+    "uk": "вовк",
+    "ro": "lup",
+    "ru": "волк",
+    "zh": "狼",
+    "pt": "lobo"
+   }
+  },
+  {
+   "paraula": "conill",
+   "tipus": "personatge",
+   "emoji": "🐇",
+   "traduccions": {
+    "es": "conejo",
+    "en": "rabbit",
+    "fr": "lapin",
+    "ar": "أرنب",
+    "uk": "кролик",
+    "ro": "iepure",
+    "ru": "кролик",
+    "zh": "兔子",
+    "pt": "coelho"
+   }
+  },
+  {
+   "paraula": "castell",
+   "tipus": "lloc",
+   "emoji": "🏰",
+   "traduccions": {
+    "es": "castillo",
+    "en": "castle",
+    "fr": "château",
+    "ar": "قلعة",
+    "uk": "замок",
+    "ro": "castel",
+    "ru": "замок",
+    "zh": "城堡",
+    "pt": "castelo"
+   }
+  },
+  {
+   "paraula": "bosc",
+   "tipus": "lloc",
+   "emoji": "🌲",
+   "traduccions": {
+    "es": "bosque",
+    "en": "forest",
+    "fr": "forêt",
+    "ar": "غابة",
+    "uk": "ліс",
+    "ro": "pădure",
+    "ru": "лес",
+    "zh": "森林",
+    "pt": "floresta"
+   }
+  },
+  {
+   "paraula": "mar",
+   "tipus": "lloc",
+   "emoji": "🌊",
+   "traduccions": {
+    "es": "mar",
+    "en": "sea",
+    "fr": "mer",
+    "ar": "بحر",
+    "uk": "море",
+    "ro": "mare",
+    "ru": "море",
+    "zh": "海",
+    "pt": "mar"
+   }
+  },
+  {
+   "paraula": "platja",
+   "tipus": "lloc",
+   "emoji": "🏖️",
+   "traduccions": {
+    "es": "playa",
+    "en": "beach",
+    "fr": "plage",
+    "ar": "شاطئ",
+    "uk": "пляж",
+    "ro": "plajă",
+    "ru": "пляж",
+    "zh": "海滩",
+    "pt": "praia"
+   }
+  },
+  {
+   "paraula": "muntanya",
+   "tipus": "lloc",
+   "emoji": "⛰️",
+   "traduccions": {
+    "es": "montaña",
+    "en": "mountain",
+    "fr": "montagne",
+    "ar": "جبل",
+    "uk": "гора",
+    "ro": "munte",
+    "ru": "гора",
+    "zh": "山",
+    "pt": "montanha"
+   }
+  },
+  {
+   "paraula": "casa",
+   "tipus": "lloc",
+   "emoji": "🏠",
+   "traduccions": {
+    "es": "casa",
+    "en": "house",
+    "fr": "maison",
+    "ar": "بيت",
+    "uk": "будинок",
+    "ro": "casă",
+    "ru": "дом",
+    "zh": "房子",
+    "pt": "casa"
+   }
+  },
+  {
+   "paraula": "escola",
+   "tipus": "lloc",
+   "emoji": "🏫",
+   "traduccions": {
+    "es": "escuela",
+    "en": "school",
+    "fr": "école",
+    "ar": "مدرسة",
+    "uk": "школа",
+    "ro": "școală",
+    "ru": "школа",
+    "zh": "学校",
+    "pt": "escola"
+   }
+  },
+  {
+   "paraula": "riu",
+   "tipus": "lloc",
+   "emoji": "🏞️",
+   "traduccions": {
+    "es": "río",
+    "en": "river",
+    "fr": "rivière",
+    "ar": "نهر",
+    "uk": "річка",
+    "ro": "râu",
+    "ru": "река",
+    "zh": "河",
+    "pt": "rio"
+   }
+  },
+  {
+   "paraula": "content",
+   "tipus": "emocio",
+   "emoji": "😊",
+   "traduccions": {
+    "es": "contento",
+    "en": "happy",
+    "fr": "content",
+    "ar": "سعيد",
+    "uk": "щасливий",
+    "ro": "fericit",
+    "ru": "счастливый",
+    "zh": "高兴",
+    "pt": "feliz"
+   }
+  },
+  {
+   "paraula": "trist",
+   "tipus": "emocio",
+   "emoji": "😢",
+   "traduccions": {
+    "es": "triste",
+    "en": "sad",
+    "fr": "triste",
+    "ar": "حزين",
+    "uk": "сумний",
+    "ro": "trist",
+    "ru": "грустный",
+    "zh": "难过",
+    "pt": "triste"
+   }
+  },
+  {
+   "paraula": "enfadat",
+   "tipus": "emocio",
+   "emoji": "😠",
+   "traduccions": {
+    "es": "enfadado",
+    "en": "angry",
+    "fr": "fâché",
+    "ar": "غاضب",
+    "uk": "сердитий",
+    "ro": "supărat",
+    "ru": "сердитый",
+    "zh": "生气",
+    "pt": "zangado"
+   }
+  },
+  {
+   "paraula": "espantat",
+   "tipus": "emocio",
+   "emoji": "😨",
+   "traduccions": {
+    "es": "asustado",
+    "en": "scared",
+    "fr": "effrayé",
+    "ar": "خائف",
+    "uk": "наляканий",
+    "ro": "speriat",
+    "ru": "испуганный",
+    "zh": "害怕",
+    "pt": "assustado"
+   }
+  },
+  {
+   "paraula": "poma",
+   "tipus": "cosa",
+   "emoji": "🍎",
+   "traduccions": {
+    "es": "manzana",
+    "en": "apple",
+    "fr": "pomme",
+    "ar": "تفاحة",
+    "uk": "яблуко",
+    "ro": "măr",
+    "ru": "яблоко",
+    "zh": "苹果",
+    "pt": "maçã"
+   }
+  },
+  {
+   "paraula": "pilota",
+   "tipus": "cosa",
+   "emoji": "⚽",
+   "traduccions": {
+    "es": "pelota",
+    "en": "ball",
+    "fr": "ballon",
+    "ar": "كرة",
+    "uk": "м'яч",
+    "ro": "minge",
+    "ru": "мяч",
+    "zh": "球",
+    "pt": "bola"
+   }
+  },
+  {
+   "paraula": "barret",
+   "tipus": "cosa",
+   "emoji": "👒",
+   "traduccions": {
+    "es": "sombrero",
+    "en": "hat",
+    "fr": "chapeau",
+    "ar": "قبعة",
+    "uk": "капелюх",
+    "ro": "pălărie",
+    "ru": "шляпа",
+    "zh": "帽子",
+    "pt": "chapéu"
+   }
+  },
+  {
+   "paraula": "llibre",
+   "tipus": "cosa",
+   "emoji": "📖",
+   "traduccions": {
+    "es": "libro",
+    "en": "book",
+    "fr": "livre",
+    "ar": "كتاب",
+    "uk": "книга",
+    "ro": "carte",
+    "ru": "книга",
+    "zh": "书",
+    "pt": "livro"
+   }
+  },
+  {
+   "paraula": "flor",
+   "tipus": "cosa",
+   "emoji": "🌸",
+   "traduccions": {
+    "es": "flor",
+    "en": "flower",
+    "fr": "fleur",
+    "ar": "زهرة",
+    "uk": "квітка",
+    "ro": "floare",
+    "ru": "цветок",
+    "zh": "花",
+    "pt": "flor"
+   }
+  },
+  {
+   "paraula": "sol",
+   "tipus": "cosa",
+   "emoji": "☀️",
+   "traduccions": {
+    "es": "sol",
+    "en": "sun",
+    "fr": "soleil",
+    "ar": "شمس",
+    "uk": "сонце",
+    "ro": "soare",
+    "ru": "солнце",
+    "zh": "太阳",
+    "pt": "sol"
+   }
+  },
+  {
+   "paraula": "lluna",
+   "tipus": "cosa",
+   "emoji": "🌙",
+   "traduccions": {
+    "es": "luna",
+    "en": "moon",
+    "fr": "lune",
+    "ar": "قمر",
+    "uk": "місяць",
+    "ro": "lună",
+    "ru": "луна",
+    "zh": "月亮",
+    "pt": "lua"
+   }
+  },
+  {
+   "paraula": "arbre",
+   "tipus": "cosa",
+   "emoji": "🌳",
+   "traduccions": {
+    "es": "árbol",
+    "en": "tree",
+    "fr": "arbre",
+    "ar": "شجرة",
+    "uk": "дерево",
+    "ro": "copac",
+    "ru": "дерево",
+    "zh": "树",
+    "pt": "árvore"
+   }
+  },
+  {
+   "paraula": "cotxe",
+   "tipus": "cosa",
+   "emoji": "🚗",
+   "traduccions": {
+    "es": "coche",
+    "en": "car",
+    "fr": "voiture",
+    "ar": "سيارة",
+    "uk": "машина",
+    "ro": "mașină",
+    "ru": "машина",
+    "zh": "汽车",
+    "pt": "carro"
+   }
+  },
+  {
+   "paraula": "vaixell",
+   "tipus": "cosa",
+   "emoji": "⛵",
+   "traduccions": {
+    "es": "barco",
+    "en": "boat",
+    "fr": "bateau",
+    "ar": "قارب",
+    "uk": "човен",
+    "ro": "barcă",
+    "ru": "лодка",
+    "zh": "船",
+    "pt": "barco"
+   }
+  },
+  {
+   "paraula": "tren",
+   "tipus": "cosa",
+   "emoji": "🚆",
+   "traduccions": {
+    "es": "tren",
+    "en": "train",
+    "fr": "train",
+    "ar": "قطار",
+    "uk": "потяг",
+    "ro": "tren",
+    "ru": "поезд",
+    "zh": "火车",
+    "pt": "trem"
+   }
+  },
+  {
+   "paraula": "estrella",
+   "tipus": "cosa",
+   "emoji": "⭐",
+   "traduccions": {
+    "es": "estrella",
+    "en": "star",
+    "fr": "étoile",
+    "ar": "نجمة",
+    "uk": "зірка",
+    "ro": "stea",
+    "ru": "звезда",
+    "zh": "星星",
+    "pt": "estrela"
+   }
+  },
+  {
+   "paraula": "pastís",
+   "tipus": "cosa",
+   "emoji": "🎂",
+   "traduccions": {
+    "es": "pastel",
+    "en": "cake",
+    "fr": "gâteau",
+    "ar": "كعكة",
+    "uk": "торт",
+    "ro": "tort",
+    "ru": "торт",
+    "zh": "蛋糕",
+    "pt": "bolo"
+   }
+  },
+  {
+   "paraula": "llapis",
+   "tipus": "cosa",
+   "emoji": "✏️",
+   "traduccions": {
+    "es": "lápiz",
+    "en": "pencil",
+    "fr": "crayon",
+    "ar": "قلم رصاص",
+    "uk": "олівець",
+    "ro": "creion",
+    "ru": "карандаш",
+    "zh": "铅笔",
+    "pt": "lápis"
+   }
+  },
+  {
+   "paraula": "paraigua",
+   "tipus": "cosa",
+   "emoji": "☂️",
+   "traduccions": {
+    "es": "paraguas",
+    "en": "umbrella",
+    "fr": "parapluie",
+    "ar": "مظلة",
+    "uk": "парасолька",
+    "ro": "umbrelă",
+    "ru": "зонт",
+    "zh": "雨伞",
+    "pt": "guarda-chuva"
+   }
+  },
+  {
+   "paraula": "rellotge",
+   "tipus": "cosa",
+   "emoji": "⏰",
+   "traduccions": {
+    "es": "reloj",
+    "en": "clock",
+    "fr": "horloge",
+    "ar": "ساعة",
+    "uk": "годинник",
+    "ro": "ceas",
+    "ru": "часы",
+    "zh": "钟",
+    "pt": "relógio"
+   }
+  }
+ ]
+}
