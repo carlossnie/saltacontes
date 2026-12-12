@@ -11,7 +11,7 @@ microphone (no gateway, no audio stored) and holds «Mantén premut i llegeix» 
      and on every DOM change of the sentence);
   3. preview 3 («Una vegada era un príncep») returns a longer correct prefix: the cursor and greens advance;
   4. releasing the button, the final `/intent` answer (scripted: only the first words read) controls the feedback
-     (amber marks + «Escolta»), whatever the previews showed.
+     (amber marks + «paraules ambre»), whatever the previews showed.
 Exits 1 with a FAIL line per regression. Does not replace the team trials (#16).
 Needs `pip install playwright && python -m playwright install chromium` (dev only, not in requirements.txt).
 """
@@ -92,12 +92,12 @@ def main() -> int:
                 if sentit is None:
                     route.fulfill(status=502, content_type="application/json", body=json.dumps({"detail": "gateway down"}))
                     return
-                esperat = page.evaluate("[...document.querySelectorAll('#frase span')].map(s => s.textContent.trim()).join(' ')")
+                esperat = page.evaluate("[...document.querySelectorAll('#frase span[data-fase=actual]')].map(s => s.textContent.trim()).join(' ')")
                 route.fulfill(status=200, content_type="application/json",
                               json={**segueix(esperat, sentit), "sentit": sentit})
 
             def final(route):
-                ws = page.evaluate("[...document.querySelectorAll('#frase span')].map(s => s.textContent.trim())")
+                ws = page.evaluate("[...document.querySelectorAll('#frase span[data-fase=actual]')].map(s => s.textContent.trim())")
                 route.fulfill(status=200, content_type="application/json", body=json.dumps({
                     "paraules": [{"text": w, "estat": "ok" if k < 2 else "falta"} for k, w in enumerate(ws)],
                     "encerts": 2, "total": len(ws), "llegida": False, "assistida": False, "sentit": "Una vegada",
@@ -106,9 +106,10 @@ def main() -> int:
             page.route("**/api/llegir/segueix", preview)
             page.route("**/api/llegir/intent", final)
             page.goto(url + "/static/llegir/biblioteca.html")
-            page.wait_for_selector(".llibre")
+            page.wait_for_selector("#graella a.tapa")
             page.get_by_role("link", name=TITLE, exact=False).first.tap()
             page.wait_for_selector("#frase span")
+            page.wait_for_selector(".llibre-cos[data-estat=obert]", timeout=8000)
             page.wait_for_timeout(600)
             page.evaluate(OBSERVER)
             box = page.locator("#llegeix").bounding_box()
@@ -153,8 +154,8 @@ def main() -> int:
                 touch("touchEnd")
             page.wait_for_function("document.querySelector('#frase span.falta')", timeout=5000)
             fin = page.evaluate(SNAP)
-            check(fin["amber"] > 0 and "Escolta" in page.locator("#missatge").inner_text(),
-                  f"final scoring wins over the previews: amber marks and «Escolta» ({fin})")
+            check(fin["amber"] > 0 and "paraules ambre" in page.locator("#missatge").inner_text(),
+                  f"final scoring wins over the previews: amber marks and «paraules ambre» ({fin})")
             shot(page, "recovery-2-final.png")
             br.close()
     finally:
