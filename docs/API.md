@@ -116,6 +116,9 @@ kind (a miss gives the tale's answer, never "wrong"). 400 neither audio nor text
 `{"error"}` ASR down (offer typed mode).
 
 ### Mestre (`mestre`)
+Teacher-only. Alerts and the suggested next step are rule-based (no model) and never reach the child or the family.
+The teacher's classes list (name + code) lives in the teacher's browser (`localStorage.mestre_classes`); the server only
+keys data by class code. Everything below is in memory only, like progress.
 #### `GET /api/mestre/informe?classe=DEMO`
 ```jsonc
 { "classe": "DEMO",
@@ -124,14 +127,36 @@ kind (a miss gives the tale's answer, never "wrong"). 400 neither audio nor text
     "precisio": 0.86,            // correct words / expected words, all attempts (null if none)
     "paraules_aproximades": 4, "avancos_assistits": 1, // subset of matches, assisted advances outside completion counts
     "paraules_encertades": 38, "temps_s": 57.0, "pagines_llegides": 3,  // pages with every sentence read
-    "comprensio": 0.75, "paraules_consultades": ["amics"], "encallades": ["trist"] }],
+    "comprensio": 0.75, "paraules_consultades": ["amics"], "encallades": ["trist"],
+    "pistes": 2, "respostes": 4, "darrera_activitat": 1765500000,  // hints used, quiz answers, epoch s (null if none)
+    "a_la_llista": true,         // on the class roster (case-insensitive); roster pupils with no reading appear too
+    "alertes": ["Coincidència baixa"] }],  // or "Sense lectures", "Comprensió a reforçar", "Molta ajuda"
   "classe_resum": { "alumnes": 1, "pagines_llegides": 3, "temps_s": 57.0, "paraules_consultades": 1,
-    "ppm_global": 40.1, "precisio": 0.86 } }  // rates = mean over children that have one
+    "ppm_global": 40.1, "precisio": 0.86, "comprensio": 0.75,  // rates = mean over children that have one
+    "actius": 1, "amb_alertes": 0,                               // children who read; readers with an alert
+    "paraules_dificils": [{ "paraula": "trist", "n": 3 }],      // most missed content words (no articles)
+    "mes_consultades": [{ "paraula": "amics", "n": 1 }] } }
 ```
+#### `GET /api/mestre/alumne?alumne=Aya&classe=DEMO` → one child's file; 404 if neither read nor on the roster.
+```jsonc
+{ /* …the child's row as above… */
+  "contes": [{ "id": "drac-petit", "titol": "El drac petit", "nivell": 1, "pagines_llegides": 1, "pagines": 4,
+               "intents": 5, "precisio": 0.8 }],             // most recent first
+  "evolucio": [{ "precisio": 0.75, "ppm": 38.0 }],             // last 40 attempts, oldest first
+  "tendencia": { "abans": 0.7, "ara": 0.85, "canvi": 0.15 },   // first vs second half of attempts; null under 4
+  "encerts_comprensio": 3, "encallades_freq": [{ "paraula": "trist", "n": 2 }],
+  "recomanacio": "Llegeix amb seguretat: pot provar un conte del nivell següent.",
+  "valoracio": { "criteris": { "fluidesa": "AN" }, "nota": "…" } }
+```
+#### `GET /api/mestre/llista?classe=DEMO` → `{ "alumnes": ["Aya", …] }`
+#### `POST /api/mestre/llista` (JSON `{ "classe", "alumnes": [nickname, …] }`) → `{ "alumnes": [...] }`
+Replaces the roster (trimmed, no duplicates, ≤ 60).
+#### `POST /api/mestre/valoracio` (JSON `{ "classe", "alumne", "criteris": { criterion: level }, "nota" }`) → `{ "criteris", "nota" }`
+Criteria `fluidesa`, `comprensio`, `vocabulari`, `autonomia`; levels `NA`, `AS`, `AN`, `AE` (Catalan school scale);
+anything else is dropped; note ≤ 1000 chars.
 #### `GET /api/mestre/assignats?classe=DEMO` → `{ "contes": ["drac-petit", …] }`
 #### `POST /api/mestre/assignats` (JSON `{ "classe", "contes": [id, …] }`) → `{ "contes": [...] }`
-Replaces the class's assigned tales (unknown ids dropped, ≤ 50). In memory only, like progress.
-#### `GET /api/mestre/alumne?alumne=Aya&classe=DEMO` → one child's entry as above (without `alumne` wrapper); 404 if unknown.
+Replaces the class's assigned tales (unknown ids dropped, ≤ 50).
 Readers record with `PROGRES.registra_lectura(classe, alumne, conte, frase, res, durada_s)` (`domain/progres.py`).
 
 ### Família (`familia`)
@@ -139,7 +164,7 @@ Read-only view for a parent: the child's nickname + class code show the same rep
 tales read. GET only; never creates a pupil and never returns another child or the class.
 #### `GET /api/familia/informe?alumne=Aya&classe=DEMO`
 ```jsonc
-{ "alumne": "Aya", "classe": "DEMO", /* …same fields as one child in /api/mestre/informe… */
+{ "alumne": "Aya", "classe": "DEMO", /* …same fields as one child in /api/mestre/informe, without `alertes`/`a_la_llista`… */
   "contes": [{ "id": "drac-petit", "titol": "El drac petit", "pagines_llegides": 1, "pagines": 4 }] }
 ```
 404 `{"detail"}` (kind Catalan text) when that nickname has no reading in that class, or either field is empty.

@@ -1,16 +1,20 @@
-// Mestres: class + per-child reading report (fluency, accuracy, time, pages, comprehension, words looked up),
-// printable to paper/PDF with window.print() (print CSS in mestre.css hides the navigation).
+// Espai del mestre: several classes (kept in this browser), the class summary, the roster with alerts, the tales
+// assigned and one child's file (evolution, tales, words, suggested next step, the teacher's NA/AS/AN/AE assessment).
+// Printable to paper/PDF with window.print() (print CSS in mestre.css). Data: docs/API.md#mestre.
 import { $, api, estat, perfil } from "/static/comu/api.js";
 
 const pct = (v) => (v == null ? "—" : `${Math.round(v * 100)} %`);
 const num = (v) => (v == null ? "—" : String(Math.round(v * 10) / 10));
-const minuts = (s) => (s == null ? "—" : s < 60 ? `${Math.round(s)} s` : `${Math.round(s / 6) / 10} min`);
-const llista = (v) => (v && v.length ? v.join(", ") : "—");
-
-const COLS = [["alumne", "Alumne", String], ["pagines_llegides", "Pàgines llegides", num],
-  ["precisio", "Coincidència amb el text", pct], ["ppm_global", "Paraules/minut", num], ["temps_s", "Temps llegint", minuts],
-  ["comprensio", "Comprensió", pct], ["paraules_consultades", "Ha consultat", llista],
-  ["encallades", "Sense coincidència", llista]];
+const minuts = (s) => (!s ? "—" : s < 60 ? `${Math.round(s)} s` : `${Math.round(s / 6) / 10} min`);
+const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const fa = (t) => {
+  if (!t) return "—";
+  const s = Date.now() / 1000 - t;
+  if (s < 90) return "ara mateix";
+  if (s < 3600) return `fa ${Math.round(s / 60)} min`;
+  if (s < 86400) return `fa ${Math.round(s / 3600)} h`;
+  return new Date(t * 1000).toLocaleDateString("ca");
+};
 
 function el(tag, text, cls) {
   const e = document.createElement(tag);
@@ -18,87 +22,530 @@ function el(tag, text, cls) {
   if (cls) e.className = cls;
   return e;
 }
+const avis = (t) => { $("avis").textContent = t || ""; };
 
-function resum(r) {
-  const s = $("resum");
-  s.replaceChildren();
-  if (!r) return;
-  for (const [v, nom] of [[r.alumnes, "alumnes"], [r.pagines_llegides, "pàgines llegides"],
-    [minuts(r.temps_s), "temps llegint"], [r.paraules_consultades, "paraules consultades"],
-    [num(r.ppm_global), "paraules/minut"], [pct(r.precisio), "coincidència amb el text"]]) {
-    const d = el("div");
-    d.append(el("b", v), el("span", nom));
-    s.append(d);
+// ---------- classes (localStorage: the teacher's own list; nothing about children) ----------
+const CLAU = "mestre_classes";
+const neteja = (c) => c.trim().toUpperCase().replace(/\s+/g, "").slice(0, 12);
+function classes() {
+  try { return JSON.parse(localStorage[CLAU] || "[]").filter((c) => c && c.codi); } catch { return []; }
+}
+function desaClasses(llista) { localStorage[CLAU] = JSON.stringify(llista); }
+function afegeixClasse(codi, nom) {
+  const ll = classes();
+  const ja = ll.find((c) => c.codi === codi);
+  if (ja) return ja;
+  const c = { codi, nom: nom || `Classe ${codi}` };
+  desaClasses([...ll, c]);
+  return c;
+}
+const PARAULES = ["DRAC", "LLUNA", "GAT", "SOL", "BOSC", "MAR", "ESTEL", "OCELL", "NUVOL", "PEIX"];
+function codiNou() {
+  const ja = new Set(classes().map((c) => c.codi));
+  for (;;) {
+    const c = PARAULES[Math.floor(Math.random() * PARAULES.length)] + String(Math.floor(Math.random() * 90) + 10);
+    if (!ja.has(c)) return c;
   }
 }
 
-function detall(a) {
-  const d = $("detall");
-  d.replaceChildren(el("h3", `Informe de ${a.alumne}`));
-  const ul = el("ul");
-  for (const [k, nom, f] of COLS.slice(1)) ul.append(el("li", `${nom}: ${f(a[k])}`));
-  ul.append(el("li", `Frases llegides: ${a.frases_llegides} (${a.intents} intents)`));
-  const aprox = a.paraules_aproximades;
-  ul.append(el("li", `Coincidències directes: ${a.paraules_encertades - aprox} · Aproximades: ${aprox}`));
-  ul.append(el("li", `Avanços amb ajuda: ${a.avancos_assistits} (no compten com a frases llegides)`));
-  d.append(ul, el("p", "Les coincidències inclouen aproximacions. El reconeixement pot fallar i no avalua la pronunciació.", "nota"));
-  d.hidden = false;
+let actual = null; // { codi, nom }
+let informe = { alumnes: [], classe_resum: null };
+let ordre = { clau: "alumne", asc: true };
+let fitxaNom = null;
+
+function pintaClasses() {
+  const ul = $("llista-classes");
+  ul.replaceChildren();
+  for (const c of classes()) {
+    const li = el("li");
+    const b = el("button", null, "classe-boto");
+    b.type = "button";
+    b.setAttribute("aria-current", String(c.codi === actual?.codi));
+    b.append(el("span", c.nom, "classe-nom"), el("span", c.codi, "classe-codi"));
+    b.onclick = () => triaClasse(c.codi);
+    li.append(b);
+    ul.append(li);
+  }
 }
 
+async function triaClasse(codi) {
+  actual = classes().find((c) => c.codi === codi) || afegeixClasse(codi);
+  localStorage.mestre_actual = actual.codi;
+  const u = new URL(location.href);
+  u.searchParams.set("classe", actual.codi);
+  history.replaceState(null, "", u);
+  $("nom-classe").textContent = actual.nom;
+  $("codi").textContent = actual.codi;
+  document.title = `${actual.nom} · Espai del mestre`;
+  pintaClasses();
+  tancaFitxa();
+  totsAssignats = null;
+  await Promise.all([carrega(), carregaAssignats()]);
+}
+
+$("nova-classe").onclick = () => {
+  $("form-nova").hidden = false;
+  $("nova-classe").hidden = true;
+  $("nova-codi").value = codiNou();
+  $("nova-nom").focus();
+};
+$("cancel-nova").onclick = () => { $("form-nova").hidden = true; $("nova-classe").hidden = false; };
+$("form-nova").onsubmit = (e) => {
+  e.preventDefault();
+  const codi = neteja($("nova-codi").value);
+  if (!codi) return;
+  const c = afegeixClasse(codi, $("nova-nom").value.trim());
+  $("form-nova").reset();
+  $("form-nova").hidden = true;
+  $("nova-classe").hidden = false;
+  triaClasse(c.codi);
+};
+$("canvia-nom").onclick = () => {
+  $("form-nom").hidden = false;
+  $("input-nom").value = actual.nom;
+  $("input-nom").focus();
+};
+$("form-nom").onsubmit = (e) => {
+  e.preventDefault();
+  const nom = $("input-nom").value.trim();
+  if (nom) {
+    desaClasses(classes().map((c) => (c.codi === actual.codi ? { ...c, nom } : c)));
+    actual.nom = nom;
+    $("nom-classe").textContent = nom;
+    pintaClasses();
+  }
+  $("form-nom").hidden = true;
+};
+$("treu-classe").onclick = () => {
+  if (!confirm(`Treure «${actual.nom}» de la teva llista? Les lectures no s'esborren: pots tornar-la a afegir amb el codi ${actual.codi}.`)) return;
+  const resta = classes().filter((c) => c.codi !== actual.codi);
+  desaClasses(resta);
+  triaClasse(resta[0]?.codi || afegeixClasse(perfil().classe).codi);
+};
+async function copia(text, ok) {
+  try { await navigator.clipboard.writeText(text); avis(ok); } catch { avis(text); }
+}
+$("copia-codi").onclick = () => copia(actual.codi, `Codi ${actual.codi} copiat.`);
+$("copia-enllac").onclick = () => copia(`${location.origin}/static/entrar/index.html?classe=${encodeURIComponent(actual.codi)}`,
+  "Enllaç copiat: l'alumnat només haurà d'escriure el seu sobrenom.");
+
+// ---------- tabs ----------
+function mostraPanell(id) {
+  for (const t of document.querySelectorAll('[role="tab"]')) {
+    const si = t.dataset.panell === id;
+    t.setAttribute("aria-selected", String(si));
+    t.tabIndex = si ? 0 : -1;
+    $(t.dataset.panell).hidden = !si;
+  }
+  $("p-fitxa").hidden = true;
+  fitxaNom = null;
+}
+for (const t of document.querySelectorAll('[role="tab"]')) {
+  t.onclick = () => mostraPanell(t.dataset.panell);
+  t.onkeydown = (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    const n = tabs[(tabs.indexOf(t) + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+    n.focus();
+    mostraPanell(n.dataset.panell);
+  };
+}
+const panellActiu = () => document.querySelector('[role="tab"][aria-selected="true"]')?.dataset.panell;
+
+// ---------- class report ----------
+async function carrega() {
+  const codi = actual.codi;
+  const r = await api(`/api/mestre/informe?${new URLSearchParams({ classe: codi })}`);
+  if (codi !== actual.codi) return;
+  if (!r.ok) { avis(r.error); return; }
+  informe = r.data;
+  $("n-alumnes").textContent = informe.alumnes.length || "";
+  pintaResum();
+  pintaTaula();
+}
+
+function kpi(cont, valor, nom, to, ajuda) {
+  const d = el("div", null, `kpi ${to || ""}`);
+  d.append(el("b", valor), el("span", nom));
+  if (ajuda) d.title = ajuda;
+  cont.append(d);
+}
+
+function xips(cont, llista, buit) {
+  cont.replaceChildren();
+  if (!llista.length) { cont.append(el("span", buit, "nota")); return; }
+  for (const x of llista) {
+    const s = el("span", typeof x === "string" ? x : x.paraula, "xip");
+    if (x.n > 1) s.append(el("small", ` ×${x.n}`));
+    cont.append(s);
+  }
+}
+
+function pintaResum() {
+  const r = informe.classe_resum;
+  const k = $("kpis");
+  k.replaceChildren();
+  kpi(k, `${r.actius}/${r.alumnes}`, "alumnes han llegit", "girasol");
+  kpi(k, r.pagines_llegides, "pàgines llegides", "salvia");
+  kpi(k, pct(r.precisio), "coincidència amb el text", "malva", "Mitjana dels alumnes que han llegit");
+  kpi(k, pct(r.comprensio), "comprensió (jocs)", "salvia");
+  kpi(k, num(r.ppm_global), "paraules/minut", "girasol");
+  kpi(k, minuts(r.temps_s), "temps llegint", "malva");
+
+  const at = $("atencio");
+  at.replaceChildren();
+  const amb = informe.alumnes.filter((a) => a.alertes.length);
+  if (!amb.length) at.append(el("li", informe.alumnes.length ? "Cap alerta ara mateix. 🌟" : "Encara no hi ha alumnes.", "nota"));
+  for (const a of amb.sort((x, y) => Number(!!y.intents) - Number(!!x.intents))) {
+    const li = el("li");
+    const b = el("button", a.alumne, "nom-enllac");
+    b.type = "button";
+    b.onclick = () => obreFitxa(a.alumne);
+    li.append(b);
+    for (const t of a.alertes) li.append(el("span", t, `xip ${a.intents ? "alerta" : "suau"}`));
+    at.append(li);
+  }
+  xips($("dificils"), r.paraules_dificils, "Encara cap.");
+  xips($("consultades"), r.mes_consultades, "Encara cap.");
+
+  const br = $("barres");
+  br.replaceChildren();
+  const amb_p = informe.alumnes.filter((a) => a.precisio != null).sort((x, y) => y.precisio - x.precisio);
+  if (!amb_p.length) br.append(el("p", "Quan els alumnes llegeixin, aquí veuràs com ho fa cadascú.", "nota"));
+  for (const a of amb_p) {
+    const fila = el("button", null, "barra-fila");
+    fila.type = "button";
+    fila.onclick = () => obreFitxa(a.alumne);
+    const pista = el("span", null, "barra-pista");
+    const ple = el("span", null, `barra-ple ${a.precisio < 0.6 ? "baix" : a.precisio < 0.85 ? "mig" : "alt"}`);
+    ple.style.width = `${Math.round(a.precisio * 100)}%`;
+    pista.append(ple);
+    fila.append(el("span", a.alumne, "barra-nom"), pista, el("span", pct(a.precisio), "barra-valor"));
+    br.append(fila);
+  }
+}
+
+const COLS = [
+  ["alumne", "Alumne"], ["estat", "Estat"], ["pagines_llegides", "Pàgines"], ["precisio", "Coincidència"],
+  ["ppm_global", "Paraules/min"], ["comprensio", "Comprensió"], ["paraules_consultades", "Consultes"],
+  ["darrera_activitat", "Darrera"],
+];
+const valorOrdre = (a, k) => (k === "alumne" ? norm(a.alumne) : k === "estat" ? -a.alertes.length
+  : k === "paraules_consultades" ? a.paraules_consultades.length : a[k] ?? -1);
+
+function filtrats() {
+  const q = norm($("cerca").value);
+  const f = $("filtre").value;
+  return informe.alumnes.filter((a) => (!q || norm(a.alumne).includes(q))
+    && (f === "tots" || (f === "atencio" && a.alertes.length && a.intents) || (f === "sense" && !a.intents)
+      || (f === "be" && !a.alertes.length)));
+}
+function ordenats(ll) {
+  const { clau, asc } = ordre;
+  return [...ll].sort((x, y) => {
+    const a = valorOrdre(x, clau), b = valorOrdre(y, clau);
+    return (a < b ? -1 : a > b ? 1 : 0) * (asc ? 1 : -1);
+  });
+}
+
+function mesura(v) {
+  const s = el("span", null, "mesura");
+  if (v == null) { s.textContent = "—"; return s; }
+  const b = el("span", null, "mesura-barra");
+  const p = el("span", null, v < 0.6 ? "baix" : v < 0.85 ? "mig" : "alt");
+  p.style.width = `${Math.round(v * 100)}%`;
+  b.append(p);
+  s.append(b, el("span", pct(v)));
+  return s;
+}
+
+function pintaTaula() {
+  const t = $("informe");
+  t.replaceChildren();
+  const llista = ordenats(filtrats());
+  $("buit").hidden = informe.alumnes.length > 0;
+  t.hidden = !informe.alumnes.length;
+  const cap = t.createTHead().insertRow();
+  for (const [k, nom] of COLS) {
+    const th = el("th");
+    th.scope = "col";
+    const b = el("button", nom, "ordena");
+    b.type = "button";
+    if (ordre.clau === k) th.setAttribute("aria-sort", ordre.asc ? "ascending" : "descending");
+    b.onclick = () => { ordre = { clau: k, asc: ordre.clau === k ? !ordre.asc : k === "alumne" }; pintaTaula(); };
+    th.append(b);
+    cap.append(th);
+  }
+  cap.append(el("th"));
+  const cos = t.createTBody();
+  for (const a of llista) {
+    const r = cos.insertRow();
+    const cel = (nom, contingut) => {
+      const c = r.insertCell();
+      c.dataset.etiqueta = nom;
+      if (contingut instanceof Node) c.append(contingut); else c.textContent = contingut;
+      return c;
+    };
+    const nom = el("button", a.alumne, "nom-enllac");
+    nom.type = "button";
+    nom.onclick = () => obreFitxa(a.alumne);
+    cel("Alumne", nom);
+    const est = el("span", null, "xips");
+    if (!a.alertes.length) est.append(el("span", "Bé", "xip be"));
+    for (const x of a.alertes) est.append(el("span", x, `xip ${a.intents ? "alerta" : "suau"}`));
+    if (!a.a_la_llista) est.append(el("span", "Fora de llista", "xip suau"));
+    cel("Estat", est);
+    cel("Pàgines", String(a.pagines_llegides));
+    cel("Coincidència", mesura(a.precisio));
+    cel("Paraules/min", num(a.ppm_global));
+    cel("Comprensió", pct(a.comprensio));
+    cel("Consultes", String(a.paraules_consultades.length));
+    cel("Darrera", fa(a.darrera_activitat));
+    const acc = r.insertCell();
+    acc.className = "no-imprimir";
+    if (a.a_la_llista) {
+      const x = el("button", "Treu", "boto-text petit");
+      x.type = "button";
+      x.title = `Treu ${a.alumne} de la llista de la classe`;
+      x.onclick = () => treuAlumne(a.alumne);
+      acc.append(x);
+    } else if (a.intents) {
+      const x = el("button", "Afegeix", "boto-text petit");
+      x.type = "button";
+      x.onclick = () => posaLlista([...(llistaActual()), a.alumne]);
+      acc.append(x);
+    }
+  }
+}
+
+const llistaActual = () => informe.alumnes.filter((a) => a.a_la_llista).map((a) => a.alumne);
+async function posaLlista(noms) {
+  const r = await api("/api/mestre/llista", { json: { classe: actual.codi, alumnes: noms } });
+  if (!r.ok) { avis(r.error); return; }
+  await carrega();
+}
+async function treuAlumne(nom) {
+  if (!confirm(`Treure ${nom} de la llista? Si ja ha llegit, les lectures es mantenen.`)) return;
+  await posaLlista(llistaActual().filter((n) => n !== nom));
+}
+$("form-afegeix").onsubmit = async (e) => {
+  e.preventDefault();
+  const nous = $("nous").value.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);
+  if (!nous.length) return;
+  await posaLlista([...llistaActual(), ...nous]);
+  $("nous").value = "";
+  avis(nous.length === 1 ? `${nous[0]} afegit a la classe.` : `${nous.length} alumnes afegits a la classe.`);
+};
+$("cerca").oninput = pintaTaula;
+$("filtre").onchange = pintaTaula;
+
+// ---------- CSV ----------
+$("csv").onclick = () => {
+  const cap = ["Alumne", "A la llista", "Alertes", "Frases llegides", "Pàgines llegides", "Intents", "Coincidència %",
+    "Paraules/minut", "Comprensió %", "Temps (s)", "Paraules consultades", "On s'encalla"];
+  const files = informe.alumnes.map((a) => [a.alumne, a.a_la_llista ? "sí" : "no", a.alertes.join(" / "),
+    a.frases_llegides, a.pagines_llegides, a.intents, a.precisio == null ? "" : Math.round(a.precisio * 100),
+    a.ppm_global ?? "", a.comprensio == null ? "" : Math.round(a.comprensio * 100), a.temps_s,
+    a.paraules_consultades.join(" "), a.encallades.join(" ")]);
+  const csv = [cap, ...files].map((f) => f.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(";")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `saltacontes-${actual.codi}-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+// ---------- one child's file ----------
+const CRITERIS = [["fluidesa", "Fluïdesa lectora"], ["comprensio", "Comprensió"], ["vocabulari", "Vocabulari"],
+  ["autonomia", "Autonomia i ganes"]];
+const NIVELLS = [["NA", "No assolit"], ["AS", "Satisfactori"], ["AN", "Notable"], ["AE", "Excel·lent"]];
+
+function grafic(evolucio) {
+  const cont = $("grafic");
+  cont.replaceChildren();
+  const punts = evolucio.map((e, i) => ({ i, v: e.precisio })).filter((p) => p.v != null);
+  if (punts.length < 2) { cont.append(el("p", "Calen almenys dues lectures per veure l'evolució.", "nota")); return; }
+  const W = 520, H = 190, ml = 40, mr = 12, mt = 12, mb = 26;
+  const NS = "http://www.w3.org/2000/svg";
+  const s = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img",
+    "aria-label": `Coincidència a les darreres ${punts.length} lectures: de ${pct(punts[0].v)} a ${pct(punts.at(-1).v)}` });
+  const x = (i) => ml + (i / Math.max(1, evolucio.length - 1)) * (W - ml - mr);
+  const y = (v) => mt + (1 - v) * (H - mt - mb);
+  for (const v of [0, 0.5, 0.75, 1]) {
+    svg.append(s("line", { x1: ml, x2: W - mr, y1: y(v), y2: y(v), class: v === 0 ? "eix" : "guia" }));
+    const t = s("text", { x: ml - 6, y: y(v) + 4, "text-anchor": "end", class: "eix-text" });
+    t.textContent = `${v * 100}%`;
+    svg.append(t);
+  }
+  const tx = s("text", { x: (W + ml) / 2, y: H - 4, "text-anchor": "middle", class: "eix-text" });
+  tx.textContent = "lectures, de la més antiga a la més recent";
+  svg.append(tx);
+  const d = punts.map((p, k) => `${k ? "L" : "M"}${x(p.i).toFixed(1)} ${y(p.v).toFixed(1)}`).join(" ");
+  svg.append(s("path", { d: `${d} L${x(punts.at(-1).i)} ${y(0)} L${x(punts[0].i)} ${y(0)} Z`, class: "area" }));
+  svg.append(s("path", { d, class: "linia" }));
+  for (const p of punts) {
+    const c = s("circle", { cx: x(p.i), cy: y(p.v), r: 3.5, class: "punt" });
+    const t = s("title");
+    t.textContent = `Lectura ${p.i + 1}: ${pct(p.v)}`;
+    c.append(t);
+    svg.append(c);
+  }
+  cont.append(svg);
+}
+
+function pintaFitxa(a) {
+  $("fitxa-inicial").textContent = a.alumne.slice(0, 1).toUpperCase();
+  $("fitxa-nom").textContent = a.alumne;
+  $("fitxa-sub").textContent = `${actual.nom} · codi ${actual.codi} · darrera activitat: ${fa(a.darrera_activitat)}`;
+  const al = $("fitxa-alertes");
+  al.replaceChildren();
+  if (!a.alertes.length) al.append(el("span", "Sense alertes", "xip be"));
+  for (const t of a.alertes) al.append(el("span", t, `xip ${a.intents ? "alerta" : "suau"}`));
+
+  const k = $("fitxa-kpis");
+  k.replaceChildren();
+  kpi(k, String(a.pagines_llegides), "pàgines llegides", "girasol");
+  kpi(k, `${a.frases_llegides}`, `frases llegides (${a.intents} intents)`, "salvia");
+  kpi(k, pct(a.precisio), "coincidència amb el text", "malva",
+    `Directes: ${a.paraules_encertades - a.paraules_aproximades} · aproximades: ${a.paraules_aproximades}`);
+  kpi(k, num(a.ppm_global), "paraules/minut", "girasol");
+  kpi(k, pct(a.comprensio), a.respostes ? `comprensió (${a.encerts_comprensio}/${a.respostes} preguntes)` : "comprensió", "salvia");
+  kpi(k, String(a.pistes), "ajudes en la seva llengua", "malva");
+  kpi(k, String(a.avancos_assistits), "avanços amb ajuda", "girasol", "No compten com a frases llegides");
+  kpi(k, minuts(a.temps_s), "temps llegint", "salvia");
+
+  $("fitxa-recomanacio").textContent = a.recomanacio;
+  const tnd = a.tendencia;
+  $("fitxa-tendencia").textContent = !tnd ? "" : tnd.canvi > 0.04
+    ? `Millora: de ${pct(tnd.abans)} a ${pct(tnd.ara)} entre la primera i la segona meitat de les lectures.`
+    : tnd.canvi < -0.04 ? `Baixa una mica: de ${pct(tnd.abans)} a ${pct(tnd.ara)}. Potser els contes són més difícils?`
+      : `Estable al voltant de ${pct(tnd.ara)}.`;
+  grafic(a.evolucio);
+  xips($("fitxa-encallades"), a.encallades_freq, "Cap paraula de moment.");
+  xips($("fitxa-consultades"), a.paraules_consultades, "No n'ha consultat cap.");
+
+  const t = $("fitxa-contes");
+  t.replaceChildren();
+  if (!a.contes.length) {
+    t.createTBody().insertRow().insertCell().textContent = "Encara no ha llegit cap conte.";
+  } else {
+    const cap = t.createTHead().insertRow();
+    for (const n of ["Conte", "Pàgines", "Intents", "Coincidència"]) cap.append(el("th", n));
+    const cos = t.createTBody();
+    for (const c of a.contes) {
+      const r = cos.insertRow();
+      const td = r.insertCell();
+      td.dataset.etiqueta = "Conte";
+      const img = document.createElement("img");
+      img.className = "conte-mini";
+      img.src = `/static/comu/portades/${c.id}.webp`;
+      img.alt = "";
+      img.loading = "lazy";
+      td.append(img, el("span", c.titol));
+      td.className = "conte-cel";
+      const pag = r.insertCell();
+      pag.dataset.etiqueta = "Pàgines";
+      pag.textContent = `${c.pagines_llegides} de ${c.pagines}`;
+      const it = r.insertCell();
+      it.dataset.etiqueta = "Intents";
+      it.textContent = String(c.intents);
+      const pr = r.insertCell();
+      pr.dataset.etiqueta = "Coincidència";
+      pr.append(mesura(c.precisio));
+    }
+  }
+
+  const cr = $("criteris");
+  cr.replaceChildren();
+  for (const [clau, nom] of CRITERIS) {
+    const fs = el("fieldset", null, "criteri");
+    fs.append(el("legend", nom));
+    const grup = el("div", null, "segments");
+    for (const [n, desc] of NIVELLS) {
+      const lab = el("label", null, `segment n-${n}`);
+      lab.title = desc;
+      const r = el("input");
+      r.type = "radio";
+      r.name = `c-${clau}`;
+      r.value = n;
+      r.checked = a.valoracio.criteris[clau] === n;
+      lab.append(r, el("span", n));
+      grup.append(lab);
+    }
+    fs.append(grup);
+    cr.append(fs);
+  }
+  $("nota-mestre").value = a.valoracio.nota || "";
+  $("valoracio-estat").textContent = "";
+}
+
+async function obreFitxa(nom) {
+  const r = await api(`/api/mestre/alumne?${new URLSearchParams({ alumne: nom, classe: actual.codi })}`);
+  if (!r.ok) { avis(r.error); return; }
+  fitxaNom = nom;
+  for (const p of ["p-resum", "p-alumnes", "p-contes"]) $(p).hidden = true;
+  $("p-fitxa").hidden = false;
+  pintaFitxa(r.data);
+  const ll = ordenats(filtrats()).map((a) => a.alumne);
+  const i = ll.indexOf(nom);
+  $("anterior").disabled = i <= 0;
+  $("seguent").disabled = i < 0 || i >= ll.length - 1;
+  $("anterior").onclick = () => obreFitxa(ll[i - 1]);
+  $("seguent").onclick = () => obreFitxa(ll[i + 1]);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function tancaFitxa() {
+  if (!$("p-fitxa").hidden) mostraPanell(panellActiu() || "p-resum");
+}
+$("torna").onclick = tancaFitxa;
+$("imprimeix-fitxa").onclick = () => window.print();
+$("form-valoracio").onsubmit = async (e) => {
+  e.preventDefault();
+  const criteris = {};
+  for (const [clau] of CRITERIS) {
+    const v = document.querySelector(`input[name="c-${clau}"]:checked`);
+    if (v) criteris[clau] = v.value;
+  }
+  const r = await api("/api/mestre/valoracio", { json: { classe: actual.codi, alumne: fitxaNom, criteris,
+    nota: $("nota-mestre").value } });
+  $("valoracio-estat").textContent = r.ok ? `Desat ${new Date().toLocaleTimeString("ca", { hour: "2-digit", minute: "2-digit" })}.` : r.error;
+};
+
+// ---------- assigned tales ----------
 let totsContes = null;
-let assignatsIds = [];
+let totsAssignats = null;
 let assignatsSeq = 0;
-let filtreContes = "";
-let classeActual = "DEMO";
 
-const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-
-function textAssignats(classe, n) {
-  if (!n) return `Cap conte assignat a la classe ${classe}.`;
-  return n === 1 ? `1 conte assignat a la classe ${classe}.` : `${n} contes assignats a la classe ${classe}.`;
+function textAssignats(n) {
+  if (!n) return "Cap conte assignat a aquesta classe.";
+  return n === 1 ? "1 conte assignat a aquesta classe." : `${n} contes assignats a aquesta classe.`;
 }
 
-function pintaContes(classe) {
-  classeActual = classe;
+function pintaContes() {
   const ul = $("llista-contes");
   ul.replaceChildren();
-  const marcats = new Set(assignatsIds);
-  const q = norm(filtreContes);
-  const base = (totsContes || []).filter((c) => !q || norm(`${c.titol} ${c.autor || ""} ${c.nivell_etiqueta || ""}`).includes(q));
-  base.sort((a, b) => (Number(marcats.has(b.id)) - Number(marcats.has(a.id))));
+  const marcats = new Set(totsAssignats || []);
+  const q = norm($("cerca-contes").value);
+  const nivell = $("nivell-contes").value;
+  const nomes = $("nomes-assignats").checked;
+  const base = (totsContes || []).filter((c) => (!q || norm(`${c.titol} ${c.autor || ""} ${c.nivell_etiqueta || ""}`).includes(q))
+    && (!nivell || c.nivell_etiqueta === nivell) && (!nomes || marcats.has(c.id)));
+  base.sort((a, b) => Number(marcats.has(b.id)) - Number(marcats.has(a.id)));
   const frag = document.createDocumentFragment();
-  for (const c of base) {
+  for (const c of base.slice(0, 120)) {
     const li = el("li");
     const lab = el("label", null, "conte-opcio");
     const chk = el("input");
     chk.type = "checkbox";
     chk.value = c.id;
     chk.checked = marcats.has(c.id);
-    chk.onchange = async () => {
-      const abans = [...assignatsIds];
-      const seg = chk.checked
-        ? (assignatsIds.includes(c.id) ? assignatsIds : [...assignatsIds, c.id])
-        : assignatsIds.filter((x) => x !== c.id);
-      assignatsIds = seg;
-      const seq = ++assignatsSeq;
-      const r = await api("/api/mestre/assignats", { json: { classe, contes: seg } });
-      if (seq !== assignatsSeq) return;
-      if (!r.ok) {
-        chk.checked = !chk.checked;
-        assignatsIds = abans;
-        $("assignats-estat").textContent = r.error;
-        return;
-      }
-      assignatsIds = r.data?.contes || seg;
-      $("assignats-estat").textContent = `Desat · ${textAssignats(classe, assignatsIds.length)}`;
-    };
+    chk.onchange = () => canviaAssignat(c.id, chk);
     const img = document.createElement("img");
     img.className = "conte-mini";
     img.src = c.portada || `/static/comu/portades/${c.id}.webp`;
     img.alt = "";
     img.loading = "lazy";
-    img.width = 45;
-    img.height = 45;
     const info = el("span", null, "conte-info");
     const meta = el("span", null, "conte-meta");
     meta.append(el("span", c.nivell_etiqueta || `Nivell ${c.nivell}`, "etiqueta"), el("span", `${c.pagines} pàg.`));
@@ -108,61 +555,60 @@ function pintaContes(classe) {
     frag.append(li);
   }
   ul.append(frag);
-  $("assignats-estat").textContent = textAssignats(classe, assignatsIds.length);
+  if (base.length > 120) ul.append(el("li", `I ${base.length - 120} més: afina la cerca.`, "nota"));
+  $("assignats-estat").textContent = textAssignats(marcats.size);
+  $("n-contes").textContent = marcats.size || "";
 }
 
-async function carregaAssignats(classe) {
+async function canviaAssignat(id, chk) {
+  const abans = [...totsAssignats];
+  const seg = chk.checked ? [...new Set([...totsAssignats, id])] : totsAssignats.filter((x) => x !== id);
+  totsAssignats = seg;
+  const seq = ++assignatsSeq;
+  const r = await api("/api/mestre/assignats", { json: { classe: actual.codi, contes: seg } });
+  if (seq !== assignatsSeq) return;
+  if (!r.ok) { chk.checked = !chk.checked; totsAssignats = abans; $("assignats-estat").textContent = r.error; return; }
+  totsAssignats = r.data?.contes || seg;
+  $("n-contes").textContent = totsAssignats.length || "";
+  $("assignats-estat").textContent = `Desat · ${textAssignats(totsAssignats.length)}`;
+}
+
+async function carregaAssignats() {
+  const codi = actual.codi;
   const [rc, ra] = await Promise.all([
     totsContes ? Promise.resolve({ ok: true, data: { contes: totsContes } }) : api("/api/llegir/contes"),
-    api(`/api/mestre/assignats?${new URLSearchParams({ classe })}`),
+    api(`/api/mestre/assignats?${new URLSearchParams({ classe: codi })}`),
   ]);
+  if (codi !== actual.codi) return;
   if (!rc.ok) { $("assignats-estat").textContent = rc.error; return; }
-  totsContes = rc.data?.contes || [];
-  if (!ra.ok) { $("assignats-estat").textContent = ra.error; return; }
-  assignatsIds = ra.data?.contes || [];
-  pintaContes(classe);
-}
-
-async function informe() {
-  const classe = $("classe").value.trim() || perfil().classe;
-  $("classe").value = classe;
-  const [{ data }] = await Promise.all([
-    api(`/api/mestre/informe?${new URLSearchParams({ classe })}`),
-    carregaAssignats(classe),
-  ]);
-  const alumnes = (data && data.alumnes) || [];
-  $("titol").textContent = `Informe de lectura · classe ${classe}`;
-  resum(alumnes.length ? data.classe_resum : null);
-  $("buit").hidden = alumnes.length > 0;
-  $("detall").hidden = true;
-  const t = $("informe");
-  t.replaceChildren();
-  t.hidden = !alumnes.length;
-  const cap = t.createTHead().insertRow();
-  for (const [, nom] of COLS) cap.append(el("th", nom));
-  const cos = t.createTBody();
-  for (const a of alumnes) {
-    const r = cos.insertRow();
-    COLS.forEach(([k, nom, f], i) => {
-      const c = r.insertCell();
-      c.dataset.etiqueta = nom;
-      if (i === 0) {
-        const l = el("a", a.alumne);
-        l.tabIndex = 0;
-        l.onclick = async () => {
-          const { ok, data: x } = await api(`/api/mestre/alumne?${new URLSearchParams({ alumne: a.alumne, classe })}`);
-          if (ok) { t.querySelectorAll("tr").forEach((q) => q.classList.remove("triat")); r.classList.add("triat"); detall(x); }
-        };
-        l.onkeydown = (e) => { if (e.key === "Enter") l.onclick(); };
-        c.append(l);
-      } else c.textContent = f(a[k]);
-    });
+  if (!totsContes) {
+    totsContes = rc.data?.contes || [];
+    const nivells = [...new Set(totsContes.map((c) => c.nivell_etiqueta).filter(Boolean))].sort();
+    for (const n of nivells) $("nivell-contes").add(new Option(n, n));
   }
+  if (!ra.ok) { $("assignats-estat").textContent = ra.error; return; }
+  totsAssignats = ra.data?.contes || [];
+  pintaContes();
 }
+$("cerca-contes").oninput = pintaContes;
+$("nivell-contes").onchange = pintaContes;
+$("nomes-assignats").onchange = pintaContes;
 
-$("classe").value = perfil().classe;
-$("form").onsubmit = (e) => { e.preventDefault(); informe(); };
+// ---------- refresh, print ----------
+let rellotge = null;
+$("auto").onchange = () => {
+  clearInterval(rellotge);
+  localStorage.mestre_auto = $("auto").checked ? "1" : "";
+  if ($("auto").checked) rellotge = setInterval(() => { if (!document.hidden && $("p-fitxa").hidden) carrega(); }, 20000);
+};
+$("actualitza").onclick = async () => { await carrega(); if (fitxaNom) obreFitxa(fitxaNom); avis("Dades actualitzades."); };
 $("imprimeix").onclick = () => window.print();
-$("cerca-contes").oninput = (e) => { filtreContes = e.target.value; pintaContes(classeActual); };
-informe();
+
+// ---------- start ----------
+const inicial = neteja(new URLSearchParams(location.search).get("classe") || "");
+if (!classes().length) afegeixClasse(neteja(perfil().classe) || "DEMO", perfil().classe === "DEMO" ? "Classe de demostració" : "");
+if (inicial) afegeixClasse(inicial);
+$("auto").checked = localStorage.mestre_auto === "1";
+$("auto").onchange();
+triaClasse(inicial || localStorage.mestre_actual || classes()[0].codi);
 estat($("estat"));

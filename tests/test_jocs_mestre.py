@@ -58,3 +58,29 @@ def test_ppm_global_maths():
     a.registra_lectura("x", 1, {"encerts": 3, "total": 4, "llegida": True, "paraules": []}, 6.0)
     r = a.resum()
     assert r["ppm_global"] == 30.0 and r["precisio"] == 0.75 and r["temps_s"] == 12.0
+
+
+def test_roster_alerts_and_individual_assessment():
+    from app.domain.alineacio import alinea
+    from app.domain.progres import PROGRES
+    l = client.post("/api/mestre/llista", json={"classe": "t10", "alumnes": ["Aya", " Biel ", "aya2", "Biel", ""]}).json()
+    assert l["alumnes"] == ["Aya", "Biel", "aya2"]
+    for i in range(4):
+        PROGRES.registra_lectura("t10", "aya", C, i, alinea("el drac vola alt", "el gat"), 4.0)  # any case
+    inf = client.get("/api/mestre/informe", params={"classe": "t10"}).json()
+    noms = [a["alumne"] for a in inf["alumnes"]]
+    assert noms == ["aya", "aya2", "Biel"]
+    aya = inf["alumnes"][0]
+    assert aya["a_la_llista"] and "Coincidència baixa" in aya["alertes"]
+    assert inf["alumnes"][2]["alertes"] == ["Sense lectures"]
+    res = inf["classe_resum"]
+    assert res["actius"] == 1 and res["amb_alertes"] == 1 and res["paraules_dificils"][0]["n"] == 4
+    one = client.get("/api/mestre/alumne", params={"alumne": "aya", "classe": "t10"}).json()
+    assert one["contes"][0]["id"] == C and one["contes"][0]["intents"] == 4 and len(one["evolucio"]) == 4
+    assert one["tendencia"]["canvi"] == 0 and one["recomanacio"] and one["valoracio"] == {"criteris": {}, "nota": ""}
+    assert client.get("/api/mestre/alumne", params={"alumne": "Biel", "classe": "t10"}).json()["intents"] == 0
+    v = client.post("/api/mestre/valoracio", json={"classe": "t10", "alumne": "aya", "nota": " Molt atenta ",
+                                                   "criteris": {"fluidesa": "AS", "comprensio": "XX", "altre": "AE"}}).json()
+    assert v == {"criteris": {"fluidesa": "AS"}, "nota": "Molt atenta"}
+    one = client.get("/api/mestre/alumne", params={"alumne": "aya", "classe": "t10"}).json()
+    assert one["valoracio"]["criteris"] == {"fluidesa": "AS"}
