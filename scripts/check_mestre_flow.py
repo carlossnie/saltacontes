@@ -110,9 +110,26 @@ def run(page, context, url, classe, progress, classroom_create, mobile):
     expect(page.locator("html")).to_have_attribute("data-tema", before)
     page.evaluate("localStorage.removeItem('saltacontes.ajustos')")
 
+    # copy-code icon: tick after a copy, stays while the code is the same
+    context.grant_permissions(["clipboard-read", "clipboard-write"])
+    expect(page.locator("#copia-codi .ico-copia")).to_be_visible()
+    page.locator("#copia-codi").click()
+    expect(page.locator("#copia-codi .ico-fet")).to_be_visible()
+    expect(page.locator("#copia-codi .ico-copia")).to_be_hidden()
+    expect(page.locator("#avis")).to_have_text("")  # no visible confirmation text
+    # nothing from the screen-reader live region shows on screen
+    assert page.evaluate("""() => [...document.querySelectorAll('[aria-live]')].every(e =>
+        e.id === 'avis' || e.id === 'estat' || e.id === 'cr-estat' || e.id === 'valoracio-estat' || e.getBoundingClientRect().width <= 1)""")
+
+    expect(page.locator("#mostra-afegeix")).to_have_attribute("aria-expanded", "false")
     page.locator("#mostra-afegeix").click()
+    expect(page.locator("#mostra-afegeix")).to_have_attribute("aria-expanded", "true")
     page.locator("#nous").fill("Aya, Biel")
     page.locator("#form-afegeix button").click()
+    # transient status fades out by itself
+    expect(page.locator("#avis")).to_have_text("2 alumnes afegits a la classe.")
+    expect(page.locator("#avis")).to_have_text("", timeout=9000)
+    expect(page.get_by_role("button", name="Treu Aya de la llista")).to_be_visible()
     expect(page.get_by_role("button", name="Aya", exact=True)).to_be_visible()
     expect(page.get_by_role("button", name="Biel", exact=True)).to_be_visible()
     page.get_by_label("Grup de Aya").select_option("__nou")
