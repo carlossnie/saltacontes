@@ -1,10 +1,20 @@
 """Walk the Saturday demo through public HTTP routes with local mock models."""
+import sys
+import time
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app.core.models import ModelError
 from app.core.models.mock import silence_wav
 from app.main import app, ctx
+
+_SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+if str(_SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS))
+
+import check_demo_smoke  # noqa: E402
 
 
 @pytest.mark.parametrize("gateway_down", [False, True], ids=["mock", "gateway-down"])
@@ -111,3 +121,78 @@ def test_saturday_demo(mock_models, monkeypatch, gateway_down):
     assert family == {**{k: v for k, v in student.items() if k not in nomes_mestre}, "classe": who["classe"], "contes": [
         {"id": tale_id, "titol": tale["titol"], "pagines_llegides": 1, "pagines": len(tale["pagines"])},
     ]}
+
+
+def test_smoke_extract_static_assets():
+    html = """
+    <html>
+      <head>
+        <link rel="stylesheet" href="/static/comu/marca.css">
+        <link rel="preload" href="/static/comu/fonts/bagel-latin.woff2" as="font">
+        <link rel="canonical" href="https://example.com/ignored">
+        <script src="/static/comu/tema.js"></script>
+        <script src="https://cdn.example.com/external.js"></script>
+      </head>
+      <body>
+        <img src="logo.svg">
+        <img src="data:image/png;base64,AAAA">
+        <script type="module" src="/static/comu/tema.js#dup"></script>
+      </body>
+    </html>
+    """
+    assets = check_demo_smoke.extract_static_assets(html, "http://127.0.0.1:8000/static/demo/index.html")
+    assert assets == [
+        "http://127.0.0.1:8000/static/comu/marca.css",
+        "http://127.0.0.1:8000/static/comu/fonts/bagel-latin.woff2",
+        "http://127.0.0.1:8000/static/comu/tema.js",
+        "http://127.0.0.1:8000/static/demo/logo.svg",
+    ]
+
+
+def test_smoke_walkthrough_routes_cover_all_screens():
+    labels = {label for label, _path, _session in check_demo_smoke.WALKTHROUGH_ROUTES}
+    expected = {
+        "benvinguda",
+        "entrar",
+        "inici",
+        "configuracio",
+        "llegir/biblioteca",
+        "llegir",
+        "escriure",
+        "jocs",
+        "parlar",
+        "mestre",
+        "familia",
+    }
+    assert expected.issubset(labels)
+
+
+def test_smoke_script_http_only_passes_under_5s(capsys):
+    t0 = time.monotonic()
+    rc = check_demo_smoke.main(["--http-only"])
+    elapsed = time.monotonic() - t0
+    out = capsys.readouterr().out
+    assert rc == 0, out
+    assert elapsed < 5.0, f"HTTP-only smoke took {elapsed:.2f}s (expected < 5s)"
+    assert "Summary (http-only):" in out
+    assert "FAIL" not in out
+
+
+def test_smoke_script_url_mode_and_unreachable_error(capsys):
+    base_url, stop = check_demo_smoke.start_local_mock_server()
+    try:
+        rc = check_demo_smoke.main(["--url", base_url, "--http-only"])
+        out = capsys.readouterr().out
+        assert rc == 0, out
+        assert "GET /api/familia/informe" in out
+    finally:
+        stop()
+
+    dead_port = check_demo_smoke._free_port()
+    rc_fail = check_demo_smoke.main(
+        ["--url", f"http://127.0.0.1:{dead_port}", "--http-only", "--timeout", "0.3"]
+    )
+    err = capsys.readouterr().err
+    assert rc_fail == 1
+    assert "FAIL startup:" in err
+
