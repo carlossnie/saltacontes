@@ -127,3 +127,5 @@ task branch; to correct a decision, open a task. Format: date · PR (agent, titl
 - 2026-12-12 · PR #184 (C1, #174 Test guided reading across silence and resumed speech): Silence window 5200 ms: covers >3 of the page's >=1.5 s request intervals.
 - 2026-12-12 · PR #184 (C1, #174 Test guided reading across silence and resumed speech): Zero extra previews tolerated during silence: with #145 gating (sentCount>0, no new voice) any request is redundant.
 - 2026-12-12 · PR #184 (C1, #174 Test guided reading across silence and resumed speech): Final check asserts the «Molt bé» message, not green spans: a fully read sentence advances to the next one.
+- 2026-12-12 · PR #187 (X1, #183 Test guided reading after listen and free modes): Use real live alignment with scripted transcripts and a deterministic final response: exercises the regression without network access or saved audio.
+- 2026-12-12 · PR #187 (X1, #183 Test guided reading after listen and free modes): Refuse an occupied local port: prevents the check from accidentally using an unrelated server.
