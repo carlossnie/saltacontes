@@ -84,7 +84,8 @@ def test_saturday_demo(mock_models, monkeypatch, gateway_down):
     assert ok("GET", f"/api/parlar/{tale_id}")["personatge"]["id"] == "drac"
     if gateway_down:
         failed = client.post("/api/parlar/explica", data={"conte": tale_id}, files=audio)
-        assert failed.status_code == 503 and failed.json()["error"]
+        # Parlar keeps the talk going: the character kindly asks again on the same step.
+        assert failed.status_code == 200 and failed.json()["repeteix"] and failed.json()["resposta"]
         retelling = ok("POST", "/api/parlar/explica", data={"conte": tale_id, "text": sentences[first]["text"]})
     else:
         retelling = ok("POST", "/api/parlar/explica", data={"conte": tale_id}, files=audio)

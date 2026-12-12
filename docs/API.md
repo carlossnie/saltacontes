@@ -138,8 +138,11 @@ character alone on the tale's first place, talking, with the reply's emotion (`c
 ```
 #### `POST /api/parlar/respon` (multipart: `conte`, `pregunta` (n), `audio` **or** `text`)
 → `{ "sentit", "resposta", "via", "encert": true, "solucio": "Al bosc", "emocio", "escena" }`. `resposta` is always
-kind (a miss gives the tale's answer, never "wrong"). 400 neither audio nor text, 404 unknown tale/question, 503
-`{"error"}` ASR down (offer typed mode).
+kind (a miss gives the tale's answer, never "wrong"). 400 neither audio nor text, 404 unknown tale/question.
+Both POSTs return `"repeteix": false` normally. Whisper down, busy or the audio undecodable (and, in `/respon`, an
+empty transcription) → 200 `{ "sentit": "", "resposta": "Ui, ara no t'he pogut sentir bé…", "via": "regles",
+"repeteix": true, "emocio": "sorpres", "escena" }`: stay on the same step and offer typed mode (no `preguntes`/`encert`).
+ALIA outage, busy, timeout or any error → rules (`via: "regles"`), never a 5xx.
 
 ### Mestre (`mestre`)
 Teacher-only. Alerts and the suggested next step are rule-based (no model) and never reach the child or the family.

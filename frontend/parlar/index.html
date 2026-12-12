@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Parlar · Saltacontes</title>
   <link rel="stylesheet" href="/static/comu/comu.css">
+  <style>
+    /* Parlar only: touch-friendly controls that never overflow a 375 px phone. */
+    #cerca-conte, #conte, #text { flex: 1 1 10rem; min-width: 0; min-height: 2.9rem; font: inherit; }
+    #escrit button { min-height: 2.9rem; }
+    #parla[hidden] { display: none; }
+    #missatge:empty { display: none; }
+    #sense-micro summary { padding: .6rem 0; cursor: pointer; }
+    @media (max-width: 480px) { #parla { flex: 1 1 100%; order: -1; } }
+  </style>
 </head>
 <body>
   <main>
@@ -22,8 +31,8 @@
         </div>
         <p id="missatge" class="nota" aria-live="polite"></p>
         <p id="classroom" class="fila" hidden></p>
-        <details class="nota"><summary>Sense micròfon</summary>
-          <form id="escrit" class="fila"><input id="text" placeholder="Escriu-ho aquí" autocomplete="off"><button>Envia</button></form>
+        <details id="sense-micro" class="nota"><summary>⌨️ Sense micròfon</summary>
+          <form id="escrit" class="fila"><input id="text" placeholder="Escriu-ho aquí" aria-label="Escriu-ho aquí" autocomplete="off" maxlength="1000" enterkeyhint="send"><button>Envia</button></form>
         </details>
       </div>
     </div>
