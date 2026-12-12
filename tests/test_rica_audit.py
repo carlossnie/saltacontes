@@ -41,6 +41,26 @@ FORBIDDEN_PAIRS: set[tuple[str, str]] = {
     ("tros", "⚡"),
     ("boto", "🅿"),
     ("vol", "✈"),
+    ("proper", "🚖"),
+    ("altes", "📢"),
+    ("rapida", "🚤"),
+    ("serios", "👔"),
+    ("coca", "🥧"),
+    ("portadors", "🐍"),
+    ("floretes", "🤺"),
+    ("conilleta", "👯\u200d♀"),
+    ("sirena", "🧜\u200d♀"),
+    ("arc", "🏹"),
+    ("mars", "🐙"),
+    ("ocea", "🐙"),
+    ("salut", "🏥"),
+    ("veritat", "💯"),
+    ("mesos", "➕"),
+    ("quart", "🌒"),
+    ("barres", "📶"),
+    ("saviesa", "🧠"),
+    ("igualtat", "🟰"),
+    ("focs", "🎆"),
 }
 
 
@@ -97,6 +117,13 @@ def test_all_226_active_tales_have_clean_stickers():
         "La vida, l'amor, la calma i la felicitat del poble.",
         "Tenia un somni, una idea i un secret.",
         "Aquell silenci interior era un problema.",
+        "Van valorar la salut, la saviesa, la veritat i la igualtat.",
+        # Additional CLDR adjective/homograph collisions
+        "Va caminar fins al proper poble amb altes torres.",
+        "El pare es va posar seriós i va sentir la sirena.",
+        "Les fulles tenien forma de floretes i va pintar un arc de Sant Martí.",
+        "La conilleta mare va donar una coça i els portadors van avançar.",
+        "Els bombers apaguen els focs i travessen els mars.",
     ],
 )
 def test_false_positive_sentences_do_not_produce_odd_stickers(sentence: str):

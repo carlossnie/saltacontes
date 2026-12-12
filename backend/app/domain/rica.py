@@ -22,9 +22,10 @@ NO_STICKER = {
     # Numbers, ordinals, function words, time units and seasons
     "dos", "dues", "tres", "quatre", "cinc", "sis", "set", "vuit", "nou", "deu", "onze", "dotze",
     "primer", "primera", "primers", "primeres", "segon", "segona", "segons", "tercer", "tercera", "tercers", "terceres",
+    "quart", "quarta", "quarts", "quartes",
     "unic", "unica", "unics", "uniques", "seguent", "seguents", "anterior", "anteriors",
     "aixo", "allo", "prou", "potser", "tothom", "gracies", "hola", "bondia", "malasort", "sos", "fet", "fets",
-    "hora", "hores", "minut", "minuts", "estiu", "hivern", "primavera", "tardor", "estacio", "estacions",
+    "hora", "hores", "minut", "minuts", "mesos", "estiu", "hivern", "primavera", "tardor", "estacio", "estacions",
     "futur", "passat", "present", "crepuscle", "alba",
     # Adjectives and verbs colliding with CLDR emoji keywords
     "millor", "millors", "pitjor", "pitjors", "estrany", "estranya", "estranys", "estranyes",
@@ -34,27 +35,39 @@ NO_STICKER = {
     "rodo", "rodona", "brillant", "brillants", "ple", "plena", "plens", "plenes",
     "net", "neta", "nets", "netes", "mitja", "mitjana", "insegur", "insegura", "invisible", "invisibles",
     "jove", "joves", "vol", "vols", "aixecas",
+    "perillos", "perillosa", "perillosos", "perilloses", "obert", "oberta", "oberts", "obertes",
+    "proper", "propera", "propers", "properes", "alt", "alta", "alts", "altes",
+    "delicios", "deliciosa", "rapid", "rapida", "rapids", "rapides", "ric", "rica", "rics", "riques",
+    "serios", "seriosa", "dolc", "dolca", "cert", "certa", "nous", "nova", "noves", "roig", "roja",
+    "enamorat", "enamorada", "enamorats", "enamorades", "pelut", "peluda",
     # Abstract nouns and non-drawable concepts
     "vida", "vides", "amor", "silenci", "silencis", "secret", "secrets", "magia", "aventura", "aventures",
     "idea", "idees", "punt", "punts", "natura", "conte", "contes", "felicitat", "somni", "somnis",
     "illusio", "calma", "problema", "problemes", "amistat", "sort", "paciencia", "lluita", "promesa", "promeses",
-    "desig", "desitjos", "admiracio", "gratitud", "entusiasme", "respecte", "ordres", "ordre",
+    "desig", "desigs", "desitjos", "admiracio", "gratitud", "entusiasme", "respecte", "ordres", "ordre",
     "preocupacio", "perseveranca", "furia", "simbol", "missatge", "missatges", "xiuxiueig", "rialla", "rialles",
     "ferida", "victoria", "premi", "meta", "perill", "perills", "descans", "celebracio", "orgull",
     "justicia", "llibertat", "seguretat", "pau", "nom", "noms", "paraula", "paraules", "lletra", "lletres",
     "identitat", "marca", "marques", "pausa", "prova", "proves", "recerca", "feina", "negoci",
-    "velocitat", "entrenament", "arribada", "sortida", "entrada", "afores", "interior", "centre", "paisatge",
+    "velocitat", "entrenament", "entrenaments", "arribada", "sortida", "entrada", "afores", "interior", "centre", "paisatge",
     "nord", "sud", "est", "oest", "espai", "matematiques", "gust", "olor", "vista", "batec", "pes",
     "color", "colors", "ritme", "cursa", "ball", "salt", "salts", "mirada", "reflex", "ombra", "ombres",
     "silueta", "sons", "so", "persona", "persones", "personatge", "personatges", "parella", "equip",
     "milloramic", "peto", "abracada", "llagrimes", "festa", "festes", "festival", "joc", "jocs",
     "diners", "dinar", "esmorzar", "sopar", "menjar", "aliments",
+    "salut", "fortuna", "saviesa", "coneixements", "veritat", "talent", "direccio", "esclat",
+    "renaixement", "transformacio", "vergonya", "naixement", "naixements", "urgencia", "accident", "accidents",
+    "canvi", "resposta", "igualtat", "informacio", "fantasia", "esport", "brillantor",
+    "dret", "drets", "dreta", "senyal", "senyals", "repartiment", "recollida", "llancament",
     # Catalan CLDR homographs and off-tone icon mappings (mare→🤶, pare→🎅, flors→🎴, plaça→🧫, taula→🏄, plat→🛸…)
-    "mare", "pare", "pares", "flors", "jardi", "placa", "taula", "coses", "granja", "cara", "aire",
+    "mare", "pare", "pares", "flors", "jardi", "placa", "taula", "coses", "granja", "cara", "aire", "aires",
     "ossos", "mercat", "mercats", "marc", "pell", "coll", "plat", "plats", "fum", "banda", "golfes",
-    "botes", "bot", "avis", "palla", "tros", "boto", "parada", "rodes", "flames", "roses", "fades",
-    "monitor", "full", "banc", "pols", "taques", "bala", "boles", "pic", "francesos", "llet", "cuina",
+    "botes", "bot", "avis", "palla", "tros", "boto", "botons", "parada", "rodes", "flames", "roses", "fades",
+    "monitor", "monitores", "full", "banc", "pols", "taques", "bala", "boles", "pic", "francesos", "llet", "cuina",
     "forn", "mel", "nadal", "petals", "sant", "cercle", "puntes", "japo", "sales",
+    "mars", "ocea", "coca", "portador", "portadors", "floretes", "conilleta", "costes", "partits", "partida",
+    "obra", "cresta", "para", "boletes", "ratlla", "corrents", "guia", "barres", "barra", "maquina",
+    "mofeta", "gel", "vel", "sirena", "arc", "focs", "gralles", "gols",
 }
 
 # Proper names that collide with concrete CLDR nouns when capitalised («L'Ona» ≠ wave).
@@ -80,21 +93,26 @@ def _emoji_no_concret(emoji: str) -> bool:
         or 0x1F90C <= cp <= 0x1F90F  # pinched/pinching hand
         or 0x1F918 <= cp <= 0x1F91F  # hand signs
         or 0x1F9B0 <= cp <= 0x1F9B9  # hair, bone, leg, foot, tooth
+        or cp == 0x1F9E0  # anatomical brain
         or 0x1FAC0 <= cp <= 0x1FAC2  # anatomical heart, lungs, hugging
         or 0x1FAF0 <= cp <= 0x1FAF8  # hand gestures
-        or cp in (0x1F937, 0x1F938, 0x1F93C)  # shrug, cartwheel, wrestling
+        or cp in (0x1F481, 0x1F932, 0x1F933, 0x1F937, 0x1F938, 0x1F93C)  # tipping hand, palms up, selfie, shrug, cartwheel, wrestling
         or 0x2190 <= cp <= 0x21FF  # arrows
         or 0x23E9 <= cp <= 0x23FA  # media controls
         or cp in (0x25B6, 0x25C0, 0x25CF, 0x262E, 0x262F, 0x26A0, 0x26D3,
-                  0x2705, 0x2714, 0x2716, 0x274C, 0x274E, 0x2934, 0x2935, 0x2B05, 0x2B06, 0x2B07)
+                  0x2705, 0x2714, 0x2716, 0x271D, 0x274C, 0x274E, 0x2795, 0x2796, 0x2797,
+                  0x2934, 0x2935, 0x2B05, 0x2B06, 0x2B07, 0x1F7F0)
         or 0x2648 <= cp <= 0x2653  # zodiac signs
         or 0x1F170 <= cp <= 0x1F19A  # enclosed alphanumerics (🅿, Ⓜ, 🆘, 🆖, 🆔)
         or 0x1F500 <= cp <= 0x1F50E  # shuffle/repeat/magnifying glass
-        or 0x1F516 <= cp <= 0x1F51D  # bookmark & directional labels
+        or 0x1F516 <= cp <= 0x1F524  # bookmark, directional labels, input symbols (🔢, 🔠-🔤)
         or 0x1F550 <= cp <= 0x1F567  # clock faces
+        or 0x1F6B9 <= cp <= 0x1F6BE  # restroom / WC signs
+        or 0x1F6C2 <= cp <= 0x1F6C5  # passport / customs / baggage claim signs
+        or 0x1F7E0 <= cp <= 0x1F7EB  # plain colour circles/squares
         or 0x1F947 <= cp <= 0x1F949  # medals
-        or cp in (0x1F464, 0x1F465, 0x1F4A0, 0x1F4A4, 0x1F4AC, 0x1F4AD,
-                  0x1F4B9, 0x1F4CD, 0x1F4DB, 0x1F4E4, 0x1F4E5, 0x1F530, 0x1F549, 0x1F9FE)
+        or cp in (0x1F464, 0x1F465, 0x1F4A0, 0x1F4A4, 0x1F4AC, 0x1F4AD, 0x1F4AF, 0x1F4B1,
+                  0x1F4B9, 0x1F4CD, 0x1F4DB, 0x1F4E4, 0x1F4E5, 0x1F4F6, 0x1F530, 0x1F549, 0x1F9FE)
     )
 
 
