@@ -322,7 +322,7 @@ export function muntaLlibre(el, { portada = null, etiqueta = "Llibre", onPassa =
     obrint = (async () => {
       cos.dataset.estat = "obrint";
       if (reduit() || !tapa) {
-        tapa?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180 });
+        tapa?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "forwards" });
         await espera(reduit() ? 180 : 0);
         tapa?.remove();
         cos.dataset.estat = "obert";
