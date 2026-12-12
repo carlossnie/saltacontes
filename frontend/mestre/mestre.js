@@ -53,6 +53,7 @@ let actual = null; // { codi, nom }
 let informe = { alumnes: [], classe_resum: null };
 let ordre = { clau: "alumne", asc: true };
 let fitxaNom = null;
+let tasques = [];
 
 function pintaClasses() {
   const ul = $("llista-classes");
@@ -156,13 +157,18 @@ const panellActiu = () => document.querySelector('[role="tab"][aria-selected="tr
 // ---------- class report ----------
 async function carrega() {
   const codi = actual.codi;
-  const r = await api(`/api/mestre/informe?${new URLSearchParams({ classe: codi })}`);
+  const q = new URLSearchParams({ classe: codi });
+  const [r, rt] = await Promise.all([api(`/api/mestre/informe?${q}`), api(`/api/mestre/tasques?${q}`)]);
   if (codi !== actual.codi) return;
   if (!r.ok) { avis(r.error); return; }
   informe = r.data;
+  tasques = rt.ok ? rt.data.tasques : [];
   $("n-alumnes").textContent = informe.alumnes.length || "";
+  $("n-tasques").textContent = tasques.filter((t) => t.fets < t.total).length || "";
+  pintaGrups();
   pintaResum();
   pintaTaula();
+  pintaTasques();
   pintaClassroom();
 }
 
@@ -250,19 +256,20 @@ function pintaResum() {
 }
 
 const COLS = [
-  ["alumne", "Alumne"], ["estat", "Estat"], ["pagines_llegides", "Pàgines"], ["precisio", "Coincidència"],
-  ["ppm_global", "Paraules/min"], ["comprensio", "Comprensió"], ["paraules_consultades", "Consultes"],
-  ["darrera_activitat", "Darrera"],
+  ["alumne", "Alumne"], ["estat", "Estat"], ["grup", "Grup"], ["pagines_llegides", "Pàgines"], ["precisio", "Coincidència"],
+  ["ppm_global", "Paraules/min"], ["comprensio", "Comprensió"], ["darrera_activitat", "Darrera"],
 ];
 const valorOrdre = (a, k) => (k === "alumne" ? norm(a.alumne) : k === "estat" ? -a.alertes.length
+  : k === "grup" ? norm(a.grup || "~")
   : k === "paraules_consultades" ? a.paraules_consultades.length : a[k] ?? -1);
 
 function filtrats() {
   const q = norm($("cerca").value);
   const f = $("filtre").value;
-  return informe.alumnes.filter((a) => (!q || norm(a.alumne).includes(q))
+  const g = $("filtre-grup").value;
+  return informe.alumnes.filter((a) => (!q || norm(a.alumne).includes(q)) && (!g || a.grup === g)
     && (f === "tots" || (f === "atencio" && a.alertes.length && a.intents) || (f === "sense" && !a.intents)
-      || (f === "be" && !a.alertes.length)));
+      || (f === "be" && !a.alertes.length) || (f === "tasques" && a.tasques_pendents)));
 }
 function ordenats(ll) {
   const { clau, asc } = ordre;
@@ -319,11 +326,17 @@ function pintaTaula() {
     for (const x of a.alertes) est.append(el("span", x, `xip ${a.intents ? "alerta" : "suau"}`));
     if (!a.a_la_llista) est.append(el("span", "Fora de llista", "xip suau"));
     cel("Estat", est);
+    const sel = el("select", null, "tria-grup");
+    sel.setAttribute("aria-label", `Grup de ${a.alumne}`);
+    sel.add(new Option("—", ""));
+    for (const g of informe.grups || []) sel.add(new Option(g, g, false, g === a.grup));
+    sel.disabled = !(informe.grups || []).length;
+    sel.onchange = () => posaGrup(a.alumne, sel.value);
+    cel("Grup", sel);
     cel("Pàgines", String(a.pagines_llegides));
     cel("Coincidència", mesura(a.precisio));
     cel("Paraules/min", num(a.ppm_global));
     cel("Comprensió", pct(a.comprensio));
-    cel("Consultes", String(a.paraules_consultades.length));
     cel("Darrera", fa(a.darrera_activitat));
     const acc = r.insertCell();
     acc.className = "no-imprimir";
@@ -362,12 +375,75 @@ $("form-afegeix").onsubmit = async (e) => {
 };
 $("cerca").oninput = pintaTaula;
 $("filtre").onchange = pintaTaula;
+$("filtre-grup").onchange = pintaTaula;
+
+// ---------- groups (names and members on the server, in memory) ----------
+const membres = () => Object.fromEntries(informe.alumnes.filter((a) => a.grup).map((a) => [a.alumne, a.grup]));
+async function desaGrups(grups, alumnes) {
+  const r = await api("/api/mestre/grups", { json: { classe: actual.codi, grups, alumnes } });
+  if (!r.ok) { avis(r.error); return false; }
+  await carrega();
+  return true;
+}
+function posaGrup(nom, grup) {
+  const m = membres();
+  if (grup) m[nom] = grup; else delete m[nom];
+  desaGrups(informe.grups, m);
+}
+function pintaGrups() {
+  const gs = informe.grups || [];
+  const cont = $("grups");
+  cont.replaceChildren();
+  if (!gs.length) cont.append(el("span", "Encara no hi ha grups.", "nota"));
+  for (const g of gs) {
+    const n = informe.alumnes.filter((a) => a.grup === g).length;
+    const x = el("span", null, "xip grup");
+    const b = el("button", "×", "treu-xip");
+    b.type = "button";
+    b.title = `Esborra el grup ${g}`;
+    b.onclick = () => {
+      if (!confirm(`Esborrar el grup «${g}»? Els infants queden sense grup; les tasques del grup es mantenen.`)) return;
+      const m = membres();
+      for (const k of Object.keys(m)) if (m[k] === g) delete m[k];
+      desaGrups(gs.filter((x) => x !== g), m);
+    };
+    x.append(el("b", g), el("small", ` ${n} ${n === 1 ? "infant" : "infants"} `), b);
+    cont.append(x);
+  }
+  for (const id of ["filtre-grup", "tasca-grup"]) {
+    const sel = $(id);
+    const abans = sel.value;
+    while (sel.options.length > 1) sel.remove(1);
+    for (const g of gs) sel.add(new Option(`Grup ${g}`, g));
+    sel.value = [...sel.options].some((o) => o.value === abans) ? abans : "";
+  }
+}
+$("form-grup").onsubmit = async (e) => {
+  e.preventDefault();
+  const g = $("nou-grup").value.trim();
+  if (!g) return;
+  if ((informe.grups || []).length >= 8) { avis("Com a molt 8 grups per classe."); return; }
+  if (await desaGrups([...(informe.grups || []), g], membres())) $("nou-grup").value = "";
+};
+// groups by how each child reads (classic reading levels: on their own, with support, needs an easier text)
+const GRUPS_NIVELL = { autonom: "Llegeixen sols", amb_suport: "Amb suport", massa_dificil: "Textos més fàcils" };
+$("suggereix-grups").onclick = async () => {
+  const proposta = {};
+  for (const a of informe.alumnes) if (a.nivell_precisio && GRUPS_NIVELL[a.nivell_precisio.id]) proposta[a.alumne] = GRUPS_NIVELL[a.nivell_precisio.id];
+  const n = Object.keys(proposta).length;
+  if (!n) { avis("Encara no hi ha prou lectures per proposar grups."); return; }
+  const usats = Object.values(GRUPS_NIVELL).filter((g) => Object.values(proposta).includes(g));
+  const resum = usats.map((g) => `${g}: ${Object.keys(proposta).filter((k) => proposta[k] === g).join(", ")}`).join("\n");
+  if (!confirm(`Proposta segons la coincidència amb el text:\n\n${resum}\n\nEls que encara no han llegit queden sense grup. L'apliquem?`)) return;
+  const grups = [...new Set([...(informe.grups || []).filter((g) => !usats.includes(g)), ...usats])].slice(0, 8);
+  if (await desaGrups(grups, { ...membres(), ...proposta })) avis(`${n} infants agrupats per nivell. Pots canviar qualsevol grup a la taula.`);
+};
 
 // ---------- CSV ----------
 $("csv").onclick = () => {
-  const cap = ["Alumne", "A la llista", "Alertes", "Frases llegides", "Pàgines llegides", "Intents", "Coincidència %",
+  const cap = ["Alumne", "Grup", "Tasques pendents", "A la llista", "Alertes", "Frases llegides", "Pàgines llegides", "Intents", "Coincidència %",
     "Paraules/minut", "Comprensió %", "Temps (s)", "Paraules consultades", "On s'encalla"];
-  const files = informe.alumnes.map((a) => [a.alumne, a.a_la_llista ? "sí" : "no", a.alertes.join(" / "),
+  const files = informe.alumnes.map((a) => [a.alumne, a.grup || "", a.tasques_pendents, a.a_la_llista ? "sí" : "no", a.alertes.join(" / "),
     a.frases_llegides, a.pagines_llegides, a.intents, a.precisio == null ? "" : Math.round(a.precisio * 100),
     a.ppm_global ?? "", a.comprensio == null ? "" : Math.round(a.comprensio * 100), a.temps_s,
     a.paraules_consultades.join(" "), a.encallades.join(" ")]);
@@ -421,7 +497,14 @@ function grafic(evolucio) {
 function pintaFitxa(a) {
   $("fitxa-inicial").textContent = a.alumne.slice(0, 1).toUpperCase();
   $("fitxa-nom").textContent = a.alumne;
-  $("fitxa-sub").textContent = `${actual.nom} · codi ${actual.codi} · darrera activitat: ${fa(a.darrera_activitat)}`;
+  $("fitxa-sub").textContent = `${actual.nom}${a.grup ? ` · grup ${a.grup}` : ""} · darrera activitat: ${fa(a.darrera_activitat)}`;
+  $("fitxa-tasques-caixa").hidden = !a.tasques.length;
+  $("fitxa-tasques").replaceChildren(...a.tasques.map((t) => {
+    const li = el("li");
+    li.append(el("strong", t.titol), el("span", t.data ? `per al ${diaCurt(t.data)}` : "sense data", "nota"),
+      el("span", `${t.pagines_llegides}/${t.pagines} pàg.`, "nota"), xipEstat(t));
+    return li;
+  }));
   const al = $("fitxa-alertes");
   al.replaceChildren();
   if (!a.alertes.length) al.append(el("span", "Sense alertes", "xip be"));
@@ -536,7 +619,7 @@ async function obreFitxa(nom) {
   const r = await api(`/api/mestre/alumne?${new URLSearchParams({ alumne: nom, classe: actual.codi })}`);
   if (!r.ok) { avis(r.error); return; }
   fitxaNom = nom;
-  for (const p of ["p-resum", "p-alumnes", "p-contes", "p-classroom"]) $(p).hidden = true;
+  for (const p of ["p-resum", "p-tasques", "p-alumnes", "p-contes", "p-classroom"]) $(p).hidden = true;
   $("p-fitxa").hidden = false;
   pintaFitxa(r.data);
   const ll = ordenats(filtrats()).map((a) => a.alumne);
@@ -621,6 +704,7 @@ async function canviaAssignat(id, chk) {
   if (seq !== assignatsSeq) return;
   if (!r.ok) { chk.checked = !chk.checked; totsAssignats = abans; $("assignats-estat").textContent = r.error; return; }
   totsAssignats = r.data?.contes || seg;
+  pintaTriaConte();
   $("n-contes").textContent = totsAssignats.length || "";
   $("assignats-estat").textContent = `Desat · ${textAssignats(totsAssignats.length)}`;
   pintaClassroom();
@@ -642,6 +726,7 @@ async function carregaAssignats() {
   if (!ra.ok) { $("assignats-estat").textContent = ra.error; return; }
   totsAssignats = ra.data?.contes || [];
   pintaContes();
+  pintaTriaConte();
   pintaClassroom();
 }
 $("cerca-contes").oninput = pintaContes;
@@ -783,6 +868,8 @@ async function pintaClassroomApi() {
     cx.append(b);
   }
   $("cr-vincle").hidden = !c.connectat;
+  $("tasca-cr-caixa").hidden = !(c.connectat && c.vincle);
+  pintaTasques();
   $("cr-accions").hidden = !(c.connectat && c.vincle);
   if (c.connectat) {
     const r = await api("/api/classroom/cursos");
@@ -827,6 +914,172 @@ async function publicaTasca(c, titol, boto) {
   boto.disabled = false;
   if (!r.ok) { avis(r.error); return; }
   avis(`«${c.titol}» publicat a Classroom com a tasca.`);
+  carregaClassroom();
+}
+
+// ---------- homework (Tasques) ----------
+// A tale for the whole class or one group, with a due date; done = every page read. Published to Classroom with its
+// due date when the class is linked (#181), or shared with Classroom's own share link otherwise (#167).
+const diaCurt = (d) => new Date(`${d}T12:00`).toLocaleDateString("ca", { weekday: "short", day: "numeric", month: "short" });
+const diaLlarg = (d) => new Date(`${d}T12:00`).toLocaleDateString("ca", { weekday: "long", day: "numeric", month: "long" });
+const ESTATS = { fet: ["Fet", "be"], en_curs: ["En curs", "mig"], pendent: ["Pendent", "suau"] };
+function xipEstat(x) {
+  const [nom, cls] = x.endarrerida ? ["Endarrerida", "alerta"] : ESTATS[x.estat];
+  return el("span", nom, `xip ${cls}`);
+}
+function divendres() {
+  const d = new Date();
+  d.setDate(d.getDate() + ((12 - d.getDay()) % 7 || 7));
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x) => String(x).padStart(2, "0")).join("-");
+}
+
+function pintaTriaConte() {
+  const sel = $("tasca-conte");
+  const abans = sel.value;
+  sel.replaceChildren();
+  const perId = new Map((totsContes || []).map((c) => [c.id, c]));
+  const assig = (totsAssignats || []).map((id) => perId.get(id)).filter(Boolean);
+  const g1 = document.createElement("optgroup");
+  g1.label = "Contes assignats";
+  for (const c of assig) g1.append(new Option(`${c.titol} (${c.nivell_etiqueta || c.nivell})`, c.id));
+  const g2 = document.createElement("optgroup");
+  g2.label = "Tota la biblioteca";
+  const resta = (totsContes || []).filter((c) => !(totsAssignats || []).includes(c.id))
+    .sort((a, b) => a.titol.localeCompare(b.titol, "ca"));
+  for (const c of resta) g2.append(new Option(`${c.titol} (${c.nivell_etiqueta || c.nivell})`, c.id));
+  if (assig.length) sel.append(g1);
+  sel.append(g2);
+  if ([...sel.options].some((o) => o.value === abans)) sel.value = abans;
+}
+
+function botoEnllac(text, href) {
+  const a = el("a", text, "boto-contorn boto-petit");
+  a.href = href;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  return a;
+}
+
+function targetaTasca(t) {
+  const art = el("article", null, `targeta tasca${t.vencuda && t.fets < t.total ? " vencuda" : ""}`);
+  const cap = el("div", null, "tasca-cap");
+  const img = document.createElement("img");
+  img.className = "conte-mini";
+  img.src = `/static/comu/portades/${t.conte}.webp`;
+  img.alt = "";
+  img.loading = "lazy";
+  const tit = el("div", null, "tasca-titol");
+  const meta = el("div", null, "xips");
+  meta.append(el("span", t.grup ? `Grup ${t.grup}` : "Tota la classe", "xip"),
+    el("span", t.data ? `📅 ${diaCurt(t.data)}` : "Sense data", `xip ${t.vencuda && t.fets < t.total ? "alerta" : ""}`));
+  if (t.classroom) meta.append(el("span", "🎓 A Classroom", "xip be"));
+  tit.append(el("h3", t.titol), meta);
+  if (t.nota) tit.append(el("p", `«${t.nota}»`, "nota"));
+  const prog = el("div", null, "tasca-progres");
+  const pista = el("span", null, "barra-pista");
+  const ple = el("span", null, `barra-ple ${t.fets === t.total && t.total ? "alt" : "mig"}`);
+  ple.style.width = t.total ? `${Math.round((t.fets / t.total) * 100)}%` : "0";
+  pista.append(ple);
+  prog.append(el("b", `${t.fets}/${t.total}`), el("span", "fetes", "nota"), pista);
+  cap.append(img, tit, prog);
+
+  const qui = el("div", null, "tasca-alumnes");
+  if (!t.alumnes.length) qui.append(el("span", t.grup ? "Aquest grup encara no té infants." : "Encara no hi ha alumnes.", "nota"));
+  const ordreEstat = (x) => (x.endarrerida ? 0 : x.estat === "pendent" ? 1 : x.estat === "en_curs" ? 2 : 3);
+  for (const x of [...t.alumnes].sort((a, b) => ordreEstat(a) - ordreEstat(b))) {
+    const b = el("button", null, `alumne-estat e-${x.endarrerida ? "endarrerida" : x.estat}`);
+    b.type = "button";
+    b.title = `${x.alumne}: ${x.endarrerida ? "endarrerida" : ESTATS[x.estat][0].toLowerCase()} · ${x.pagines_llegides}/${t.pagines} pàgines`;
+    b.append(el("span", x.alumne), el("small", x.estat === "fet" ? "✓" : `${x.pagines_llegides}/${t.pagines}`));
+    b.onclick = () => obreFitxa(x.alumne);
+    qui.append(b);
+  }
+
+  const acc = el("div", null, "fila no-imprimir tasca-accions");
+  const classe = actual.codi;
+  const enllac = enllacSaltacontes("/static/llegir/index.html", { conte: t.conte, classe });
+  if (t.classroom?.url) acc.append(botoEnllac("Obre a Classroom", t.classroom.url));
+  else if (classroom?.connectat && classroom.vincle && !t.classroom) {
+    const b = el("button", "⚡ Publica a Classroom", "boto boto-petit");
+    b.type = "button";
+    b.title = `Publica-la a «${classroom.vincle.nom}» amb la data de lliurament`;
+    b.onclick = () => publicaDeure(t, b);
+    acc.append(b);
+  } else if (!t.classroom) {
+    acc.append(botoClassroom({ url: enllac, titol: `${t.grup ? `Grup ${t.grup} · ` : ""}Llegim: ${t.titol}`, tipus: "assignment",
+      text: `${t.nota ? `${t.nota} ` : ""}Llegeix «${t.titol}» en veu alta a Saltacontes${t.data ? ` abans del ${diaLlarg(t.data)}` : ""}. `
+        + `Entra amb el teu nom i el codi de classe ${classe}.` }, "🎓 Comparteix a Classroom", BOTO_CR));
+  }
+  if (t.fets < t.total) {
+    acc.append(botoClassroom({ url: enllac, titol: `Recordatori: ${t.titol}`, tipus: "announcement",
+      text: `Recordeu llegir «${t.titol}» a Saltacontes${t.data ? ` abans del ${diaLlarg(t.data)}` : ""}. `
+        + `Ja l'han acabat ${t.fets} de ${t.total}. Ànims, lectors!` }, "📣 Recordatori a Classroom", BOTO_CR));
+  }
+  const pendents = t.alumnes.filter((x) => x.estat !== "fet").map((x) => x.alumne);
+  if (pendents.length) {
+    const c = el("button", "Copia qui falta", "boto-text");
+    c.type = "button";
+    c.onclick = () => copia(pendents.join(", "), `Copiat: ${pendents.length} ${pendents.length === 1 ? "infant" : "infants"} per acabar «${t.titol}».`);
+    acc.append(c);
+  }
+  const del = el("button", "Esborra", "boto-text");
+  del.type = "button";
+  del.onclick = async () => {
+    if (!confirm(`Esborrar la tasca «${t.titol}»? El conte continua assignat; a Classroom no s'esborra res.`)) return;
+    const r = await fetch(`/api/mestre/tasques/${encodeURIComponent(t.id)}?${new URLSearchParams({ classe })}`, { method: "DELETE" });
+    if (!r.ok) { avis("No s'ha pogut esborrar la tasca."); return; }
+    carrega();
+  };
+  acc.append(del);
+  art.append(cap, qui, acc);
+  return art;
+}
+
+function pintaTasques() {
+  const f = $("filtre-tasques").value;
+  const llista = tasques.filter((t) => f === "totes" || (f === "vencudes" ? t.vencuda : (!t.vencuda || t.fets < t.total)));
+  $("tasques-buit").hidden = tasques.length > 0;
+  $("llista-tasques").replaceChildren(...llista.map(targetaTasca));
+  if (tasques.length && !llista.length) $("llista-tasques").append(el("p", "Cap tasca amb aquest filtre.", "nota"));
+  // summary: the active ones, nearest due date first
+  const actives = tasques.filter((t) => t.fets < t.total)
+    .sort((a, b) => (a.data || "9999").localeCompare(b.data || "9999")).slice(0, 4);
+  $("resum-tasques").hidden = !actives.length;
+  $("resum-tasques-llista").replaceChildren(...actives.map((t) => {
+    const li = el("li");
+    const pista = el("span", null, "barra-pista");
+    const ple = el("span", null, "barra-ple mig");
+    ple.style.width = `${Math.round((t.fets / Math.max(1, t.total)) * 100)}%`;
+    pista.append(ple);
+    li.append(el("strong", t.titol), el("span", `${t.grup ? `Grup ${t.grup} · ` : ""}${t.data ? diaCurt(t.data) : "sense data"}`,
+      `nota${t.vencuda ? " passada" : ""}`), pista, el("span", `${t.fets}/${t.total}`, "nota"));
+    return li;
+  }));
+}
+$("filtre-tasques").onchange = pintaTasques;
+$("veure-tasques").onclick = () => mostraPanell("p-tasques");
+$("tasca-data").value = divendres();
+$("form-tasca").onsubmit = async (e) => {
+  e.preventDefault();
+  const boto = e.submitter;
+  if (boto) boto.disabled = true;
+  const r = await api("/api/mestre/tasques", { json: { classe: actual.codi, conte: $("tasca-conte").value,
+    grup: $("tasca-grup").value, data: $("tasca-data").value, nota: $("tasca-nota").value } });
+  if (boto) boto.disabled = false;
+  if (!r.ok) { avis(r.error); return; }
+  $("tasca-nota").value = "";
+  avis(`Tasca creada: «${r.data.tasca.titol}».`);
+  if (!$("tasca-cr-caixa").hidden && $("tasca-cr").checked) await publicaDeure(r.data.tasca);
+  totsAssignats = null;
+  await Promise.all([carrega(), carregaAssignats()]);
+};
+async function publicaDeure(t, boto) {
+  if (boto) boto.disabled = true;
+  const r = await api("/api/classroom/tasca", { json: { classe: actual.codi, tasca: t.id } });
+  if (boto) boto.disabled = false;
+  if (!r.ok) { avis(r.error); return; }
+  avis(`«${t.titol}» publicada a Classroom${t.data ? `, per al ${diaLlarg(t.data)}` : ""}.`);
+  await carrega();
   carregaClassroom();
 }
 
