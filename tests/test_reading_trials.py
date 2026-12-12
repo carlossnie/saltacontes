@@ -87,12 +87,14 @@ def test_worksheet_has_three_blank_trial_rows_and_required_columns_per_tale():
         assert "Missed" in header
         assert "Capture fail" in header
         assert "ASR fail" in header
+        assert "First green (ms)" in header
+        assert "Advance gaps (ms)" in header
 
         data_rows = table_lines[2:]
         assert len(data_rows) == 3
         for idx, row in enumerate(data_rows, start=1):
             cells = [c.strip() for c in row.strip("|").split("|")]
-            assert len(cells) == 9
+            assert len(cells) == 11
             assert cells[0] == str(idx)
             # Every result cell must be blank (no invented results or names).
             assert all(cell == "" for cell in cells[1:]), f"{tale_id} row {idx} is not blank: {cells}"
@@ -114,6 +116,10 @@ def test_worksheet_includes_instructions_and_negative_controls():
     assert "no real names" in lower
     assert "no stored or committed audio" in lower
     assert "no invented results" in lower
+    assert "provisional blue" in lower
+    assert "confirmed advance" in lower
+    assert "first confirmed green" in lower
+    assert "leave" in lower and "blank" in lower
 
     neg_section = markdown.split("## Negative Controls", 1)[1]
     neg_rows = [ln for ln in neg_section.splitlines() if ln.startswith("|")][2:]

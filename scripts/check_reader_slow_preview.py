@@ -1,17 +1,20 @@
-"""Reader slow-preview check (375 px, touch, offline): a successful preview that takes longer than a capture interval.
+"""Reader slow-preview check (375 px, touch, offline): a delayed preview cannot overwrite final scoring.
 
   python scripts/check_reader_slow_preview.py [--url http://127.0.0.1:8022] [--port 8022] [--hold-ms 4200] [--out DIR]
 
-Starts the backend on mock models (unless --url is given), opens Chromium as a 375x812 touch phone with Chromium's fake
-microphone (no real device, no audio saved, no gateway). `/api/llegir/segueix` and `/intent` are answered locally with
-deterministic replies built from the words on screen. Holding «Mantén premut i llegeix» while the fake speech goes on:
-  1. preview 1 is PARKED (a deterministic gate, not a sleep in the handler) for --hold-ms, several capture intervals
-     (4.2 s = ~3, still under the page's 5 s request timeout so the answer is a SUCCESS; the page sends at most one request per 1.5 s and never two at once). Requests during the hold stay bounded (1);
+Starts the backend on mock models (unless --url is given), opens the reader directly on «El drac petit» in Chromium as
+a 375x812 touch phone with Chromium's fake microphone (no real device, no audio saved, no gateway). `/api/llegir/segueix`
+and `/api/llegir/intent` are answered locally with deterministic replies built from the words on screen. Using the
+current tap-to-toggle `#llegeix` mic control while the fake speech goes on:
+  1. preview 1 is PARKED (a deterministic gate, not a sleep in the handler) for --hold-ms, longer than a capture
+     interval (4.2 s = ~2.8 intervals, still under the page's 5 s request timeout so the answer is a SUCCESS; the page
+     sends at most one request per 1.5 s and never two at once). Requests during the hold stay bounded (1);
   2. when preview 1 finally answers (provisional «aprox» for word 1) nothing counts as a confirmed green (`.ok`);
   3. the next preview is sent right away, carries MORE audio than preview 1 (catches up to recent speech) and its
      «ok» answer confirms greens and moves the cursor;
-  4. preview 3 is parked and never released: stopping delivers the final scoring (amber + «paraules ambre») anyway, within
-     --final-ms of the stop, without waiting for the pending preview.
+  4. preview 3 is parked while recording: tapping `#llegeix` to stop delivers the final scoring (confirmed words,
+     current target and pending-word retry feedback) within --final-ms before preview 3 can answer, and any eventual
+     late answer to preview 3 cannot change confirmed words, current target or pending-word feedback.
 Prints timings and request counts (SYNTHETIC: simulated delay, mock server, fake mic; not the live Whisper latency).
 Every wait has a safety timeout. Exits 1 with a FAIL line per regression. Does not replace the team trials (#16).
 Needs `pip install playwright && python -m playwright install chromium` (dev only, not in requirements.txt).
@@ -21,6 +24,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -33,24 +37,38 @@ from mobil import ROOT, wait_up  # noqa: E402
 
 FAKE_MIC = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"]
 INTERVAL_MS = 1500  # frontend/comu/micro.js: minimum gap between preview requests
-SNAP = """() => { const s = [...document.querySelectorAll('#frase span')];
+SNAP = """() => {
+  const s = [...document.querySelectorAll('#frase span[data-fase=actual]')];
   const has = (e, c) => e.classList.contains(c);
-  return {ok: s.filter(e => has(e, 'ok')).length, aprox: s.filter(e => has(e, 'aprox')).length,
-          amber: s.filter(e => has(e, 'falta') || has(e, 'escolta')).length,
-          actual: s.findIndex(e => has(e, 'actual'))}; }"""
+  const idx = (c) => s.map((e, k) => has(e, c) ? k : -1).filter(k => k >= 0);
+  const okIdx = idx('ok'), faltaIdx = idx('falta'), pendentIdx = idx('pendent');
+  return {
+    ok: okIdx.length, okIdx,
+    aprox: s.filter(e => has(e, 'aprox')).length,
+    falta: faltaIdx.length, faltaIdx,
+    pendent: pendentIdx.length, pendentIdx,
+    actual: s.findIndex(e => has(e, 'actual')),
+    msg: (document.getElementById('missatge')?.textContent || '').trim(),
+    pressed: document.getElementById('llegeix')?.getAttribute('aria-pressed'),
+  };
+}"""
 
 
 def words(page) -> list[str]:
     return page.evaluate("[...document.querySelectorAll('#frase span[data-fase=actual]')].map(s => s.textContent.trim())")
 
 
+def clean_word(text: str) -> str:
+    return re.sub(r'[.,;:!?«»"()…]', "", text).strip()
+
+
 def reply(route, body: dict) -> None:
     route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
 
 
-def partial(ws: list[str], estat: str, n: int) -> dict:
+def partial(ws: list[str], estat: str, n: int, acabada: bool = False) -> dict:
     return {"paraules": [{"text": w, "estat": estat if k < n else "pendent"} for k, w in enumerate(ws)],
-            "actual": min(n, len(ws) - 1), "acabada": False, "encerts": n if estat == "ok" else 0,
+            "actual": min(n, len(ws) - 1), "acabada": acabada, "encerts": n if estat == "ok" else 0,
             "total": len(ws), "llegida": False, "sentit": ""}
 
 
@@ -91,10 +109,11 @@ def main() -> int:
                                  has_touch=True, permissions=["microphone"], bypass_csp=True)
             ctx.add_init_script("localStorage.setItem('alumne','Aya');localStorage.setItem('classe','4A');")
             page = ctx.new_page()
-            cdp = ctx.new_cdp_session(page)
             reqs: list[dict] = []  # every preview request: parked route, audio size, arrival time
             finals: list[float] = []
             off_localhost: list[str] = []
+            errors: list[str] = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
             page.on("request", lambda r: off_localhost.append(r.url) if not r.url.startswith(
                 (url, "data:", "blob:")) else None)
 
@@ -104,9 +123,10 @@ def main() -> int:
 
             def final(route):
                 finals.append(time.monotonic())
-                ws = words(page)
-                reply(route, {"paraules": [{"text": w, "estat": "ok" if k == 0 else "falta"} for k, w in enumerate(ws)],
-                              "encerts": 1, "total": len(ws), "llegida": False, "assistida": False, "sentit": "xx",
+                ws_now = words(page)
+                ok_n = max(2, len(ws_now) - 2)
+                reply(route, {"paraules": [{"text": w, "estat": "ok" if k < ok_n else "falta"} for k, w in enumerate(ws_now)],
+                              "encerts": ok_n, "total": len(ws_now), "llegida": False, "assistida": False, "sentit": "xx",
                               "ppm": None, "escena": None})
 
             def wait_for(cond, what: str, ms: int = 10000) -> bool:
@@ -120,22 +140,16 @@ def main() -> int:
 
             page.route("**/api/llegir/segueix", preview)
             page.route("**/api/llegir/intent", final)
-            page.goto(url + "/static/llegir/biblioteca.html")
-            page.wait_for_selector("#graella a.tapa")
-            page.get_by_role("link", name="El drac petit", exact=False).tap()
-            page.wait_for_selector("#frase span")
-            page.wait_for_selector(".llibre-cos[data-estat=obert]", timeout=8000)
-            page.wait_for_timeout(600)
+            page.goto(url + "/static/llegir/index.html?conte=drac-petit")
+            page.wait_for_selector(".llibre-cos[data-estat=obert]", timeout=10000)
+            page.wait_for_selector("#frase span[data-fase=actual]", timeout=8000)
+            page.locator("#llegeix[aria-pressed=false]:enabled").wait_for(timeout=8000)
             ws = words(page)
             check(len(ws) >= 3, f"reader: sentence has enough words to follow ({len(ws)})")
-            box = page.locator("#llegeix").bounding_box()
-            x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+            mic = page.locator("#llegeix")
 
-            def touch(kind: str) -> None:
-                cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": y}] if kind == "touchStart" else []})
-
-            touch("touchStart")
-            page.wait_for_function("document.getElementById('llegeix').getAttribute('aria-pressed') === 'true'", timeout=8000)
+            mic.tap()
+            page.locator("#llegeix[aria-pressed=true]").wait_for(timeout=8000)
             t_start = time.monotonic()
 
             # 1) preview 1 is parked while speech continues across several capture intervals
@@ -151,17 +165,18 @@ def main() -> int:
             check(n_held == 1, f"requests stay bounded while preview 1 is slow ({n_held} request in {held} ms; "
                   f"an unbounded sender would have sent ~{int(intervals)})")
             v0 = page.evaluate(SNAP)
-            check(v0["ok"] == 0 and v0["amber"] == 0 and v0["actual"] == 0,
-                  f"nothing is confirmed or amber while the preview is pending ({v0})")
-            check(page.get_attribute("#llegeix", "aria-pressed") == "true", "capture keeps going during the slow preview")
+            check(v0["ok"] == 0 and v0["aprox"] == 0 and v0["falta"] == 0 and v0["pendent"] == 0 and v0["actual"] == 0,
+                  f"nothing is confirmed or marked pending while the preview is held ({v0})")
+            check(v0["pressed"] == "true", "capture keeps going during the slow preview")
             shot(page, "slow-1-held.png")
 
             # 2) preview 1 answers late with a PROVISIONAL word: never a confirmed green
             t_rel = time.monotonic()
             reply(reqs[0]["route"], partial(reqs[0]["ws"], "aprox", 1))
-            page.wait_for_timeout(300)
+            wait_for(lambda: page.evaluate(SNAP)["aprox"] == 1, "provisional preview 1 feedback", 3000)
             v1 = page.evaluate(SNAP)
-            check(v1["ok"] == 0 and v1["amber"] == 0, f"provisional («aprox») feedback is not a confirmed green ({v1})")
+            check(v1["ok"] == 0 and v1["aprox"] == 1 and v1["falta"] == 0 and v1["pendent"] == 0,
+                  f"provisional («aprox») feedback is not a confirmed green ({v1})")
 
             # 3) the next preview catches up: sent at once (gap already elapsed), carries more audio, then confirms
             got = wait_for(lambda: len(reqs) >= 2, "preview 2 to be sent after the slow one", 6000)
@@ -172,36 +187,53 @@ def main() -> int:
                 check(lag <= INTERVAL_MS + 1000, f"preview 2 follows the slow one without waiting a full extra hold ({lag} ms)")
                 check(len(reqs) == 2, f"still one request at a time ({len(reqs)} total)")
                 reply(reqs[1]["route"], partial(reqs[1]["ws"], "ok", 2))
-                page.wait_for_timeout(300)
+                wait_for(lambda: page.evaluate(SNAP)["ok"] == 2, "confirmed preview 2 feedback", 3000)
                 v2 = page.evaluate(SNAP)
-                check(v2["ok"] == 2 and v2["actual"] == 2 and v2["amber"] == 0,
+                check(v2["ok"] == 2 and v2["actual"] == 2 and v2["falta"] == 0 and v2["pendent"] == 0,
                       f"usable preview 2 confirms greens and moves the cursor ({v2})")
                 shot(page, "slow-2-caught-up.png")
 
-            # 4) preview 3 stays parked for ever: stopping must still deliver the final scoring
+            # 4) preview 3 stays parked: stopping must deliver final scoring before preview 3 can answer
             got3 = wait_for(lambda: len(reqs) >= 3, "preview 3 to be parked", 6000)
             if got3:
                 check(len(reqs) == 3, f"preview 3 is the only one in flight ({len(reqs)} total)")
+            ok_n = max(2, len(ws) - 2)
+            pending_n = len(ws) - ok_n
+            pending_names = [clean_word(w) for w in ws[ok_n:] if clean_word(w)]
             t_stop = time.monotonic()
-            touch("touchEnd")
-            done = wait_for(lambda: bool(finals) and page.evaluate("!!document.querySelector('#frase span.falta')"),
-                            "final scoring", a.final_ms)
+            mic.tap()
+            done = wait_for(
+                lambda: bool(finals) and page.evaluate(
+                    "document.querySelectorAll('#frase span[data-fase=actual].pendent').length > 0 "
+                    "&& document.getElementById('llegeix')?.getAttribute('aria-pressed') === 'false'"
+                ),
+                "final scoring", a.final_ms,
+            )
             final_ms = round((time.monotonic() - t_stop) * 1000)
-            check(done, f"stop delivers final scoring with preview 3 still pending ({final_ms} ms, limit {a.final_ms})")
-            if done:
-                check("paraules ambre" in page.locator("#missatge").inner_text() and page.evaluate(SNAP)["amber"] > 0,
-                      "final feedback: amber mark and «paraules ambre»")
-                check(page.get_attribute("#llegeix", "aria-pressed") == "false", "capture ended")
-            shot(page, "slow-3-final.png")
-            # a late answer of the abandoned preview must not undo the final feedback
+            check(done, f"stop delivers final scoring before preview 3 answers ({final_ms} ms, limit {a.final_ms})")
             after = page.evaluate(SNAP)
+            if done:
+                check(after["ok"] == ok_n and after["okIdx"] == list(range(ok_n)),
+                      f"final scoring keeps confirmed words ({after['ok']}/{len(ws)})")
+                check(after["actual"] == ok_n,
+                      f"final scoring sets current target to first pending word (actual={after['actual']}, expected {ok_n})")
+                check(after["falta"] == pending_n and after["pendent"] == pending_n,
+                      f"final scoring marks pending words (falta={after['falta']}, pendent={after['pendent']}, expected {pending_n})")
+                msg_ok = after["msg"].startswith("Digues només") and all(f"«{w}»" in after["msg"] for w in pending_names)
+                check(msg_ok, f"final pending-word feedback shown ({after['msg']!r})")
+                check(after["pressed"] == "false", "capture ended")
+            shot(page, "slow-3-final.png")
+
+            # 5) any eventual late answer of the abandoned preview must not overwrite the final state
             if got3:
                 try:
-                    reply(reqs[2]["route"], partial(reqs[2]["ws"], "ok", len(reqs[2]["ws"])))
+                    reply(reqs[2]["route"], partial(reqs[2]["ws"], "ok", len(reqs[2]["ws"]), acabada=True))
                 except Exception:
                     pass  # the page already cancelled it: accepted
                 page.wait_for_timeout(500)
-                check(page.evaluate(SNAP) == after, "late answer of the abandoned preview changes nothing")
+                late = page.evaluate(SNAP)
+                check(late == after, f"late answer of the abandoned preview changes nothing (before={after}, after={late})")
+            check(not errors, f"no page errors ({errors[:2] or 'none'})")
             check(not off_localhost, f"no network outside localhost ({off_localhost[:3] or 'none'})")
             print(f"     SYNTHETIC timings: first preview sent {round((t_p1 - t_start) * 1000)} ms after capture start; "
                   f"slow preview held {held} ms; preview 2 sent "

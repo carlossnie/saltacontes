@@ -177,9 +177,9 @@ test("pronunciation mode: stability, 5 visual states, self-correction and invisi
   assert.equal(fin[3].estat, fin[4].estat);
 });
 
-test("decideixRepas asks only for missed words when <50% missed, and full sentence when >=50% missed", () => {
+test("decideixRepas always preserves confirmed words and lists pending words in reading order, even at >=50% missed", () => {
   const frase6 = "El drac petit vola pel cel.".split(" ");
-  // 2 of 6 missed (33% < 50%) -> targeted word retry
+  // 2 of 6 missed (33%) -> targeted word retry
   const vista2 = frase6.map((text, k) => ({ text, estat: k === 2 || k === 5 ? "falta" : "ok" }));
   const r1 = decideixRepas(vista2);
   assert.equal(r1.mode, "paraules");
@@ -200,11 +200,12 @@ test("decideixRepas asks only for missed words when <50% missed, and full senten
   assert.equal(r3.fetes.size, 0);
   assert.deepEqual(r3.pendents, []);
 
-  // 3 of 6 missed (50% >= 50%) -> repeat the whole sentence, do not stick words
+  // 3 of 6 missed (50% >= 50%) -> still preserves confirmed words [0,1,2] and keeps [3,4,5] pending in order (#479)
   const vistaMeitat = frase6.map((text, k) => ({ text, estat: k < 3 ? "ok" : "falta" }));
   const r4 = decideixRepas(vistaMeitat);
-  assert.equal(r4.mode, "frase");
-  assert.equal(r4.fetes.size, 0);
+  assert.equal(r4.mode, "paraules");
+  assert.deepEqual([...r4.fetes].sort((a, b) => a - b), [0, 1, 2]);
+  assert.deepEqual(r4.pendents, [3, 4, 5]);
 });
 
 test("creaSeguiment with jaFetes starts cursor on first missed word and auto-completes when missed words are said", () => {
@@ -303,15 +304,93 @@ test("decideixFinal: the same word missed twice stays pending, then the gentle l
   assert.equal(fi.forcada, true);
 });
 
-test("decideixFinal: assistida keeps a mostly read sentence in word retry; an empty transcript (ASR outage) never blocks", () => {
-  const v = vistaAmb("Un dia de sol al mar.", [3, 4, 5]); // half missing: normally the whole sentence again
-  assert.equal(decideixFinal(v, { intents: 1 }).repas.mode, "frase");
-  const a = decideixFinal(v, { assistida: true, intents: 1 });
+test("decideixFinal: half or more missed preserves confirmed words; empty transcript never blocks", () => {
+  const v = vistaAmb("Un dia de sol al mar.", [3, 4, 5]); // half missing: confirmed [0,1,2] preserved (#479)
+  const half = decideixFinal(v, { estancats: 0 });
+  assert.equal(half.completa, false);
+  assert.equal(half.repas.mode, "paraules");
+  assert.deepEqual([...half.repas.fetes].sort((a, b) => a - b), [0, 1, 2]);
+  assert.deepEqual(half.repas.pendents, [3, 4, 5]);
+
+  const a = decideixFinal(v, { assistida: true, estancats: 0 });
   assert.equal(a.completa, false);
   assert.equal(a.repas.mode, "paraules");
   assert.deepEqual(a.repas.pendents, [3, 4, 5]);
-  // the ASR hears nothing every time: whole-sentence retries, then the fallback opens the way
+
+  // the ASR hears nothing every time: 4 stalled attempts open the emergency exit without giving credit
   const buida = vistaAmb("Un dia de sol al mar.", [0, 1, 2, 3, 4, 5]);
-  assert.equal(decideixFinal(buida, { intents: 1 }).completa, false);
-  assert.equal(decideixFinal(buida, { intents: MAX_INTENTS }).completa, true);
+  let prev = null, st = 0;
+  for (let n = 1; n < MAX_INTENTS; n++) {
+    const d = decideixFinal(buida, { prevFetes: prev, estancats: st });
+    assert.equal(d.completa, false, `empty attempt ${n}`);
+    assert.equal(d.repas.fetes.size, 0);
+    prev = d.repas.fetes;
+    st = d.estancats;
+  }
+  const fi = decideixFinal(buida, { prevFetes: prev, estancats: st });
+  assert.equal(fi.completa, true);
+  assert.equal(fi.forcada, true);
+  assert.equal(fi.repas.fetes.size, 0);
+});
+
+test("#479 gradual corrections beyond four turns reset the stall budget on every confirmed word", () => {
+  const text = "El drac petit vola molt alt pel cel blau."; // 9 words
+  const allMissed = [2, 3, 4, 5, 6, 7]; // 6 of 9 missed (>= 50%)
+  // Turn 1: only 3 words confirmed
+  let d = decideixFinal(vistaAmb(text, allMissed), { prevFetes: null, estancats: 0 });
+  assert.equal(d.completa, false);
+  assert.equal(d.estancats, 1);
+  assert.deepEqual(d.repas.pendents, allMissed);
+
+  // Turns 2..6: child corrects 1 pending word per turn -> 5 more turns (6 total > MAX_INTENTS=4), never forced!
+  for (let step = 0; step < allMissed.length - 1; step++) {
+    const remaining = allMissed.slice(step + 1);
+    d = decideixFinal(vistaAmb(text, remaining), { prevFetes: d.repas.fetes, estancats: d.estancats });
+    assert.equal(d.completa, false, `turn ${step + 2} should stay in retry`);
+    assert.equal(d.progres, true);
+    assert.equal(d.estancats, 0, "stall budget resets on every confirmed word");
+    assert.deepEqual(d.repas.pendents, remaining);
+  }
+
+  // Turn 7: last word confirmed -> clean completion (not forced)
+  d = decideixFinal(vistaAmb(text, []), { prevFetes: d.repas.fetes, estancats: d.estancats });
+  assert.equal(d.completa, true);
+  assert.equal(d.forcada, false);
+});
+
+test("#479 retry live follow keeps active target in reading order and never credits unheard words", () => {
+  const frase = "La nena corre pel bosc amb el seu gos.".split(" ");
+  // Pending words: 2 ("corre"), 5 ("amb"), 8 ("gos.")
+  let s = creaSeguiment(frase, { jaFetes: new Set([0, 1, 3, 4, 6, 7]), enRepas: true });
+  assert.equal(s.actual, 2);
+  assert.equal(s.acabada, false);
+
+  // Partial hears word 5 ("amb") and claims actual=6, acabada=true, while word 2 is still unheard:
+  // word 5 turns green, but active target MUST stay on word 2 and acabada MUST stay false!
+  s = aplicaParcial(s, {
+    paraules: frase.map((text, k) => ({ text, estat: k === 2 || k === 8 ? "pendent" : "ok" })),
+    actual: 6,
+    acabada: true,
+  });
+  assert.equal(s.paraules[5].estat, "ok");
+  assert.equal(s.paraules[2].estat, "");
+  assert.equal(s.actual, 2);
+  assert.equal(s.acabada, false);
+
+  // Confirming word 2 clears it immediately and jumps over already-confirmed 5 straight to 8
+  s = aplicaParcial(s, {
+    paraules: frase.map((text, k) => ({ text, estat: k === 8 ? "pendent" : "ok" })),
+    actual: 3,
+    acabada: false,
+  });
+  assert.equal(s.paraules[2].estat, "ok");
+  assert.equal(s.actual, 8);
+  assert.equal(s.acabada, false);
+
+  // 0-confirmed-words retry (enRepas: true, empty jaFetes) still marks pending words and starts at word 0
+  let s0 = creaSeguiment(frase, { jaFetes: new Set(), enRepas: true });
+  assert.equal(s0.repas, true);
+  assert.equal(s0.actual, 0);
+  assert.equal(vistaSeguiment(s0)[0].estat, "falta");
+  assert.equal(vistaSeguiment(s0)[0].actual, true);
 });

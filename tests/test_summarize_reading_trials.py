@@ -37,12 +37,12 @@ def _blank_batches(batches: int = 2) -> list[str]:
 def _fill(markdown: str, tale_id: str, trial: int, cells: str) -> str:
     """Replace the blank row ``trial`` of ``tale_id`` with ``| trial | cells |``."""
     head, rest = markdown.split(f"(`{tale_id}`)", 1)
-    blank = f"| {trial} | | | | | | | | |"
+    blank = f"| {trial} | | | | | | | | | | |"
     assert blank in rest
     return head + f"(`{tale_id}`)" + rest.replace(blank, f"| {trial} | {cells} |", 1)
 
 
-GOOD = "accented-L2 | 3 | 30 | 1 | 5 | no | no | private note Aya"
+GOOD = "accented-L2 | 3 | 30 | 1 | 5 | no | no | | | private note Aya"
 
 
 def _complete_sheets() -> list[tuple[str, str]]:
@@ -82,7 +82,7 @@ def test_blank_worksheets_cover_nothing_and_flag_every_missing_trial():
 def test_partial_tale_is_flagged_short_with_missing_trial_numbers():
     sheets = _complete_sheets()
     name, text = sheets[0]
-    sheets[0] = (name, text.replace(f"| 2 | {GOOD} |", "| 2 | | | | | | | | |", 1))
+    sheets[0] = (name, text.replace(f"| 2 | {GOOD} |", "| 2 | | | | | | | | | | |", 1))
     summary = SUM.summarise(sheets, INVENTORY)
     short = [c for c in summary.coverage() if c["missing"]]
     assert short == [{"id": "conte-0", "nivell": 1, "valid": 2, "missing": [2]}]
@@ -102,16 +102,16 @@ def test_duplicate_keys_across_and_within_worksheets_cannot_inflate_coverage():
 
 def test_inconsistent_counts_are_rejected():
     bad = {
-        1: "s | 4 | 10 | 0 | 0 | no | no | ",      # more pages than the tale has
-        2: "s | 3 | 35 | 0 | 10 | no | no | ",     # recognised + missed > expected words
-        3: "s | 3 | -1 | 0 | 2 | no | no | ",      # negative
+        1: "s | 4 | 10 | 0 | 0 | no | no | | | ",      # more pages than the tale has
+        2: "s | 3 | 35 | 0 | 10 | no | no | | | ",     # recognised + missed > expected words
+        3: "s | 3 | -1 | 0 | 2 | no | no | | | ",      # negative
     }
     sheet = _blank_batches(1)[0]
     for trial, cells in bad.items():
         sheet = _fill(sheet, "conte-0", trial, cells)
-    sheet = _fill(sheet, "conte-1", 1, "s | 3 | 20 | | 2 | no | no | ")   # missing assisted
-    sheet = _fill(sheet, "conte-1", 2, "s | 2 | 20 | 50 | 2 | no | no | ")  # assisted > words
-    sheet = _fill(sheet, "conte-1", 3, "s | three | 20 | 0 | 2 | no | no | ")  # non-integer
+    sheet = _fill(sheet, "conte-1", 1, "s | 3 | 20 | | 2 | no | no | | | ")   # missing assisted
+    sheet = _fill(sheet, "conte-1", 2, "s | 2 | 20 | 50 | 2 | no | no | | | ")  # assisted > words
+    sheet = _fill(sheet, "conte-1", 3, "s | three | 20 | 0 | 2 | no | no | | | ")  # non-integer
     summary = SUM.summarise([("x.md", sheet)], INVENTORY)
     assert not summary.valid
     assert len(summary.rejected) == 6
@@ -122,14 +122,15 @@ def test_inconsistent_counts_are_rejected():
 
 def test_capture_and_asr_failures_do_not_count():
     sheet = _blank_batches(1)[0]
-    sheet = _fill(sheet, "conte-2", 1, "s | 3 | 30 | 0 | 2 | yes | no | mic denied")
-    sheet = _fill(sheet, "conte-2", 2, "s | 3 | 30 | 0 | 2 | no | 503 | ")
-    sheet = _fill(sheet, "conte-2", 3, "s | | | | | x | x | ")
+    sheet = _fill(sheet, "conte-2", 1, "s | 3 | 30 | 0 | 2 | yes | no | 1500 | 1400 | mic denied")
+    sheet = _fill(sheet, "conte-2", 2, "s | 3 | 30 | 0 | 2 | no | 503 | 1600 | 1500 | ")
+    sheet = _fill(sheet, "conte-2", 3, "s | | | | | x | x | | | ")
     summary = SUM.summarise([("x.md", sheet)], INVENTORY)
     assert not summary.valid
     assert summary.capture_fails == 2 and summary.asr_fails == 2
     assert summary.coverage()[2]["missing"] == [1, 2, 3]
     assert summary.totals()["recognised"] == 0
+    assert summary.timing_summary()["measured_trials"] == 0
     assert "mic denied" not in SUM.render_report(summary, ["x.md"])
 
 
@@ -137,7 +138,7 @@ def test_unknown_tale_and_trial_number_out_of_range_are_rejected():
     sheet = _blank_batches(1)[0]
     sheet = sheet.replace("(`conte-3`)", "(`conte-retirat`)")
     sheet = _fill(sheet, "conte-retirat", 1, GOOD)
-    sheet = sheet.replace("| 2 | | | | | | | | |", f"| 4 | {GOOD} |", 1)
+    sheet = sheet.replace("| 2 | | | | | | | | | | |", f"| 4 | {GOOD} |", 1)
     summary = SUM.summarise([("x.md", sheet)], INVENTORY)
     assert not summary.valid
     reasons = [r[3] for r in summary.rejected]
@@ -171,17 +172,17 @@ LONG_INVENTORY = [
 
 def test_page_coverage_separates_partial_takes_from_full_readings():
     sheet = GEN.render_worksheet(LONG_INVENTORY, batch=1, batches=1)
-    one_page = "accented-L2 | 1 | 8 | 0 | 2 | no | no | private note Aya"
-    full = "s | 5 | 60 | 2 | 10 | no | no | "
+    one_page = "accented-L2 | 1 | 8 | 0 | 2 | no | no | | | private note Aya"
+    full = "s | 5 | 60 | 2 | 10 | no | no | | | "
     for trial in (1, 2, 3):
         sheet = _fill(sheet, "llarg-0", trial, one_page)   # three one-page takes
         sheet = _fill(sheet, "llarg-1", trial, full)       # three full readings
     sheet = _fill(sheet, "llarg-2", 1, full)               # trials 2 and 3 missing
-    sheet = _fill(sheet, "llarg-3", 1, "s | 5 | 60 | 0 | 2 | yes | no | mic denied")  # capture fail
-    sheet = _fill(sheet, "llarg-3", 2, "s | 2 | 20 | 0 | 2 | no | no | ")
+    sheet = _fill(sheet, "llarg-3", 1, "s | 5 | 60 | 0 | 2 | yes | no | | | mic denied")  # capture fail
+    sheet = _fill(sheet, "llarg-3", 2, "s | 2 | 20 | 0 | 2 | no | no | | | ")
     # Duplicate of llarg-3 trial 2 (a full reading) must not count.
-    sheet = sheet.replace("| 2 | s | 2 | 20 | 0 | 2 | no | no |  |",
-                          "| 2 | s | 2 | 20 | 0 | 2 | no | no |  |\n| 2 | " + full + " |", 1)
+    sheet = sheet.replace("| 2 | s | 2 | 20 | 0 | 2 | no | no | | |  |",
+                          "| 2 | s | 2 | 20 | 0 | 2 | no | no | | |  |\n| 2 | " + full + " |", 1)
     summary = SUM.summarise([("x.md", sheet)], LONG_INVENTORY)
     assert sum("duplicate" in r[3] for r in summary.rejected) == 1
     assert summary.capture_fails == 1
@@ -203,3 +204,114 @@ def test_page_coverage_separates_partial_takes_from_full_readings():
     assert "not unique pages" in report and "unique pages:" not in report.lower()
     for private in ("Aya", "private note", "accented-L2", "mic denied"):
         assert private not in report
+
+
+def _legacy_worksheet(tales: list[dict]) -> str:
+    """Build an old 9-column worksheet (before timing columns were added)."""
+    lines = ["# Team Reading Trials Worksheet (M1 / #16)", "", "## Per-Tale Trials", ""]
+    for t in tales:
+        lines += [
+            f"### {t['titol']} (`{t['id']}`) — Level {t['nivell']} ({t['nivell_etiqueta']})",
+            "",
+            f"| Trial | Reading style / accent (no names) | Pages covered (of {t['pagines']}) | "
+            "Recognised (`encerts`) | Assisted advances (`avancos_assistits`) | Missed (`falta`) | "
+            "Capture fail | ASR fail | Notes |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+            "| 1 | accented-L2 | 3 | 30 | 1 | 5 | no | no | 1800 |",
+            "| 2 | child-like | 2 | 25 | 0 | 4 | no | no | private note Aya |",
+            "| 3 | clear | 3 | 32 | 2 | 3 | no | no | |",
+            "",
+        ]
+    lines += ["## Negative Controls", ""]
+    return "\n".join(lines)
+
+
+def test_legacy_nine_column_worksheets_keep_same_totals_and_ignore_notes_as_timing():
+    old_sheet = _legacy_worksheet(INVENTORY)
+    summary = SUM.summarise([("old.md", old_sheet)], INVENTORY)
+    assert summary.complete
+    assert len(summary.valid) == 12
+    assert not summary.rejected
+    assert summary.totals() == {"pages": 32, "recognised": 348, "assisted": 12, "missed": 48}
+    timing = summary.timing_summary()
+    assert timing["measured_trials"] == 0
+    assert timing["first_green"] == {"trials": 0, "min": None, "median": None, "mean": None, "max": None}
+    assert timing["advance_gaps"] == {"trials": 0, "intervals": 0, "min": None, "median": None, "mean": None, "max": None}
+    assert timing["invalid_cells"] == 0
+    report = SUM.render_report(summary, ["old.md"])
+    assert "**4/4 tales complete**" in report
+    assert "**0/12 measured valid trials**" in report
+    assert "Aya" not in report and "private note" not in report
+
+
+def test_valid_timing_aggregates_across_multiple_batches():
+    batch1, batch2 = _blank_batches(2)
+    batch1 = _fill(batch1, "conte-0", 1, "s | 3 | 30 | 1 | 5 | no | no | 1500 | 1400, 1600 | note A")
+    batch1 = _fill(batch1, "conte-0", 2, "s | 3 | 30 | 0 | 4 | no | no | 1800 ms | 1700; 1900 | note B")
+    batch1 = _fill(batch1, "conte-1", 1, "s | 2 | 20 | 0 | 2 | no | no | 2100 | - | single advance")
+    batch2 = _fill(batch2, "conte-2", 1, "s | 3 | 28 | 1 | 3 | no | no | 1600 | 1500 1800 | note C")
+    batch2 = _fill(batch2, "conte-3", 1, "s | 3 | 29 | 0 | 2 | no | no | n/a | 1300 | missed onset")
+
+    summary = SUM.summarise([("lot1.md", batch1), ("lot2.md", batch2)], INVENTORY)
+    assert len(summary.valid) == 5
+    assert not summary.rejected
+    timing = summary.timing_summary()
+    assert timing["measured_trials"] == 5
+    assert timing["invalid_cells"] == 0
+    # First green: [1500, 1800, 2100, 1600] -> min 1500, median 1700, mean 1750, max 2100
+    assert timing["first_green"] == {"trials": 4, "min": 1500, "median": 1700.0, "mean": 1750.0, "max": 2100}
+    # Advance gaps: [1400, 1600, 1700, 1900, 1500, 1800, 1300] -> 7 intervals across 4 trials
+    assert timing["advance_gaps"] == {"trials": 4, "intervals": 7, "min": 1300, "median": 1600, "mean": 1600.0, "max": 1900}
+
+    report = SUM.render_report(summary, ["lot1.md", "lot2.md"])
+    assert "**5/5 measured valid trials**" in report
+    assert "| Speech onset -> first confirmed green | 4 trials | 1500 | 1700 | 1750 | 2100 |" in report
+    assert "| Subsequent confirmed advance intervals | 7 intervals (4 trials) | 1300 | 1600 | 1600 | 1900 |" in report
+    for private in ("note A", "note B", "note C", "single advance", "missed onset"):
+        assert private not in report
+
+
+def test_blank_and_invalid_timing_do_not_reject_valid_trials_or_leak_text():
+    sheet = _blank_batches(1)[0]
+    sheet = _fill(sheet, "conte-0", 1, "s | 3 | 30 | 0 | 2 | no | no | | | ")
+    sheet = _fill(sheet, "conte-0", 2, "s | 3 | 30 | 0 | 2 | no | no | - | n/a | ")
+    sheet = _fill(sheet, "conte-0", 3, "s | 3 | 30 | 0 | 2 | no | no | fast Aya | 1600, bad | ")
+    sheet = _fill(sheet, "conte-1", 1, "s | 3 | 30 | 0 | 2 | no | no | -50 | 1.5s | ")
+    sheet = _fill(sheet, "conte-1", 2, "s | 3 | 30 | 0 | 2 | no | no | 1750 | 1500, nope | ")
+
+    summary = SUM.summarise([("x.md", sheet)], INVENTORY)
+    assert len(summary.valid) == 5
+    assert not summary.rejected
+    # conte-0 is complete (3/3) even with blank and invalid timing cells.
+    assert next(c for c in summary.coverage() if c["id"] == "conte-0")["missing"] == []
+    timing = summary.timing_summary()
+    assert timing["measured_trials"] == 1
+    assert timing["first_green"] == {"trials": 1, "min": 1750, "median": 1750, "mean": 1750, "max": 1750}
+    assert timing["advance_gaps"] == {"trials": 0, "intervals": 0, "min": None, "median": None, "mean": None, "max": None}
+    assert timing["invalid_cells"] == 5  # fast Aya, "1600, bad", -50, 1.5s, "1500, nope"
+
+    report = SUM.render_report(summary, ["x.md"])
+    assert "**1/5 measured valid trials** · invalid timing values ignored: 5" in report
+    assert "Aya" not in report and "fast" not in report and "nope" not in report
+
+
+def test_timing_only_entry_is_rejected_and_cannot_count_toward_three_readings():
+    sheet = _blank_batches(1)[0]
+    sheet = _fill(sheet, "conte-0", 1, "s | 3 | 30 | 0 | 2 | no | no | 1600 | 1500 | ")
+    sheet = _fill(sheet, "conte-0", 2, "s | 3 | 30 | 0 | 2 | no | no | 1800 | 1700 | ")
+    sheet = _fill(sheet, "conte-0", 3, "s | | | | | | | 1400 | 1300, 1200 | timing only")
+
+    summary = SUM.summarise([("x.md", sheet)], INVENTORY)
+    assert len(summary.valid) == 2
+    assert len(summary.rejected) == 1
+    assert "timing-only" in summary.rejected[0][3]
+    cov0 = next(c for c in summary.coverage() if c["id"] == "conte-0")
+    assert cov0["valid"] == 2 and cov0["missing"] == [3]
+    # Timing from the rejected timing-only row (1400, 1300, 1200) must not enter aggregates.
+    timing = summary.timing_summary()
+    assert timing["measured_trials"] == 2
+    assert timing["first_green"] == {"trials": 2, "min": 1600, "median": 1700.0, "mean": 1700.0, "max": 1800}
+    assert timing["advance_gaps"] == {"trials": 2, "intervals": 2, "min": 1500, "median": 1600.0, "mean": 1600.0, "max": 1700}
+    report = SUM.render_report(summary, ["x.md"])
+    assert "SHORT (2/3)" in report
+    assert "timing only" not in report
