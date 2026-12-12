@@ -127,4 +127,4 @@ def test_hint_and_parlar_survive(broken, kind):
     assert r.status_code == 200
     r = client.post("/api/parlar/explica", data={"conte": "drac-petit"},
                     files={"audio": ("v.webm", b"\x1aE\xdf\xa3", "audio/webm")})
-    assert r.status_code == 503  # ASR down: kind message, not a crash
+    assert r.status_code == 200 and r.json()["repeteix"] and r.json()["resposta"]  # ASR down: kind retry, not a crash
