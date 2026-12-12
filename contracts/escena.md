@@ -105,7 +105,8 @@ relations like `davant`, a hug or a ride stay together). Sky words in `extres` (
 `núvols`…) show in the sky; scenery words (`arbre`, `llit`, `finestra`, `casa`…) stand back behind the cast with no
 footprint; stickers no longer named leave (two stay). A style pack may set `criatures` (`{paraula: {dibuix, s,
 alcada, amplada}}`): an extra with that word is drawn on a rig and acts like a character instead of its sticker
-(`vectorial`: rei, reina, príncep, dona, home, àvia, guineu, gall, granota, tortuga). Once a sentence has played for
+(`vectorial`: people such as rei, reina, dona, avi, fada, granger/pagès, mestra, bomber, monstre; animals such as
+guineu, cavall, bou, vaca, ós, lleó, cérvol, ase, serp, insects). Once a sentence has played for
 4.5 s, its holds run shorter (`Escena.presa`); moves keep their speed. Check: `scripts/check_motor_escenes.py`.
 
 ## Tale (`backend/app/data/contes/<id>.json`)
