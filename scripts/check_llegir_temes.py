@@ -313,6 +313,110 @@ def sweep_variant(browser, url: str, mobile: bool, variant: str, ajustos: dict, 
         page.keyboard.press("Escape")
         page.locator(".bombolla-paper.pista").wait_for(state="detached", timeout=3000)
 
+        # 3b. Guided-reading retry cue audit (#479) in light, dark, both high-contrast variants, and reduced motion
+        if variant in ("clar", "fosc", "contrast", "contrast-fosc", "moviment-reduit"):
+            retry_words = page.evaluate(
+                "() => [...document.querySelectorAll('#frase span[data-frase=\"0\"]')].map(s => s.dataset.text)"
+            )
+            # Miss >= 50% (keep first 3 words ok, rest falta) to exercise preserved greens + single active target
+            retry_body = json.dumps({
+                "llegida": False,
+                "assistida": False,
+                "paraules": [{"text": w, "estat": "ok" if k < 3 else "falta"} for k, w in enumerate(retry_words)],
+                "encerts": 3,
+                "total": len(retry_words),
+            })
+
+            def mock_retry_intent(route):
+                route.fulfill(status=200, content_type="application/json", body=retry_body)
+
+            page.route("**/api/llegir/intent", mock_retry_intent)
+            with page.expect_response(lambda r: "/api/llegir/intent" in r.url):
+                if mobile:
+                    page.locator("#llegeix").tap()
+                    page.locator("#llegeix[aria-pressed='true']").wait_for(timeout=5000)
+                    page.wait_for_timeout(750)
+                    page.locator("#llegeix").tap()
+                else:
+                    page.keyboard.press("Space")
+                    page.locator("#llegeix[aria-pressed='true']").wait_for(timeout=5000)
+                    page.wait_for_timeout(750)
+                    page.keyboard.press("Space")
+            page.locator("#llegeix[aria-pressed='false']").wait_for(timeout=5000)
+            page.locator("#frase span.pendent.actual").wait_for(state="visible", timeout=5000)
+            page.wait_for_timeout(120)
+
+            retry_info = page.evaluate("""() => {
+              const s = [...document.querySelectorAll('#frase span[data-frase="0"]')];
+              const pendent = s.filter(e => e.classList.contains('pendent'));
+              const active = s.filter(e => e.classList.contains('pendent') && e.classList.contains('actual'));
+              const cur = s.filter(e => e.getAttribute('aria-current') === 'step');
+              const a = active[0];
+              const acs = a ? getComputedStyle(a) : null;
+              const after = a ? getComputedStyle(a, '::after') : null;
+              const others = pendent.filter(e => e !== a).map(e => getComputedStyle(e).outlineStyle);
+              const live = [...document.querySelectorAll('div.visualment-amagat[aria-live]')].pop();
+              const msg = (document.getElementById('missatge')?.textContent || '').trim();
+              let clear = true, overlapReason = '';
+              if (a) {
+                const r = a.getBoundingClientRect();
+                const fs = parseFloat(acs.fontSize) || 20;
+                const cue = { left: r.left, top: r.top - fs * 0.55, right: r.right + fs * 0.35, bottom: r.bottom };
+                const hit = (x, y) => !(x.right <= y.left + 1 || x.left >= y.right - 1 || x.bottom <= y.top + 1 || x.top >= y.bottom - 1);
+                const mic = document.getElementById('llegeix')?.getBoundingClientRect();
+                if (mic && mic.width > 0 && hit(cue, mic)) { clear = false; overlapReason = 'mic'; }
+                for (const b of document.querySelectorAll('.llibre-nav .passa')) {
+                  const cs = getComputedStyle(b);
+                  if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+                  const br = b.getBoundingClientRect();
+                  if (br.width > 0 && hit(cue, br)) { clear = false; overlapReason = b.className; }
+                }
+              }
+              return {
+                pendentCount: pendent.length,
+                activeCount: active.length,
+                ariaCurrentCount: cur.length,
+                activeText: a ? a.textContent.trim() : '',
+                activeOutline: acs ? acs.outlineStyle : '',
+                activeAnim: acs ? acs.animationName : '',
+                afterContent: after ? after.content : '',
+                otherOutlines: others,
+                msg,
+                live: (live?.textContent || '').trim(),
+                clear,
+                overlapReason,
+              };
+            }""")
+            if retry_info["activeCount"] != 1 or retry_info["ariaCurrentCount"] != 1:
+                failures.append(f"{label} retry: expected 1 active target + aria-current, got {retry_info}")
+            if retry_info["activeOutline"] != "solid" or any(o != "none" for o in retry_info["otherOutlines"]):
+                failures.append(f"{label} retry: expected outline only on active word, got {retry_info}")
+            if retry_info["afterContent"] in ("", "none"):
+                failures.append(f"{label} retry: expected mic ::after cue on active word, got {retry_info}")
+            if retry_info["msg"] != "":
+                failures.append(f"{label} retry: expected empty #missatge (no written instructions), got {retry_info['msg']!r}")
+            expected_active = retry_words[3].strip(".,;:!?«»\"()…")
+            if retry_info["live"] != expected_active:
+                failures.append(f"{label} retry: expected live region {expected_active!r}, got {retry_info['live']!r}")
+            if not retry_info["clear"]:
+                failures.append(f"{label} retry: active cue overlaps {retry_info['overlapReason']}")
+            if variant == "moviment-reduit" and retry_info["activeAnim"] != "none":
+                failures.append(f"{label} retry: reduced motion must disable breathing animation ({retry_info['activeAnim']})")
+            check_audit("retry")
+
+            # Locked corner tap/click gives gentle feedback (and respects reduced motion)
+            corner = page.locator(".llibre-nav .passa.endavant")
+            if mobile:
+                corner.tap(force=True)
+            else:
+                corner.click(force=True)
+            page.locator("#missatge", has_text="Primer").wait_for(timeout=3000)
+            if variant == "moviment-reduit":
+                tremola = page.evaluate("() => document.querySelector('.llibre-nav .passa.endavant')?.classList.contains('tremola')")
+                if tremola:
+                    failures.append(f"{label} retry: locked corner should not add .tremola in reduced motion")
+            page.unroute("**/api/llegir/intent", mock_retry_intent)
+
         # 4. «Opcions de lectura» popover (when not in Mode senzill)
         if variant != "simple":
             page.locator("#obre-opcions").click()

@@ -254,3 +254,44 @@ def test_missed_words_said_out_of_order_count_445():
     tot = set(range(8))
     assert alinea(s, "", fetes=tot)["llegida"] is True
     assert segueix(s, "", fetes=tot)["acabada"] is True
+
+
+def test_segueix_retry_tail_rescue_and_middle_word_completion_487():
+    """#487: live follow confirms a single pending middle word with `fetes`, and rescues skipped content words said
+    at the tail during a full-sentence retry without touching unread words ahead of `actual`."""
+    # 1) Full-sentence retry (no fetes): child skips "drac" (idx 5), reaches the end, then says "drac"
+    r_miss = client.post(
+        "/api/llegir/segueix",
+        data={"conte": C, "frase": "0", "text": "Hi havia una vegada un petit que vivia al bosc"},
+    ).json()
+    assert r_miss["paraules"][5]["estat"] == "escolta"
+
+    r_rescued = client.post(
+        "/api/llegir/segueix",
+        data={"conte": C, "frase": "0", "text": "Hi havia una vegada un petit que vivia al bosc drac"},
+    ).json()
+    assert r_rescued["acabada"] is True
+    assert all(w["estat"] in ("ok", "aprox") for w in r_rescued["paraules"])
+
+    # Unread words ahead of `actual` are never rescued prematurely
+    r_mid = client.post(
+        "/api/llegir/segueix",
+        data={"conte": C, "frase": "0", "text": "Hi havia una vegada bosc"},
+    ).json()
+    assert r_mid["acabada"] is False
+    assert r_mid["paraules"][-1]["estat"] == "pendent"
+
+    # 2) Single pending middle word with fetes: unrelated speech stays incomplete; saying the word finishes
+    fetes = ",".join(str(k) for k in range(11) if k != 5)
+    r_nope = client.post(
+        "/api/llegir/segueix",
+        data={"conte": C, "frase": "0", "text": "bosc", "fetes": fetes},
+    ).json()
+    assert r_nope["acabada"] is False and r_nope["actual"] == 5
+
+    r_ok = client.post(
+        "/api/llegir/segueix",
+        data={"conte": C, "frase": "0", "text": "drac", "fetes": fetes},
+    ).json()
+    assert r_ok["acabada"] is True and r_ok["llegida"] is True
+    assert all(w["estat"] in ("ok", "aprox") for w in r_ok["paraules"])

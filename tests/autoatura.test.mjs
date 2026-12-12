@@ -105,3 +105,64 @@ test("Escape cancels: no final attempt, a late auto-stop does nothing", async ()
   assert.deepEqual(ui.results, []);
   assert.deepEqual(ui.errors, ["Gravació cancel·lada."]);
 });
+
+test("#487 missed-word retry auto-stops recording once after grace when pending middle word is heard", async () => {
+  const r = rellotge();
+  const ui = monta(); ui.down();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  let token = null;
+  const auto = creaAutoAtura(() => { if (token) ui.ctl.acaba(token); }, { gracia: 600, ...r });
+
+  // Word 2 ("puja") is the only pending word; previously confirmed words [0,1,3,4] must not trigger auto-stop
+  let s = creaSeguiment(FRASE, { jaFetes: new Set([0, 1, 3, 4]), enRepas: true });
+  assert.equal(lecturaCompleta(s), false);
+  s = aplicaParcial(s, { paraules: FRASE.map((_, k) => ({ estat: k === 2 ? "pendent" : "ok" })), actual: 2, acabada: true });
+  assert.equal(lecturaCompleta(s), false);
+  r.avanca(5000);
+  assert.equal(ui.track.stopped, undefined);
+
+  // Child speaks the pending word: speech keeps grace open until end-of-speech
+  auto.veu(true);
+  recorder.chunk("puja");
+  s = aplicaParcial(s, { paraules: FRASE.map(() => ({ estat: "ok" })), actual: 5, acabada: true });
+  assert.equal(lecturaCompleta(s), true);
+  token = ui.ctl.activa();
+  auto.completa(Boolean(token));
+  r.avanca(2000);
+  assert.equal(ui.track.stopped, undefined); // still speaking: last syllable never clipped
+
+  // End of speech: 599 ms still recording, 600 ms auto-stops cleanly once
+  auto.veu(false);
+  r.avanca(599);
+  assert.equal(ui.track.stopped, undefined);
+  r.avanca(1);
+  await recorder.done;
+  assert.equal(ui.track.stopped, true);
+  assert.deepEqual(ui.results, ["pujaend"]);
+});
+
+test("#487 full-sentence retry auto-stops only once every pending word is confirmed", async () => {
+  const r = rellotge();
+  const ui = monta(); ui.down();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  let token = null;
+  const auto = creaAutoAtura(() => { if (token) ui.ctl.acaba(token); }, { gracia: 600, ...r });
+
+  let s = creaSeguiment(FRASE, { jaFetes: new Set(), enRepas: true });
+  // Skipped middle word ("puja") must not trigger auto-stop even when server marks acabada=true
+  s = aplicaParcial(s, { paraules: FRASE.map((_, k) => ({ estat: k === 2 ? "escolta" : "ok" })), actual: 5, acabada: true });
+  assert.equal(lecturaCompleta(s), false);
+  r.avanca(5000);
+  assert.equal(ui.track.stopped, undefined);
+
+  // Once the skipped word is also confirmed, auto-stop fires after grace
+  recorder.chunk("tot");
+  s = aplicaParcial(s, { paraules: FRASE.map(() => ({ estat: "ok" })), actual: 5, acabada: true });
+  assert.equal(lecturaCompleta(s), true);
+  token = ui.ctl.activa();
+  auto.completa(Boolean(token));
+  r.avanca(600);
+  await recorder.done;
+  assert.equal(ui.track.stopped, true);
+  assert.deepEqual(ui.results, ["totend"]);
+});

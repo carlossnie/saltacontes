@@ -3,8 +3,9 @@
 Reads the same library the reader exposes (``contes.llista_tots()``: curated tales
 plus the pinned corpus) without network or model calls and prints a blank per-tale
 checklist (3 trial rows per tale) for collecting accented/child-like reading
-evidence and negative controls. Assisted advances (``avancos_assistits``, #102) have
-their own column and are never added to recognised words.
+evidence, optional live highlight timing (ms), and negative controls. Assisted
+advances (``avancos_assistits``, #102) have their own column and are never added
+to recognised words.
 
 The inventory can be split into disjoint, deterministic batches so several people
 share the work: batch N of M is a contiguous slice of the (level, id)-sorted
@@ -136,13 +137,22 @@ def render_worksheet(
         "## Protocol & Rules",
         "",
         "- **Live check:** Verify `GET /api/estat` reports real ASR (`whisper-large-v3-ca`, not `mock`) before logging trials in `/llegir/`.",
+        "- **Open guided reading:** Open `/llegir/?conte=<id>` (or pick the tale from `/llegir/biblioteca.html`) and wait for the book to open. In **Opcions de lectura** (top outer corner), ensure both **Al meu aire, sense micròfon** (`?lliure=1`) and **Pràctica de pronunciació** (`?pronunciacio=1`) are **off** so guided aloud reading is active.",
+        "- **Mic control (tap-toggle):** Tap the round mic button (`#llegeix`: «Toca i llegeix» / «Toca o prem Espai») or press `Space` to start recording; tap again or press `Space` to stop and submit (a deliberate hold still finishes on release, `Esc` cancels without submitting, and a fully read sentence can auto-stop after a short silence grace).",
         "- **Accented & child-like readings (3 trials/tale):** Vary voice style across trials — e.g. (1) clear or dialectal Catalan (`central`, `valencià`, `balear`, `nord-occidental`), (2) L2/accented Catalan, and (3) child-like pacing (slower speed, hesitations, self-corrections). Log style tags only (e.g. `accented-L2`, `child-like-slow`).",
-        "- **Counts & coverage:** Record pages completed (`Pages covered`), words recognised (`encerts`: `ok` + `aprox`), and words missed (`falta` / amber `escolta` from `POST /api/llegir/segueix` and `POST /api/llegir/intent`, where `llegida` triggers at `>= 70%`).",
-        "- **Assisted advances:** log `avancos_assistits` (#102) in their own column; never add them to `encerts` or to pages completed.",
+        "- **Guided completion, active retry word & recording attempts:** In guided reading, a sentence completes only when every word is confirmed (`ok`/`aprox`) — the backend `llegida` (`>= 70%`) and `assistida` flags do not complete a sentence that still has missed words. Confirmed words stay **green** across attempts; unconfirmed words stay **red with a thick underline**, and **one active retry target** at a time (the first remaining pending word in reading order) is highlighted with a **solid red outline and mic badge** (`aria-current=\"step\"`, with no written retry list). Tap the mic (or press `Space`) again and say the active target word (and any remaining red words); each newly confirmed word turns green, advances the active target, and resets the 4-stall emergency-exit counter. Turn pages with the lower outer page corner once all sentences on the page are complete, and log the tale's totals in the trial row.",
+        "- **Distinguishing word outcomes:**",
+        "  - **Recognised word (`encerts`):** confirmed `ok` or `aprox` from `POST /api/llegir/segueix` / `POST /api/llegir/intent` (shown **green** with a checkmark).",
+        "  - **Missed word (`falta`):** unconfirmed word left pending in **red** on retry (`falta` in `POST /api/llegir/intent` or `escolta` in `POST /api/llegir/segueix`).",
+        "  - **Assisted advance (`avancos_assistits`, #102):** when the reader advances without all words independently confirmed — either backend `assistida: true` or the UI emergency exit after 4 stalled retry attempts (no newly confirmed word) or 2 consecutive ASR failures. Log assisted advances in their own column; **never** add them to `encerts` or to `Pages covered`.",
         "- **Separate failure flags:**",
-        "  - **Capture fail:** mic permission, browser/touch hold-to-read drop, empty audio (`400`), or local `audio/webm` recording glitch before the gateway.",
-        "  - **ASR fail:** gateway/Whisper error (`503`, timeout, remux failure) or garbled/empty transcript despite clean local mic capture.",
-        "- **Negative controls:** Run the negative-control checks below (silence, wrong sentence, >30% skipped) to confirm the reader does **not** falsely set `llegida: true`.",
+        "  - **Capture fail:** mic permission denied, tap-toggle or browser/touch recording drop, empty/silent audio (`400`), or local `audio/webm` / `audio/ogg` recording glitch before the gateway.",
+        "  - **ASR fail:** gateway/Whisper error (`503`, timeout, remux failure) or garbled/empty transcript despite clean local mic capture (note: `429` preview back-off on `/api/llegir/segueix` is not a reading mistake).",
+        "- **Live highlight timing (optional, real mic, in ms):**",
+        "  - **Provisional blue guide vs confirmed cursor movement:** Ignore the **provisional blue guide** (local voice-activity underline filling inside the current target word and faint dotted next-word hint); it never confirms recognition or moves the confirmed cursor. Only time a **confirmed advance**, when ASR (`/api/llegir/segueix`) turns word(s) **green** (`ok`/`aprox`) and moves the **confirmed cursor** forward.",
+        "  - **Procedure:** Tap the mic (or press `Space`) to start, then start a lap timer (or timestamped screen clock, without saving audio/video) at **speech onset** (first spoken word). Record a lap when the **first confirmed green** and confirmed cursor movement appear (`First green (ms)`), then a lap on each subsequent confirmed advance in the same take and enter the gaps between consecutive laps (`Advance gaps (ms)`, comma-separated ms, e.g. `1650, 1800, 1550`). Tap the mic (or press `Space`) to stop if auto-stop does not end the take.",
+        "  - **Leave blank when unmeasurable:** Leave either or both timing cells blank (or `-`) if you cannot measure reliably (e.g. solo reader without a timer, single-advance sentence with no subsequent gap, or unclear onset). Missing or unparseable timing never disqualifies a valid recognition trial, and timing alone never counts as one of the three readings per tale.",
+        "- **Negative controls:** Run the negative-control checks below (silence, wrong sentence, >30% skipped) to confirm the reader does **not** falsely set `llegida: true`, complete the sentence, or animate the scene.",
         "- **Privacy & integrity:** **No real names** (use anonymous labels only), **no stored or committed audio**, and **no invented results**. Leave rows blank until run live, then summarise real results in `docs/estat.md` (keep `#16` open until real trials are recorded).",
         "",
         "## Per-Tale Trials",
@@ -161,13 +171,14 @@ def render_worksheet(
                 "",
                 (
                     f"| Trial | Reading style / accent (no names) | Pages covered (of {tale['pagines']}) | "
-                    "Recognised (`encerts`) | Assisted advances (`avancos_assistits`) | Missed (`falta`) | Capture fail | ASR fail | Notes |"
+                    "Recognised (`encerts`) | Assisted advances (`avancos_assistits`) | Missed (`falta`) | "
+                    "Capture fail | ASR fail | First green (ms) | Advance gaps (ms) | Notes |"
                 ),
-                "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+                "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
             ]
         )
         for trial_num in range(1, trials_per_tale + 1):
-            lines.append(f"| {trial_num} | | | | | | | | |")
+            lines.append(f"| {trial_num} | | | | | | | | | | |")
         lines.append("")
 
     lines.extend(

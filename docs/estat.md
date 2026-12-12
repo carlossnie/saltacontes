@@ -42,14 +42,16 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   recording with the round mic button **«Llegeix en veu alta»** (`Toca o prem Espai` / `Toca i llegeix` on touch to
   start, `T'escolto. Toca per acabar` to stop; mock ASR always "hears" sentence 1; no typed answer since #274, guided
   attempts are voice only); words marked ok/aprox/falta (gentle amber, never red ✗). When a sentence has missed words
-  (#427), `decideixRepas` targets only the missed words if **< 50 %** were missed (highlights the first missed word as
-  `.actual`, sends `fetes` to `/api/llegir/intent` and `/api/llegir/segueix`, and marks the sentence complete / unlocks
-  the page once those words are said — including via single-word practice), or clears sticky words and asks for a
-  full-sentence retry from the start if **≥ 50 %** were missed. Since #458 `decideixFinal` makes it deterministic: the
-  backend's `llegida`/`assistida` flags never complete a sentence with words still missing (they only keep it in
-  word retry); every word still to say is shown **red with a solid underline and dashed outline** («digues-me!», the
-  current one outlined, with a small mic, breathing), turning normal once said; after 4 attempts, or 2 failed ASR
-  requests in a row, the child goes on anyway. A forward corner tap on an unread page explains why. A read sentence plays its scene on the left page (the
+  (#427, #458, #479), `decideixRepas`/`decideixFinal` always preserve confirmed words (including when **≥ 50 %** of
+  the sentence is missed or when the backend's tolerant `llegida`/`assistida` pass still has omissions) and keep **one
+  active missed-word target** in reading order (`actual` + `aria-current="step"`), sending confirmed `fetes` to
+  `/api/llegir/intent` and `/api/llegir/segueix`. The text itself cues the retry (no written retry instructions or word
+  lists below the text): pending words use accessible red with a thick underline, only the active target has a solid
+  outline and mic cue (breathing disabled under reduced motion), and screen readers announce only the active word.
+  Saying a pending word clears it immediately and resets the stall budget (allowing gradual corrections beyond 4 turns);
+  after 4 stalled attempts with no newly confirmed word, or 2 failed ASR requests in a row, the emergency exit lets the
+  child go on without giving unheard words reading credit. A forward corner tap on an unread page explains why gently
+  (respecting reduced motion). A read sentence plays its scene on the left page (the
   whole 2:1 stage fits inside a 3:2 box via `meet` so feet and low props are never cropped); on long pages (e.g. mobile
   or large font), only the text pane auto-scrolls smoothly to keep the current word (confirmed reading or narration,
   never the provisional guide) in view while respecting manual scrolling (`python scripts/check_reader_layout.py`); the
@@ -326,12 +328,26 @@ steps 5–6 if time is tight).
     recovery dropped **1920 ms → 870 ms (-54.7%)**; steady background noise (0.015 RMS) onset → first green dropped
     **1450 ms → 1150 ms (-20.7%)**; quiet voice (0.008 RMS) gained 20 ms local feedback; stop → final submission dropped
     **45 ms → 0 ms**; zero false positives, cursor jumps or lost greens.
-  - *Synthetic page timing (`dev` revision `bd7fe49`, `python scripts/check_reader_timing.py`, 375 px touch, fake mic,
-    mock providers, real `segueix` alignment on scripted transcripts):* ready target is word 0 in both runs; with `0 ms`
-    simulated delay the first confirmed green appears at **1282 ms** after capture start and subsequent visible advances
-    occur at **[1282, 2782, 5810] ms** (intervals **1500 ms** and **3028 ms**); with `400 ms` simulated delay the first
-    confirmed green appears at **1686 ms** and visible advances occur at **[1686, 3185, 6204] ms** (intervals
-    **1500 ms** and **3018 ms**).
+  - *Synthetic browser timing (`dev` revision `730f681`, `python scripts/check_reader_timing.py`, 375×812 touch phone,
+    fake mic, mock providers, real `segueix` alignment on scripted transcripts for «La princesa i el pèsol», measured
+    from capture start `aria-pressed="true"` on `#llegeix`):* ready target is **word 0** in both runs; all assertions
+    pass. With `0 ms` simulated request delay, the first confirmed green (`.ok`) appears at **1258 ms** and confirmed
+    advances occur at **[1258, 2756, 5759] ms** (`words=[[0], [0..3], [0..9]]`, subsequent gaps **[1498, 3003] ms**,
+    preview 3 unchanged). With `400 ms` simulated delay, the first confirmed green appears at **1708 ms** and confirmed
+    advances occur at **[1708, 3231, 6212] ms** (`words=[[0], [0..3], [0..9]]`, subsequent gaps **[1523, 2980] ms**,
+    preview 3 unchanged). In both runs, «Una i» confirms only word 0 (`ok=[0]`, `aprox=[]`, `amber=[]`, cursor at word
+    1) with no amber cue at any point, and the shorter «Una vegada» preview preserves every confirmed word identity and
+    the cursor (`ok [0, 1, 2, 3] → [0, 1, 2, 3]`, `actual 4 → 4`, `dropped=[]`).
+  - *Synthetic delayed-preview check (`dev` revision `730f681`, `python scripts/check_reader_slow_preview.py`, 375×812
+    touch phone, fake mic, mock providers, deterministic replies on «El drac petit», measured from capture start on
+    `#llegeix`):* first preview sent at **1195 ms** and held **4200 ms** (2.8 capture intervals) while capture keeps
+    running with **1** request in flight and nothing confirmed or pending (`actual=0`); its late provisional `aprox`
+    reply keeps `ok=0`; preview 2 follows **28 ms** after release with more audio (**4041 → 21485 bytes**) and confirms
+    words `[0, 1]` (`actual=2`); stopping while preview 3 is parked delivers final scoring in **137 ms** (`9/11`
+    confirmed `okIdx=[0..8]`, `actual=9`, `falta=2`/`pendent=2` at `[9, 10]`, `pressed="false"`), and the subsequent
+    late full-sentence answer to abandoned preview 3 changes nothing (`before == after`; 3 preview requests, 1 final
+    request, 0 page errors, 0 off-localhost requests). The script exited 1 only on its stale `#missatge` assertion
+    expecting `"Digues només …"` (removed in `#479` so the highlighted text itself cues retries; tracked in `#505`).
   - *Controlled live AINA gateway probe (12 Dec, 1 Matxa TTS utterance of «La princesa i el pèsol», 7.48 s, `whisper-large-v3-ca`):*
     gateway accepts `audio/webm` directly (**605 ms**, 30.4 KB), comparable to `audio/ogg` (**638 ms**, 28.4 KB), while
     16 kHz mono WAV is **1503 ms** (233.7 KB, 2.3× slower — rejected). Cumulative OGG/Opus scales sub-linearly

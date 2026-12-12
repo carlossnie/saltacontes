@@ -14,13 +14,19 @@ Markdown report with:
   across takes against the possible total (tale pages x ``--trials``). Counts carry
   no page identities, so this is never reported as unique pages (three one-page
   takes may all be page 1);
+- optional live highlight timing aggregates (speech onset to first confirmed green
+  and intervals between subsequent confirmed advances, in ms) across valid trials;
 - every row that was rejected and why.
 
 Only valid trials count. A row is ignored when blank, and rejected (never counted)
-when it is a duplicate tale/trial key, has an unknown tale or trial number, has
-missing/non-integer/negative counts, covers more pages than the tale has, reports
-more recognised + missed words than the tale's expected words, or is flagged as a
-capture or ASR failure. Reading-style and Notes cells are never output; no audio is
+when it is a duplicate valid tale/trial key (failed or malformed attempts leave the
+trial number open for a valid repeat), has an unknown tale or trial number, has
+missing/non-integer/negative counts (including timing-only rows without recognition
+counts), covers more pages than the tale has, reports more recognised + missed words
+than the tale's expected words, or is flagged as a capture or ASR failure. Missing
+or invalid timing never rejects a valid recognition trial (invalid timing cells are
+ignored without echoing their text), and legacy 9-column worksheets without timing
+columns remain supported. Reading-style and Notes cells are never output; no audio is
 read or stored. Real results and sign-off stay in #16.
 
 Usage (offline CLI example; each person filled their own batch):
@@ -33,6 +39,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import re
+import statistics
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -43,7 +50,12 @@ DEFAULT_TRIALS = 3
 HEADING_RE = re.compile(r"^###\s.*\(`([^`]+)`\)\s+—\s+Level\b")
 # Values that mean "no failure" in the Capture fail / ASR fail columns.
 NO_FAIL = {"", "no", "n", "0", "false", "-", "—", "cap", "none", "ok"}
-COLUMNS = 9  # Trial | style | pages | recognised | assisted | missed | capture | asr | notes
+# Values that mean "not measured" in the optional timing columns.
+NO_TIMING = {"", "-", "—", "n/a", "na"}
+_MS_SINGLE_RE = re.compile(r"^(\d+)(?:\s*ms)?$", re.IGNORECASE)
+_MS_LIST_RE = re.compile(r"^\d+(?:\s*ms)?(?:(?:\s*[,;/]\s*|\s+)\d+(?:\s*ms)?)*$", re.IGNORECASE)
+LEGACY_COLUMNS = 9  # Trial | style | pages | recognised | assisted | missed | capture | asr | notes
+COLUMNS = 11  # Trial | style | pages | recognised | assisted | missed | capture | asr | first_green | advance_gaps | notes
 
 
 def load_inventory() -> list[dict]:
@@ -61,6 +73,7 @@ class Row:
     line: int
     tale_id: str
     cells: list[str]
+    has_timing: bool = False
 
 
 @dataclass
@@ -72,6 +85,7 @@ class Summary:
     blank_rows: int = 0
     capture_fails: int = 0
     asr_fails: int = 0
+    invalid_timing_cells: int = 0
 
     def coverage(self) -> list[dict]:
         out = []
@@ -103,6 +117,43 @@ class Summary:
             })
         return out
 
+    def timing_summary(self) -> dict:
+        """Aggregate optional live highlight timing (ms) across valid trials only."""
+        first_greens: list[int] = []
+        gap_trials = 0
+        all_gaps: list[int] = []
+        measured_trials = 0
+        for v in self.valid.values():
+            fg = v.get("first_green_ms")
+            gaps = v.get("advance_gaps_ms")
+            has_any = False
+            if fg is not None:
+                first_greens.append(fg)
+                has_any = True
+            if gaps:
+                gap_trials += 1
+                all_gaps.extend(gaps)
+                has_any = True
+            if has_any:
+                measured_trials += 1
+
+        def _stats(values: list[int]) -> dict[str, int | float | None]:
+            if not values:
+                return {"min": None, "median": None, "mean": None, "max": None}
+            return {
+                "min": min(values),
+                "median": statistics.median(values),
+                "mean": statistics.mean(values),
+                "max": max(values),
+            }
+
+        return {
+            "measured_trials": measured_trials,
+            "first_green": {"trials": len(first_greens), **_stats(first_greens)},
+            "advance_gaps": {"trials": gap_trials, "intervals": len(all_gaps), **_stats(all_gaps)},
+            "invalid_cells": self.invalid_timing_cells,
+        }
+
     @property
     def complete(self) -> bool:
         return all(not c["missing"] for c in self.coverage())
@@ -122,23 +173,32 @@ def parse_worksheet(text: str, source: str = "<worksheet>") -> list[Row]:
     rows: list[Row] = []
     tale_id: str | None = None
     in_trials = False
+    table_has_timing = False
     for num, line in enumerate(text.splitlines(), start=1):
         if line.startswith("## "):
             in_trials = line.strip() == "## Per-Tale Trials"
             tale_id = None
+            table_has_timing = False
             continue
         if not in_trials:
             continue
         m = HEADING_RE.match(line)
         if m:
             tale_id = m.group(1)
+            table_has_timing = False
             continue
         if tale_id is None or not line.lstrip().startswith("|"):
             continue
         cells = _split_row(line)
-        if not cells or cells[0].lower() == "trial" or set("".join(cells)) <= set("-: "):
-            continue  # header or separator
-        rows.append(Row(source, num, tale_id, cells))
+        if not cells:
+            continue
+        if cells[0].lower() == "trial":
+            header_lower = " ".join(c.lower() for c in cells)
+            table_has_timing = len(cells) == COLUMNS or "first green" in header_lower or "advance gap" in header_lower
+            continue
+        if set("".join(cells)) <= set("-: "):
+            continue  # separator
+        rows.append(Row(source, num, tale_id, cells, has_timing=table_has_timing))
     return rows
 
 
@@ -148,6 +208,31 @@ def _count(value: str) -> int | None:
 
 def _failed(value: str) -> bool:
     return value.strip().strip("*`").lower() not in NO_FAIL
+
+
+def _clean_timing(value: str) -> str:
+    return value.strip().strip("*`")
+
+
+def _parse_first_green(value: str) -> tuple[int | None, bool]:
+    """Parse optional speech-onset-to-first-green ms value -> (ms | None, is_invalid)."""
+    cleaned = _clean_timing(value)
+    if cleaned.lower() in NO_TIMING:
+        return None, False
+    m = _MS_SINGLE_RE.fullmatch(cleaned)
+    if m:
+        return int(m.group(1)), False
+    return None, True
+
+
+def _parse_advance_gaps(value: str) -> tuple[list[int] | None, bool]:
+    """Parse optional subsequent-advance interval list (ms) -> (list[int] | None, is_invalid)."""
+    cleaned = _clean_timing(value)
+    if cleaned.lower() in NO_TIMING:
+        return None, False
+    if _MS_LIST_RE.fullmatch(cleaned):
+        return [int(x) for x in re.findall(r"\d+", cleaned)], False
+    return None, True
 
 
 def summarise(
@@ -161,19 +246,25 @@ def summarise(
         raise ValueError("trials_per_tale must be >= 1")
     tales = {t["id"]: t for t in inventory}
     summary = Summary(trials_per_tale, inventory)
-    seen: set[tuple[str, int]] = set()
 
     for source, text in worksheets:
         for row in parse_worksheet(text, source):
             def reject(reason: str) -> None:
                 summary.rejected.append((row.source, row.line, row.tale_id, reason))
 
-            cells = (row.cells + [""] * COLUMNS)[:COLUMNS]
-            if len(row.cells) > COLUMNS:
-                reject(f"expected {COLUMNS} columns, found {len(row.cells)}")
+            expected_cols = COLUMNS if row.has_timing else LEGACY_COLUMNS
+            if len(row.cells) > expected_cols:
+                reject(f"expected {expected_cols} columns, found {len(row.cells)}")
                 continue
-            trial_cell, _style, pages, rec, assisted, missed, cap, asr, _notes = cells
-            if not any(c for c in (pages, rec, assisted, missed, cap, asr)):
+            cells = (row.cells + [""] * expected_cols)[:expected_cols]
+            if row.has_timing:
+                trial_cell, _style, pages, rec, assisted, missed, cap, asr, fg_cell, gaps_cell, _notes = cells
+            else:
+                trial_cell, _style, pages, rec, assisted, missed, cap, asr, _notes = cells
+                fg_cell = gaps_cell = ""
+            core_blank = not any(c for c in (pages, rec, assisted, missed, cap, asr))
+            has_timing_input = any(_clean_timing(c).lower() not in NO_TIMING for c in (fg_cell, gaps_cell))
+            if core_blank and not has_timing_input:
                 summary.blank_rows += 1
                 continue
             tale = tales.get(row.tale_id)
@@ -184,11 +275,10 @@ def summarise(
             if trial is None or not 1 <= trial <= trials_per_tale:
                 reject(f"trial number {trial_cell!r} not in 1..{trials_per_tale}")
                 continue
-            key = (row.tale_id, trial)
-            if key in seen:
-                reject(f"duplicate tale/trial key (trial {trial})")
+            if core_blank and has_timing_input:
+                reject(f"timing-only entry without recognition counts (trial {trial})")
                 continue
-            seen.add(key)
+            key = (row.tale_id, trial)
             cap_fail, asr_fail = _failed(cap), _failed(asr)
             if cap_fail or asr_fail:
                 summary.capture_fails += cap_fail
@@ -210,16 +300,38 @@ def summarise(
             if values["assisted"] > tale["paraules"]:
                 reject(f"assisted advances > {tale['paraules']} expected words (trial {trial})")
                 continue
+            if key in summary.valid:
+                reject(f"duplicate tale/trial key (trial {trial})")
+                continue
+            fg_ms, fg_invalid = _parse_first_green(fg_cell)
+            gaps_ms, gaps_invalid = _parse_advance_gaps(gaps_cell)
+            summary.invalid_timing_cells += int(fg_invalid) + int(gaps_invalid)
+            values["first_green_ms"] = fg_ms
+            values["advance_gaps_ms"] = gaps_ms
             summary.valid[key] = values
     return summary
+
+
+def _fmt_ms(value: int | float | None) -> str:
+    if value is None:
+        return "—"
+    if isinstance(value, int) or float(value).is_integer():
+        return str(int(round(value)))
+    return f"{value:.1f}"
 
 
 def render_report(summary: Summary, sources: list[str]) -> str:
     cov = summary.coverage()
     totals = summary.totals()
     pages = summary.page_coverage()
+    timing = summary.timing_summary()
     complete = sum(1 for c in cov if not c["missing"])
     n = summary.trials_per_tale
+    invalid_note = (
+        f" · invalid timing values ignored: {timing['invalid_cells']}"
+        if timing["invalid_cells"]
+        else ""
+    )
     lines = [
         "# Reading Trials Summary (M1 / #16)",
         "",
@@ -233,6 +345,8 @@ def render_report(summary: Summary, sources: list[str]) -> str:
         f"{sum(c['partial'] for c in pages)} partial takes · "
         f"page-readings {totals['pages']}/{sum(c['possible'] for c in pages)} possible "
         "(summed across takes, not unique pages).",
+        f"- Live highlight timing (optional, real mic): **{timing['measured_trials']}/{len(summary.valid)} "
+        f"measured valid trials**{invalid_note}.",
         f"- Rejected rows: {len(summary.rejected)} (capture fails: {summary.capture_fails}, "
         f"ASR fails: {summary.asr_fails}) · Blank rows ignored: {summary.blank_rows}.",
         "",
@@ -260,7 +374,25 @@ def render_report(summary: Summary, sources: list[str]) -> str:
         per_take = ", ".join(f"T{n}: {p}/{c['pagines']}" for n, p in c["takes"]) or "—"
         lines.append(f"| `{c['id']}` | {c['pagines']} | {c['full']} | {c['partial']} | {per_take} | "
                      f"{c['read']}/{c['possible']} |")
-    lines += ["", "## Rejected rows", ""]
+    fg = timing["first_green"]
+    gaps = timing["advance_gaps"]
+    lines += [
+        "",
+        "## Live highlight timing",
+        "",
+        "Aggregate milliseconds across valid trials only (optional; missing or invalid timing never rejects a valid "
+        "trial, and timing-only entries never count).",
+        "",
+        "| Metric | Measured | Min (ms) | Median (ms) | Mean (ms) | Max (ms) |",
+        "| --- | --- | --- | --- | --- | --- |",
+        f"| Speech onset -> first confirmed green | {fg['trials']} trials | "
+        f"{_fmt_ms(fg['min'])} | {_fmt_ms(fg['median'])} | {_fmt_ms(fg['mean'])} | {_fmt_ms(fg['max'])} |",
+        f"| Subsequent confirmed advance intervals | {gaps['intervals']} intervals ({gaps['trials']} trials) | "
+        f"{_fmt_ms(gaps['min'])} | {_fmt_ms(gaps['median'])} | {_fmt_ms(gaps['mean'])} | {_fmt_ms(gaps['max'])} |",
+        "",
+        "## Rejected rows",
+        "",
+    ]
     if summary.rejected:
         lines += ["| Worksheet | Line | Tale ID | Reason |", "| --- | --- | --- | --- |"]
         for source, line, tale_id, reason in summary.rejected:

@@ -33,7 +33,7 @@ repo root: `python -m pytest -q tests`. Endpoint shapes: `docs/API.md` (read it 
 | `prompts/*.txt` | One Catalan system prompt per LLM task, `<feature>_<task>.txt` | Tuning for ALIA |
 | `core/consens.py` | `ask_json_consens`/`consens`: `n` parallel ALIA samples (`LLM_CONSENS`, 1 on mock), vote (`clau`), merge (`fusiona`) or race; early stop at a majority, bounded tail, drops to 1 sample under gateway load | A child-facing LLM call |
 | `core/llm.py` | `ask` → `None` on failure; `ask_json(..., required=...)` extracts and checks one JSON object | — |
-| `core/api.py` | `/api/estat`, `/api/transcriu`, `/api/tts` (levelled by `core/audio_conv.normalitza_veu`, #283); helpers `read_audio`, `asr_unavailable` | Shared endpoint |
+| `core/api.py` | `/api/estat`, `/api/transcriu`, `/api/tts` (levelled by `core/audio_conv.normalitza_veu`, #283; in-memory LRU of said sentences, `buida_cau_veu()`); helpers `read_audio`, `asr_unavailable` | Shared endpoint |
 | `core/ocr.py` | `llegeix(bytes)` → text with the local `tesseract` binary (stdin → stdout, never on disk), `disponible()`. Install: `apt install tesseract-ocr tesseract-ocr-cat` · `brew install tesseract tesseract-lang` · Windows: UB Mannheim installer with Catalan, or set `TESSERACT_CMD` | Photo reading |
 | `core/models/` | ASR/LLM/MT/TTS/CatDecide per `*_PROVIDER` (mock, aina, local); `ModelError`; mock LLM never answers | Wiring models |
 | `core/security.py` | Public-deploy middleware; features mark model endpoints with `heavy("/api/x/")` | CSP hosts |

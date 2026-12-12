@@ -27,6 +27,8 @@
 // trails as it falls) and lands with a small overshoot; the ribbon swings after it (follow-through). One rAF loop per
 // turn, transforms only. Reduced motion (html[data-moviment="redueix"]): a 180 ms cross-fade, the cover simply opens.
 
+import { ajust, escolta } from "./ajustos.js";
+
 const reduit = () => document.documentElement.dataset.moviment === "redueix";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -37,6 +39,45 @@ const nou = (tag, cls, pare) => {
   return e;
 };
 const SVGNS = "http://www.w3.org/2000/svg";
+
+export const LLENGUES_RTL = new Set(["ar", "ur"]);
+
+/** Whether the book's turn controls should be mirrored for RTL (Arabic/Urdu profiles or explicit direction). */
+export function esDireccioRtl({ llengua = "", direccio = "auto", cssDir = "ltr" } = {}) {
+  if (direccio === "rtl") return true;
+  if (direccio === "ltr") return false;
+  const codi = String(llengua || "").trim().toLowerCase().split("-")[0];
+  return LLENGUES_RTL.has(codi) || cssDir === "rtl";
+}
+
+/** Consistent corner classes and physical arrow shortcuts for previous (-1) and next (+1). */
+export function controlsDireccio(rtl) {
+  const r = Boolean(rtl);
+  return {
+    rtl: r,
+    enrere: {
+      cantonada: r ? "cantonada-dreta" : "cantonada-esquerra",
+      tecla: r ? "ArrowRight" : "ArrowLeft",
+    },
+    endavant: {
+      cantonada: r ? "cantonada-esquerra" : "cantonada-dreta",
+      tecla: r ? "ArrowLeft" : "ArrowRight",
+    },
+  };
+}
+
+/** Map a physical arrow key to a logical turn direction (+1 next, -1 previous, 0 ignore). */
+export function dirTecla(key, rtl) {
+  if (key !== "ArrowLeft" && key !== "ArrowRight") return 0;
+  const cap = key === "ArrowLeft" ? -1 : 1;
+  return rtl ? -cap : cap;
+}
+
+/** Map a horizontal touch/pen swipe to a logical turn direction (+1 next, -1 previous, 0 ignore). */
+export function dirLliscada(dx, dy, dtMs, rtl) {
+  if (!(dtMs < 900) || Math.abs(dx) <= 56 || Math.abs(dx) <= Math.abs(dy) * 1.6) return 0;
+  return (dx < 0 ? 1 : -1) * (rtl ? -1 : 1);
+}
 
 /** A static copy of a page for the turning leaf: no ids, not focusable, form values kept. */
 function instantania(el) {
@@ -182,7 +223,11 @@ export function muntaLlibre(el, { portada = null, etiqueta = "Llibre", onPassa =
   const enrere = fletxa(-1);
   const endavant = fletxa(1);
   nav.append(enrere, endavant);
-  const esRtl = () => getComputedStyle(el).direction === "rtl";
+  const esRtl = () => esDireccioRtl({
+    llengua: ajust("llengua"),
+    direccio: ajust("direccio"),
+    cssDir: getComputedStyle(el).direction,
+  });
 
   let permes = { enrere: false, endavant: false, bloquejat: Boolean(onBloquejat) };
   let ocupat = false;
@@ -197,13 +242,15 @@ export function muntaLlibre(el, { portada = null, etiqueta = "Llibre", onPassa =
   };
   const pinta = () => {
     const obert = cos.dataset.estat === "obert";
-    // RTL: forward is the lower-left corner (the book opens the other way)
-    const rtl = esRtl();
-    el.dataset.rtl = rtl ? "1" : "0";
-    enrere.classList.toggle("cantonada-esquerra", !rtl);
-    enrere.classList.toggle("cantonada-dreta", rtl);
-    endavant.classList.toggle("cantonada-dreta", !rtl);
-    endavant.classList.toggle("cantonada-esquerra", rtl);
+    // RTL (Arabic, Urdu or explicit direction): forward is lower-left + ArrowLeft, previous is lower-right + ArrowRight
+    const c = controlsDireccio(esRtl());
+    el.dataset.rtl = c.rtl ? "1" : "0";
+    enrere.classList.toggle("cantonada-esquerra", !c.rtl);
+    enrere.classList.toggle("cantonada-dreta", c.rtl);
+    endavant.classList.toggle("cantonada-dreta", !c.rtl);
+    endavant.classList.toggle("cantonada-esquerra", c.rtl);
+    enrere.setAttribute("aria-keyshortcuts", c.enrere.tecla);
+    endavant.setAttribute("aria-keyshortcuts", c.endavant.tecla);
     for (const [b, ok] of [[enrere, permes.enrere], [endavant, permes.endavant]]) {
       // a forbidden forward turn the page can explain stays tappable (aria-disabled); otherwise the corner is off
       const explica = b === endavant && obert && explicaEndavant();
@@ -212,16 +259,22 @@ export function muntaLlibre(el, { portada = null, etiqueta = "Llibre", onPassa =
     }
   };
   const permet = (p) => { permes = { ...permes, ...p }; pinta(); };
+  const deixaEscolta = escolta((_, canvis) => {
+    if (!Object.keys(canvis).length || "llengua" in canvis || "direccio" in canvis) pinta();
+  });
+  const mo = new MutationObserver(() => pinta());
+  mo.observe(el, { attributes: true, attributeFilter: ["dir"] });
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["dir", "data-direccio"] });
 
   // ←/→ when the child is not typing
   const tecla = (e) => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const dir = dirTecla(e.key, esRtl());
+    if (!dir) return;
     const t = e.target;
     if (t.isContentEditable || t.closest?.("input, textarea, select, [role=menu], [role=listbox], [role=slider], dialog")) return;
     e.preventDefault();
-    const cap = e.key === "ArrowLeft" ? -1 : 1;
-    demana(esRtl() ? -cap : cap);
+    demana(dir);
   };
   document.addEventListener("keydown", tecla);
 
@@ -234,9 +287,9 @@ export function muntaLlibre(el, { portada = null, etiqueta = "Llibre", onPassa =
   cos.addEventListener("pointerup", (e) => {
     if (!inici) return;
     const dx = e.clientX - inici.x, dy = e.clientY - inici.y;
-    const rapid = performance.now() - inici.t < 900;
+    const dir = dirLliscada(dx, dy, performance.now() - inici.t, esRtl());
     inici = null;
-    if (rapid && Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.6) demana((dx < 0 ? 1 : -1) * (esRtl() ? -1 : 1));
+    if (dir) demana(dir);
   });
   cos.addEventListener("pointercancel", () => { inici = null; });
 
@@ -470,6 +523,8 @@ export function muntaLlibre(el, { portada = null, etiqueta = "Llibre", onPassa =
     alObrir(fn) { opcionsObre.peticio = fn; },
     destrueix() {
       ro.disconnect();
+      mo.disconnect();
+      deixaEscolta();
       document.removeEventListener("keydown", tecla);
       el.replaceChildren();
     },
