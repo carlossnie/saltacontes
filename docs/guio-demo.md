@@ -17,7 +17,7 @@ Aquí s'escriu `http://127.0.0.1:8000`; canvia'l si cal.
 | ☐ | Micròfon | Permet el micròfon per a `127.0.0.1`; escull el dispositiu correcte; digues «Hi havia una vegada» | El halo blau apareix a la paraula en parlar |
 | ☐ | So | Volum de l'ordinador alt; prova «🔊 Escolta el conte» | Se sent la veu de Matxa |
 | ☐ | Pestanyes preparades (en aquest ordre) | `/`, `/static/llegir/index.html?conte=drac-petit`, `/static/escriure/index.html`, `/static/mestre/index.html`, `/static/familia/index.html` | Totes carreguen |
-| ☐ | **Vídeo Pla B a punt** (no depèn de la xarxa) | Obre `video/out/pla-b.mp4` al reproductor local, aturat al primer fotograma | El fitxer existeix. Si no: `cd video && npm install && npm run render:pla-b` (cal fer-ho **abans**; `video/out/` no és al repositori). Alternativa més llarga: `npm run render:demo` → `video/out/demo.mp4` (≈ 77 s, tota l'app amb models `mock`) |
+| ☐ | **Vídeo Pla B a punt** (no depèn de la xarxa) | Obre `video/out/pla-b.mp4` al reproductor local, aturat al primer fotograma | El fitxer existeix. Si no: `cd video && npm install && npm run render:pla-b` (cal fer-ho **abans**; `video/out/` no és al repositori). Alternativa més llarga: `npm run render:demo` → `video/out/demo.mp4` (≈ 105 s, tota l'app amb models `mock`) |
 | ☐ | Cronòmetre | Demo: màxim 2 min 10 s (2:30 → 4:40) | — |
 | ☐ | Xarxa | Wi-Fi del recinte provat; **punt d'accés del mòbil** com a reserva | `aina_check.py --live` OK |
 

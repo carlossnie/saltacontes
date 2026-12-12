@@ -1,7 +1,7 @@
 """Record the working app (mock models, invented data) for the plan-B demo video.
 
 Usage: python scripts/capture_app.py [base_url]   (backend already running; default http://127.0.0.1:8000)
-Writes public/demo/app.mp4 and src/demo/marks.json (second at which each scene starts in the recording).
+Flow follows docs/guio-demo.md. Writes public/demo/app.mp4 and src/demo/marks.json (second at which each scene starts in the recording).
 """
 import json
 import os
@@ -42,7 +42,7 @@ def mark(name):
 
 with sync_playwright() as p:
     b = p.chromium.launch(channel=os.environ.get("BROWSER_CHANNEL", "msedge"))  # or "chrome"
-    ctx = b.new_context(viewport={"width": 960, "height": 540}, record_video_dir=str(OUT / "raw"), record_video_size={"width": 960, "height": 540}, locale="ca-ES")
+    ctx = b.new_context(viewport={"width": 1280, "height": 720}, record_video_dir=str(OUT / "raw"), record_video_size={"width": 1280, "height": 720}, locale="ca-ES")
     ctx.add_init_script(CURSOR)
     pg = ctx.new_page()
     t0 = time.time()
@@ -50,61 +50,78 @@ with sync_playwright() as p:
     def click(sel, wait=900):
         pg.hover(sel); pg.wait_for_timeout(300); pg.click(sel); pg.wait_for_timeout(wait)
 
-    # 1. home: invented profile
+    # 1. home: invented profile (Nur, class DEMO, home language Ukrainian, default style «Drac pintat»)
     mark("inici")
-    pg.goto(BASE + "/"); pg.wait_for_timeout(1200)
+    pg.goto(BASE + "/static/entrar/index.html"); pg.wait_for_timeout(1500)
     pg.click("#alumne"); pg.keyboard.type("Nur", delay=120); pg.keyboard.press("Tab")
-    pg.select_option("#llengua", "es")
-    pg.wait_for_timeout(1500)
+    pg.keyboard.type("DEMO", delay=120); pg.wait_for_timeout(500)
+    click("#boto-entra", 1800)  # lands on the home page
+    pg.select_option("#llengua", "uk")
+    pg.wait_for_timeout(2500)  # the style preview shows the default «Drac pintat»
 
-    # 2. library + reading with word following
+    # 2. library, then the tale
     mark("biblioteca")
-    pg.goto(BASE + "/static/llegir/index.html"); pg.wait_for_timeout(1500)
-    pg.hover("#conte"); pg.wait_for_timeout(1500)
-    pg.select_option("#conte", TALE); pg.wait_for_timeout(1500)
+    pg.goto(BASE + "/static/llegir/biblioteca.html"); pg.wait_for_timeout(1200)
+    pg.mouse.wheel(0, 380); pg.wait_for_timeout(2500)
+    pg.goto(BASE + f"/static/llegir/index.html?conte={TALE}"); pg.wait_for_timeout(1800)
+
+    # 3. read aloud (typed fallback stands in for the microphone on mock models)
     mark("llegir")
     pg.click("summary"); pg.wait_for_timeout(500)
+
     def say(text, wait):
         pg.fill("#text", ""); pg.click("#text"); pg.keyboard.type(text, delay=35)
         click("#escrit button", wait)
 
-    first = sentences[0]
+    def phrase():
+        return pg.inner_text("#frase").strip()
+
+    first = phrase()
     words = first.split()
-    say(" ".join(words[:3] + ["xyz"] + words[4:]), 2200)   # a missed word: gentle amber, try again
+    say(" ".join(words[:2] + ["xyz"] + words[3:]) if len(words) > 3 else first + " xyz", 2200)  # a missed word: gentle amber
     say(first, 2200)
-    say(sentences[1], 600)
-    mark("escena")                                          # page read -> its scene plays
+    for _ in range(6):  # finish the page: the rich scene plays
+        if not pg.is_disabled("#seguent"):
+            break
+        say(phrase(), 1200)
+    mark("escena")
     pg.wait_for_timeout(5000)
 
-    # 3. tap a word: home language
+    # 4. tap a word: Ukrainian hint
     mark("pista")
-    click("#frase span:nth-child(2)", 2800)
+    click("#frase span:nth-child(2)", 3000)
 
-    # 4. listen mode
+    # 5. listen mode
     mark("escolta")
-    click("#escolta", 2500)
+    click("#escolta", 3500)
 
-    # 5. next page: the scene carries on
+    # 6. next page: the scene carries on
     mark("escena2")
-    click("#seguent", 800)
-    say(sentences[2], 1800)
-    say(sentences[3], 600)
-    pg.wait_for_timeout(6000)
+    if not pg.is_disabled("#seguent"):
+        click("#seguent", 1000)
+        for _ in range(6):
+            if not pg.is_disabled("#seguent"):
+                break
+            say(phrase(), 1200)
+        pg.wait_for_timeout(5000)
 
-    # 6. write and see it move
+    # 7. write: the dragon over the castle, then the unicorn sticker
     mark("escriure")
-    pg.goto(BASE + "/static/escriure/index.html"); pg.wait_for_timeout(1500)
-    pg.fill("#text", "")
-    pg.click("#text"); pg.keyboard.type("El drac vola per sobre del castell. La nena riu.", delay=60)
-    pg.wait_for_timeout(600)
-    click("#form button", 1500)
-    pg.mouse.wheel(0, 400); pg.wait_for_timeout(5500)
+    pg.goto(BASE + "/static/escriure/index.html"); pg.wait_for_timeout(1800)
+    pg.click("#text"); pg.keyboard.type("El drac vola per sobre del castell. ", delay=70)
+    pg.wait_for_timeout(5000)
+    pg.keyboard.type("Hi havia un unicorn. ", delay=70)
+    pg.wait_for_timeout(3500)
+    mark("unicorn")
+    pg.wait_for_timeout(4500)
 
-    # 7. teacher report
+    # 8. teacher report (class DEMO, refreshed so Nur's work shows up)
     mark("mestre")
-    pg.goto(BASE + "/static/mestre/index.html"); pg.wait_for_timeout(1200)
-    pg.fill("#classe", "DEMO"); click("#form button", 3500)
-    pg.mouse.wheel(0, 500); pg.wait_for_timeout(2500)
+    pg.goto(BASE + "/static/mestre/index.html?classe=DEMO"); pg.wait_for_timeout(800)
+    click("#actualitza", 500)
+    pg.mouse.wheel(0, 330); pg.wait_for_timeout(4500)
+    pg.mouse.wheel(0, 300); pg.wait_for_timeout(3000)
+    click("#tab-alumnes", 3500)
     mark("fi")
     video = pg.video
     ctx.close(); b.close()
