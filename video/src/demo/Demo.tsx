@@ -12,18 +12,19 @@ const OUTRO = 4 * FPS;
 export const DEMO_FRAMES = INTRO + Math.round(M.fi * FPS) + OUTRO;
 
 const STEPS: {mark: string; pas: string; text: string}[] = [
-  {mark: 'entrar', pas: '1', text: 'Nur entra amb un sobrenom i un codi de classe. Sense compte, correu ni contrasenya.'},
+  {mark: 'entrar', pas: '1', text: 'Nur entra amb un sobrenom i el codi de classe 3A. Sense compte, correu ni contrasenya.'},
   {mark: 'inici', pas: '2', text: 'A l’inici tria l’ucraïnès al menú superior i veu les dues portes: Llegir i Escriure.'},
-  {mark: 'configuracio', pas: '3', text: 'A Configuració ajusta lectura, veu, aparença i accessibilitat en directe, guardat només al dispositiu.'},
-  {mark: 'biblioteca', pas: '4', text: 'La biblioteca: contes fixats al repositori, ordenats als prestatges.'},
-  {mark: 'llegir', pas: '5', text: 'El llibre s’obre i llegeix en veu alta: les paraules fallades es marquen en ambre, mai en vermell.'},
-  {mark: 'escena', pas: '6', text: 'Quan s’ha llegit la pàgina, l’escena a la pàgina esquerra es mou exactament com diu el text.'},
-  {mark: 'pista', pas: '7', text: 'Toca qualsevol paraula: la pista en ucraïnès, a l’instant.'},
-  {mark: 'escolta', pas: '8', text: 'Mode escolta: la veu de Matxa llegeix la pàgina i il·lumina cada paraula.'},
-  {mark: 'escena2', pas: '9', text: 'Passa la pàgina del llibre: el conte i l’escena continuen.'},
-  {mark: 'escriure', pas: '10', text: 'Al quadern d’Escriure: «El drac vola per sobre del castell.» I ho veus moure’s al moment.'},
-  {mark: 'unicorn', pas: '11', text: 'Escriu «Hi havia un unicorn.» i apareix el seu adhesiu al llibre.'},
-  {mark: 'mestre', pas: '12', text: 'L’informe de la mestra: lectura, paraules per minut, pistes demanades i on s’encalla cada alumne.'},
+  {mark: 'armari', pas: '3', text: 'A l’Armari vesteix el seu Saltacontes amb monedes guanyades llegint i conjunts dels contes.'},
+  {mark: 'so', pas: '4', text: 'A Veu i so ajusta els volums anivellats de veu, música i efectes, tot guardat al dispositiu.'},
+  {mark: 'biblioteca', pas: '5', text: 'La nova biblioteca: un carrusel d’una sola pantalla on el personatge salta de conte en conte.'},
+  {mark: 'llegir', pas: '6', text: 'Toca el micròfon i llegeix en veu alta: les paraules a repassar es marquen en ambre, mai en vermell.'},
+  {mark: 'escena', pas: '7', text: 'Quan s’ha llegit la pàgina, l’escena a la pàgina esquerra es mou exactament com diu el text.'},
+  {mark: 'pista', pas: '8', text: 'Toca qualsevol paraula: la pista en ucraïnès, a l’instant.'},
+  {mark: 'escolta', pas: '9', text: 'Mode escolta: la veu de Matxa llegeix la pàgina i il·lumina cada paraula.'},
+  {mark: 'escena2', pas: '10', text: 'Passa la pàgina del llibre: el conte i l’escena continuen.'},
+  {mark: 'escriure', pas: '11', text: 'Al quadern d’Escriure: «El drac vola per sobre del castell.» I ho veus moure’s al moment.'},
+  {mark: 'unicorn', pas: '12', text: 'Escriu «Hi havia un unicorn.» i apareix el seu adhesiu revisat al llibre.'},
+  {mark: 'mestre', pas: '13', text: 'L’informe de la mestra (3A): lectura, paraules per minut, pistes demanades i on s’encalla cada alumne.'},
 ];
 
 const Chip = ({children, color}: {children: React.ReactNode; color: string}) => (

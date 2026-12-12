@@ -2,6 +2,7 @@
 
 Run: python scripts/check_jocs.py (requires the dev-only Playwright Chromium install).
 """
+import argparse
 import json
 import os
 import subprocess
@@ -13,17 +14,20 @@ from mobil import ROOT, wait_up
 
 SETTINGS_KEY = "saltacontes.ajustos"
 URL_PATH = "/static/jocs/index.html"
+RTL_LANGS = {"ar", "ur"}
+LANG_HINTS = {"uk": "ucra", "ar": "àrab", "ur": "urdú"}
 PROFILES = {
-    "light": ({"tema": "clar"}, {}),
-    "dark": ({"tema": "fosc"}, {"tema": "fosc"}),
-    "high contrast": ({"contrast": True}, {"contrast": "alt"}),
-    "spaced font": ({"lletra": "dislexia"}, {"lletra": "dislexia"}),
-    "largest text": ({"midaText": 5}, {}),
-    "simple": ({"modeSimple": True}, {"simple": "si"}),
-    "reduced motion": ({"moviment": "redueix"}, {"moviment": "redueix"}),
+    "light": ({"tema": "clar"}, {}, "uk"),
+    "dark": ({"tema": "fosc"}, {"tema": "fosc"}, "uk"),
+    "high contrast": ({"contrast": True}, {"contrast": "alt"}, "uk"),
+    "Arabic RTL": ({"tema": "clar"}, {}, "ar"),
+    "spaced font": ({"lletra": "dislexia"}, {"lletra": "dislexia"}, "uk"),
+    "largest text": ({"midaText": 5}, {}, "uk"),
+    "simple": ({"modeSimple": True}, {"simple": "si"}, "uk"),
+    "reduced motion": ({"moviment": "redueix"}, {"moviment": "redueix"}, "uk"),
     "combined": ({"tema": "fosc", "contrast": True, "lletra": "dislexia", "midaText": 5,
                   "modeSimple": True}, {"tema": "fosc", "contrast": "alt", "lletra": "dislexia",
-                                       "simple": "si", "moviment": "redueix"}),
+                                       "simple": "si", "moviment": "redueix"}, "ar"),
 }
 
 # Measure in the browser after the fonts load. The Jocs surfaces have solid backgrounds behind
@@ -126,10 +130,10 @@ def open_menu(page, url):
     expect(page.locator("#repas")).not_to_be_empty()
 
 
-def new_page(browser, mobile, settings=None, reduced_motion="no-preference"):
+def new_page(browser, mobile, settings=None, reduced_motion="no-preference", language="uk"):
     context = browser.new_context(viewport={"width": 375 if mobile else 1280, "height": 812},
                                   is_mobile=mobile, has_touch=mobile, reduced_motion=reduced_motion)
-    session = {"alumne": "Test220", "classe": "X220", "llengua": "uk", "sessio": "1"}
+    session = {"alumne": "Test220", "classe": "X220", "llengua": language, "sessio": "1"}
     if settings is not None:
         session[SETTINGS_KEY] = json.dumps(settings)
     context.add_init_script(f"for (const [k, v] of Object.entries({json.dumps(session)})) localStorage.setItem(k, v)")
@@ -140,7 +144,7 @@ def new_page(browser, mobile, settings=None, reduced_motion="no-preference"):
     return context, page, errors
 
 
-def check_settings(page, mobile, url, profile, settings, attributes):
+def check_settings(page, mobile, url, profile, settings, attributes, language):
     def check(state):
         layout(page, mobile, f"{profile} {state}")
 
@@ -170,6 +174,19 @@ def check_settings(page, mobile, url, profile, settings, attributes):
         assert page.locator(".joc-carta span").first.evaluate(
             "el => parseFloat(getComputedStyle(el).letterSpacing)") > 0
     check("menu and review")
+    if language in RTL_LANGS:
+        globe = page.locator(".globus")
+        globe.focus()
+        page.keyboard.press("Enter")
+        menu = page.get_by_role("menu", name="La meva llengua de casa")
+        selected = menu.get_by_role("menuitemradio", checked=True)
+        expect(selected).to_have_attribute("lang", language)
+        expect(selected).to_have_attribute("dir", "rtl")
+        expect(selected).to_be_focused()
+        check("language menu")
+        page.keyboard.press("Escape")
+        expect(globe).to_be_focused()
+        expect(menu).to_be_hidden()
 
     for game, selector in (("troba", ".consigna span:not(:empty)"), ("pont", ".pont button"),
                            ("memory", ".cartes button"), ("completa", ".frase-joc input")):
@@ -187,7 +204,10 @@ def check_settings(page, mobile, url, profile, settings, attributes):
             }""")
             assert reduced == (attributes.get("moviment") == "redueix"), profile
             press(page.get_by_role("button", name="En la meva llengua"), mobile)
-            expect(page.locator("#avis-joc")).to_contain_text("ucra")
+            expect(page.locator("#avis-joc")).to_contain_text(LANG_HINTS[language])
+            bdi = page.locator("#avis-joc bdi")
+            expect(bdi).to_have_attribute("lang", language)
+            assert bdi.evaluate("el => el.matches(':dir(rtl)')") == (language in RTL_LANGS), profile
             check("translation")
             if profile == "reduced motion":
                 prompt = page.locator(".consigna span")
@@ -201,23 +221,25 @@ def check_settings(page, mobile, url, profile, settings, attributes):
         if game == "pont":
             ca = page.locator('.pont button[lang="ca"]').first
             word = ca.get_attribute("data-w")
+            assert ca.evaluate("el => el.matches(':dir(ltr)')"), profile
             press(ca, mobile)
             expect(ca).to_have_attribute("aria-pressed", "true")
             check("selected pair")
-            wrong = page.locator(f'.pont button[lang="uk"]:not([data-w="{word}"])').first
+            wrong = page.locator(f'.pont button[lang="{language}"]:not([data-w="{word}"])').first
+            assert wrong.evaluate("el => el.matches(':dir(rtl)')") == (language in RTL_LANGS), profile
             press(wrong, mobile)
             expect(page.locator("#avis-joc")).to_have_class("avis-joc quasi")
             if attributes.get("moviment") == "redueix":
                 expect(wrong).to_have_css("animation-name", "none")
             check("wrong pair")
-            press(page.locator(f'.pont button[lang="uk"][data-w="{word}"]'), mobile)
+            press(page.locator(f'.pont button[lang="{language}"][data-w="{word}"]'), mobile)
             expect(ca).to_be_disabled()
             check("matched pair")
             if profile in ("dark", "combined"):
                 for remaining in page.locator('.pont button[lang="ca"]').all()[1:]:
                     word = remaining.get_attribute("data-w")
                     press(remaining, mobile)
-                    press(page.locator(f'.pont button[lang="uk"][data-w="{word}"]'), mobile)
+                    press(page.locator(f'.pont button[lang="{language}"][data-w="{word}"]'), mobile)
                 expect(page.locator("#classroom")).to_be_visible()
                 check("completion")
         if game == "memory":
@@ -234,7 +256,10 @@ def check_settings(page, mobile, url, profile, settings, attributes):
 
 
 def main():
-    port = 8220
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", type=int, default=8220)
+    args = parser.parse_args()
+    port = args.port
     url = f"http://127.0.0.1:{port}"
     env = {**os.environ, "DOTENV": "0", "PUBLIC": "0"}
     for model in ("ASR", "LLM", "MT", "TTS"):
@@ -250,15 +275,15 @@ def main():
             browser = pw.chromium.launch()
             for mobile in (False, True):
                 device = "mobile" if mobile else "desktop"
-                for profile, (settings, attributes) in PROFILES.items():
+                for profile, (settings, attributes, language) in PROFILES.items():
                     motion = "reduce" if profile == "combined" else "no-preference"
-                    context, page, errors = new_page(browser, mobile, settings, motion)
+                    context, page, errors = new_page(browser, mobile, settings, motion, language)
                     response = context.request.post(url + "/api/llegir/pista", data={
                         "conte": "drac-petit", "frase": 0, "text": "drac", "alumne": "Test220",
-                        "classe": "X220", "llengua": "uk",
+                        "classe": "X220", "llengua": language,
                     })
                     assert response.ok, response.text()
-                    check_settings(page, mobile, url, profile, settings, attributes)
+                    check_settings(page, mobile, url, profile, settings, attributes, language)
                     assert not errors, (device, profile, errors)
                     context.close()
                     print(f"{device} {profile}: layout and accessibility passed")
