@@ -233,3 +233,9 @@ body.gravant .quadern, body.gravant .mou-zona { opacity: .45; pointer-events: no
 /* on a phone: a slip over the bottom of the screen, no tail */
 .bombolla-paper.revisio.fixa { position: fixed; left: 50%; bottom: max(.8rem, env(safe-area-inset-bottom)); translate: -50% 0; }
 .bombolla-paper.revisio.fixa::after { display: none; }
+/* the page-turn corners keep their size on hover (only the peel's opacity and the cursor answer the pointer) */
+@media (hover: hover) {
+  .escriptor .cantonada:hover { width: 3.2rem; height: 3.2rem; top: calc(var(--ph) - 3.2rem); }
+  .escriptor .cantonada-dreta:hover { left: calc(var(--pw) * 2 - 3.2rem); }
+  .escriptor .llibre[data-pagines="1"] .cantonada-dreta:hover { left: calc(var(--pw) - 3.2rem); }
+}

@@ -18,7 +18,10 @@ TIPOS = ("claude", "codex", "gemini", "projects", "cualquiera")
 IDEA, IDEA_PROCESADA, HUMANO, LATIDO, PANEL, ALTA = (
     "idea", "idea:procesada", "necesita-humano", "latido", "panel", "prioridad:alta")
 
-LABEL_COLORS = {  # created by `cola.py preparar`
+RESPONDIDA = "pregunta:respondida"  # a question issue (`pregunta:<agent>`) the agent has answered and closed
+
+LABEL_COLORS = {
+    RESPONDIDA: "c2e0c6",  # created by `cola.py preparar`
     LIBRE: "0e8a16", ASIGNADA: "1d76db", BLOQUEADA: "b60205", EN_REVIEW: "fbca04", HECHA: "5319e7",
     **{f"tipo:{t}": "c5def5" for t in TIPOS},
     IDEA: "d4c5f9", IDEA_PROCESADA: "ededed", HUMANO: "e99695", LATIDO: "bfdadc", PANEL: "000000",

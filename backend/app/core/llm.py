@@ -26,11 +26,14 @@ def prompt(task: str) -> str:
 
 def ask(llm: LLM, task: str, user: str, *, max_tokens: int = 256, temperature: float = 0.1) -> Optional[str]:
     """The model's answer, or None when it cannot answer (mock, network, timeout, empty reply)."""
+    messages = [{"role": "system", "content": prompt(task)}, {"role": "user", "content": user}]
     try:
-        text = llm.chat([{"role": "system", "content": prompt(task)}, {"role": "user", "content": user}],
-                        task=task, temperature=temperature, max_tokens=max_tokens)
+        text = llm.chat(messages, task=task, temperature=temperature, max_tokens=max_tokens)
     except ModelError as e:
         log.info("LLM unavailable for %s (%s)", task, type(e).__name__)
+        return None
+    except Exception as e:  # noqa: BLE001 - a client bug or odd reply must not leave the child without an answer
+        log.warning("LLM client failed for %s (%s)", task, type(e).__name__)
         return None
     return text if isinstance(text, str) and text.strip() else None
 

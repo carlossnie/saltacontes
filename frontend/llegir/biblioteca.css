@@ -7,6 +7,8 @@
 html:has(> body.biblioteca) { scroll-behavior: smooth; }
 [data-moviment="redueix"]:has(> body.biblioteca) { scroll-behavior: auto; }
 body.biblioteca { min-height: 100dvh; }
+body.biblioteca .logo { direction: ltr; }
+body.biblioteca .boto-paper.principal { background: var(--tomaquet-fosc); color: hsl(42 100% 97%); }
 /* the first screen: what is left of the window under the header (--h-cap, measured by biblioteca.js) */
 main { height: calc(100vh - var(--h-cap, 5.2rem)); height: calc(100svh - var(--h-cap, 5.2rem)); min-height: 26rem;
   width: min(100%, 86rem); margin: 0 auto; position: relative;
@@ -34,7 +36,7 @@ main { height: calc(100vh - var(--h-cap, 5.2rem)); height: calc(100svh - var(--h
 /* what each mode is: a paper speech bubble under the toggle (above it on phones) */
 .modes .consell { position: absolute; z-index: 40; top: calc(100% + .7rem); left: 50%; width: max-content; max-width: min(19rem, 86vw);
   translate: -50% 0; padding: .7rem .95rem; border-radius: 1.1rem 1.3rem 1rem 1.2rem; background: var(--full); color: var(--tinta);
-  box-shadow: var(--ombra-1), 0 0 0 2px var(--tinta); font-weight: 600; font-size: .95rem; line-height: 1.3; text-align: left;
+  box-shadow: var(--ombra-1), 0 0 0 2px var(--tinta); font-weight: 600; font-size: .95rem; line-height: 1.3; text-align: start;
   white-space: normal; pointer-events: none; animation: consell .26s var(--ease-salt) both; }
 .modes .consell::before { content: ""; position: absolute; top: -.45rem; left: calc(25% - .45rem); width: .8rem; height: .8rem; rotate: 45deg;
   background: var(--full); box-shadow: -2px -2px 0 0 var(--tinta); }
@@ -68,13 +70,13 @@ main { height: calc(100vh - var(--h-cap, 5.2rem)); height: calc(100svh - var(--h
 .coleccio:active { transform: scale(.94); }
 .coleccio[aria-checked="true"] { background: var(--full); color: var(--tinta); box-shadow: var(--ombra-1), inset 0 0 0 2px var(--tinta); }
 .coleccio:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.coleccio .compte { min-width: 1.35rem; height: 1.35rem; padding: 0 .3rem; border-radius: 1rem; background: var(--tomaquet);
+.coleccio .compte { min-width: 1.35rem; height: 1.35rem; padding: 0 .3rem; border-radius: 1rem; background: var(--tomaquet-fosc);
   color: hsl(42 100% 97%); font-size: .8rem; line-height: 1.35rem; text-align: center; }
 .eines { display: flex; align-items: center; gap: .3rem; flex: 0 1 auto; min-width: 0; justify-content: flex-end; }
 .embut, .lupa { position: relative; }
 .embut svg, .lupa svg, .tanca svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .embut .actius { position: absolute; top: .2rem; right: .1rem; min-width: 1.35rem; height: 1.35rem; padding: 0 .3rem; border-radius: 1rem;
-  background: var(--tomaquet); color: hsl(42 100% 97%); font-size: .8rem; line-height: 1.35rem; font-weight: 700; }
+  background: var(--tomaquet-fosc); color: hsl(42 100% 97%); font-size: .8rem; line-height: 1.35rem; font-weight: 700; }
 .cerca { display: flex; align-items: center; min-width: 0; flex: 0 1 auto; }
 .cerca input { flex: 1 1 auto; width: 0; min-width: 0; max-width: 19rem; height: 3rem; padding: 0; border: 0; border-radius: 1.4rem 1.1rem 1.3rem 1.2rem; opacity: 0;
   background: var(--full); color: var(--tinta); font: inherit; box-shadow: var(--ombra-1); visibility: hidden;
@@ -102,7 +104,8 @@ main { height: calc(100vh - var(--h-cap, 5.2rem)); height: calc(100svh - var(--h
 .text-tapa { display: block; min-width: 0; height: calc(var(--texte) - var(--e2)); text-align: center; color: var(--text); }
 .titol-tapa { font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .autor-tapa { display: block; margin-top: .1rem; font-size: .86em; color: var(--text-suau); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.data-tapa { display: block; margin-top: .1rem; font-weight: 600; font-size: .84em; color: var(--accio); white-space: nowrap; }
+.data-tapa { display: block; margin-top: .1rem; font-weight: 600; font-size: .84em; color: var(--tomaquet-fosc); white-space: nowrap; }
+[data-tema="fosc"] .sala .data-tapa { color: var(--girasol); }
 .quadre:not(.actiu) .text-tapa { opacity: .8; }
 
 /* ── the frame: a square picture frame with a moulding, a gilt slip, an ink line drawn by hand and corner blocks.

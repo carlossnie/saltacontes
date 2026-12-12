@@ -321,3 +321,7 @@ def test_non_claude_cli_never_gets_a_claude_model():
     claude = {"familia": "claude", "cli": "claude", "modelo": "sonnet",
               "comando": vigilante.PRESETS["claude"]["comando"]}
     assert vigilante.comando(claude, "hi", "opus")[3:5] == ["--model", "opus"]
+
+
+def test_pregunta_no_es_tarea():
+    assert not m.es_tarea({"pregunta:X1"})
