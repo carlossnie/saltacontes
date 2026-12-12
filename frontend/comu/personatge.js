@@ -6,7 +6,20 @@
 // towards a target pose; actions block phases (anticipation, launch, passing, contact, overshoot, settle) by setting
 // targets over time, and the springs add the follow-through. One requestAnimationFrame loop for every character on
 // the page, paused while the tab is hidden. Reduced motion: travel becomes a short cross-fade, celebrations a nod.
-import { ajust, ambCelebracions, ambPersonatge, movimentReduit } from "./ajustos.js";
+//
+// Wardrobe ("vestit"): a plain object, one id per body part, any missing or unknown key = its default
+// (OPCIONS_VESTIT lists the ids, the first one is the default; VESTIT_PER_DEFECTE; normalitzaVestit(v)).
+// Keys: pell, cabell, colorCabell, barret, ulleres, estampat, pantalo, colorPantalo, sabates, complement.
+// API (on top of the actions listed in frontend/AGENTS.md):
+//   crearPersonatge(el, { mida, mirant, x, y, avatar, vestit, pausaFora })
+//     no avatar and no vestit → follows the child's settings (ajust "avatar" + "vestit", live through escolta);
+//     pausaFora: true → paused while the container is off screen (IntersectionObserver).
+//   p.vesteix(vestit) → p      applies an outfit at once (only the changed layers / CSS vars).
+//   p.pausa(si = true) → p     stops stepping and painting this character (resumes without a jump).
+//   p.gira(cap, { queda })     queda: true keeps the turn even after actions that return to front.
+//   p.saluda()                 a ~1 s wave with the near arm (a smile under reduced motion).
+//   capSVG(avatar, vestit)     head-only SVG string (fixed markup, ids validated) for the header and chips.
+import { ajust, ambCelebracions, ambPersonatge, escolta, movimentReduit } from "./ajustos.js";
 import { anuncia } from "./anuncia.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -19,6 +32,11 @@ export const AVATARS = {
   blau: { samarreta: "hsl(200 62% 52%)", fosc: "hsl(204 60% 34%)" },
   verd: { samarreta: "hsl(94.5 42% 46%)", fosc: "hsl(94.5 44% 30%)" },
   lila: { samarreta: "hsl(317 34% 56%)", fosc: "hsl(317 30% 38%)" },
+  groc: { samarreta: "hsl(46 90% 58%)", fosc: "hsl(40 78% 40%)" },
+  vermell: { samarreta: "hsl(356 66% 52%)", fosc: "hsl(356 60% 36%)" },
+  rosa: { samarreta: "hsl(335 72% 72%)", fosc: "hsl(335 48% 50%)" },
+  turquesa: { samarreta: "hsl(176 55% 44%)", fosc: "hsl(178 56% 29%)" },
+  gris: { samarreta: "hsl(30 6% 62%)", fosc: "hsl(30 6% 42%)" },
 };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -57,24 +75,221 @@ const el = (tag, attrs = {}, pare) => {
   return e;
 };
 const f1 = (n) => (Math.round(n * 10) / 10).toString();
+// per-frame writes: touch the DOM only when the string changed (the idle boy rewrote ~800 attributes a second)
+const at = (e, k, v) => {
+  const c = e.__pj || (e.__pj = {});
+  if (c[k] !== v) { c[k] = v; e.setAttribute(k, v); }
+};
 
-/** The head alone (for the avatar button), as an SVG string. */
-export function capSVG(avatar = "taronja") {
-  const c = AVATARS[avatar] || AVATARS.taronja;
-  return `<svg viewBox="-25 -36 50 54" aria-hidden="true" style="--samarreta:${c.samarreta}">
-  <path d="M -22 18 Q -20 4 0 4 Q 20 4 22 18 Z" fill="${c.samarreta}" stroke="var(--linia, #2B2118)" stroke-width="2"/>
-  <circle cx="0" cy="-10" r="15" fill="var(--pell, hsl(46 92% 74%))" stroke="var(--linia, #2B2118)" stroke-width="2"/>
-  <path d="${CABELL}" fill="var(--cabell, #1E1712)" stroke="var(--linia, #2B2118)" stroke-width="1.6" stroke-linejoin="round" transform="translate(0 -10)"/>
-  <circle cx="-15.5" cy="-9" r="3.6" fill="var(--pell, hsl(46 92% 74%))" stroke="var(--linia, #2B2118)" stroke-width="1.8"/>
-  <circle cx="15.5" cy="-9" r="3.6" fill="var(--pell, hsl(46 92% 74%))" stroke="var(--linia, #2B2118)" stroke-width="1.8"/>
-  <path d="M -8 -11 q 2.4 -3 4.8 0 M 3.2 -11 q 2.4 -3 4.8 0" fill="none" stroke="var(--linia, #2B2118)" stroke-width="1.9" stroke-linecap="round"/>
-  <path d="M -5 -4 q 5 4.8 10 0" fill="none" stroke="var(--linia, #2B2118)" stroke-width="1.9" stroke-linecap="round"/>
-  <g fill="hsl(18 60% 52%)"><circle cx="-9" cy="-5.5" r=".9"/><circle cx="-11" cy="-4" r=".9"/><circle cx="9.5" cy="-5.5" r=".9"/><circle cx="11.5" cy="-4" r=".9"/></g>
-</svg>`;
+// ── wardrobe ──
+export const OPCIONS_VESTIT = Object.freeze({
+  pell: Object.freeze(["groc", "rosada", "torrada", "bruna", "fosca"]),
+  cabell: Object.freeze(["punxes", "arrissat", "llis", "cua", "rapat"]),
+  colorCabell: Object.freeze(["negre", "castany", "ros", "pelroig", "blau"]),
+  barret: Object.freeze(["cap", "gorra", "corona", "bruixa", "flor", "casc"]),
+  ulleres: Object.freeze(["cap", "rodones", "estrelles", "antifac"]),
+  estampat: Object.freeze(["llisa", "ratlles", "estrella", "cor", "llamp"]),
+  pantalo: Object.freeze(["curt", "llarg", "faldilla"]),
+  colorPantalo: Object.freeze(["fosc", "texans", "vermell", "verd"]),
+  sabates: Object.freeze(["tomaquet", "blaves", "grogues", "verdes", "daurades"]),
+  complement: Object.freeze(["cap", "capa", "bufanda", "motxilla"]),
+});
+export const VESTIT_PER_DEFECTE = Object.freeze(Object.fromEntries(Object.entries(OPCIONS_VESTIT).map(([k, v]) => [k, v[0]])));
+
+/** Any value → a complete outfit made only of known ids (unknown or missing → default). */
+export function normalitzaVestit(vestit) {
+  const v = vestit && typeof vestit === "object" ? vestit : {};
+  const r = {};
+  for (const [k, ids] of Object.entries(OPCIONS_VESTIT)) r[k] = ids.includes(v[k]) ? v[k] : ids[0];
+  return r;
+}
+
+const LINIA = "var(--linia, #2B2118)";
+const PELL = "var(--pell, hsl(46 92% 74%))";
+const CAB = "var(--cabell, #1E1712)";
+const PIGUES = "var(--pigues, hsl(18 60% 52%))";
+const CREMA = "hsl(42 70% 96% / .93)";
+const traç = (w) => ({ stroke: LINIA, "stroke-width": w, "stroke-linejoin": "round", "stroke-linecap": "round" });
+// null = the default: the CSS var is removed so paper.css (and dark mode) decide
+const PELLS = { // [--pell, --pell-fosca, --pigues]: freckles darker than the skin so they stay readable
+  groc: null,
+  rosada: ["hsl(20 80% 85%)", "hsl(10 58% 72%)", "hsl(10 55% 56%)"],
+  torrada: ["hsl(30 62% 68%)", "hsl(24 52% 54%)", "hsl(18 55% 40%)"],
+  bruna: ["hsl(26 46% 50%)", "hsl(20 46% 38%)", "hsl(18 50% 28%)"],
+  fosca: ["hsl(22 42% 34%)", "hsl(18 42% 24%)", "hsl(16 40% 17%)"],
+};
+const COLORS_CABELL = { negre: null, castany: "hsl(22 48% 30%)", ros: "hsl(44 82% 62%)", pelroig: "hsl(16 76% 46%)", blau: "hsl(212 72% 52%)" };
+const COLORS_PANTALO = { fosc: null, texans: "hsl(214 46% 42%)", vermell: "hsl(356 60% 44%)", verd: "hsl(140 36% 34%)" };
+const COLORS_SABATA = { tomaquet: null, blaves: "hsl(208 62% 48%)", grogues: "hsl(46 92% 58%)", verdes: "hsl(130 42% 40%)", daurades: "hsl(43 90% 54%)" };
+
+function estrella(cx, cy, r, ri) {
+  const p = [];
+  for (let i = 0; i < 10; i++) {
+    const a = (i * 36 - 90) * RAD, q = i % 2 ? ri : r;
+    p.push(`${f1(cx + Math.cos(a) * q)} ${f1(cy + Math.sin(a) * q)}`);
+  }
+  return `M ${p.join(" L ")} Z`;
 }
 
 // spiky hair over a head of radius 15 centred at 0,0 (drawn facing right: the spikes lean back)
 const CABELL = "M -15 1 C -17 -6 -16 -12 -12 -15 L -19 -19 L -9 -18.5 L -11 -26 L -3 -19.5 L -1 -28 L 3.5 -19.5 L 9 -25 L 9 -17 L 15 -18 L 13.5 -9 C 10 -12 3 -13 -3 -11 C -8 -9.5 -12 -5 -15 1 Z";
+// Layers as [tag, attrs] lists, built into the rig with el() and into capSVG as markup (constants only).
+const CABELLS = { // hair coordinates (head facing right, front = +x)
+  punxes: [["path", { d: CABELL, fill: CAB, ...traç(1.5) }]],
+  arrissat: [
+    ["path", { d: "M -15 2 Q -20 -1 -17 -6 Q -21 -11 -16 -14 Q -17 -20 -11 -20 Q -9 -26 -3 -23 Q 1 -27 5 -22.5 Q 10 -25 11.5 -19 Q 17 -18 14.5 -12 Q 17 -8 13.5 -8 C 10 -11 3 -12 -3 -10.5 C -8 -9 -12 -4 -15 2 Z", fill: CAB, ...traç(1.5) }],
+    ["path", { d: "M -13 -12.5 q 2 -2.2 4 0 M -4.5 -18 q 2 -2.2 4 0 M 5 -15.5 q 2 -2.2 4 0", fill: "none", ...traç(1) }],
+  ],
+  llis: [["path", { d: "M -16 5 C -18 -6 -13 -16.5 -1 -16.5 C 9.5 -16.5 15 -11.5 15 -5.5 L 12.5 -7.2 L 10.8 -5.2 L 8.6 -7.6 L 6.4 -5.6 L 4.4 -8.4 C -1 -8.8 -7 -6.5 -11 -1 L -12 5 Z", fill: CAB, ...traç(1.5) }]],
+  cua: [
+    ["path", { d: "M -13.5 -10 C -21 -12 -25.5 -4 -23 4.5 C -22 7.5 -19 8.5 -18 6 C -20 1 -19 -4.5 -14 -5.5 Z", fill: CAB, ...traç(1.5) }],
+    ["path", { d: "M -15 1 C -17 -9 -10 -16.4 -1 -16.4 C 8.5 -16.4 14.3 -12 14.6 -6.5 C 10 -10 3 -11 -3 -10 C -8 -9 -12 -5 -15 1 Z", fill: CAB, ...traç(1.5) }],
+    ["circle", { cx: -14.8, cy: -8, r: 2.2, fill: "var(--tomaquet, hsl(6 72% 54%))", ...traç(1.1) }],
+  ],
+  rapat: [["path", { d: "M -14.6 0.5 C -16.4 -9 -10 -15.6 -1 -15.6 C 8 -15.6 13.8 -11.5 14.2 -7 C 10 -9.6 3 -10.4 -3 -9.4 C -8 -8.4 -12 -5 -14.6 0.5 Z", fill: CAB, ...traç(1.5) }]],
+};
+// hats: head coordinates; the hair is clipped to this shape under a hat so spikes never poke through
+const CLIP_BARRET = {
+  gorra: "M -40 -9 H 40 V 40 H -40 Z",
+  corona: "M -40 -14 H 40 V 40 H -40 Z",
+  bruixa: "M -40 -12 H 40 V 40 H -40 Z",
+  casc: "M -20.5 -1 a 20.5 20.5 0 1 0 41 0 a 20.5 20.5 0 1 0 -41 0 Z",
+};
+const BLAU_GORRA = "hsl(205 64% 48%)", LILA_BRUIXA = "hsl(272 34% 40%)", OR = "hsl(45 92% 56%)";
+const BANDA_FLOR = "M -14.6 -2.5 Q -13.6 -16.6 1 -16.9 Q 13.2 -16.6 14.7 -5";
+const BARRETS = {
+  cap: [],
+  gorra: [
+    ["path", { d: "M -15.2 -5.5 C -16 -16 -8 -21 0.5 -21 C 9 -21 15.5 -16 15.6 -7 Q 0 -10.5 -15.2 -5.5 Z", fill: BLAU_GORRA, ...traç(1.5) }],
+    ["path", { d: "M -4 -20.4 Q -2 -14 -4.5 -8.4 M 5 -20.4 Q 7.5 -14 7.8 -8.6", fill: "none", ...traç(0.9) }],
+    ["circle", { cx: 0.5, cy: -21, r: 1.6, fill: BLAU_GORRA, ...traç(1.1) }],
+  ],
+  corona: [
+    ["path", { d: "M -9.5 -13.5 L -11 -24.5 L -5.2 -18.6 L 0 -26.5 L 5.2 -18.6 L 11 -24.5 L 9.5 -13.5 Q 0 -15.5 -9.5 -13.5 Z", fill: OR, ...traç(1.4), transform: "rotate(-8)" }],
+    ["path", { d: "M -9.8 -16.2 Q 0 -18.2 9.8 -16.2", fill: "none", ...traç(1), transform: "rotate(-8)" }],
+    ...[[-11, -24.5], [0, -26.5], [11, -24.5]].map(([cx, cy]) => ["circle", { cx, cy, r: 1.3, fill: OR, ...traç(1), transform: "rotate(-8)" }]),
+    ...[[-5.2, -15, "hsl(356 70% 52%)"], [0, -15.4, "hsl(205 72% 52%)"], [5.2, -15, "hsl(356 70% 52%)"]]
+      .map(([cx, cy, fill]) => ["circle", { cx, cy, r: 1.25, fill, ...traç(0.8), transform: "rotate(-8)" }]),
+  ],
+  bruixa: [
+    ["path", { d: "M -22 -11.5 Q 0 -18.5 23 -12.5 Q 1 -7.5 -22 -11.5 Z", fill: LILA_BRUIXA, ...traç(1.5) }],
+    ["path", { d: "M -10.5 -14.5 C -8.5 -22 -8 -29 -13 -34.5 C -3.5 -31.5 4.5 -24 10.5 -15.5 Z", fill: LILA_BRUIXA, ...traç(1.5) }],
+    ["path", { d: "M -10.4 -15.2 Q 0 -17.6 10.6 -16.4 L 10.2 -13.8 Q 0 -15.2 -10.8 -12.9 Z", fill: OR, ...traç(1.1) }],
+    ["path", { d: estrella(-1.2, -23, 2.8, 1.2), fill: OR, ...traç(0.9) }],
+  ],
+  flor: [
+    ["path", { d: BANDA_FLOR, fill: "none", stroke: LINIA, "stroke-width": 4.6, "stroke-linecap": "round" }],
+    ["path", { d: BANDA_FLOR, fill: "none", stroke: "hsl(330 64% 62%)", "stroke-width": 2.6, "stroke-linecap": "round" }],
+    ...[0, 72, 144, 216, 288].map((a) => ["circle", { cx: f1(8.5 + Math.cos((a - 90) * RAD) * 2.7), cy: f1(-14.5 + Math.sin((a - 90) * RAD) * 2.7), r: 2.4, fill: "hsl(40 80% 97%)", ...traç(1) }]),
+    ["circle", { cx: 8.5, cy: -14.5, r: 1.8, fill: "hsl(45 95% 55%)", ...traç(0.9) }],
+  ],
+  casc: [
+    ["circle", { cx: 0, cy: -1, r: 21.5, fill: "hsl(195 80% 88% / .24)", stroke: LINIA, "stroke-width": 1.5 }],
+    ["path", { d: "M -14 -12 Q -8 -19.5 1 -20 M 13.5 5.5 Q 15.6 2 16 -2.5", fill: "none", stroke: "hsl(0 0% 100% / .8)", "stroke-width": 2.2, "stroke-linecap": "round" }],
+    ["path", { d: "M -14 16 Q 0 22 14 16 L 13 20.5 Q 0 26 -13 20.5 Z", fill: "hsl(210 12% 74%)", ...traç(1.4) }],
+  ],
+};
+// the cap's visor turns with the head: front view (a brim over the forehead) ↔ profile (pointing forward)
+const VISERA_F = [-13, -7.5, 0, -2.5, 13, -7.5, 0, -5, -13, -7.5];
+const VISERA_P = [9, -8.5, 20, -10, 24.5, -6.5, 17, -4.6, 9, -5.4];
+const visera = (p) => {
+  const n = VISERA_F.map((a, i) => f1(lerp(a, VISERA_P[i], p)));
+  return `M ${n[0]} ${n[1]} Q ${n[2]} ${n[3]} ${n[4]} ${n[5]} Q ${n[6]} ${n[7]} ${n[8]} ${n[9]} Z`;
+};
+// glasses sit on the eyes (head coordinates); a lens is drawn centred at 0,0 and moved onto each eye
+const LENTS = {
+  rodones: { r: 3.8, forma: ["circle", { r: 3.8, fill: "hsl(200 70% 92% / .3)", ...traç(1.3) }] },
+  estrelles: { r: 4.2, forma: ["path", { d: estrella(0, 0.3, 5.2, 2.7), fill: "hsl(330 85% 72% / .42)", ...traç(1.2) }] },
+};
+const COLOR_ANTIFAC = "hsl(222 55% 32%)";
+const NUSOS_ANTIFAC = ["path", { d: "M -14.6 -4.2 L -20.5 -7.5 L -19.4 -2.6 Z M -14.6 -1.6 L -19.6 1.8 L -15.8 2.8 Z", fill: COLOR_ANTIFAC, ...traç(1.1) }];
+const antifac = (xs, dos) => {
+  const forat = (x) => `M ${f1(x - 2.9)} -2.2 a 2.9 2.7 0 1 0 5.8 0 a 2.9 2.7 0 1 0 -5.8 0 Z`;
+  return `M -13.6 -6.4 Q 0 -8.8 13.6 -6.4 Q 15.6 -3 14.9 0.6 Q 0 3 -14.9 0.6 Q -15.6 -3 -13.6 -6.4 Z ${dos ? forat(xs[0]) : ""} ${forat(xs[1])}`;
+};
+// torso coordinates (hips at 0,0)
+const SAMARRETA = "M -7.5 -26.5 Q 0 -29.5 8 -26.5 Q 10.6 -16 10.4 -3.6 Q 0 -1.4 -10 -3.6 Q -10.4 -16 -7.5 -26.5 Z";
+const ESTAMPATS = {
+  llisa: [],
+  ratlles: [-23.5, -18, -12.5, -7].map((y) => ["rect", { x: -12, y, width: 24, height: 2.5, fill: CREMA }]),
+  estrella: [["path", { d: estrella(0.5, -15, 6, 2.6), fill: CREMA, ...traç(1.1) }]],
+  cor: [["path", { d: "M 0.5 -9.6 C -6.5 -13.6 -6 -20.4 -2.2 -20.4 C -0.6 -20.4 0.5 -19 0.5 -17.8 C 0.5 -19 1.6 -20.4 3.2 -20.4 C 7 -20.4 7.5 -13.6 0.5 -9.6 Z", fill: CREMA, ...traç(1.1) }]],
+  llamp: [["path", { d: "M 2.6 -23 L -4 -13.8 L 0.2 -13.8 L -2.2 -6.8 L 5.2 -16.6 L 1.2 -16.6 L 4 -23 Z", fill: CREMA, ...traç(1.1) }]],
+};
+const PANTALONS = {
+  curt: "M -8.5 -6 L 9 -6 L 10.4 5.5 Q 5 7.2 1 4.4 Q -4 7.2 -9.6 5.5 Z",
+  llarg: "M -8.5 -6 L 9 -6 L 10 4 Q 5 5.6 1 3.6 Q -4 5.6 -9.2 4 Z",
+  faldilla: "M -8.5 -6 L 9 -6 L 13.5 7.5 Q 7 9.6 0.5 8 Q -6 9.6 -12.5 7.5 Z",
+};
+const COLOR_CAPA = "hsl(352 64% 46%)", COLOR_BUFANDA = "hsl(354 62% 50%)";
+const COMPLEMENTS = { // behind the body (darrere) and over the T-shirt (davant); torso coordinates
+  capa: {
+    darrere: [["path", { d: "M -7.5 -27.5 Q 0 -29.5 8 -27.5 L 13.5 5.5 Q 7 7.5 0 6 Q -7 7.5 -13.5 5.5 Z", fill: COLOR_CAPA, ...traç(1.6) }],
+      ["path", { d: "M -3 -25 Q -4.5 -10 -7 4.5 M 3.5 -25 Q 5 -10 7 4.5", fill: "none", stroke: "hsl(352 60% 34%)", "stroke-width": 1, "stroke-linecap": "round" }]],
+    davant: [["circle", { cx: 0.4, cy: -26.8, r: 1.6, fill: OR, ...traç(1) }]],
+  },
+  motxilla: {
+    darrere: [["path", { d: "M -7 -24 Q -7 -28.5 -2.5 -28.5 L 2.5 -28.5 Q 7 -28.5 7 -24 L 7 -9 Q 7 -6.5 4.5 -6.5 L -4.5 -6.5 Q -7 -6.5 -7 -9 Z", fill: "hsl(45 80% 52%)", ...traç(1.6) }],
+      ["path", { d: "M -5 -15 L 5 -15 L 5 -9.5 Q 5 -8.5 4 -8.5 L -4 -8.5 Q -5 -8.5 -5 -9.5 Z", fill: "hsl(38 70% 42%)", ...traç(1.2) }]],
+    davant: [["path", { d: "M -5.5 -27.5 Q -6.5 -18 -5 -9 M 5.5 -27.5 Q 6.5 -18 5 -9", fill: "none", stroke: LINIA, "stroke-width": 3.6, "stroke-linecap": "round" }],
+      ["path", { d: "M -5.5 -27.5 Q -6.5 -18 -5 -9 M 5.5 -27.5 Q 6.5 -18 5 -9", fill: "none", stroke: "hsl(38 70% 40%)", "stroke-width": 2.1, "stroke-linecap": "round" }]],
+  },
+  bufanda: {
+    darrere: [],
+    cua: [["path", { d: "M -2.2 0 L 2.2 0 L 2.8 10.5 L -2.6 11 Z", fill: COLOR_BUFANDA, ...traç(1.3) }],
+      ["path", { d: "M -2.4 5 L 2.6 4.8", fill: "none", stroke: CREMA, "stroke-width": 1.1 }],
+      ["path", { d: "M -2 11 L -2.2 13 M 0 10.8 L 0 12.8 M 2 10.6 L 2.2 12.6", fill: "none", ...traç(0.9) }]],
+    davant: [["path", { d: "M -9 -27.8 Q 0 -24.6 9.4 -27.8 L 10 -23.2 Q 0 -20 -9.6 -23.2 Z", fill: COLOR_BUFANDA, ...traç(1.4) }],
+      ["path", { d: "M -9.3 -25.5 Q 0 -22.3 9.7 -25.5", fill: "none", stroke: CREMA, "stroke-width": 1.1 }]],
+  },
+};
+
+const dibuixa = (llista, pare) => llista.map(([t, a]) => el(t, a, pare));
+const marcatge = (llista) => llista.map(([t, a]) => `<${t} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(" ")}/>`).join("");
+let numCaps = 0;
+
+/** The head alone (header avatar, settings chips), as an SVG string: fixed markup built only from known ids. */
+export function capSVG(avatar = ajust("avatar") || "taronja", vestit = ajust("vestit")) {
+  const c = Object.hasOwn(AVATARS, avatar) ? AVATARS[avatar] : AVATARS.taronja;
+  const v = normalitzaVestit(vestit);
+  const vars = [`--samarreta:${c.samarreta}`];
+  const p = PELLS[v.pell];
+  if (p) vars.push(`--pell:${p[0]}`, `--pell-fosca:${p[1]}`, `--pigues:${p[2]}`);
+  if (COLORS_CABELL[v.colorCabell]) vars.push(`--cabell:${COLORS_CABELL[v.colorCabell]}`);
+  let defs = "", retall = "";
+  if (CLIP_BARRET[v.barret]) {
+    const id = `pj-cap-pel-${++numCaps}`;
+    defs = `<defs><clipPath id="${id}"><path d="${CLIP_BARRET[v.barret]}"/></clipPath></defs>`;
+    retall = ` clip-path="url(#${id})"`;
+  }
+  const ullX = [-5.6, 5.6];
+  let ulleres = "";
+  if (v.ulleres === "antifac") {
+    ulleres = marcatge([NUSOS_ANTIFAC, ["path", { d: antifac(ullX, true), fill: COLOR_ANTIFAC, "fill-rule": "evenodd", ...traç(1.2) }]]);
+  } else if (LENTS[v.ulleres]) {
+    const { r, forma } = LENTS[v.ulleres];
+    ulleres = ullX.map((x) => `<g transform="translate(${x} -1.8)">${marcatge([forma])}</g>`).join("") + marcatge([
+      ["path", { d: `M ${f1(ullX[0] + r)} -2.2 Q 0 -3.4 ${f1(ullX[1] - r)} -2.2 M ${f1(ullX[0] - r)} -2 L -14.6 -2.6 M ${f1(ullX[1] + r)} -2 L 14.6 -2.6`, fill: "none", ...traç(1.2) }]]);
+  }
+  const barret = v.barret === "gorra" ? marcatge([...BARRETS.gorra, ["path", { d: visera(0), fill: "hsl(205 60% 36%)", ...traç(1.4) }]]) : marcatge(BARRETS[v.barret]);
+  const capa = v.complement === "capa" ? marcatge([["path", { d: "M -25 18 Q -24 2 -10 3 L 10 3 Q 24 2 25 18 Z", fill: COLOR_CAPA, ...traç(2) }]]) : "";
+  const sobre = v.complement === "bufanda"
+    ? marcatge([["path", { d: "M -11 5 Q 0 9.5 11 5 L 11.5 9.5 Q 0 14 -11.5 9.5 Z", fill: COLOR_BUFANDA, ...traç(1.8) }]])
+    : v.complement === "motxilla" ? marcatge(COMPLEMENTS.motxilla.davant.map(([t, a]) => [t, { ...a, d: "M -9 8 L -9.5 18 M 9 8 L 9.5 18" }])) : "";
+  return `<svg viewBox="-25 -36 50 54" aria-hidden="true" style="${vars.join(";")}">${defs}${capa}
+  <path d="M -22 18 Q -20 4 0 4 Q 20 4 22 18 Z" fill="${c.samarreta}" stroke="${LINIA}" stroke-width="2"/>${sobre}
+  <g transform="translate(0 -10)">
+  <circle cx="0" cy="0" r="15" fill="${PELL}" stroke="${LINIA}" stroke-width="2"/>
+  <g${retall}>${marcatge(CABELLS[v.cabell])}</g>
+  <circle cx="-15.5" cy="1" r="3.6" fill="${PELL}" stroke="${LINIA}" stroke-width="1.8"/>
+  <circle cx="15.5" cy="1" r="3.6" fill="${PELL}" stroke="${LINIA}" stroke-width="1.8"/>
+  <path d="M -8 -1 q 2.4 -3 4.8 0 M 3.2 -1 q 2.4 -3 4.8 0" fill="none" stroke="${LINIA}" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M -5 6 q 5 4.8 10 0" fill="none" stroke="${LINIA}" stroke-width="1.9" stroke-linecap="round"/>
+  <g fill="${PIGUES}"><circle cx="-9" cy="4.5" r=".9"/><circle cx="-11" cy="6" r=".9"/><circle cx="9.5" cy="4.5" r=".9"/><circle cx="11.5" cy="6" r=".9"/></g>
+  ${ulleres}${barret}
+  </g>
+</svg>`;
+}
 
 const tots = new Set();
 let numFiltres = 0;
@@ -85,10 +300,13 @@ function bucle(ara) {
   if (document.hidden || manual) return;
   const dt = Math.min(0.05, (ara - (darrer || ara)) / 1000);
   darrer = ara;
-  for (const p of tots) p._avanca(dt);
-  if (tots.size) rellotge = requestAnimationFrame(bucle);
+  let actius = 0;
+  for (const p of tots) if (!p.pausat) { p._avanca(dt); actius++; }
+  if (actius) rellotge = requestAnimationFrame(bucle);
 }
-const engega = () => { if (!rellotge && tots.size && !document.hidden) { darrer = 0; rellotge = requestAnimationFrame(bucle); } };
+const hiHaActius = () => { for (const p of tots) if (!p.pausat) return true; return false; };
+// darrer = 0: the first frame after a (re)start steps dt 0, so nothing jumps after a pause
+const engega = () => { if (!rellotge && hiHaActius() && !document.hidden) { darrer = 0; rellotge = requestAnimationFrame(bucle); } };
 document.addEventListener("visibilitychange", engega);
 
 /** Review pages and screenshot scripts only: stop the clock and step it by hand (frame-exact filmstrips). */
@@ -97,16 +315,18 @@ export const rellotgeDeProves = {
   segueix() { manual = false; engega(); },
   async avanca(ms) {
     for (let t = 0; t < ms; t += 16) {
-      for (const p of tots) p._avanca(0.016);
+      for (const p of tots) if (!p.pausat) p._avanca(0.016);
       await new Promise((r) => setTimeout(r, 0));
     }
   },
 };
 
 class Personatge {
-  constructor(contenidor, { mida = 140, mirant = "front", x = 0, y = 0, avatar } = {}) {
+  constructor(contenidor, { mida = 140, mirant = "front", x = 0, y = 0, avatar, vestit, pausaFora = false } = {}) {
     this.pare = contenidor;
     this.avatar = avatar;
+    // no explicit look → the child's settings, live
+    this.segueixAjustos = avatar == null && vestit == null;
     if (getComputedStyle(contenidor).position === "static") contenidor.style.position = "relative";
     this.mida = mida;
     this.x = x;
@@ -128,6 +348,8 @@ class Personatge {
     this.m.rot.freq = 6; this.m.rot.zeta = 0.9;
     for (const k of ["bL", "bN", "cL", "cN"]) this.m[k] = [new Molla(REPOS[k][0], 4.2, 0.5), new Molla(REPOS[k][1], 4.2, 0.5)];
     this.cabell = new Molla(0, 2.2, 0.3); // hair tufts follow the head
+    this.voleiana = new Molla(0, 1.8, 0.35); // cape and scarf tail trail behind (degrees, + = backwards)
+    this.girQueda = null;
     this.mirada = { x: new Molla(0, 6, 0.8), y: new Molla(0, 6, 0.8) };
     this.parpella = 0; // 0 open … 1 closed
     this.properParpelleig = 1.5;
@@ -137,9 +359,31 @@ class Personatge {
     this.pols = [];
     this.repos();
     this._construeix();
+    this.vesteix(vestit ?? (this.segueixAjustos ? ajust("vestit") : undefined));
     this.mesura(mida);
+    if (this.segueixAjustos) {
+      this.deixaDEscoltar = escolta((a) => { this.aplicaAvatar(a.avatar); this.vesteix(a.vestit); });
+    }
+    this._pausaMa = false;
+    this._fora = false;
+    if (pausaFora && typeof IntersectionObserver === "function") {
+      this.observador = new IntersectionObserver((entrades) => {
+        this._fora = !entrades[entrades.length - 1].isIntersecting;
+        if (!this.pausat && !manual) engega();
+      });
+      this.observador.observe(contenidor);
+    }
     tots.add(this);
     if (!manual) engega();
+  }
+
+  get pausat() { return this._pausaMa || this._fora; }
+
+  /** Stop (or resume) stepping and painting this character; the others keep moving. */
+  pausa(si = true) {
+    this._pausaMa = !!si;
+    if (!this.pausat && !manual) engega();
+    return this;
   }
 
   // ── build the SVG once; every frame only rewrites a few attributes ──
@@ -154,7 +398,12 @@ class Personatge {
     // Drawn on paper: the ink line wobbles a little (static, like a hand-inked drawing) and the fills carry the
     // paper's grain. Built once per character; the turbulence never changes, so nothing «boils».
     const id = `pj-paper-${++numFiltres}`;
-    const filtre = el("filter", { id, x: "-8%", y: "-6%", width: "116%", height: "112%", "color-interpolation-filters": "sRGB" }, el("defs", {}, svg));
+    const defs = el("defs", {}, svg);
+    const filtre = el("filter", { id, x: "-8%", y: "-6%", width: "116%", height: "112%", "color-interpolation-filters": "sRGB" }, defs);
+    // clips of the wardrobe: the print stays on the T-shirt, the hair under a hat
+    el("path", { d: SAMARRETA }, el("clipPath", { id: `${id}-sam` }, defs));
+    this.retallPel = el("path", { d: CLIP_BARRET.casc }, el("clipPath", { id: `${id}-pel` }, defs));
+    this.idRetallPel = `url(#${id}-pel)`;
     el("feTurbulence", { type: "fractalNoise", baseFrequency: "0.3", numOctaves: "2", seed: "4", result: "ona" }, filtre);
     el("feDisplacementMap", { in: "SourceGraphic", in2: "ona", scale: "0.7", xChannelSelector: "R", yChannelSelector: "G", result: "traç" }, filtre);
     el("feTurbulence", { type: "fractalNoise", baseFrequency: "1.3 0.7", numOctaves: "2", seed: "11", result: "fibra" }, filtre);
@@ -178,10 +427,11 @@ class Personatge {
     const peça = (d, tag, attrsVora, attrsPle) => {
       const vora = el(tag, attrsVora, d.contorns);
       const ple = el(tag, attrsPle, d.g);
-      return { vora, ple, set(k, v) { vora.setAttribute(k, v); ple.setAttribute(k, v); } };
+      return { vora, ple, set(k, v) { at(vora, k, v); at(ple, k, v); } };
     };
     const pell = "var(--pell, hsl(46 92% 74%))";
     this.d = {};
+    this.darrere = el("g", {}, cos); // cape, backpack: behind every limb
     const braçPeces = (d, maniga) => {
       d.maniga = peça(d, "path", { fill: "none", stroke: linia, "stroke-width": 11.6, "stroke-linecap": "round" },
         { fill: "none", stroke: maniga, "stroke-width": 8.8, "stroke-linecap": "round" });
@@ -197,15 +447,18 @@ class Personatge {
     this.d.cN.sabata = sabata(this.d.cN);
     // torso: shorts + T-shirt, drawn around the hips (0,0) and rotated by the lean
     const tors = this.tors = el("g", {}, cos);
-    el("path", { d: "M -8.5 -6 L 9 -6 L 10.4 5.5 Q 5 7.2 1 4.4 Q -4 7.2 -9.6 5.5 Z", fill: "var(--pantalo, #2A2420)", stroke: linia, "stroke-width": 1.6, "stroke-linejoin": "round" }, tors);
-    this.samarreta = el("path", { d: "M -7.5 -26.5 Q 0 -29.5 8 -26.5 Q 10.6 -16 10.4 -3.6 Q 0 -1.4 -10 -3.6 Q -10.4 -16 -7.5 -26.5 Z", fill: "var(--samarreta)", stroke: linia, "stroke-width": 1.7, "stroke-linejoin": "round" }, tors);
+    this.pantalo = el("path", { d: PANTALONS.curt, fill: "var(--pantalo, #2A2420)", stroke: linia, "stroke-width": 1.6, "stroke-linejoin": "round" }, tors);
+    this.samarreta = el("path", { d: SAMARRETA, fill: "var(--samarreta)", stroke: linia, "stroke-width": 1.7, "stroke-linejoin": "round" }, tors);
+    this.estampat = el("g", {}, tors); // print, clipped to the T-shirt, then the T-shirt's outline again over it
     el("path", { d: "M -3 -27.6 Q 0.6 -24.4 4 -27.6", fill: "none", stroke: linia, "stroke-width": 1.4, "stroke-linecap": "round" }, tors);
+    this.davant = el("g", {}, tors); // straps, scarf, cape clasp
+    this.idRetallSam = `url(#${id}-sam)`;
     // head
     const cap = this.cap = el("g", {}, cos);
     this.orellaDarrere = el("circle", { r: 3.6, fill: pell, stroke: linia, "stroke-width": 1.6 }, cap);
     el("circle", { cx: 0, cy: 0, r: 15, fill: pell, stroke: linia, "stroke-width": 1.8 }, cap);
-    this.pigues = el("g", { fill: "hsl(18 60% 52%)" }, cap);
-    this.pigues2 = el("g", { fill: "hsl(18 60% 52%)" }, cap);
+    this.pigues = el("g", { fill: PIGUES }, cap);
+    this.pigues2 = el("g", { fill: PIGUES }, cap);
     for (const g of [this.pigues, this.pigues2]) for (const [px, py] of [[0, 0], [-2.2, 1.4], [0.4, 2.6]]) el("circle", { cx: px, cy: py, r: 0.85 }, g);
     this.orella = el("g", {}, cap);
     el("ellipse", { rx: 3.3, ry: 4.3, fill: "var(--pell-fosca, hsl(36 80% 62%))", stroke: linia, "stroke-width": 1.5 }, this.orella);
@@ -221,7 +474,10 @@ class Personatge {
       return { g, obert, blanc, nina, brill, feliç };
     });
     this.boca = el("path", { fill: "none", stroke: linia, "stroke-width": 1.7, "stroke-linecap": "round", "stroke-linejoin": "round" }, cap);
-    this.pel = el("path", { d: CABELL, fill: "var(--cabell, #1E1712)", stroke: linia, "stroke-width": 1.5, "stroke-linejoin": "round" }, cap);
+    this.pelRetall = el("g", {}, cap); // not transformed: the clip stays on the head while the hair swings
+    this.pel = el("g", {}, this.pelRetall);
+    this.ulleresG = el("g", {}, cap);
+    this.barretG = el("g", {}, cap);
     // near arm last (over the body) and the object it holds
     this.d.bN = membre(cos, pell, 5.4);
     braçPeces(this.d.bN, "var(--samarreta)");
@@ -236,6 +492,87 @@ class Personatge {
     this.svg.style.setProperty("--samarreta-fosc", c.fosc);
   }
 
+  /** Dress him: an outfit object (missing/unknown keys = default). Only the parts that changed are redrawn. */
+  vesteix(vestit) {
+    const v = normalitzaVestit(vestit);
+    const ant = this.vestit || {};
+    this.vestit = v;
+    const st = this.svg.style;
+    const color = (nom, c) => { if (c) st.setProperty(nom, c); else st.removeProperty(nom); };
+    if (v.pell !== ant.pell) {
+      const p = PELLS[v.pell] || [];
+      color("--pell", p[0]); color("--pell-fosca", p[1]); color("--pigues", p[2]);
+    }
+    if (v.colorCabell !== ant.colorCabell) color("--cabell", COLORS_CABELL[v.colorCabell]);
+    if (v.colorPantalo !== ant.colorPantalo) color("--pantalo", COLORS_PANTALO[v.colorPantalo]);
+    if (v.sabates !== ant.sabates) color("--sabata", COLORS_SABATA[v.sabates]);
+    if (v.cabell !== ant.cabell) {
+      this.pel.replaceChildren();
+      dibuixa(CABELLS[v.cabell], this.pel);
+    }
+    if (v.barret !== ant.barret) {
+      this.barretG.replaceChildren();
+      dibuixa(BARRETS[v.barret], this.barretG);
+      this.visera = v.barret === "gorra" ? el("path", { d: visera(0), fill: "hsl(205 60% 36%)", ...traç(1.4) }, this.barretG) : null;
+      if (CLIP_BARRET[v.barret]) {
+        this.retallPel.setAttribute("d", CLIP_BARRET[v.barret]);
+        this.pelRetall.setAttribute("clip-path", this.idRetallPel);
+      } else this.pelRetall.removeAttribute("clip-path");
+    }
+    if (v.ulleres !== ant.ulleres) {
+      const g = this.ulleresG;
+      g.replaceChildren();
+      this.lents = this.pont = this.patilles = this.antifac = null;
+      if (v.ulleres === "antifac") {
+        dibuixa([NUSOS_ANTIFAC], g);
+        this.antifac = el("path", { fill: COLOR_ANTIFAC, "fill-rule": "evenodd", ...traç(1.2) }, g);
+      } else if (LENTS[v.ulleres]) {
+        const { r, forma } = LENTS[v.ulleres];
+        this.radiLent = r;
+        const fil = { fill: "none", ...traç(1.2) };
+        this.patilles = [el("path", fil, g), el("path", fil, g)];
+        this.pont = el("path", fil, g);
+        this.lents = [0, 1].map(() => dibuixa([forma], g)[0]);
+      }
+    }
+    if (v.estampat !== ant.estampat) {
+      const g = this.estampat;
+      g.replaceChildren();
+      this.estampatDins = null;
+      if (ESTAMPATS[v.estampat].length) {
+        this.estampatDins = el("g", {}, el("g", { "clip-path": this.idRetallSam }, g));
+        dibuixa(ESTAMPATS[v.estampat], this.estampatDins);
+        el("path", { d: SAMARRETA, fill: "none", stroke: LINIA, "stroke-width": 1.7, "stroke-linejoin": "round" }, g);
+      }
+    }
+    if (v.pantalo !== ant.pantalo) {
+      this.pantalo.setAttribute("d", PANTALONS[v.pantalo]);
+      const llarg = v.pantalo === "llarg"; // long trousers: the whole leg takes the trousers' colour
+      for (const d of [this.d.cL, this.d.cN]) {
+        d.ple.setAttribute("stroke", llarg ? "var(--pantalo, #2A2420)" : PELL);
+        d.ple.setAttribute("stroke-width", llarg ? 7 : 6);
+        d.vora.setAttribute("stroke-width", llarg ? 10 : 9);
+      }
+    }
+    if (v.complement !== ant.complement) {
+      this.darrere.replaceChildren();
+      this.davant.replaceChildren();
+      this.capa = this.motxilla = this.tirants = this.cuaBufanda = null;
+      const c = COMPLEMENTS[v.complement];
+      if (c) {
+        const g = el("g", {}, this.darrere);
+        dibuixa(c.darrere, g);
+        if (v.complement === "capa") this.capa = g; else this.motxilla = g;
+        if (c.cua) dibuixa(c.cua, this.cuaBufanda = el("g", {}, this.davant));
+        const d = el("g", {}, this.davant);
+        dibuixa(c.davant, d);
+        if (v.complement === "motxilla") this.tirants = d;
+      }
+    }
+    if (this.w) this._pinta(); // after the first mesura; also repaints a paused character
+    return this;
+  }
+
   /** Size in px (height of the drawing). Pages call it on resize. */
   mesura(mida) {
     this.mida = mida;
@@ -248,9 +585,11 @@ class Personatge {
 
   _posa() {
     const peus = (-VB.y / VB.h) * this.mida; // px from the top of the svg to the feet
-    this.arrel.style.transform = `translate3d(${f1(this.x - this.w / 2)}px, ${f1(-this.y + (this.mida - peus))}px, 0) scale(${this.escala.toFixed(3)})`;
-    this.arrel.style.transformOrigin = `50% ${f1(peus)}px`;
-    this.arrel.style.opacity = this.opacitat.toFixed(3);
+    const e = this._estil || (this._estil = {});
+    const posa = (k, v) => { if (e[k] !== v) { e[k] = v; this.arrel.style[k] = v; } };
+    posa("transform", `translate3d(${f1(this.x - this.w / 2)}px, ${f1(-this.y + (this.mida - peus))}px, 0) scale(${this.escala.toFixed(3)})`);
+    posa("transformOrigin", `50% ${f1(peus)}px`);
+    posa("opacity", this.opacitat.toFixed(3));
   }
 
   // ── the clock ──
@@ -258,11 +597,15 @@ class Personatge {
     // inline custom property set by tema.js: no style recalculation every frame (was getComputedStyle)
     const v = Number(document.documentElement.style.getPropertyValue("--velocitat")) || 1;
     let resta = dt * v;
+    const tela = this.capa || this.cuaBufanda;
+    const quiet = tela && this._quiet();
     while (resta > 1e-6) {
       const h = Math.min(PAS, resta);
       resta -= h;
       this.t += h;
+      const x0 = this.x;
       for (const f of [...this.feines]) f(h);
+      const vx = (this.x - x0) / h;
       this._vida(h);
       this.gir.pas(h);
       for (const k of ["incl", "cap", "sy", "alt", "rot"]) this.m[k].pas(h);
@@ -270,6 +613,13 @@ class Personatge {
       const capV = this.m.cap.v + this.m.incl.v + this.m.alt.v * 2;
       this.cabell.obj = clamp(-capV * 0.08, -14, 14);
       this.cabell.pas(h);
+      if (tela) { // cloth trails the speed, the lean and the fall of a jump
+        if (quiet) this.voleiana.salta(0);
+        else {
+          this.voleiana.obj = clamp(Math.abs(vx) / this.mida * 16 + Math.max(0, this.m.incl.x) * 0.6 - this.m.alt.v * 0.08, -8, 60);
+          this.voleiana.pas(h);
+        }
+      }
       this.mirada.x.pas(h); this.mirada.y.pas(h);
       for (const p of this.pols) { p.t += h; p.x += p.vx * h; p.y += p.vy * h; p.vy += 18 * h; }
     }
@@ -313,16 +663,18 @@ class Personatge {
     const respira = 1 + Math.sin(this.t * 2 * Math.PI * 0.3) * 0.012;
     const sy = clamp(m.sy.x, 0.62, 1.4) * respira;
     const sx = 1 / Math.sqrt(sy);
-    this.cos.setAttribute("transform", `translate(0 ${f1(-m.alt.x)}) scale(${(s * sx).toFixed(3)} ${sy.toFixed(3)}) rotate(${f1(m.rot.x)} 0 -48)`);
+    at(this.cos, "transform", `translate(0 ${f1(-m.alt.x)}) scale(${(s * sx).toFixed(3)} ${sy.toFixed(3)}) rotate(${f1(m.rot.x)} 0 -48)`);
     const om = clamp(1 - m.alt.x / 70, 0.35, 1);
-    this.ombra.setAttribute("rx", f1(17 * om * this.escala));
-    this.ombra.setAttribute("opacity", om.toFixed(2));
+    at(this.ombra, "rx", f1(17 * om * this.escala));
+    at(this.ombra, "opacity", om.toFixed(2));
 
     // hips, lean, shoulders, neck (units; y up is negative)
     const H = [0, -34];
     const inc = m.incl.x * RAD;
     const rotP = (px, py) => [H[0] + px * Math.cos(inc) - py * Math.sin(inc), H[1] + px * Math.sin(inc) + py * Math.cos(inc)];
-    this.tors.setAttribute("transform", `translate(0 -34) rotate(${f1(m.incl.x)})`);
+    const torsT = `translate(0 -34) rotate(${f1(m.incl.x)})`;
+    at(this.tors, "transform", torsT);
+    at(this.darrere, "transform", torsT);
     const ampleEsp = lerp(8.6, 2.4, perfil), ampleMal = lerp(4.6, 1.6, perfil);
 
     // limbs: two segments, angles from straight down (+ = forward)
@@ -331,8 +683,8 @@ class Personatge {
       const j = [arrel[0] + Math.sin(a1) * l1, arrel[1] + Math.cos(a1) * l1];
       const e = [j[0] + Math.sin(a2) * l2, j[1] + Math.cos(a2) * l2];
       const path = `M ${f1(arrel[0])} ${f1(arrel[1])} L ${f1(j[0])} ${f1(j[1])} L ${f1(e[0])} ${f1(e[1])}`;
-      d.vora.setAttribute("d", path);
-      d.ple.setAttribute("d", path);
+      at(d.vora, "d", path);
+      at(d.ple, "d", path);
       return { j, e, a2 };
     };
     const cama = (d, k, dx) => {
@@ -354,58 +706,78 @@ class Personatge {
     };
     braç(this.d.bL, "bL", espL);
     const bn = braç(this.d.bN, "bN", espN);
-    this.maObjecte.setAttribute("transform", `translate(${f1(bn.e[0])} ${f1(bn.e[1])}) rotate(${f1(-(m.bN[0].x + m.bN[1].x + m.incl.x) * 0.6)})`);
+    at(this.maObjecte, "transform", `translate(${f1(bn.e[0])} ${f1(bn.e[1])}) rotate(${f1(-(m.bN[0].x + m.bN[1].x + m.incl.x) * 0.6)})`);
 
     // head: on the neck, tilted by its own spring; face features slide with the turn
     const coll = rotP(0, -28);
     const capInc = m.incl.x * 0.6 + m.cap.x;
     const C = [coll[0] + Math.sin(capInc * RAD) * 16.5, coll[1] - Math.cos(capInc * RAD) * 16.5];
-    this.cap.setAttribute("transform", `translate(${f1(C[0])} ${f1(C[1])}) rotate(${f1(capInc)}) scale(1.14)`);
-    this.pel.setAttribute("transform", `translate(${f1(lerp(1.8, -1.6, perfil))} 0) rotate(${f1(this.cabell.x)} 0 -8) scale(1.1)`);
-    this.orella.setAttribute("transform", `translate(${f1(lerp(-15, -5.2, perfil))} 2) scale(${lerp(-1, 0.9, perfil).toFixed(2)} ${lerp(1, 0.9, perfil).toFixed(2)})`);
-    this.orellaDarrere.setAttribute("cx", f1(lerp(15.4, 12, perfil)));
-    this.orellaDarrere.setAttribute("cy", "1.2");
-    this.orellaDarrere.setAttribute("opacity", perfil > 0.45 ? "0" : "1");
-    this.pigues.setAttribute("transform", `translate(${f1(lerp(-9.4, 5.2, perfil))} 3.6)`);
-    this.pigues2.setAttribute("transform", "translate(9.6 3.6) scale(-1 1)");
-    this.pigues2.setAttribute("opacity", clamp(1 - perfil * 2, 0, 1).toFixed(2));
-    this.nas.setAttribute("d", `M ${f1(lerp(0, 14.4, perfil))} ${f1(lerp(1.6, -0.6, perfil))} q ${f1(lerp(1.2, 2.2, perfil))} 1.8 ${f1(lerp(-1.4, -0.2, perfil))} 2.6`);
+    at(this.cap, "transform", `translate(${f1(C[0])} ${f1(C[1])}) rotate(${f1(capInc)}) scale(1.14)`);
+    at(this.pel, "transform", `translate(${f1(lerp(1.8, -1.6, perfil))} 0) rotate(${f1(this.cabell.x)} 0 -8) scale(1.1)`);
+    at(this.orella, "transform", `translate(${f1(lerp(-15, -5.2, perfil))} 2) scale(${lerp(-1, 0.9, perfil).toFixed(2)} ${lerp(1, 0.9, perfil).toFixed(2)})`);
+    at(this.orellaDarrere, "cx", f1(lerp(15.4, 12, perfil)));
+    at(this.orellaDarrere, "cy", "1.2");
+    at(this.orellaDarrere, "opacity", perfil > 0.45 ? "0" : "1");
+    at(this.pigues, "transform", `translate(${f1(lerp(-9.4, 5.2, perfil))} 3.6)`);
+    at(this.pigues2, "transform", "translate(9.6 3.6) scale(-1 1)");
+    at(this.pigues2, "opacity", clamp(1 - perfil * 2, 0, 1).toFixed(2));
+    at(this.nas, "d", `M ${f1(lerp(0, 14.4, perfil))} ${f1(lerp(1.6, -0.6, perfil))} q ${f1(lerp(1.2, 2.2, perfil))} 1.8 ${f1(lerp(-1.4, -0.2, perfil))} 2.6`);
     const mx = this.mirada.x.x * 1.1, my = this.mirada.y.x * 0.9;
     const xs = [lerp(-5.4, 3.4, perfil), lerp(5.4, 9.2, perfil)];
     this.ulls.forEach((u, k) => {
-      u.g.setAttribute("transform", `translate(${f1(xs[k])} -2.2)`);
+      at(u.g, "transform", `translate(${f1(xs[k])} -2.2)`);
       const gran = this.cara === "sorpres" ? 1.3 : 1;
       const esc = Math.max(0.08, (1 - this.parpella) * gran);
-      u.obert.setAttribute("transform", `scale(${gran.toFixed(2)} ${esc.toFixed(2)})`);
-      u.obert.setAttribute("opacity", this.cara === "content" ? "0" : "1");
-      u.feliç.setAttribute("opacity", this.cara === "content" ? "1" : "0");
-      u.nina.setAttribute("cx", f1(clamp(mx + perfil * 0.5, -1, 1.1)));
-      u.nina.setAttribute("cy", f1(my));
-      u.brill.setAttribute("cx", f1(clamp(mx + perfil * 0.5, -1, 1.1) + 0.6));
-      u.brill.setAttribute("cy", f1(my - 0.7));
-      if (k === 0) u.g.setAttribute("opacity", perfil > 0.85 ? "0.0" : "1"); // the far eye hides in profile
+      at(u.obert, "transform", `scale(${gran.toFixed(2)} ${esc.toFixed(2)})`);
+      at(u.obert, "opacity", this.cara === "content" ? "0" : "1");
+      at(u.feliç, "opacity", this.cara === "content" ? "1" : "0");
+      at(u.nina, "cx", f1(clamp(mx + perfil * 0.5, -1, 1.1)));
+      at(u.nina, "cy", f1(my));
+      at(u.brill, "cx", f1(clamp(mx + perfil * 0.5, -1, 1.1) + 0.6));
+      at(u.brill, "cy", f1(my - 0.7));
+      if (k === 0) at(u.g, "opacity", perfil > 0.85 ? "0.0" : "1"); // the far eye hides in profile
     });
     const bx = lerp(0, 8.4, perfil);
     if (this.cara === "sorpres") {
-      this.boca.setAttribute("d", `M ${f1(bx - 1.6)} 8 a 1.8 2.3 0 1 0 3.6 0 a 1.8 2.3 0 1 0 -3.6 0`);
-      this.boca.setAttribute("fill", "hsl(8 60% 36%)");
+      at(this.boca, "d", `M ${f1(bx - 1.6)} 8 a 1.8 2.3 0 1 0 3.6 0 a 1.8 2.3 0 1 0 -3.6 0`);
+      at(this.boca, "fill", "hsl(8 60% 36%)");
     } else if (this.cara === "content") {
-      this.boca.setAttribute("d", `M ${f1(bx - 4.6)} 5.4 Q ${f1(bx)} 12.6 ${f1(bx + 4.6)} 5.4 Z`);
-      this.boca.setAttribute("fill", "hsl(8 60% 36%)");
+      at(this.boca, "d", `M ${f1(bx - 4.6)} 5.4 Q ${f1(bx)} 12.6 ${f1(bx + 4.6)} 5.4 Z`);
+      at(this.boca, "fill", "hsl(8 60% 36%)");
     } else {
-      this.boca.setAttribute("d", `M ${f1(bx - 4.2)} 6 Q ${f1(bx)} 10.4 ${f1(bx + 4.2)} 6`);
-      this.boca.setAttribute("fill", "none");
+      at(this.boca, "d", `M ${f1(bx - 4.2)} 6 Q ${f1(bx)} 10.4 ${f1(bx + 4.2)} 6`);
+      at(this.boca, "fill", "none");
     }
+    // wardrobe pieces that follow the turn (front view ↔ profile)
+    const vol = this.voleiana.x;
+    if (this.capa) at(this.capa, "transform", `translate(${f1(lerp(0, -4, perfil))} 0) rotate(${f1(vol * perfil)} 0 -27) scale(${lerp(1, 0.6, perfil).toFixed(2)} 1)`);
+    if (this.cuaBufanda) at(this.cuaBufanda, "transform", `translate(${f1(lerp(-4.5, -7, perfil))} -24.5) rotate(${f1(vol * lerp(0.25, 0.9, perfil))})`);
+    if (this.motxilla) at(this.motxilla, "transform", `translate(${f1(lerp(0, -9, perfil))} 0)`);
+    if (this.tirants) at(this.tirants, "transform", `translate(${f1(lerp(0, -3, perfil))} 0) scale(${lerp(1, 0.25, perfil).toFixed(2)} 1)`);
+    if (this.estampatDins) at(this.estampatDins, "transform", `translate(${f1(lerp(0, 2.4, perfil))} 0) scale(${lerp(1, 0.72, perfil).toFixed(2)} 1)`);
+    if (this.visera) at(this.visera, "d", visera(perfil));
+    const ullLluny = perfil > 0.85 ? "0" : "1";
+    if (this.lents) {
+      const r = this.radiLent;
+      this.lents.forEach((l, k) => at(l, "transform", `translate(${f1(xs[k])} -2.2)`));
+      at(this.lents[0], "opacity", ullLluny);
+      at(this.pont, "opacity", ullLluny);
+      at(this.pont, "d", `M ${f1(xs[0] + r)} -2.6 Q ${f1((xs[0] + xs[1]) / 2)} -3.9 ${f1(xs[1] - r)} -2.6`);
+      at(this.patilles[0], "d", `M ${f1(lerp(xs[0] - r, xs[1] - r, perfil))} -2.4 L ${f1(lerp(-14.6, -5.4, perfil))} ${f1(lerp(-3, -0.8, perfil))}`);
+      at(this.patilles[1], "d", `M ${f1(xs[1] + r)} -2.4 L 14.6 -3`);
+      at(this.patilles[1], "opacity", clamp(1 - perfil * 2, 0, 1).toFixed(2));
+    }
+    if (this.antifac) at(this.antifac, "d", antifac(xs, ullLluny === "1"));
     // dust puffs
     while (this.grupPols.childElementCount < this.pols.length) el("circle", {}, this.grupPols);
     [...this.grupPols.children].forEach((c, k) => {
       const p = this.pols[k];
-      if (!p) { c.setAttribute("r", "0"); return; }
+      if (!p) { at(c, "r", "0"); return; }
       const u = p.t / p.vida;
-      c.setAttribute("cx", f1(p.x));
-      c.setAttribute("cy", f1(p.y));
-      c.setAttribute("r", f1(p.r * (0.6 + u)));
-      c.setAttribute("opacity", (1 - u).toFixed(2));
+      at(c, "cx", f1(p.x));
+      at(c, "cy", f1(p.y));
+      at(c, "r", f1(p.r * (0.6 + u)));
+      at(c, "opacity", (1 - u).toFixed(2));
     });
     this._posa();
   }
@@ -501,12 +873,15 @@ class Personatge {
     this.m.cap.obj = 0;
   }
 
-  gira(cap) {
-    return this._cua(() => this._gira(cap));
+  /** Turn to "dreta" | "esquerra" | "front". The turn holds until another one; with { queda: true } it also
+   *  survives actions that end facing front (empeny, salt-obert): handy for a showroom. */
+  gira(cap, { queda = false } = {}) {
+    return this._cua(() => this._gira(cap, queda));
   }
 
-  async _gira(cap) {
+  async _gira(cap, queda = false) {
     const obj = cap === "dreta" ? 1 : cap === "esquerra" ? -1 : 0;
+    this.girQueda = queda ? obj : null;
     if (this._quiet()) { this.gir.salta(obj); return; }
     if (Math.abs(this.gir.x - obj) < 0.05) return;
     this.gir.obj = obj;
@@ -639,7 +1014,7 @@ class Personatge {
     await this.durant(220, () => {});
     this._relaxa();
     this.objectiu(REPOS);
-    this.gir.obj = 0;
+    this.gir.obj = this.girQueda ?? 0;
     await this.espera(200);
   }
 
@@ -689,6 +1064,7 @@ class Personatge {
     await this._ajup();
     await this._salt(24, 520, { sy: 1.08, bN: [125, 0], bL: [-125, 0], cN: [34, 0], cL: [-34, 0], incl: 0 });
     await this._aterra();
+    if (this.girQueda != null) this.gir.obj = this.girQueda;
   }
 
   async _voltereta() {
@@ -724,6 +1100,29 @@ class Personatge {
     this.objectiu({ cap: 0 });
     await this.espera(200);
     this.cara = "neutre";
+  }
+
+  /** A friendly wave with the near arm (~1 s): dip, arm up, three waves from the elbow, settle. */
+  saluda() {
+    return this._cua(async () => {
+      this.cara = "content";
+      if (this._quiet()) { await this.espera(600); this.cara = "neutre"; return; }
+      this.objectiu({ sy: 0.95, bN: [20, 60] }, { freq: 8, zeta: 0.6 });
+      await this.durant(110, () => {});
+      this.m.sy.v += 2;
+      this.objectiu({ sy: 1.02, bN: [145, 25], cap: 5, incl: -2 }, { freq: 7, zeta: 0.55 });
+      await this.durant(200, () => {});
+      for (const k of this.m.bN) { k.freq = 9; k.zeta = 0.6; }
+      await this.durant(650, (u) => {
+        const o = Math.sin(u * Math.PI * 6);
+        this.objectiu({ bN: [145 + 8 * o, 25 + 28 * o] });
+      });
+      this._relaxa();
+      this.objectiu({ ...REPOS, cap: 0, incl: 0 });
+      if (this.objecte) this.objectiu({ bN: [52, 82] }); // back to holding the icon
+      await this.espera(220);
+      this.cara = "neutre";
+    });
   }
 
   reacciona(tipus = "content") {
@@ -854,6 +1253,8 @@ class Personatge {
   destrueix() {
     this.destruit = true;
     tots.delete(this);
+    this.deixaDEscoltar?.();
+    this.observador?.disconnect();
     this.arrel.remove();
     this.bombolla?.remove();
     clearTimeout(this.tempsBombolla);
