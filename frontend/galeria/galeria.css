@@ -1,0 +1,68 @@
+/* Theme, contrast, accessibility, and mobile guards for the comu.css-based Galeria review pages
+   (index.html, cataleg.html, micro.html). Works with comu/tema.js data-* attributes on <html>. */
+:root {
+  --tomaquet: #b82931;
+  --muted: #59504a;
+  --figura: #fbf4e4;
+}
+
+button, input, select { max-width: 100%; }
+figure { background: var(--figura); }
+figure figcaption { background: var(--figura); color: var(--ink); padding: .2rem .4rem; margin-top: .2rem; border-radius: .4rem; }
+
+[data-tema="fosc"] {
+  --paper: #151933;
+  --pistatxo: #22284f;
+  --pistatxo-fosc: #2e3866;
+  --ink: #fcf6e8;
+  --muted: #d7cebc;
+  --card: #22284f;
+  --figura: #22284f;
+  --pruna: #7b4e9c;
+  color-scheme: dark;
+}
+[data-tema="fosc"] body {
+  background: var(--paper);
+}
+[data-tema="fosc"] input,
+[data-tema="fosc"] select,
+[data-tema="fosc"] textarea {
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+[data-tema="fosc"] button,
+[data-tema="fosc"] .boto {
+  border-color: var(--ink);
+}
+[data-tema="fosc"] button.secundari,
+[data-tema="fosc"] .boto.secundari {
+  background: var(--pistatxo);
+  color: var(--ink);
+}
+
+[data-contrast="alt"] {
+  --ink: #14110e;
+  --muted: #2b2118;
+  --tomaquet: #9e1b22;
+}
+[data-contrast="alt"][data-tema="fosc"] {
+  --paper: #0a0d1c;
+  --card: #161c3a;
+  --figura: #161c3a;
+  --pistatxo: #1a2244;
+  --ink: #ffffff;
+  --muted: #f5efe0;
+}
+
+[data-lletra="dislexia"] body {
+  letter-spacing: .06em;
+  word-spacing: .16em;
+}
+[data-simple="si"] .no-essencial {
+  display: none !important;
+}
+[data-moviment="redueix"] * {
+  animation-duration: .01ms !important;
+  transition-duration: .01ms !important;
+}
