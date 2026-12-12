@@ -12,15 +12,16 @@ const OUTRO = 4 * FPS;
 export const DEMO_FRAMES = INTRO + Math.round(M.fi * FPS) + OUTRO;
 
 const STEPS: {mark: string; pas: string; text: string}[] = [
-  {mark: 'inici', pas: '1', text: 'Un nen o una nena entra amb un sobrenom i la seva llengua. Sense compte ni correu.'},
+  {mark: 'inici', pas: '1', text: 'Nur entra amb un sobrenom i un codi de classe, i tria l’ucraïnès com a llengua de casa. Sense compte ni correu.'},
   {mark: 'biblioteca', pas: '2', text: 'La biblioteca: contes fixats al repositori, per nivells.'},
   {mark: 'llegir', pas: '3', text: 'Llegeix en veu alta: les paraules fallades es marquen en ambre, mai en vermell. Torna-ho a provar!'},
   {mark: 'escena', pas: '4', text: 'Quan s’ha llegit la pàgina, l’escena es mou exactament com diu el text.'},
-  {mark: 'pista', pas: '5', text: 'Toca qualsevol paraula: la teva llengua de casa, a l’instant.'},
-  {mark: 'escolta', pas: '6', text: 'Mode escolta: la veu de Matxa llegeix la frase.'},
-  {mark: 'escena2', pas: '7', text: 'Segueix el conte: la nena arriba al bosc i el drac s’alegra.'},
+  {mark: 'pista', pas: '5', text: 'Toca qualsevol paraula: la pista en ucraïnès, a l’instant.'},
+  {mark: 'escolta', pas: '6', text: 'Mode escolta: la veu de Matxa llegeix la pàgina i il·lumina cada paraula.'},
+  {mark: 'escena2', pas: '7', text: 'Segueix el conte: l’escena continua a la pàgina següent.'},
   {mark: 'escriure', pas: '8', text: 'Ara escriu tu: «El drac vola per sobre del castell». I ho veus moure’s.'},
-  {mark: 'mestre', pas: '9', text: 'L’informe de la mestra: paraules, precisió i on s’encalla cada alumne.'},
+  {mark: 'unicorn', pas: '9', text: 'Escriu «Hi havia un unicorn.» i apareix el seu adhesiu al llibre.'},
+  {mark: 'mestre', pas: '10', text: 'L’informe de la mestra: lectura, paraules per minut, pistes demanades i on s’encalla cada alumne.'},
 ];
 
 const Chip = ({children, color}: {children: React.ReactNode; color: string}) => (

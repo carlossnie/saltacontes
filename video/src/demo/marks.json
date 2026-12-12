@@ -1,12 +1,13 @@
 {
  "inici": 0.0,
- "biblioteca": 4.05,
- "llegir": 8.87,
- "escena": 22.73,
- "pista": 27.74,
- "escolta": 31.0,
- "escena2": 33.93,
- "escriure": 48.79,
- "mestre": 62.03,
- "fi": 69.84
+ "biblioteca": 7.87,
+ "llegir": 13.63,
+ "escena": 31.75,
+ "pista": 36.75,
+ "escolta": 40.19,
+ "escena2": 44.12,
+ "escriure": 66.28,
+ "unicorn": 81.53,
+ "mestre": 86.04,
+ "fi": 99.42
 }
