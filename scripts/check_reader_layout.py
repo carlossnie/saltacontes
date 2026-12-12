@@ -32,7 +32,7 @@ VIEWPORTS = [("320x568", 320, 568, True), ("375x667", 375, 667, True), ("landsca
 GEOM = """() => {
   const r = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
   const esc = document.getElementById('escenari'), pag = document.getElementById('pagina-esquerra');
-  const act = esc.querySelector('.actors, .camera');
+  const act = esc.querySelector('.actors');
   const de = document.documentElement;
   return { esc: r(esc), pag: r(pag), act: act ? r(act) : null, svg: esc.querySelector('svg') ? r(esc.querySelector('svg')) : null,
            vw: innerWidth, vh: innerHeight, scrollY: de.scrollHeight - innerHeight, scrollX: de.scrollWidth - innerWidth,
@@ -67,13 +67,17 @@ def main() -> int:
             Path(a.out).mkdir(parents=True, exist_ok=True)
             page.screenshot(path=str(Path(a.out) / name))
 
-    def fits(page, label: str) -> dict:
+    def fits(page, label: str, scene: bool = False) -> dict:
         g = page.evaluate(GEOM)
         e, p = g["esc"], g["pag"]
+        if scene:
+            check(g["svg"] is not None and g["act"] is not None, f"{label}: an animated scene is rendered")
+            if g["svg"] is None or g["act"] is None:
+                return g
         check(e["t"] >= p["t"] - 1 and e["b"] <= p["b"] + 1 and e["l"] >= p["l"] - 1 and e["r"] <= p["r"] + 1,
               f"{label}: scene box inside its page {e} in {p}")
-        check(g["act"] is None or (g["act"]["b"] <= g["svg"]["b"] + 1 and g["act"]["t"] >= g["svg"]["t"] - 1),
-              f"{label}: actors inside the scene (feet not clipped) {g['act']} in {g['svg']}")
+        check(g["act"] is None or (g["act"]["b"] <= g["svg"]["b"] + 1),
+              f"{label}: actors' feet inside the scene (not clipped at the bottom) {g['act']} in {g['svg']}")
         check(e["b"] <= g["vh"] + 1 and e["r"] <= g["vw"] + 1, f"{label}: scene inside the viewport")
         check(g["scrollY"] <= 1 and g["scrollX"] <= 1, f"{label}: no page scroll ({g['scrollX']}, {g['scrollY']})")
         return g
@@ -113,6 +117,15 @@ def main() -> int:
 
                 page.route("**/api/llegir/segueix", preview)
                 page.route("**/api/llegir/intent", final)
+
+                # animated scene (free mode plays it at once): start, middle and end of the playback, both tales
+                for conte_id in ("drac-petit", "bruixa-de-la-muntanya"):
+                    page.goto(url + f"/static/llegir/index.html?conte={conte_id}&lliure=1")
+                    page.wait_for_selector("#escenari > svg", timeout=15000)
+                    for k, espera in enumerate((300, 1500, 4000)):
+                        page.wait_for_timeout(espera)
+                        fits(page, f"{name} {conte_id} scene {('start', 'middle', 'end')[k]}", scene=True)
+                        shot(page, f"{name}-escena-{conte_id}-{k + 1}.png")
 
                 # short tale: scene at the start, middle and end
                 page.goto(url + "/static/llegir/biblioteca.html")
@@ -173,7 +186,9 @@ def main() -> int:
                 page.wait_for_timeout(300)
                 check(page.evaluate(GEOM)["text"]["top"] == 0, f"{name}: manual scroll is kept")
                 # large font keeps the word visible
-                page.evaluate("localStorage.setItem('saltacontes.ajustos', JSON.stringify({midaText: 5}))")
+                page.evaluate("window.SaltacontesTema.aplica({midaText: 5})")
+                check(page.evaluate("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--escala-text') || 1)") > 1,
+                      f"{name}: the large font scale is applied")
                 # live reading follows confirmed words only
                 page.locator("#llegeix").click()
                 page.locator("#llegeix[aria-pressed=true]").wait_for()

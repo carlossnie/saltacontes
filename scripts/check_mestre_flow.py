@@ -141,20 +141,16 @@ def run(page, context, url, classe, progress, classroom_create, mobile):
     layout("homework pending")
 
     # Read every sentence as Aya using the same no-microphone flow available to pupils.
+    # The reader is voice-only, so the attempts go to the same endpoint it uses, with the sentence text instead of audio.
     page.goto(url + "/static/llegir/index.html?conte=drac-petit")
-    page.locator("details summary").click()
-    for page_index, tale_page in enumerate(tale["pagines"]):
+    page.wait_for_selector(".llibre-cos[data-estat=obert]", timeout=10000)
+    expect(page.locator("#text, #escrit")).to_have_count(0)  # no typing UI any more
+    for tale_page in tale["pagines"]:
         for sentence_index in tale_page["frases"]:
-            text = tale["frases"][sentence_index]["text"]
-            expect(page.locator(f"#frase span[data-frase='{sentence_index}'][data-fase='actual']")).to_have_count(len(text.split()))
-            page.locator("#text").fill(text)
-            with page.expect_response(lambda r: "/api/llegir/intent" in r.url and r.request.method == "POST") as attempt:
-                page.locator("#escrit button").click()
-            assert attempt.value.ok and attempt.value.json()["llegida"]
-        if page_index < len(tale["pagines"]) - 1:
-            expect(page.locator(".llibre-nav .passa.endavant")).to_be_enabled(timeout=30000)
-            page.locator(".llibre-nav .passa.endavant").click()
-    expect(page.locator("#missatge")).to_contain_text("Has acabat el conte")
+            attempt = context.request.post(url + "/api/llegir/intent", multipart={
+                "conte": "drac-petit", "frase": str(sentence_index), "text": tale["frases"][sentence_index]["text"],
+                "alumne": "Aya", "classe": classe})
+            assert attempt.ok and attempt.json()["llegida"]
     layout("pupil reading")
 
     page.goto(url + f"/static/mestre/index.html?classe={classe}")

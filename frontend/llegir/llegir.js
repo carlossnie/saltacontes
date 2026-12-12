@@ -86,7 +86,7 @@ function ambEnganxats(ws, j) {
  *  show what was read (green/amber) or wait (plain). `cascada`: newly green words paint one after another. */
 function mostraFrase(paraules, opcions) {
   pintaFrase(paraules, opcions);
-  seguiActual();
+  seguiActual(opcions?.j ?? i);
 }
 
 // #274: long pages scroll only the text pane so the current word (confirmed reading or narration, never the provisional
@@ -98,12 +98,13 @@ for (const ev of ["wheel", "touchmove", "pointerdown"]) {
     manualFins = performance.now() + 2500;
   }, { passive: true });
 }
-function seguiActual() {
+function seguiActual(j = i) {
   const zona = $("text-pagina");
   if (zona.scrollHeight <= zona.clientHeight + 2 || performance.now() < manualFins) return;
   // while a later sentence is narrated, the sentence being read keeps its own first `.actual` word: follow the narrated one
   const marcades = $("frase").querySelectorAll("span.actual");
-  const s = $("frase").classList.contains("escoltant") ? marcades[marcades.length - 1] : marcades[0];
+  const s = $("frase").classList.contains("escoltant")
+    ? ($("frase").querySelector(`span.actual[data-frase="${j}"]`) || marcades[marcades.length - 1]) : marcades[0];
   if (!s) return;
   const z = zona.getBoundingClientRect(), r = s.getBoundingClientRect();
   const linia = r.height || 24, marge = linia * 2.2;
