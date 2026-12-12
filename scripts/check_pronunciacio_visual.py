@@ -125,7 +125,7 @@ def main() -> int:
                              decLine: cs.textDecorationLine, decStyle: cs.textDecorationStyle };
                 })""")
                 check(styles[0]["color"] == "rgb(71, 112, 41)" and styles[0]["decLine"] == "underline", f"[{label}] correct word is green ({styles[0]})")
-                check(styles[1]["color"] == "rgb(167, 111, 27)" and styles[1]["decStyle"] == "dotted",
+                check(styles[1]["color"] == "rgb(145, 90, 18)" and styles[1]["decStyle"] == "dotted",
                       f"[{label}] approximate word is orange dotted ({styles[1]})")
                 check(styles[2]["color"] == "rgb(147, 75, 26)" and styles[2]["decStyle"] == "wavy",
                       f"[{label}] incorrect word is amber wavy ({styles[2]})")
