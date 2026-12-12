@@ -71,7 +71,9 @@ def router(ctx: Context) -> APIRouter:
         a = PROGRES.busca(classe, alumne)
         llegides = a.pagines_per_conte() if a else {}
         assignats = PROGRES.assignats(classe)
-        cs = [{**c, "pagines_llegides": llegides.get(c["id"], 0), "assignat": c["id"] in assignats}
+        modes = PROGRES.modes_assignats(classe)
+        cs = [{**c, "pagines_llegides": llegides.get(c["id"], 0), "assignat": c["id"] in assignats,
+               "mode_assignat": modes.get(c["id"], "veu") if c["id"] in assignats else None}
               for c in contes.llista_tots()]
         cs.sort(key=lambda c: (not c["assignat"], assignats.index(c["id"]) if c["assignat"] else 0,
                                not c.get("destacat", False), c["nivell"]))

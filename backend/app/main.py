@@ -78,4 +78,4 @@ if FRONTEND_DIR.exists():
         start = ctx.settings.home_page
         if start and (FRONTEND_DIR / start).is_file():
             return FileResponse(FRONTEND_DIR / start)
-        return FileResponse(FRONTEND_DIR / (home or "index.html"))
+        return FileResponse(FRONTEND_DIR / (home or "inici/index.html"))

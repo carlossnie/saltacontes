@@ -81,9 +81,29 @@ def test_library_shows_level_progress_and_assigned_first():
     assert r.json()["contes"] == ["el-peix-al-mar", C]
     cs = client.get("/api/llegir/biblioteca", params=q).json()["contes"]
     assert [c["id"] for c in cs[:2]] == ["el-peix-al-mar", C] and all(c["assignat"] for c in cs[:2])
+    assert [c["mode_assignat"] for c in cs[:2]] == ["veu", "veu"]  # the old form reads aloud
+    assert all(c["mode_assignat"] is None for c in cs[2:])
     assert next(c for c in cs if c["id"] == C)["pagines_llegides"] == 1
     assert client.get("/api/mestre/assignats", params={"classe": "BIB"}).json()["contes"] == ["el-peix-al-mar", C]
     PROGRES.assigna("BIB", [])
+
+
+def test_assign_with_reading_mode_new_and_old_form():
+    """Contract change: `contes: [{id, mode}]` sets the teacher's mode per tale; `contes: [id]` still works."""
+    from app.domain.progres import PROGRES
+    nou = {"classe": "modes", "contes": [{"id": C, "mode": "lliure"}, {"id": "el-peix-al-mar", "mode": "veu"},
+                                          {"id": "no-existeix", "mode": "lliure"}, {"id": "cova-del-riu", "mode": "?"}]}
+    r = client.post("/api/mestre/assignats", json=nou).json()
+    assert r["contes"] == [C, "el-peix-al-mar", "cova-del-riu"]
+    assert r["modes"] == {C: "lliure", "el-peix-al-mar": "veu", "cova-del-riu": "veu"}  # an unknown mode reads aloud
+    assert client.get("/api/mestre/assignats", params={"classe": "MODES"}).json()["modes"][C] == "lliure"
+    cs = client.get("/api/llegir/biblioteca", params={"classe": "MODES"}).json()["contes"]
+    assert [(c["id"], c["mode_assignat"]) for c in cs[:3]] == [(C, "lliure"), ("el-peix-al-mar", "veu"),
+                                                               ("cova-del-riu", "veu")]
+    assert all(c["mode_assignat"] is None and not c["assignat"] for c in cs[3:])
+    vell = client.post("/api/mestre/assignats", json={"classe": "modes", "contes": [C]}).json()
+    assert vell == {"contes": [C], "modes": {C: "veu"}}  # the old form replaces the list and resets the mode
+    PROGRES.assigna("MODES", [])
 
 
 def test_follow_along_alignment_marks_current_and_misread_words():
@@ -129,7 +149,7 @@ def test_profile_stores_accent_and_tts_accepts_every_accent():
     r = client.post("/api/llegir/perfil", json={"llengua": "ar", "alumne": "t-accent", "classe": "ACC"})
     assert r.status_code == 200 and r.json() == {"llengua": "ar", "accent": "valencia"}
     assert client.post("/api/llegir/perfil", json={"accent": "inventat", "alumne": "t-accent"}).status_code == 400
-    assert 'id="accent"' in client.get("/").text
+    assert 'id="accent"' in client.get("/static/index.html").text  # the profile form (old home; settings page next)
     assert "accent" in client.get("/static/comu/api.js").text
 
 

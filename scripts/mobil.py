@@ -1,6 +1,6 @@
 """Phone check (375 px, touch): screenshots of home, library, reader and the family report.
 
-  python scripts/mobil.py [--out docs/captures/mobil] [--url http://127.0.0.1:8018]
+  python scripts/mobil.py [--out docs/captures/mobil] [--url http://127.0.0.1:8018] [--chromium /path/to/chrome]
 
 Starts the backend on mock models (unless --url is given), opens Chromium as a 375x812 touch phone with a fake
 microphone, saves screenshots and checks: no horizontal scroll, tapping a word asks for a hint, holding
@@ -82,7 +82,7 @@ def main() -> int:
             check(no_hscroll(page), "home: no horizontal scroll")
 
             page.goto(url + "/static/llegir/biblioteca.html")
-            page.wait_for_selector(".llibre")
+            page.wait_for_selector("#graella a.tapa")
             page.screenshot(path=str(out / "2-biblioteca.png"), full_page=True)
             check(no_hscroll(page), "library: no horizontal scroll")
             page.get_by_role("link", name="El drac petit", exact=False).tap()
