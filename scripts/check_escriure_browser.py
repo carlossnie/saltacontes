@@ -1,15 +1,18 @@
-"""Escriure demo check in a real browser (#200): the Saturday demo's writing step on mock models.
+"""Escriure demo check in a real browser (#200, #362): the Saturday demo's writing step on mock models.
 
   python scripts/check_escriure_browser.py [--url http://127.0.0.1:8200] [--port 8200] [--out DIR]
 
-Starts the backend on mock models (unless --url is given) and drives the real Escriure page:
+Starts the backend on mock models (unless --url is given) and drives the real Escriure page on desktop (1280 px) and
+mobile (375 px touch):
   1. «El drac vola per sobre del castell.» → the castle is the set and the dragon flies across it above its top;
-  2. «Hi havia un unicorn.» → the 🦄 sticker is on the stage;
-  3. The book arrows (new page, back, next) replay each page's own scene, editing an earlier sentence rebuilds the scene,
-     a rude word is refused kindly (the only 4xx allowed);
-  4. a Classroom hand-in link (`?pagina=…&pagina=…`) writes the pages back and plays them;
-  5. «🔊 Veu i sons» toggles, «🎬 He acabat: fes-ne un vídeo» records and offers the download;
-  6. on a 375 px touch phone: no horizontal scroll, touch targets ≥ 44 px, a sentence still animates.
+  2. «Hi havia un unicorn.» and «La nena portava un barret.» → the 🦄 and 👒 stickers appear on the stage;
+  3. The book arrows (Pàgina nova, Pàgina anterior, Pàgina següent) replay each page's own scene, editing an earlier
+     sentence rebuilds the scene, a rude word is refused kindly (the only 4xx allowed);
+  4. a Classroom hand-in link (`?pagina=…&pagina=…`) writes the pages back and replays every page;
+  5. «He acabat» → «Veu i sons» toggles, Classroom hand-in link is built, «Fes-ne un vídeo» records and offers download;
+  6. on a 375 px touch phone: no horizontal scroll, touch targets ≥ 44 px, and full multi-page, sticker, sentence edit
+     rebuild, «Veu i sons» toggle, «Fes-ne un vídeo» export, and `?pagina=` Classroom replay flows;
+  7. desktop + 375 px mobile across light, dark, high contrast, RTL (ar) and a11y settings.
 Fails on any console/page error or any 4xx/5xx response; the one 422 allowed is the deliberate rude-word request. Exits 1 with a FAIL line each.
 Needs `pip install playwright && python -m playwright install chromium` (dev only, not in requirements.txt).
 """
@@ -241,12 +244,22 @@ def main() -> int:
                 if out:
                     page.screenshot(path=str(out / name), full_page=True)
 
-            def escriu(page, text):
-                page.locator("#text").click()
+            def escriu(page, text, tap=False):
+                if tap:
+                    page.locator("#text").tap()
+                else:
+                    page.locator("#text").click()
+                page.evaluate("() => { const t = document.getElementById('text'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }")
                 page.keyboard.type(text + " ", delay=8)
 
             def espera_actor(page, actor_id, ms=12000):
                 page.wait_for_function(f"(id) => {IDS}.includes(id)", arg=actor_id, timeout=ms)
+
+            def espera_adhesiu(page, emoji, ms=12000):
+                page.wait_for_function("(em) => (document.getElementById('escenari')?.innerHTML || '').includes(em)", arg=emoji, timeout=ms)
+
+            def sense_overflow(page) -> bool:
+                return not page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1")
 
             # ---------- desktop: the demo flow ----------
             ctx = br.new_context(viewport={"width": 1280, "height": 860}, accept_downloads=True)
@@ -279,23 +292,31 @@ def main() -> int:
             escriu(page, "Hi havia un unicorn.")
             espera_actor(page, "extra:unicorn")
             sticker = page.locator('#escenari .actor[data-id="extra:unicorn"]').inner_html()
-            check("🦄" in sticker, "2. the unicorn sticker is on the stage")
+            check("🦄" in sticker, "2a. the unicorn sticker is on the stage")
+            escriu(page, "La nena portava un barret.")
+            espera_actor(page, "nena")
+            espera_adhesiu(page, "👒")
+            check("👒" in page.locator("#escenari").inner_html(), "2b. the barret sticker is worn on the stage")
             shot(page, "2-unicorn.png")
 
             # 3. pages, replay, edit, refusal
+            check(page.get_attribute(NOVA, "aria-label") == "Pàgina nova", "3. forward arrow says «Pàgina nova» on last page")
             gira(page, NOVA)
-            check(page.input_value("#text") == "", "3a. a new page starts empty")
+            check(page.input_value("#text") == "" and page.text_content("#numero") == "2", "3a. a new page starts empty")
             escriu(page, "El gat salta.")
             espera_actor(page, "gat")
             check("drac" not in page.evaluate(IDS), "3b. the new page has its own scene")
             gira(page, ENRERE)
             espera_actor(page, "drac")
             espera_actor(page, "extra:unicorn")  # the page's scenes replay one after another
-            check("castell" in page.input_value("#text") and "extra:unicorn" in page.evaluate(IDS),
-                  "3c. «Enrere» replays page 1 with its text and scene")
+            espera_actor(page, "nena")
+            check("castell" in page.input_value("#text") and "extra:unicorn" in page.evaluate(IDS)
+                  and page.get_attribute(NOVA, "aria-label") == "Pàgina següent",
+                  "3c. «Pàgina anterior» replays page 1 with its text and scene")
             gira(page, NOVA)  # the forward arrow on an earlier page
             espera_actor(page, "gat")
-            check("gat" in page.input_value("#text"), "3d. «Següent» replays page 2")
+            check("gat" in page.input_value("#text") and page.get_attribute(NOVA, "aria-label") == "Pàgina nova",
+                  "3d. «Pàgina següent» replays page 2")
             gira(page, ENRERE)
             espera_actor(page, "drac")
             page.locator("#text").fill("El gat vola per sobre del castell. Hi havia un unicorn. ")
@@ -314,11 +335,17 @@ def main() -> int:
             check(len(refusals) == 1, f"3f. a rude word is refused kindly (one 422) {refusals}")
             shot(page, "3-refusal.png")
 
-            # 5. sound toggle and video export
+            # 5. sound toggle, Classroom hand-in link and video export
             eines(page)
+            check(sense_overflow(page), "5. desktop: no horizontal overflow with «He acabat» open")
+            cl_href = page.locator("#classroom a").get_attribute("href") or ""
+            check("classroom.google.com/share" in cl_href and "pagina=" in urllib.parse.unquote(cl_href),
+                  "5. «Lliura a Classroom» link encodes the pages")
             antes = page.get_attribute("#so", "aria-pressed")
+            text_abans = page.text_content("#so")
             page.locator("#so").click()
-            check(page.get_attribute("#so", "aria-pressed") != antes, "5a. «Veu i sons» toggles")
+            check(page.get_attribute("#so", "aria-pressed") != antes and page.text_content("#so") != text_abans,
+                  "5a. «Veu i sons» toggles")
             page.locator("#so").click()
             gira(page, ENRERE)
             eines(page)
@@ -332,7 +359,7 @@ def main() -> int:
             check(d.value.suggested_filename.startswith("el-meu-conte."), "5b. the video is recorded and offered")
             ctx.close()
 
-            # 4. a Classroom hand-in link replays the pages
+            # 4. a Classroom hand-in link replays every page (desktop)
             ctx = br.new_context(viewport={"width": 1280, "height": 860})
             page = ctx.new_page()
             watch(page)
@@ -341,26 +368,113 @@ def main() -> int:
             espera_actor(page, "drac")
             # two pages: the book's forward arrow leads to the next one, not a new one
             check("drac" in page.input_value("#text")
-                  and page.get_attribute(NOVA, "aria-label") == "Pàgina següent",
-                  "4. a Classroom link writes the pages back and plays them")
+                  and page.get_attribute(NOVA, "aria-label") == "Pàgina següent"
+                  and sense_overflow(page),
+                  "4a. desktop Classroom link writes page 1 back and plays it")
+            gira(page, NOVA)
+            espera_actor(page, "gat")
+            check("gat" in page.input_value("#text")
+                  and "drac" not in page.evaluate(IDS)
+                  and page.get_attribute(NOVA, "aria-label") == "Pàgina nova"
+                  and sense_overflow(page),
+                  "4b. desktop Classroom link replays page 2 on «Pàgina següent»")
+            gira(page, ENRERE)
+            espera_actor(page, "drac")
+            check("drac" in page.input_value("#text"), "4c. desktop Classroom link replays page 1 on «Pàgina anterior»")
             ctx.close()
 
-            # 6. phone
-            ctx = br.new_context(viewport={"width": 375, "height": 812}, is_mobile=True, has_touch=True)
+            # 6. phone (375 px touch): full Escriure + Classroom + video flows
+            ctx = br.new_context(viewport={"width": 375, "height": 812}, is_mobile=True, has_touch=True, accept_downloads=True)
             page = ctx.new_page()
             watch(page)
+            page.goto(url + "/")
+            page.evaluate("localStorage.alumne = 'Prova362'; localStorage.classe = 'T362'")
             page.goto(url + ESC + "?moviment=ple")
             page.wait_for_selector("#text")
-            page.locator("#text").tap()
-            page.keyboard.type("El drac vola per sobre del castell. ", delay=8)
+            escriu(page, "El drac vola per sobre del castell.", tap=True)
             espera_actor(page, "drac")
-            hscroll = page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1")
-            check(not hscroll, "6a. 375 px: no horizontal scroll")
+            check(sense_overflow(page), "6a. 375 px: no horizontal scroll")
             petits = page.evaluate("""() => ['button.passa.enrere', 'button.passa.endavant', '#obre-eines'].map((s) => [s, document.querySelector(s)])
               .filter(([, e]) => e && e.offsetParent).map(([s, e]) => [s, e.getBoundingClientRect()])
               .filter(([, r]) => r.height < 44 || r.width < 44).map(([s, r]) => `${s} ${Math.round(r.width)}x${Math.round(r.height)}`)""")
             check(not petits, f"6b. 375 px: touch targets >= 44 px {petits}")
+
+            # stickers on 375 px
+            escriu(page, "Hi havia un unicorn. La nena portava un barret.", tap=True)
+            espera_actor(page, "extra:unicorn")
+            espera_actor(page, "nena")
+            espera_adhesiu(page, "👒")
+            m_uni = page.locator('#escenari .actor[data-id="extra:unicorn"]').inner_html()
+            m_esc = page.locator("#escenari").inner_html()
+            check("🦄" in m_uni and "👒" in m_esc and sense_overflow(page),
+                  "6c. 375 px: unicorn and barret stickers render with no overflow")
+
+            # multi-page notebook on 375 px
+            gira(page, NOVA)
+            check(page.input_value("#text") == "" and page.text_content("#numero") == "2" and sense_overflow(page),
+                  "6d. 375 px: «Pàgina nova» opens empty page 2")
+            escriu(page, "El gat salta.", tap=True)
+            espera_actor(page, "gat")
+            check("drac" not in page.evaluate(IDS), "6e. 375 px: page 2 has its own scene")
+            gira(page, ENRERE)
+            espera_actor(page, "drac")
+            espera_actor(page, "extra:unicorn")
+            check("castell" in page.input_value("#text")
+                  and page.get_attribute(NOVA, "aria-label") == "Pàgina següent"
+                  and sense_overflow(page),
+                  "6f. 375 px: «Pàgina anterior» replays page 1")
+            gira(page, NOVA)
+            espera_actor(page, "gat")
+            check("gat" in page.input_value("#text") and page.get_attribute(NOVA, "aria-label") == "Pàgina nova",
+                  "6g. 375 px: «Pàgina següent» replays page 2")
+
+            # sentence edit rebuild on 375 px
+            gira(page, ENRERE)
+            espera_actor(page, "drac")
+            page.locator("#text").fill("El gos corre pel castell. Hi havia un unicorn. ")
+            page.locator("#text").dispatch_event("input")
+            espera_actor(page, "gos")
+            page.wait_for_function(f"() => !{IDS}.includes('drac')", timeout=12000)
+            check(sense_overflow(page), "6h. 375 px: editing an earlier sentence rebuilds the scene (dog replaces dragon)")
+
+            # «He acabat»: Classroom link, «Veu i sons» toggle and «Fes-ne un vídeo» on 375 px
+            eines(page)
+            check(sense_overflow(page), "6i. 375 px: «He acabat» popover has no overflow")
+            m_cl = page.locator("#classroom a").get_attribute("href") or ""
+            check("classroom.google.com/share" in m_cl and "pagina=" in urllib.parse.unquote(m_cl),
+                  "6j. 375 px: «Lliura a Classroom» link encodes the pages")
+            m_so_abans = page.get_attribute("#so", "aria-pressed")
+            page.locator("#so").click()
+            check(page.get_attribute("#so", "aria-pressed") != m_so_abans, "6k. 375 px: «Veu i sons» toggles")
+            page.locator("#so").click()
+            page.wait_for_selector("#video:not([disabled])", timeout=10000)
+            page.locator("#video").click()
+            page.wait_for_selector("#baixa:not([hidden])", state="attached", timeout=180000)
+            eines(page)
+            with page.expect_download() as d:
+                page.locator("#baixa").click()
+            check(d.value.suggested_filename.startswith("el-meu-conte.") and sense_overflow(page),
+                  "6l. 375 px: «Fes-ne un vídeo» records and offers download")
             shot(page, "6-mobil.png")
+            ctx.close()
+
+            # 6m. Classroom shared-link replay on 375 px
+            ctx = br.new_context(viewport={"width": 375, "height": 812}, is_mobile=True, has_touch=True)
+            page = ctx.new_page()
+            watch(page)
+            page.goto(url + ESC + "?moviment=ple&" + q)
+            espera_actor(page, "drac")
+            check("drac" in page.input_value("#text")
+                  and page.get_attribute(NOVA, "aria-label") == "Pàgina següent"
+                  and sense_overflow(page),
+                  "6m. 375 px: Classroom ?pagina= link replays page 1 with no overflow")
+            gira(page, NOVA)
+            espera_actor(page, "gat")
+            check("gat" in page.input_value("#text")
+                  and "drac" not in page.evaluate(IDS)
+                  and page.get_attribute(NOVA, "aria-label") == "Pàgina nova"
+                  and sense_overflow(page),
+                  "6n. 375 px: Classroom ?pagina= link replays page 2 with no overflow")
             ctx.close()
 
             # 7. desktop + 375 px mobile across light, dark, high contrast, RTL (ar) and a11y settings
