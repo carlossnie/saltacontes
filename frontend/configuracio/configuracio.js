@@ -2,14 +2,16 @@
 // in sections (tabs on a laptop, chips on a phone), a search that filters and jumps (accent-insensitive), live preview
 // (each change goes through ajustos.desa, which re-applies the theme at once) and a «Restableix» per section.
 // Everything stays in this browser's localStorage: this page sends nothing to the server (the voice test only asks
-// /api/tts for a sample, like the reader does).
+// /api/tts for a sample, like the reader does; the wardrobe reads the child's progress to count coins).
+// #288: sections grouped in four families, each section its own sheet; the wardrobe (comu/armari.js) with a
+// showroom; previews that move; a size change keeps the control under the finger; voice and sound code load on
+// first use, the engine only near Aparença, the boy only while on screen.
 import { capSVG, crearPersonatge } from "/static/comu/personatge.js";
 import { desa, escolta, esborraTot, llegeix, restableix } from "/static/comu/ajustos.js";
 import { LLENGUES, muntaCapcalera } from "/static/comu/capcalera.js";
 import { arriba, enllacos, surt } from "/static/comu/transicio.js";
 import { anuncia } from "/static/comu/anuncia.js";
-import { veu } from "/static/comu/api.js";
-import { reprodueix, so } from "/static/comu/so.js";
+import * as armari from "/static/comu/armari.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const nou = (tag, props = {}, ...fills) => {
@@ -39,6 +41,7 @@ function icona(d, classe = "icona") {
 }
 const ICONES = {
   perfil: "M12 3a9 9 0 1 0 .01 0Z|M8.3 14.2c2.1 2.2 5.3 2.2 7.4 0|M9 9.6v.2|M15 9.6v.2",
+  armari: "M12 6.2a2.2 2.2 0 1 1 2.2 2.2c-1.2 0-2.2.8-2.2 2v.6|M12 11 3.6 17.4c-.9.7-.4 2 .7 2h15.4c1.1 0 1.6-1.3.7-2Z",
   lectura: "M3 5.6c3.2-1.1 6.2-.8 9 1.2v13c-2.8-2-5.8-2.3-9-1.2Z|M21 5.6c-3.2-1.1-6.2-.8-9 1.2v13c2.8-2 5.8-2.3 9-1.2Z",
   so: "M4 9.4h3.6L12.2 5.6v12.8L7.6 14.6H4Z|M15.6 9.2a4 4 0 0 1 0 5.6|M18.2 6.6a7.6 7.6 0 0 1 0 10.8",
   idioma: "M12 3a9 9 0 1 0 .01 0Z|M3.5 12h17|M12 3c-3.5 4-3.5 14 0 18|M12 3c3.5 4 3.5 14 0 18",
@@ -57,7 +60,8 @@ const ICONES = {
 
 // ── the sections and their settings ──
 const SECCIONS = [
-  { id: "perfil", nom: "Perfil", restableix: "perfil" },
+  { id: "perfil", nom: "Perfil" },
+  { id: "armari", nom: "Armari", restableix: "armari" },
   { id: "lectura", nom: "Lectura", restableix: "lectura" },
   { id: "so", nom: "Veu i so", restableix: "so", soltes: { accent: "central", so: true } },
   { id: "idioma", nom: "Idioma", restableix: "idioma" },
@@ -88,9 +92,6 @@ const AJUSTOS = [
   // Perfil
   { s: "perfil", clau: "alumne", tipus: "text", nom: "El meu sobrenom", pista: "Un nom de joc. Mai el nom i els cognoms de veritat.",
     paraules: "nom nick usuari" },
-  { s: "perfil", clau: "avatar", tipus: "opcions", nom: "El color del Saltacontes", pista: "La samarreta que porta al teu perfil.",
-    paraules: "avatar samarreta cara color", estil: "avatars",
-    opcions: [op("taronja", "Taronja"), op("blau", "Blau"), op("verd", "Verd"), op("lila", "Lila")].map((o) => ({ ...o, cap: true })) },
   { s: "perfil", clau: "classe", tipus: "nomes-lectura", nom: "Codi de la classe", pista: "Te'l dona la mestra. Per canviar-lo, torna a entrar.",
     paraules: "classe codi escola mestra" },
   { s: "perfil", clau: "llengua", tipus: "enllac", nom: "Llengua de casa", pista: "La llengua de les ajudes de les paraules.",
@@ -195,13 +196,20 @@ function textValor(def, v) {
   return o ? o.text : String(v);
 }
 
+const MOU_PAGINA = new Set(["midaText", "midaInterficie", "interlineat", "espaiLletres", "espaiParaules", "lletra", "modeSimple", "midaLlibre"]);
 function canvia(def, valor, { avisa = true } = {}) {
+  // a size change re-flows the whole page: keep this control where the finger is (it used to jump away)
+  const ancla = MOU_PAGINA.has(def.clau) ? controls.get(`${def.s}:${def.clau}`)?.el : null;
+  const abans = ancla?.getBoundingClientRect().top;
   ajustos = desa(def.clau, valor);
+  if (ancla) {
+    const despres = ancla.getBoundingClientRect().top;
+    if (Math.abs(despres - abans) > 0.5) scrollBy({ top: despres - abans, behavior: "instant" });
+  }
   if (avisa) {
     anuncia(`${def.nom}: ${textValor(def, valor)}`);
     segell(def.s);
   }
-  reaccions(def, valor);
 }
 
 let num = 0;
@@ -219,11 +227,6 @@ function filaOpcions(def) {
     input.addEventListener("change", () => { if (input.checked) canvia(def, def.num ? Number(o.valor) : o.valor); });
     inputs.push(input);
     const xip = nou("label", { class: "xip", for: id }, input);
-    if (o.cap) {
-      const cara = nou("span", { class: "cap-xip", "aria-hidden": "true" });
-      cara.innerHTML = capSVG(o.valor); // fixed markup from personatge.js: only the colour map varies
-      xip.append(cara);
-    }
     if (o.icona) xip.append(icona(ICONES[o.icona]));
     if (o.mostraA) xip.append(nou("span", { class: "a-mostra", "aria-hidden": "true", style: `font-size:${(o.mostraA * 1.35).toFixed(2)}em`, text: "Aa" }));
     const text = nou("span", { class: "xip-text", text: o.text });
@@ -327,31 +330,89 @@ function filaEnllac(def) {
 const FABRICA = { opcions: filaOpcions, interruptor: filaInterruptor, rang: filaRang, text: filaText, "nomes-lectura": filaNomesLectura, enllac: filaEnllac };
 
 // ── the voice / effects / Escolta tests ──
+// The voice and sound code (comu/api.js + micro.js, comu/so.js) loads on the first test, not with the page.
+// «Prova la veu» used to do nothing visible: without the AINA voice (mock models) /api/tts answers silence and the
+// message only reached screen readers. Now every test shows what happens next to its button.
+const so$ = () => import("/static/comu/so.js");
+let estatModels = null;
+const veuDeProves = async () => {
+  estatModels = estatModels || fetch("/api/estat").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const e = await estatModels;
+  return !e || String(e.models?.tts || "").includes("mock");
+};
+function avis(boto, text, tipus = "info") {
+  if (!boto) { anuncia(text); return; }
+  const lloc = boto.closest(".pista-rang, .ajust, .mostra-llibre") || boto.parentElement;
+  let p = lloc.querySelector(":scope > .avis-prova");
+  if (!p) { p = nou("p", { class: "avis-prova", role: "status" }); lloc.append(p); }
+  p.dataset.tipus = tipus;
+  p.textContent = text;
+  clearTimeout(p.temps);
+  p.temps = setTimeout(() => { p.textContent = ""; }, 7000);
+}
 let veuSonant = null;
-async function provaVeu(text, { rate = 1 } = {}) {
+async function provaVeu(text, { rate = 1, boto } = {}) {
   veuSonant?.pause();
-  if (!ajustos.so) { anuncia("Ara el so està apagat."); return; }
-  const a = await veu(text, ajustos.accent);
-  if (!a) { anuncia("Ara mateix la veu no respon. Torna-ho a provar d'aquí a una estona."); return; }
-  a.playbackRate = rate;
-  veuSonant = a;
-  await reprodueix(a);
+  if (!ajustos.so) { avis(boto, "Ara el so està apagat. Encén «Sons i veus» per sentir-la.", "atencio"); return false; }
+  boto?.classList.add("carregant");
+  boto?.setAttribute("aria-busy", "true");
+  try {
+    const [{ veu }, { reprodueix, so }, proves] = await Promise.all([import("/static/comu/api.js"), so$(), veuDeProves()]);
+    if (proves) {
+      so("espurna");
+      avis(boto, "Ara funciona sense els models AINA i la veu no sona: has sentit un so de prova. Amb la veu Matxa, el Saltacontes et llegirà amb l'accent que triïs.");
+      return false;
+    }
+    const a = await veu(text, ajustos.accent);
+    if (!a) { avis(boto, "Ara mateix la veu no respon. Torna-ho a provar d'aquí a una estona.", "atencio"); return false; }
+    a.playbackRate = rate;
+    veuSonant = a;
+    boto?.classList.add("sonant");
+    avis(boto, `«${text}»`);
+    await reprodueix(a);
+    return true;
+  } finally {
+    boto?.classList.remove("carregant");
+    boto?.removeAttribute("aria-busy");
+    setTimeout(() => boto?.classList.remove("sonant"), 300);
+  }
 }
 function botoProva(def) {
   const etiqueta = { veu: "Prova la veu", efectes: "Prova els efectes", escolta: "Escolta-la" }[def.prova];
-  const b = nou("button", { type: "button", class: "boto-paper petit prova" }, icona(def.prova === "efectes" ? ICONES.espurna : ICONES.altaveu), nou("span", { text: etiqueta }));
+  const b = nou("button", { type: "button", class: "boto-paper petit prova" }, icona(def.prova === "efectes" ? ICONES.espurna : ICONES.altaveu),
+    nou("span", { text: etiqueta }), nou("span", { class: "ones", "aria-hidden": "true" }, nou("i"), nou("i"), nou("i")));
   b.addEventListener("click", async () => {
     b.classList.remove("sona");
     void b.offsetWidth;
     b.classList.add("sona");
     if (def.prova === "efectes") {
-      if (!ajustos.so) anuncia("Ara el so està apagat.");
+      if (!ajustos.so) { avis(b, "Ara el so està apagat. Encén «Sons i veus» per sentir-los.", "atencio"); return; }
+      const { so } = await so$();
+      b.classList.add("sonant");
       so("espurna");
       setTimeout(() => so("salta"), 380);
-    } else if (def.prova === "escolta") await provaVeu("El drac petit volia volar.", { rate: ajustos.velocitatEscolta || 1 });
-    else await provaVeu("Hola! Sóc el Saltacontes. Llegim un conte?");
+      setTimeout(() => b.classList.remove("sonant"), 900);
+      avis(b, `Efectes al ${Math.round((ajustos.volumEfectes ?? 1) * 100)} %.`);
+    } else if (def.prova === "escolta") {
+      karaoke($("#mostra-lectura"), ajustos.velocitatEscolta || 1);
+      await provaVeu("El drac petit volia volar.", { rate: ajustos.velocitatEscolta || 1, boto: b });
+    } else await provaVeu("Hola! Sóc el Saltacontes. Llegim un conte?", { boto: b });
   });
   return b;
+}
+// the page preview follows the words at the listening speed, with or without sound
+let karaokeTemps = 0;
+function karaoke(fig, rate = 1) {
+  if (!fig) return;
+  const ws = [...fig.querySelectorAll(".text-mostra .w")];
+  clearInterval(karaokeTemps);
+  let i = 0;
+  const pas = () => {
+    ws.forEach((w, k) => w.classList.toggle("sona", k === i));
+    if (i++ >= ws.length) clearInterval(karaokeTemps);
+  };
+  pas();
+  karaokeTemps = setInterval(pas, 420 / rate);
 }
 
 // ── page structure: sections, tabs, reset buttons, saved stamp ──
@@ -359,9 +420,19 @@ const main = $("#configuracio");
 const llistaPestanyes = $("#pestanyes");
 const pestanyes = new Map();
 const segells = new Map();
+const etiquetesFamilia = new Map();
+let familiaAnterior = null;
 
 for (const s of SECCIONS) {
   const sec = $(`#${s.id}`);
+  // the families («Jo i el meu Saltacontes», «Llegir i escoltar»…) label the tabs too
+  const fam = sec.closest(".familia");
+  if (fam && fam !== familiaAnterior) {
+    familiaAnterior = fam;
+    const li = nou("li", { class: "nom-familia", "aria-hidden": "true", text: $(".titol-familia", fam).textContent });
+    llistaPestanyes.append(li);
+    etiquetesFamilia.set(fam, li);
+  }
   const cap = $(".cap-seccio", sec);
   cap.prepend(nou("span", { class: "segell-seccio", "aria-hidden": "true" }, icona(ICONES[s.id])));
   const h2 = $("h2", cap);
@@ -399,6 +470,7 @@ for (const s of SECCIONS) {
     controls.set(`${s.id}:${def.clau}`, { def, ...c });
   }
 }
+$(".armari").classList.add("ajust"); // the whole wardrobe is one searchable block
 for (const f of document.querySelectorAll(".ajust")) {
   const sec = f.closest(".seccio");
   // words separated by spaces: a search word matches the start of a word («alta» finds «veu alta», not «Saltacontes»)
@@ -424,7 +496,7 @@ function restableixSeccio(s, boto) {
   boto.classList.add("gira");
   segell(s.id, "Com al principi");
   anuncia(`${s.nom}: tot com al principi`);
-  if (s.id === "perfil") { personatge?.aplicaAvatar(ajustos.avatar); personatge?.reacciona("content"); }
+  if (s.id === "armari") { treuProva(); personatge?.reacciona("content"); pintaArmari(); }
 }
 
 function sincronitzaTot(a) {
@@ -441,7 +513,10 @@ function omplirMostra(fig) {
     p.append(nou("span", { class: `w${estat ? ` ${estat}` : ""}`, text: w }), " ");
   }
   const escolta = nou("button", { type: "button", class: "boto-icona escolta-mostra", "aria-label": "Escolta la frase" }, icona(ICONES.altaveu));
-  escolta.addEventListener("click", () => provaVeu("El drac petit volia volar però tenia por.", { rate: ajustos.velocitatEscolta || 1 }));
+  escolta.addEventListener("click", () => {
+    karaoke(fig, ajustos.velocitatEscolta || 1);
+    provaVeu("El drac petit volia volar però tenia por.", { rate: ajustos.velocitatEscolta || 1, boto: escolta });
+  });
   p.append(escolta);
   // the home-language hint over «drac», as the reader shows it
   const pista = nou("span", { class: "pista-mostra", "aria-hidden": "true" });
@@ -456,42 +531,231 @@ function pintaMostres(a) {
     p.lang = l.codi;
     p.dir = a.direccio === "auto" || !a.direccio ? l.dir || "ltr" : a.direccio;
   }
-  const cap = $("#cap-gran");
-  if (cap) cap.innerHTML = capSVG(a.avatar); // fixed markup from personatge.js
+  const retrat = $("#retrat");
+  if (retrat) retrat.innerHTML = capSVG(a.avatar, a.vestit); // fixed markup from personatge.js (ids validated there)
 }
 
 // the drawing style preview: the engine is loaded only when Aparença comes near
 const MOSTRA = { text: "El drac salta content.", lloc: "bosc", personatges: [{ id: "drac", emocio: "content" }], accions: [{ qui: "drac", fa: "saltar" }] };
 let motor = null;
-async function pintaEstil() {
+async function pintaEstil(estil = ajustos.estil) {
   const el = $("#mostra-estil");
   if (!el) return;
   motor = motor || await import("/static/comu/escena.js");
-  motor.triaEstil(ajustos.estil);
+  motor.triaEstil(estil);
   el.replaceChildren(); // a new stage, in the chosen style
-  el.dataset.estil = ajustos.estil;
+  el.dataset.estil = estil;
   try { await motor.pinta(el, MOSTRA); } catch { /* a preview never breaks the page */ }
 }
-new IntersectionObserver((entrades, obs) => {
-  if (entrades.some((e) => e.isIntersecting)) { obs.disconnect(); pintaEstil(); }
-}, { rootMargin: "400px 0px" }).observe($("#aparenca"));
+// painted when Aparença comes near, repainted when the style changes; its engine pauses while off screen
+let estilPintat = null, estilVisible = false;
+new IntersectionObserver((entrades) => {
+  estilVisible = entrades.some((e) => e.isIntersecting);
+  const e = motor && $("#mostra-estil") && motor.escenaDe($("#mostra-estil"));
+  if (!estilVisible) { e?.atura(); return; }
+  if (estilPintat !== ajustos.estil) { estilPintat = ajustos.estil; pintaEstil(); }
+  else if (e?.aturat) { e.aturat = false; e.engega(); }
+}, { rootMargin: "200px 0px" }).observe($("#mostra-estil") || $("#aparenca"));
+escolta((a) => { if (estilVisible && motor && a.estil !== estilPintat) { estilPintat = a.estil; pintaEstil(a.estil); } });
 
-// ── the character in the Perfil mirror ──
-const mirall = $("#mirall");
+// ── Armari: the showroom (a stage where the boy turns, waves, jumps) and the wardrobe with coins ──
+const escenari = $("#escenari");
 let personatge = null;
-function midaPersonatge() { return Math.round(Math.min(170, Math.max(110, mirall.clientHeight * 0.78))); }
+const midaPersonatge = () => Math.round(Math.min(230, Math.max(130, escenari.clientHeight * 0.74)));
+const terra = () => escenari.clientHeight * 0.12;
 function situa() {
   if (!personatge) return;
   personatge.mesura(midaPersonatge());
-  personatge.posa({ x: mirall.clientWidth / 2, y: mirall.clientHeight * 0.1 });
+  personatge.posa({ x: escenari.clientWidth / 2, y: terra() });
 }
-personatge = crearPersonatge(mirall, { mida: midaPersonatge(), x: mirall.clientWidth / 2, y: mirall.clientHeight * 0.1, mirant: "front" });
-new ResizeObserver(situa).observe(mirall);
+// follows the settings (avatar + vestit) by itself; paused while the stage is off screen
+personatge = crearPersonatge(escenari, { mida: midaPersonatge(), x: escenari.clientWidth / 2, y: terra(), mirant: "front", pausaFora: true });
+new ResizeObserver(situa).observe(escenari);
 
-function reaccions(def, valor) {
-  if (!personatge) return;
-  if (def.clau === "avatar") { personatge.aplicaAvatar(valor); personatge.reacciona("content"); }
+const GIRS = ["esquerra", "front", "dreta"];
+let gir = 1;
+for (const b of document.querySelectorAll("[data-gir]")) {
+  b.append(icona(b.dataset.gir === "esquerra" ? "M15 5 8 12l7 7" : "M9 5l7 7-7 7"));
+  b.addEventListener("click", () => {
+    gir = Math.max(0, Math.min(2, gir + (b.dataset.gir === "esquerra" ? -1 : 1)));
+    personatge.gira(GIRS[gir], { queda: true });
+  });
 }
+const POSES = { saluda: () => personatge.saluda(), salta: () => personatge.celebra("salt-obert"), balla: () => personatge.celebra("ballet") };
+for (const b of document.querySelectorAll("[data-pose]")) b.addEventListener("click", () => POSES[b.dataset.pose]());
+// swipe on the stage turns him too
+let inici = null;
+escenari.addEventListener("pointerdown", (e) => { inici = e.clientX; });
+escenari.addEventListener("pointerup", (e) => {
+  if (inici == null) return;
+  const dx = e.clientX - inici;
+  inici = null;
+  if (Math.abs(dx) < 30) { personatge.reacciona("content"); return; }
+  gir = Math.max(0, Math.min(2, gir + (dx > 0 ? 1 : -1)));
+  personatge.gira(GIRS[gir], { queda: true });
+});
+
+let partActual = armari.PARTS[0].clau;
+let prova = null; // an item tried on, not bought or not worn yet
+const plural = (n, u, m) => `${n} ${n === 1 ? u : m}`;
+const monedes = (n) => plural(n, "moneda", "monedes");
+const cercle = (color) => nou("span", { class: "mostra-color", style: `--m:${color}` });
+const ICONES_PECA = { // little drawings for the shapes that are not a colour or a head
+  "estampat:llisa": "M7 5h10l3 4-3 1v9H7v-9l-3-1Z",
+  "estampat:ratlles": "M7 5h10l3 4-3 1v9H7v-9l-3-1Z|M7 11h10|M7 14h10|M7 17h10",
+  "estampat:cor": "M7 5h10l3 4-3 1v9H7v-9l-3-1Z|M12 16c-3-2-3.5-3.5-2.5-4.5s2-.5 2.5.3c.5-.8 1.5-1.3 2.5-.3s.5 2.5-2.5 4.5Z",
+  "estampat:estrella": "M7 5h10l3 4-3 1v9H7v-9l-3-1Z|M12 10.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.5 2.2-.3Z",
+  "estampat:llamp": "M7 5h10l3 4-3 1v9H7v-9l-3-1Z|M13 10l-2.5 3.5h2.5L11 17",
+  "pantalo:curt": "M7 6h10l1 8h-4.5L12 10l-1.5 4H6Z",
+  "pantalo:llarg": "M7 4h10l1 16h-4L12 9l-2 11H6Z",
+  "pantalo:faldilla": "M8 6h8l3 9H5Z",
+  "complement:cap": "M8 8l8 8|M16 8l-8 8",
+  "complement:capa": "M8 5h8l3 15H5Z|M10 5l2 3 2-3",
+  "complement:bufanda": "M6 9c4 2 8 2 12 0v3c-4 2-8 2-12 0Z|M14 12l1 7h-3l-.5-6",
+  "complement:motxilla": "M8 7h8a2 2 0 0 1 2 2v10H6V9a2 2 0 0 1 2-2Z|M10 7V5h4v2|M9 13h6",
+  "barret:cap": "M8 8l8 8|M16 8l-8 8",
+  "ulleres:cap": "M8 8l8 8|M16 8l-8 8",
+};
+const CAP = new Set(["pell", "cabell", "colorCabell", "barret", "ulleres"]);
+
+function miniatura(p) {
+  const m = nou("span", { class: "miniatura", "aria-hidden": "true" });
+  if (ICONES_PECA[p.id]) m.append(icona(ICONES_PECA[p.id], "icona dibuix-peca"));
+  else if (CAP.has(p.part) || p.part === "avatar") {
+    const { avatar, vestit } = armari.vestitDe(p.id);
+    m.innerHTML = capSVG(avatar, vestit); // fixed markup from personatge.js (ids validated there)
+  } else if (p.color) m.append(cercle(p.color));
+  if (p.color && CAP.has(p.part) && p.part !== "cabell") m.append(cercle(p.color));
+  return m;
+}
+
+const elParts = $("#parts"), elPeces = $("#peces"), emprovador = $("#emprovador");
+function pintaParts() {
+  const estat = armari.saldo();
+  elParts.replaceChildren();
+  for (const [g, nomG] of armari.GRUPS) {
+    const fila = nou("div", { class: "grup-parts" }, nou("span", { class: "nom-grup", text: nomG }));
+    for (const part of armari.PARTS.filter((x) => x.grup === g)) {
+      const noves = armari.PECES.filter((p) => p.part === part.clau && p.preu > 0 && !estat.comprats.has(p.id) && p.preu <= estat.saldo).length;
+      const b = nou("button", { type: "button", role: "tab", class: "part", "aria-selected": String(part.clau === partActual), "aria-controls": "peces",
+        tabindex: part.clau === partActual ? "0" : "-1", "data-part": part.clau }, nou("span", { text: part.nom }),
+        noves ? nou("span", { class: "punt-nou", title: "Pots comprar-ne", "aria-label": `, ${plural(noves, "peça que pots comprar", "peces que pots comprar")}` }) : null);
+      b.addEventListener("click", () => { partActual = part.clau; treuProva(); pintaArmari(); });
+      fila.append(b);
+    }
+    elParts.append(fila);
+  }
+}
+elParts.addEventListener("keydown", (e) => { // arrow keys move between the parts (tabs)
+  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+  const tots = [...elParts.querySelectorAll(".part")];
+  let i = tots.indexOf(document.activeElement);
+  if (i < 0) return;
+  e.preventDefault();
+  i = e.key === "Home" ? 0 : e.key === "End" ? tots.length - 1 : (i + (e.key === "ArrowRight" ? 1 : -1) + tots.length) % tots.length;
+  tots[i].click();
+  elParts.querySelector(`[data-part="${tots[i].dataset.part}"]`)?.focus();
+});
+
+function pintaPeces() {
+  const estat = armari.saldo();
+  const part = armari.PARTS.find((x) => x.clau === partActual);
+  elPeces.setAttribute("aria-label", part.nom);
+  elPeces.replaceChildren();
+  for (const p of armari.PECES.filter((x) => x.part === partActual)) {
+    const meva = armari.teLa(p.id, estat), posada = armari.posat(p.id);
+    const etiqueta = meva ? (posada ? "La portes" : p.preu ? "Ja és teva" : "Gratis") : monedes(p.preu);
+    const b = nou("button", { type: "button", role: "radio", class: `peca${meva ? " meva" : " botiga"}${prova === p.id ? " provant" : ""}`,
+      "aria-checked": String(posada), "data-id": p.id, "aria-label": `${p.nom}, ${etiqueta}` },
+      miniatura(p), nou("span", { class: "nom-peca", text: p.nom }),
+      nou("span", { class: "preu" }, !meva ? nou("span", { class: "moneda", "aria-hidden": "true" }) : null, nou("span", { text: meva ? etiqueta : String(p.preu) })));
+    b.addEventListener("click", () => tria(p));
+    elPeces.append(b);
+  }
+}
+
+function tria(p) {
+  if (armari.teLa(p.id)) {
+    treuProva();
+    armari.posa(p.id);
+    personatge.reacciona("content");
+    anuncia(`${p.nom}: posat`);
+    segell("armari", "Posat");
+    return pintaArmari();
+  }
+  // not ours yet: try it on (nothing saved, nothing spent) and say what it costs
+  prova = p.id;
+  const { avatar, vestit } = armari.vestitDe(p.id);
+  personatge.aplicaAvatar(avatar);
+  personatge.vesteix(vestit);
+  personatge.reacciona("sorpres");
+  pintaPeces();
+  pintaEmprovador(p);
+}
+
+function pintaEmprovador(p) {
+  const { saldo } = armari.saldo();
+  emprovador.hidden = false;
+  emprovador.replaceChildren();
+  const text = nou("p", { class: "text-emprovador" }, nou("strong", { text: p.nom }), ` costa ${monedes(p.preu)}.`);
+  const treu = nou("button", { type: "button", class: "boto-paper petit", text: "Treu-t'ho" });
+  treu.addEventListener("click", () => { treuProva(); pintaPeces(); });
+  if (saldo >= p.preu) {
+    const compra = nou("button", { type: "button", class: "boto-paper petit compra" }, nou("span", { class: "moneda", "aria-hidden": "true" }),
+      nou("span", { text: `Compra-la per ${p.preu}` }));
+    compra.addEventListener("click", () => {
+      const r = armari.compra(p.id);
+      if (!r.ok) return pintaEmprovador(p);
+      prova = null;
+      emprovador.hidden = true;
+      personatge.celebra();
+      anuncia(`Ja és teva: ${p.nom}. Et queden ${monedes(armari.saldo().saldo)}.`);
+      segell("armari", "Ja és teva!");
+      pintaArmari();
+      $(`.peca[data-id="${CSS.escape(p.id)}"]`)?.focus();
+    });
+    emprovador.append(text, nou("div", { class: "botons-emprovador" }, compra, treu));
+  } else {
+    const falten = p.preu - saldo;
+    emprovador.append(text, nou("p", { class: "falten", text: `Et falten ${monedes(falten)}. Llegeix ${falten <= armari.VALOR.pagina ? "una pàgina" : `unes ${Math.ceil(falten / armari.VALOR.pagina)} pàgines`} i la podràs tenir.` }),
+      nou("div", { class: "botons-emprovador" }, treu));
+  }
+  anuncia(emprovador.textContent);
+}
+
+function treuProva() {
+  if (!prova) return;
+  prova = null;
+  emprovador.hidden = true;
+  personatge.aplicaAvatar(ajustos.avatar);
+  personatge.vesteix(ajustos.vestit || {});
+}
+
+function pintaMoneder(estat = armari.saldo()) {
+  $("#saldo").textContent = String(estat.saldo);
+  $("#saldo-nom").textContent = estat.saldo === 1 ? "moneda" : "monedes";
+  const d = estat.desglos;
+  $("#desglos").textContent = `Fins ara: ${monedes(d.benvinguda)} de benvinguda, ${monedes(d.pagina)} de pàgines, ${monedes(d.conte)} de contes acabats, ${monedes(d.resposta)} de preguntes i ${monedes(d.partida)} de jocs. Has gastat ${monedes(estat.gastades)}.`;
+}
+$("#com-guanyar").append(...armari.COM_ES_GUANYEN.map(([, t]) => nou("li", { text: t })));
+
+function pintaArmari() {
+  pintaMoneder();
+  pintaParts();
+  pintaPeces();
+}
+pintaArmari();
+armari.escoltaArmari(() => pintaArmari());
+// coins earned since the last visit fly into the purse
+armari.actualitza().then((estat) => {
+  pintaArmari();
+  if (!estat.noves) return;
+  const n = $("#noves");
+  n.textContent = `+${estat.noves}`;
+  n.hidden = false;
+  anuncia(`Has guanyat ${monedes(estat.noves)} llegint i jugant!`);
+  setTimeout(() => { n.hidden = true; armari.vistes(); }, 4200);
+});
 
 // ── search ──
 const cerca = $("#cerca");
@@ -518,6 +782,7 @@ function filtra(q) {
     pestanyes.get(s.id).hidden = sec.hidden;
     total += n;
   }
+  for (const [fam, li] of etiquetesFamilia) li.hidden = fam.hidden = !fam.querySelector(".seccio:not([hidden])");
   $("#sense-resultats").hidden = !toks.length || total > 0;
   if (!toks.length) { estatCerca.textContent = ""; return null; }
   estatCerca.textContent = total
@@ -593,7 +858,7 @@ const obsSeccions = new IntersectionObserver((entrades) => {
   for (const e of entrades) visibles.set(e.target.id, e.isIntersecting);
   const primer = SECCIONS.find((s) => visibles.get(s.id));
   if (primer) marcaActual(primer.id);
-}, { rootMargin: "-20% 0px -70% 0px" });
+}, { rootMargin: "-25% 0px -70% 0px" });
 for (const s of SECCIONS) obsSeccions.observe($(`#${s.id}`));
 addEventListener("hashchange", () => vesA(location.hash.slice(1)));
 

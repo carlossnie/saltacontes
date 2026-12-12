@@ -7,36 +7,92 @@
   "font": "https://github.com/carlossnie/saltacontes",
   "llicencia": "CC BY-SA 4.0",
   "frases": [
-    {"text": "En un poble petit vora la costa, un gat curiós surt cada tarda a passejar fins a la platja."},
-    {"text": "El gat camina per la sorra calenta i mira les onades blaves del mar."},
-    {"text": "Dins del mar, un peix platejat neda molt de pressa i juga entre l'escuma."},
-    {"text": "El gat s'acosta a l'aigua, però es posa trist perquè li fa por mullar-se les potes."},
-    {"text": "Aleshores una nena arriba a la platja amb una galleda i mira el gat amb simpatia."},
-    {"text": "La nena parla amb el gat i s'asseu al costat d'ell per observar junts el mar."},
-    {"text": "De cop i volta, el peix salta per sobre de les onades i fa un gir brillant."},
-    {"text": "El gat queda sorprès, salta sobre la sorra i riu a la seva manera mentre mou la cua."},
-    {"text": "La nena riu també i balla a la platja mentre el peix neda prop de la riba."},
-    {"text": "Quan el sol baixa lentament, la nena i el gat mengen una poma dolça a la platja."},
-    {"text": "El gat abraça les cames de la nena i se sent molt content de tenir una amiga nova."},
-    {"text": "Finalment, el gat cansat dorm tranquil prop de la nena escoltant la música suau del mar."}
+    {
+      "text": "En un poble petit vora la costa, un gat curiós surt cada tarda a passejar fins a la platja."
+    },
+    {
+      "text": "El gat camina per la sorra calenta i mira les onades blaves del mar."
+    },
+    {
+      "text": "Dins del mar, un peix platejat neda molt de pressa i juga entre l'escuma."
+    },
+    {
+      "text": "El gat s'acosta a l'aigua, però es posa trist perquè li fa por mullar-se les potes."
+    },
+    {
+      "text": "Aleshores una nena arriba a la platja amb una galleda i mira el gat amb simpatia."
+    },
+    {
+      "text": "La nena parla amb el gat i s'asseu al costat d'ell per observar junts el mar."
+    },
+    {
+      "text": "De cop i volta, el peix salta per sobre de les onades i fa un gir brillant."
+    },
+    {
+      "text": "El gat queda sorprès, salta sobre la sorra i riu a la seva manera mentre mou la cua."
+    },
+    {
+      "text": "La nena riu també i balla a la platja mentre el peix neda prop de la riba."
+    },
+    {
+      "text": "Quan el sol baixa lentament, la nena i el gat mengen una poma dolça a la platja."
+    },
+    {
+      "text": "El gat abraça les cames de la nena i se sent molt content de tenir una amiga nova."
+    },
+    {
+      "text": "Finalment, el gat cansat dorm tranquil prop de la nena escoltant la música suau del mar."
+    }
   ],
   "pagines": [
-    {"frases": [0, 1, 2]},
-    {"frases": [3, 4, 5]},
-    {"frases": [6, 7, 8]},
-    {"frases": [9, 10, 11]}
+    {
+      "frases": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "frases": [
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "frases": [
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "frases": [
+        9,
+        10,
+        11
+      ]
+    }
   ],
   "preguntes": [
     {
       "tipus": "literal",
       "pregunta": "Què fa el peix dins del mar quan el gat el mira?",
-      "opcions": ["Dorm sota la sorra", "Neda molt de pressa i salta per sobre de les onades", "Vola cap a la muntanya"],
+      "opcions": [
+        "Dorm sota la sorra",
+        "Neda molt de pressa i salta per sobre de les onades",
+        "Vola cap a la muntanya"
+      ],
       "correcta": 1
     },
     {
       "tipus": "literal",
       "pregunta": "Qui s'asseu al costat del gat a la platja?",
-      "opcions": ["Una nena", "Un cavaller", "Un drac"],
+      "opcions": [
+        "Una nena",
+        "Un cavaller",
+        "Un drac"
+      ],
       "correcta": 0
     },
     {
@@ -51,15 +107,616 @@
     }
   ],
   "glossari": {
-    "poble": {"es": "pueblo", "en": "village", "fr": "village", "ar": "قرية", "uk": "село", "ro": "sat"},
-    "gat": {"es": "gato", "en": "cat", "fr": "chat", "ar": "قط", "uk": "кіт", "ro": "pisică"},
-    "platja": {"es": "playa", "en": "beach", "fr": "plage", "ar": "شاطئ", "uk": "пляж", "ro": "plajă"},
-    "mar": {"es": "mar", "en": "sea", "fr": "mer", "ar": "بحر", "uk": "море", "ro": "mare"},
-    "peix": {"es": "pez", "en": "fish", "fr": "poisson", "ar": "سمكة", "uk": "риба", "ro": "pește"},
-    "neda": {"es": "nada", "en": "swims", "fr": "nage", "ar": "يسبح", "uk": "плаває", "ro": "înoată"},
-    "sorra": {"es": "arena", "en": "sand", "fr": "sable", "ar": "رمل", "uk": "пісок", "ro": "nisip"},
-    "sorprès": {"es": "sorprendido", "en": "surprised", "fr": "surpris", "ar": "مندهش", "uk": "здивований", "ro": "surprins"},
-    "cansat": {"es": "cansado", "en": "tired", "fr": "fatigué", "ar": "متعب", "uk": "втомлений", "ro": "obosit"},
-    "dorm": {"es": "duerme", "en": "sleeps", "fr": "dort", "ar": "ينام", "uk": "спить", "ro": "doarme"}
+    "poble": {
+      "es": "pueblo",
+      "en": "village",
+      "fr": "village",
+      "ar": "قرية",
+      "ur": "گاؤں",
+      "uk": "село",
+      "ru": "деревня",
+      "ro": "sat",
+      "pt": "aldeia",
+      "zh": "村庄",
+      "am": "መንደር"
+    },
+    "petit": {
+      "es": "pequeño",
+      "en": "small",
+      "fr": "petit",
+      "ar": "صغير",
+      "ur": "چھوٹا",
+      "uk": "маленький",
+      "ru": "маленький",
+      "ro": "mic",
+      "pt": "pequeno",
+      "zh": "小",
+      "am": "ትንሽ"
+    },
+    "costa": {
+      "es": "costa",
+      "en": "coast",
+      "fr": "côte",
+      "ar": "ساحل",
+      "ur": "ساحل",
+      "uk": "узбережжя",
+      "ru": "побережье",
+      "ro": "coastă",
+      "pt": "costa",
+      "zh": "海岸",
+      "am": "ዳርቻ"
+    },
+    "gat": {
+      "es": "gato",
+      "en": "cat",
+      "fr": "chat",
+      "ar": "قطة",
+      "ur": "بلی",
+      "uk": "кіт",
+      "ru": "кошка",
+      "ro": "pisică",
+      "pt": "gato",
+      "zh": "猫",
+      "am": "ድመት"
+    },
+    "curios": {
+      "es": "curioso",
+      "en": "curious",
+      "fr": "curieux",
+      "ar": "فضولي",
+      "ur": "متجسس",
+      "uk": "цікавий",
+      "ru": "любопытный",
+      "ro": "curios",
+      "pt": "curioso",
+      "zh": "好奇",
+      "am": "ጉጉ"
+    },
+    "tarda": {
+      "es": "tarde",
+      "en": "afternoon",
+      "fr": "après-midi",
+      "ar": "مساء",
+      "ur": "دوپہر",
+      "uk": "вечір",
+      "ru": "день",
+      "ro": "după-amiază",
+      "pt": "tarde",
+      "zh": "下午",
+      "am": "ከሰዓት"
+    },
+    "passejar": {
+      "es": "pasear",
+      "en": "stroll",
+      "fr": "se promener",
+      "ar": "يتنزه",
+      "ur": "سیر کرنا",
+      "uk": "гуляти",
+      "ru": "гулять",
+      "ro": "a se plimba",
+      "pt": "passear",
+      "zh": "散步",
+      "am": "መንሸራሸር"
+    },
+    "platja": {
+      "es": "playa",
+      "en": "beach",
+      "fr": "plage",
+      "ar": "شاطئ",
+      "ur": "ساحل",
+      "uk": "пляж",
+      "ru": "пляж",
+      "ro": "plajă",
+      "pt": "praia",
+      "zh": "海滩",
+      "am": "የባሕር ዳርቻ"
+    },
+    "camina": {
+      "es": "camina",
+      "en": "walks",
+      "fr": "marche",
+      "ar": "يمشي",
+      "ur": "چلتا ہے",
+      "uk": "йде",
+      "ru": "идёт",
+      "ro": "merge",
+      "pt": "caminha",
+      "zh": "走",
+      "am": "ይሄዳል"
+    },
+    "sorra": {
+      "es": "arena",
+      "en": "sand",
+      "fr": "sable",
+      "ar": "رمل",
+      "ur": "ریت",
+      "uk": "пісок",
+      "ru": "песок",
+      "ro": "nisip",
+      "pt": "areia",
+      "zh": "沙子",
+      "am": "አሸዋ"
+    },
+    "calenta": {
+      "es": "caliente",
+      "en": "warm",
+      "fr": "chaude",
+      "ar": "دافئة",
+      "ur": "گرم",
+      "uk": "тепла",
+      "ru": "тёплая",
+      "ro": "caldă",
+      "pt": "quente",
+      "zh": "温暖",
+      "am": "ሞቅ ያለ"
+    },
+    "mira": {
+      "es": "mira",
+      "en": "looks",
+      "fr": "regarde",
+      "ar": "ينظر",
+      "ur": "دیکھتا ہے",
+      "uk": "дивиться",
+      "ru": "смотрит",
+      "ro": "privește",
+      "pt": "olha",
+      "zh": "看",
+      "am": "ያያል"
+    },
+    "onades": {
+      "es": "olas",
+      "en": "waves",
+      "fr": "vagues",
+      "ar": "أمواج",
+      "ur": "لہریں",
+      "uk": "хвилі",
+      "ru": "волны",
+      "ro": "valuri",
+      "pt": "ondas",
+      "zh": "海浪",
+      "am": "ማዕበል"
+    },
+    "blaves": {
+      "es": "azules",
+      "en": "blue",
+      "fr": "bleues",
+      "ar": "زرقاء",
+      "ur": "نیلی",
+      "uk": "сині",
+      "ru": "синие",
+      "ro": "albastre",
+      "pt": "azuis",
+      "zh": "蓝色",
+      "am": "ሰማያዊ"
+    },
+    "mar": {
+      "es": "mar",
+      "en": "sea",
+      "fr": "mer",
+      "ar": "بحر",
+      "ur": "سمندر",
+      "uk": "море",
+      "ru": "море",
+      "ro": "mare",
+      "pt": "mar",
+      "zh": "海",
+      "am": "ባሕር"
+    },
+    "peix": {
+      "es": "pez",
+      "en": "fish",
+      "fr": "poisson",
+      "ar": "سمكة",
+      "ur": "مچھلی",
+      "uk": "риба",
+      "ru": "рыба",
+      "ro": "pește",
+      "pt": "peixe",
+      "zh": "鱼",
+      "am": "ዓሣ"
+    },
+    "platejat": {
+      "es": "plateado",
+      "en": "silver",
+      "fr": "argenté",
+      "ar": "فضي",
+      "ur": "چاندی جیسا",
+      "uk": "сріблястий",
+      "ru": "серебристый",
+      "ro": "argintiu",
+      "pt": "prateado",
+      "zh": "银色",
+      "am": "ብርማ"
+    },
+    "neda": {
+      "es": "nada",
+      "en": "swims",
+      "fr": "nage",
+      "ar": "يسبح",
+      "ur": "تیرتا ہے",
+      "uk": "плаває",
+      "ru": "плавает",
+      "ro": "înoată",
+      "pt": "nada",
+      "zh": "游泳",
+      "am": "ይዋኛል"
+    },
+    "juga": {
+      "es": "juega",
+      "en": "plays",
+      "fr": "joue",
+      "ar": "يلعب",
+      "ur": "کھیلتا ہے",
+      "uk": "грається",
+      "ru": "играет",
+      "ro": "se joacă",
+      "pt": "brinca",
+      "zh": "玩耍",
+      "am": "ይጫወታል"
+    },
+    "escuma": {
+      "es": "espuma",
+      "en": "foam",
+      "fr": "écume",
+      "ar": "رغوة",
+      "ur": "جھاگ",
+      "uk": "піна",
+      "ru": "пена",
+      "ro": "spumă",
+      "pt": "espuma",
+      "zh": "泡沫",
+      "am": "አረፋ"
+    },
+    "aigua": {
+      "es": "agua",
+      "en": "water",
+      "fr": "eau",
+      "ar": "ماء",
+      "ur": "پانی",
+      "uk": "вода",
+      "ru": "вода",
+      "ro": "apă",
+      "pt": "água",
+      "zh": "水",
+      "am": "ውኃ"
+    },
+    "trist": {
+      "es": "triste",
+      "en": "sad",
+      "fr": "triste",
+      "ar": "حزين",
+      "ur": "اداس",
+      "uk": "сумний",
+      "ru": "грустный",
+      "ro": "trist",
+      "pt": "triste",
+      "zh": "难过",
+      "am": "ሀዘንተኛ"
+    },
+    "por": {
+      "es": "miedo",
+      "en": "fear",
+      "fr": "peur",
+      "ar": "خوف",
+      "ur": "ڈر",
+      "uk": "страх",
+      "ru": "страх",
+      "ro": "frică",
+      "pt": "medo",
+      "zh": "害怕",
+      "am": "ፍርሃት"
+    },
+    "potes": {
+      "es": "patas",
+      "en": "paws",
+      "fr": "pattes",
+      "ar": "أرجل",
+      "ur": "پنجے",
+      "uk": "лапи",
+      "ru": "лапы",
+      "ro": "labe",
+      "pt": "patas",
+      "zh": "爪子",
+      "am": "መዳፎች"
+    },
+    "nena": {
+      "es": "niña",
+      "en": "girl",
+      "fr": "fille",
+      "ar": "بنت",
+      "ur": "لڑکی",
+      "uk": "дівчинка",
+      "ru": "девочка",
+      "ro": "fată",
+      "pt": "menina",
+      "zh": "女孩",
+      "am": "ልጃገረድ"
+    },
+    "arriba": {
+      "es": "llega",
+      "en": "arrives",
+      "fr": "arrive",
+      "ar": "يصل",
+      "ur": "پہنچتی ہے",
+      "uk": "приходить",
+      "ru": "приходит",
+      "ro": "ajunge",
+      "pt": "chega",
+      "zh": "到达",
+      "am": "ትደርሳለች"
+    },
+    "galleda": {
+      "es": "cubo",
+      "en": "bucket",
+      "fr": "seau",
+      "ar": "دلو",
+      "ur": "بالٹی",
+      "uk": "відро",
+      "ru": "ведро",
+      "ro": "găleată",
+      "pt": "balde",
+      "zh": "水桶",
+      "am": "ባልዲ"
+    },
+    "parla": {
+      "es": "habla",
+      "en": "talks",
+      "fr": "parle",
+      "ar": "يتحدث",
+      "ur": "بات کرتا ہے",
+      "uk": "розмовляє",
+      "ru": "говорит",
+      "ro": "vorbește",
+      "pt": "fala",
+      "zh": "说话",
+      "am": "ይናገራል"
+    },
+    "junts": {
+      "es": "juntos",
+      "en": "together",
+      "fr": "ensemble",
+      "ar": "معاً",
+      "ur": "ساتھ",
+      "uk": "разом",
+      "ru": "вместе",
+      "ro": "împreună",
+      "pt": "juntos",
+      "zh": "一起",
+      "am": "አብረው"
+    },
+    "salta": {
+      "es": "salta",
+      "en": "jumps",
+      "fr": "saute",
+      "ar": "يقفز",
+      "ur": "کودتا ہے",
+      "uk": "стрибає",
+      "ru": "прыгает",
+      "ro": "sare",
+      "pt": "salta",
+      "zh": "跳",
+      "am": "ይዘላል"
+    },
+    "brillant": {
+      "es": "brillante",
+      "en": "shiny",
+      "fr": "brillant",
+      "ar": "لامع",
+      "ur": "چمکدار",
+      "uk": "блискучий",
+      "ru": "блестящий",
+      "ro": "strălucitor",
+      "pt": "brilhante",
+      "zh": "闪亮",
+      "am": "አንጸባራቂ"
+    },
+    "sorpres": {
+      "es": "sorprendido",
+      "en": "surprised",
+      "fr": "surpris",
+      "ar": "مندهش",
+      "ur": "حیران",
+      "uk": "здивований",
+      "ru": "удивлённый",
+      "ro": "surprins",
+      "pt": "surpreso",
+      "zh": "惊讶",
+      "am": "የተገረመ"
+    },
+    "riu": {
+      "es": "ríe",
+      "en": "laughs",
+      "fr": "rit",
+      "ar": "يضحك",
+      "ur": "ہنستا ہے",
+      "uk": "сміється",
+      "ru": "смеётся",
+      "ro": "râde",
+      "pt": "ri",
+      "zh": "笑",
+      "am": "ይስቃል"
+    },
+    "cua": {
+      "es": "cola",
+      "en": "tail",
+      "fr": "queue",
+      "ar": "ذيل",
+      "ur": "دم",
+      "uk": "хвіст",
+      "ru": "хвост",
+      "ro": "coadă",
+      "pt": "cauda",
+      "zh": "尾巴",
+      "am": "ጅራት"
+    },
+    "balla": {
+      "es": "baila",
+      "en": "dances",
+      "fr": "danse",
+      "ar": "يرقص",
+      "ur": "ناچتی ہے",
+      "uk": "танцює",
+      "ru": "танцует",
+      "ro": "dansează",
+      "pt": "dança",
+      "zh": "跳舞",
+      "am": "ትጨፍራለች"
+    },
+    "sol": {
+      "es": "sol",
+      "en": "sun",
+      "fr": "soleil",
+      "ar": "شمس",
+      "ur": "سورج",
+      "uk": "сонце",
+      "ru": "солнце",
+      "ro": "soare",
+      "pt": "sol",
+      "zh": "太阳",
+      "am": "ፀሐይ"
+    },
+    "mengen": {
+      "es": "comen",
+      "en": "eat",
+      "fr": "mangent",
+      "ar": "يأكلون",
+      "ur": "کھاتے ہیں",
+      "uk": "їдять",
+      "ru": "едят",
+      "ro": "mănâncă",
+      "pt": "comem",
+      "zh": "吃",
+      "am": "ይበላሉ"
+    },
+    "poma": {
+      "es": "manzana",
+      "en": "apple",
+      "fr": "pomme",
+      "ar": "تفاحة",
+      "ur": "سیب",
+      "uk": "яблуко",
+      "ru": "яблоко",
+      "ro": "măr",
+      "pt": "maçã",
+      "zh": "苹果",
+      "am": "ፖም"
+    },
+    "dolca": {
+      "es": "dulce",
+      "en": "sweet",
+      "fr": "douce",
+      "ar": "حلوة",
+      "ur": "میٹھی",
+      "uk": "солодка",
+      "ru": "сладкая",
+      "ro": "dulce",
+      "pt": "doce",
+      "zh": "甜美",
+      "am": "ጣፋጭ"
+    },
+    "abraca": {
+      "es": "abraza",
+      "en": "hugs",
+      "fr": "serre dans ses bras",
+      "ar": "يعانق",
+      "ur": "گلے لگاتی ہے",
+      "uk": "обіймає",
+      "ru": "обнимает",
+      "ro": "îmbrățișează",
+      "pt": "abraça",
+      "zh": "拥抱",
+      "am": "ታቅፋለች"
+    },
+    "content": {
+      "es": "contento",
+      "en": "happy",
+      "fr": "content",
+      "ar": "سعيد",
+      "ur": "خوش",
+      "uk": "щасливий",
+      "ru": "счастливый",
+      "ro": "fericit",
+      "pt": "feliz",
+      "zh": "高兴",
+      "am": "ደስተኛ"
+    },
+    "amiga": {
+      "es": "amiga",
+      "en": "friend",
+      "fr": "amie",
+      "ar": "صديقة",
+      "ur": "دوست",
+      "uk": "подруга",
+      "ru": "подруга",
+      "ro": "prietenă",
+      "pt": "amiga",
+      "zh": "朋友",
+      "am": "ጓደኛ"
+    },
+    "cansat": {
+      "es": "cansado",
+      "en": "tired",
+      "fr": "fatigué",
+      "ar": "متعب",
+      "ur": "تھکا ہوا",
+      "uk": "втомлений",
+      "ru": "усталый",
+      "ro": "obosit",
+      "pt": "cansado",
+      "zh": "累了",
+      "am": "የደከመ"
+    },
+    "dorm": {
+      "es": "duerme",
+      "en": "sleeps",
+      "fr": "dort",
+      "ar": "ينام",
+      "ur": "سوتا ہے",
+      "uk": "спить",
+      "ru": "спит",
+      "ro": "doarme",
+      "pt": "dorme",
+      "zh": "睡觉",
+      "am": "ይተኛል"
+    },
+    "tranquil": {
+      "es": "tranquilo",
+      "en": "calm",
+      "fr": "calme",
+      "ar": "هادئ",
+      "ur": "پرسکون",
+      "uk": "спокійний",
+      "ru": "спокойный",
+      "ro": "liniștit",
+      "pt": "tranquilo",
+      "zh": "平静",
+      "am": "ሰላማዊ"
+    },
+    "musica": {
+      "es": "música",
+      "en": "music",
+      "fr": "musique",
+      "ar": "موسيقى",
+      "ur": "موسیقی",
+      "uk": "музика",
+      "ru": "музыка",
+      "ro": "muzică",
+      "pt": "música",
+      "zh": "音乐",
+      "am": "ሙዚቃ"
+    },
+    "suau": {
+      "es": "suave",
+      "en": "soft",
+      "fr": "doux",
+      "ar": "ناعم",
+      "ur": "نرم",
+      "uk": "ніжний",
+      "ru": "мягкий",
+      "ro": "blând",
+      "pt": "suave",
+      "zh": "轻柔",
+      "am": "ለስላሳ"
+    }
   }
 }

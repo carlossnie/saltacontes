@@ -8,7 +8,6 @@
 
 from __future__ import annotations
 
-import copy
 import json
 from functools import lru_cache
 from typing import Any, Optional
@@ -136,17 +135,46 @@ def _resum_corpus(c: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+@lru_cache(maxsize=1)
+def _llista_base() -> tuple[dict[str, Any], ...]:
+    return tuple(_resum_curat(c) for c in _tots().values())
+
+
+@lru_cache(maxsize=1)
+def _llista_tots_base() -> tuple[dict[str, Any], ...]:
+    curats = _llista_base()
+    vist = {c["id"] for c in curats}
+    extres = tuple(_resum_corpus(c) for c in corpus.tots_resum() if c["id"] not in vist)
+    return curats + extres
+
+
+def _copia_resum(items: tuple[dict[str, Any], ...]) -> list[dict[str, Any]]:
+    """Fresh shallow copies of cached summary cards so callers cannot mutate the cache."""
+    return [{**c, "generes": list(c["generes"])} for c in items]
+
+
 def llista() -> list[dict]:
     """Curated tales in `data/contes/` (strict 2D scene contract)."""
-    return [_resum_curat(c) for c in _tots().values()]
+    return _copia_resum(_llista_base())
 
 
 def llista_tots() -> list[dict]:
     """Full Saltacontes library: curated originals first, followed by all scraped corpus books."""
-    curats = llista()
-    vist = {c["id"] for c in curats}
-    extres = [_resum_corpus(c) for c in corpus.tots_resum() if c["id"] not in vist]
-    return curats + extres
+    return _copia_resum(_llista_tots_base())
+
+
+EQUIP = "MondongoTV"  # tales the team wrote for the demo: hidden from the child's library unless assigned (#289)
+# no 5è-6è level in the child's library (#289): those years start with 3r-4t
+_NIVELL_CURS = {"1r": 1, "2n": 1, "3r": 3, "4t": 3, "5è": 3, "6è": 3}
+
+
+def es_de_l_equip(c: dict) -> bool:
+    return EQUIP in (c.get("autor") or "")
+
+
+def nivell_de_curs(curs: Optional[str]) -> int:
+    """The library's level for a class school year (1r…6è); newcomer classes without one start at 1r-2n."""
+    return _NIVELL_CURS.get(curs or "", 1)
 
 
 def catalegs() -> dict[str, dict[str, str]]:
@@ -155,9 +183,16 @@ def catalegs() -> dict[str, dict[str, str]]:
     return cats
 
 
+@lru_cache(maxsize=256)
+def _conte_json(id_: str) -> Optional[str]:
+    """Cache serialized JSON per tale so repeat fetches clone via C `json.loads` instead of `copy.deepcopy`."""
+    c = _tots().get(id_)
+    if c is None:
+        c = corpus.conte(id_)
+    return json.dumps(c, ensure_ascii=False) if c is not None else None
+
+
 def conte(id_: str) -> Optional[dict]:
     """A deep copy of any tale (curated or scraped corpus) in Saltacontes format, or None."""
-    c = _tots().get(id_)
-    if c is not None:
-        return copy.deepcopy(c)
-    return corpus.conte(id_)
+    raw = _conte_json(id_)
+    return json.loads(raw) if raw is not None else None

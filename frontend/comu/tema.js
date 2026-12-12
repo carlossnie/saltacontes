@@ -50,7 +50,17 @@
   // an iris transition is arriving: the page starts in the night and comu/transicio.js opens it
   try {
     var t = JSON.parse(sessionStorage.getItem("saltacontes.transicio") || "null");
-    if (t && Date.now() - t.t < 6000) document.documentElement.classList.add("iris-arriba");
+    if (t && Date.now() - t.t < 6000) {
+      document.documentElement.classList.add("iris-arriba");
+      // safety net: if the page never calls arriba() (a script failed) or is slow, lift the night after 2 s with no
+      // animation, and drop the note so a late arriba() does not close the night again over a visible page
+      setTimeout(function () {
+        var html = document.documentElement;
+        if (!html.classList.contains("iris-arriba")) return;
+        html.classList.remove("iris-arriba");
+        try { sessionStorage.removeItem("saltacontes.transicio"); } catch (e) { /* private mode */ }
+      }, 2000);
+    }
   } catch (e) { /* private mode */ }
 
   // reading ruler (Accessibilitat, paper.css .regla): a band that follows the pointer, or the focused control when

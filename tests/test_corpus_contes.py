@@ -209,7 +209,7 @@ def test_home_menu_and_library_assets_clean():
     assert "/static/llegir/biblioteca.html" in home_html
 
     bib_html = client.get("/static/llegir/biblioteca.html").text
-    assert 'id="edats-botons"' in bib_html and 'id="generes-botons"' in bib_html and 'id="filtres"' in bib_html
+    assert 'id="nivells-botons"' in bib_html and 'id="generes-botons"' in bib_html and 'id="filtres"' in bib_html
 
 
 def test_scraper_helpers_offline():

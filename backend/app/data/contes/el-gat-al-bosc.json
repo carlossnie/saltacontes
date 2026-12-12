@@ -5,32 +5,76 @@
   "font": "https://github.com/carlossnie/saltacontes",
   "llicencia": "CC BY 4.0 (Equip Saltacontes)",
   "frases": [
-    {"text": "El gat camina al bosc."},
-    {"text": "Un ocell canta al bosc."},
-    {"text": "El gat mira l'ocell."},
-    {"text": "El gat salta content."},
-    {"text": "Un conill corre al bosc."},
-    {"text": "El gat dorm a casa."}
+    {
+      "text": "El gat camina al bosc."
+    },
+    {
+      "text": "Un ocell canta al bosc."
+    },
+    {
+      "text": "El gat mira l'ocell."
+    },
+    {
+      "text": "El gat salta content."
+    },
+    {
+      "text": "Un conill corre al bosc."
+    },
+    {
+      "text": "El gat dorm a casa."
+    }
   ],
   "pagines": [
-    {"frases": [0]},
-    {"frases": [1]},
-    {"frases": [2]},
-    {"frases": [3]},
-    {"frases": [4]},
-    {"frases": [5]}
+    {
+      "frases": [
+        0
+      ]
+    },
+    {
+      "frases": [
+        1
+      ]
+    },
+    {
+      "frases": [
+        2
+      ]
+    },
+    {
+      "frases": [
+        3
+      ]
+    },
+    {
+      "frases": [
+        4
+      ]
+    },
+    {
+      "frases": [
+        5
+      ]
+    }
   ],
   "preguntes": [
     {
       "tipus": "literal",
       "pregunta": "On camina el gat?",
-      "opcions": ["Al bosc", "Al mar", "A l'escola"],
+      "opcions": [
+        "Al bosc",
+        "Al mar",
+        "A l'escola"
+      ],
       "correcta": 0
     },
     {
       "tipus": "literal",
       "pregunta": "Qui canta al bosc?",
-      "opcions": ["Un gos", "Un ocell", "Un peix"],
+      "opcions": [
+        "Un gos",
+        "Un ocell",
+        "Un peix"
+      ],
       "correcta": 1
     },
     {
@@ -45,11 +89,161 @@
     }
   ],
   "glossari": {
-    "gat": {"es": "gato", "en": "cat", "fr": "chat", "ar": "قط", "uk": "кіт", "ro": "pisică", "ru": "кот", "zh": "猫", "pt": "gato"},
-    "bosc": {"es": "bosque", "en": "forest", "fr": "forêt", "ar": "غابة", "uk": "ліс", "ro": "pădure", "ru": "лес", "zh": "森林", "pt": "floresta"},
-    "ocell": {"es": "pájaro", "en": "bird", "fr": "oiseau", "ar": "طائر", "uk": "птах", "ro": "pasăre", "ru": "птица", "zh": "鸟", "pt": "pássaro"},
-    "conill": {"es": "conejo", "en": "rabbit", "fr": "lapin", "ar": "أرنب", "uk": "кролик", "ro": "iepure", "ru": "кролик", "zh": "兔子", "pt": "coelho"},
-    "casa": {"es": "casa", "en": "house", "fr": "maison", "ar": "بيت", "uk": "дім", "ro": "casă", "ru": "дом", "zh": "家", "pt": "casa"},
-    "content": {"es": "contento", "en": "happy", "fr": "content", "ar": "سعيد", "uk": "радісний", "ro": "fericit", "ru": "радостный", "zh": "开心", "pt": "contente"}
+    "gat": {
+      "es": "gato",
+      "en": "cat",
+      "fr": "chat",
+      "ar": "قطة",
+      "ur": "بلی",
+      "uk": "кіт",
+      "ru": "кошка",
+      "ro": "pisică",
+      "pt": "gato",
+      "zh": "猫",
+      "am": "ድመት"
+    },
+    "camina": {
+      "es": "camina",
+      "en": "walks",
+      "fr": "marche",
+      "ar": "يمشي",
+      "ur": "چلتا ہے",
+      "uk": "йде",
+      "ru": "идёт",
+      "ro": "merge",
+      "pt": "caminha",
+      "zh": "走",
+      "am": "ይሄዳል"
+    },
+    "bosc": {
+      "es": "bosque",
+      "en": "forest",
+      "fr": "forêt",
+      "ar": "غابة",
+      "ur": "جنگل",
+      "uk": "ліс",
+      "ru": "лес",
+      "ro": "pădure",
+      "pt": "floresta",
+      "zh": "森林",
+      "am": "ጫካ"
+    },
+    "ocell": {
+      "es": "pájaro",
+      "en": "bird",
+      "fr": "oiseau",
+      "ar": "طائر",
+      "ur": "پرندہ",
+      "uk": "птах",
+      "ru": "птица",
+      "ro": "pasăre",
+      "pt": "pássaro",
+      "zh": "鸟",
+      "am": "ወፍ"
+    },
+    "canta": {
+      "es": "canta",
+      "en": "sings",
+      "fr": "chante",
+      "ar": "يغني",
+      "ur": "گاتا ہے",
+      "uk": "співає",
+      "ru": "поёт",
+      "ro": "cântă",
+      "pt": "canta",
+      "zh": "唱歌",
+      "am": "ይዘምራል"
+    },
+    "mira": {
+      "es": "mira",
+      "en": "looks",
+      "fr": "regarde",
+      "ar": "ينظر",
+      "ur": "دیکھتا ہے",
+      "uk": "дивиться",
+      "ru": "смотрит",
+      "ro": "privește",
+      "pt": "olha",
+      "zh": "看",
+      "am": "ያያል"
+    },
+    "salta": {
+      "es": "salta",
+      "en": "jumps",
+      "fr": "saute",
+      "ar": "يقفز",
+      "ur": "کودتا ہے",
+      "uk": "стрибає",
+      "ru": "прыгает",
+      "ro": "sare",
+      "pt": "salta",
+      "zh": "跳",
+      "am": "ይዘላል"
+    },
+    "content": {
+      "es": "contento",
+      "en": "happy",
+      "fr": "content",
+      "ar": "سعيد",
+      "ur": "خوش",
+      "uk": "щасливий",
+      "ru": "счастливый",
+      "ro": "fericit",
+      "pt": "feliz",
+      "zh": "高兴",
+      "am": "ደስተኛ"
+    },
+    "conill": {
+      "es": "conejo",
+      "en": "rabbit",
+      "fr": "lapin",
+      "ar": "أرنب",
+      "ur": "خرگوش",
+      "uk": "кролик",
+      "ru": "кролик",
+      "ro": "iepure",
+      "pt": "coelho",
+      "zh": "兔子",
+      "am": "ጥንቸል"
+    },
+    "corre": {
+      "es": "corre",
+      "en": "runs",
+      "fr": "court",
+      "ar": "يركض",
+      "ur": "دوڑتا ہے",
+      "uk": "біжить",
+      "ru": "бежит",
+      "ro": "aleargă",
+      "pt": "corre",
+      "zh": "跑",
+      "am": "ይሮጣል"
+    },
+    "dorm": {
+      "es": "duerme",
+      "en": "sleeps",
+      "fr": "dort",
+      "ar": "ينام",
+      "ur": "سوتا ہے",
+      "uk": "спить",
+      "ru": "спит",
+      "ro": "doarme",
+      "pt": "dorme",
+      "zh": "睡觉",
+      "am": "ይተኛል"
+    },
+    "casa": {
+      "es": "casa",
+      "en": "house",
+      "fr": "maison",
+      "ar": "بيت",
+      "ur": "گھر",
+      "uk": "будинок",
+      "ru": "дом",
+      "ro": "casă",
+      "pt": "casa",
+      "zh": "房子",
+      "am": "ቤት"
+    }
   }
 }

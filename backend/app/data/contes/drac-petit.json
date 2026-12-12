@@ -4,27 +4,372 @@
   "nivell": 1,
   "autor": "Equip MondongoTV (Saltacontes)",
   "frases": [
-    {"text": "Hi havia una vegada un drac petit que vivia al bosc."},
-    {"text": "El drac estava trist perquè no tenia amics."},
-    {"text": "Un dia, una nena va arribar al bosc."},
-    {"text": "La nena va riure i el drac es va posar content."},
-    {"text": "Llavors el drac va saltar molt alt."},
-    {"text": "Després, el drac va volar per sobre del castell."},
-    {"text": "La nena mirava el drac des de la muntanya."},
-    {"text": "El drac i la nena van ballar junts tota la tarda."}
+    {
+      "text": "Hi havia una vegada un drac petit que vivia al bosc."
+    },
+    {
+      "text": "El drac estava trist perquè no tenia amics."
+    },
+    {
+      "text": "Un dia, una nena va arribar al bosc."
+    },
+    {
+      "text": "La nena va riure i el drac es va posar content."
+    },
+    {
+      "text": "Llavors el drac va saltar molt alt."
+    },
+    {
+      "text": "Després, el drac va volar per sobre del castell."
+    },
+    {
+      "text": "La nena mirava el drac des de la muntanya."
+    },
+    {
+      "text": "El drac i la nena van ballar junts tota la tarda."
+    }
   ],
-  "pagines": [{"frases": [0, 1]}, {"frases": [2, 3]}, {"frases": [4, 5]}, {"frases": [6, 7]}],
+  "pagines": [
+    {
+      "frases": [
+        0,
+        1
+      ]
+    },
+    {
+      "frases": [
+        2,
+        3
+      ]
+    },
+    {
+      "frases": [
+        4,
+        5
+      ]
+    },
+    {
+      "frases": [
+        6,
+        7
+      ]
+    }
+  ],
   "preguntes": [
-    {"tipus": "literal", "pregunta": "On vivia el drac?", "opcions": ["Al bosc", "Al mar", "Al castell"], "correcta": 0},
-    {"tipus": "literal", "pregunta": "Com estava el drac al principi?", "opcions": ["Content", "Trist", "Enfadat"], "correcta": 1},
-    {"tipus": "inferencia", "pregunta": "Per què creus que el drac es va posar content?", "opcions": ["Perquè plovia", "Perquè tenia gana", "Perquè la nena va riure amb ell"], "correcta": 2},
-    {"tipus": "literal", "pregunta": "Per sobre de què va volar el drac?", "opcions": ["De l'escola", "Del castell", "De la muntanya"], "correcta": 1}
+    {
+      "tipus": "literal",
+      "pregunta": "On vivia el drac?",
+      "opcions": [
+        "Al bosc",
+        "Al mar",
+        "Al castell"
+      ],
+      "correcta": 0
+    },
+    {
+      "tipus": "literal",
+      "pregunta": "Com estava el drac al principi?",
+      "opcions": [
+        "Content",
+        "Trist",
+        "Enfadat"
+      ],
+      "correcta": 1
+    },
+    {
+      "tipus": "inferencia",
+      "pregunta": "Per què creus que el drac es va posar content?",
+      "opcions": [
+        "Perquè plovia",
+        "Perquè tenia gana",
+        "Perquè la nena va riure amb ell"
+      ],
+      "correcta": 2
+    },
+    {
+      "tipus": "literal",
+      "pregunta": "Per sobre de què va volar el drac?",
+      "opcions": [
+        "De l'escola",
+        "Del castell",
+        "De la muntanya"
+      ],
+      "correcta": 1
+    }
   ],
   "glossari": {
-    "drac": {"es": "dragón", "en": "dragon", "ar": "تنين", "uk": "дракон", "ro": "dragon"},
-    "bosc": {"es": "bosque", "en": "forest", "ar": "غابة", "uk": "ліс", "ro": "pădure"},
-    "castell": {"es": "castillo", "en": "castle", "ar": "قلعة", "uk": "замок", "ro": "castel"},
-    "nena": {"es": "niña", "en": "girl", "ar": "بنت", "uk": "дівчинка", "ro": "fetiță"},
-    "trist": {"es": "triste", "en": "sad", "ar": "حزين", "uk": "сумний", "ro": "trist"}
+    "vegada": {
+      "es": "vez",
+      "en": "time",
+      "fr": "fois",
+      "ar": "مرة",
+      "ur": "بار",
+      "uk": "раз",
+      "ru": "раз",
+      "ro": "dată",
+      "pt": "vez",
+      "zh": "次",
+      "am": "ጊዜ"
+    },
+    "drac": {
+      "es": "dragón",
+      "en": "dragon",
+      "fr": "dragon",
+      "ar": "تنين",
+      "ur": "ڈریگن",
+      "uk": "дракон",
+      "ru": "дракон",
+      "ro": "dragon",
+      "pt": "dragão",
+      "zh": "龙",
+      "am": "ዘንዶ"
+    },
+    "petit": {
+      "es": "pequeño",
+      "en": "small",
+      "fr": "petit",
+      "ar": "صغير",
+      "ur": "چھوٹا",
+      "uk": "маленький",
+      "ru": "маленький",
+      "ro": "mic",
+      "pt": "pequeno",
+      "zh": "小",
+      "am": "ትንሽ"
+    },
+    "vivia": {
+      "es": "vivía",
+      "en": "lived",
+      "fr": "vivait",
+      "ar": "عاش",
+      "ur": "رہتا تھا",
+      "uk": "жив",
+      "ru": "жил",
+      "ro": "trăia",
+      "pt": "vivia",
+      "zh": "住",
+      "am": "ይኖር ነበር"
+    },
+    "bosc": {
+      "es": "bosque",
+      "en": "forest",
+      "fr": "forêt",
+      "ar": "غابة",
+      "ur": "جنگل",
+      "uk": "ліс",
+      "ru": "лес",
+      "ro": "pădure",
+      "pt": "floresta",
+      "zh": "森林",
+      "am": "ጫካ"
+    },
+    "trist": {
+      "es": "triste",
+      "en": "sad",
+      "fr": "triste",
+      "ar": "حزين",
+      "ur": "اداس",
+      "uk": "сумний",
+      "ru": "грустный",
+      "ro": "trist",
+      "pt": "triste",
+      "zh": "难过",
+      "am": "ሀዘንተኛ"
+    },
+    "amics": {
+      "es": "amigos",
+      "en": "friends",
+      "fr": "amis",
+      "ar": "أصدقاء",
+      "ur": "دوست",
+      "uk": "друзі",
+      "ru": "друзья",
+      "ro": "prieteni",
+      "pt": "amigos",
+      "zh": "朋友",
+      "am": "ጓደኞች"
+    },
+    "dia": {
+      "es": "día",
+      "en": "day",
+      "fr": "jour",
+      "ar": "يوم",
+      "ur": "دن",
+      "uk": "день",
+      "ru": "день",
+      "ro": "zi",
+      "pt": "dia",
+      "zh": "天",
+      "am": "ቀን"
+    },
+    "nena": {
+      "es": "niña",
+      "en": "girl",
+      "fr": "fille",
+      "ar": "بنت",
+      "ur": "لڑکی",
+      "uk": "дівчинка",
+      "ru": "девочка",
+      "ro": "fată",
+      "pt": "menina",
+      "zh": "女孩",
+      "am": "ልጃገረድ"
+    },
+    "arribar": {
+      "es": "llegar",
+      "en": "arrive",
+      "fr": "arriver",
+      "ar": "يصل",
+      "ur": "پہنچنا",
+      "uk": "прийти",
+      "ru": "прийти",
+      "ro": "a ajunge",
+      "pt": "chegar",
+      "zh": "到达",
+      "am": "መድረስ"
+    },
+    "riure": {
+      "es": "reír",
+      "en": "laugh",
+      "fr": "rire",
+      "ar": "يضحك",
+      "ur": "ہنسنا",
+      "uk": "сміятися",
+      "ru": "смеяться",
+      "ro": "a râde",
+      "pt": "rir",
+      "zh": "笑",
+      "am": "መሳቅ"
+    },
+    "content": {
+      "es": "contento",
+      "en": "happy",
+      "fr": "content",
+      "ar": "سعيد",
+      "ur": "خوش",
+      "uk": "щасливий",
+      "ru": "счастливый",
+      "ro": "fericit",
+      "pt": "feliz",
+      "zh": "高兴",
+      "am": "ደስተኛ"
+    },
+    "saltar": {
+      "es": "saltar",
+      "en": "jump",
+      "fr": "sauter",
+      "ar": "يقفز",
+      "ur": "کودنا",
+      "uk": "стрибати",
+      "ru": "прыгать",
+      "ro": "a sări",
+      "pt": "saltar",
+      "zh": "跳",
+      "am": "መዝለል"
+    },
+    "alt": {
+      "es": "alto",
+      "en": "high",
+      "fr": "haut",
+      "ar": "عالٍ",
+      "ur": "اونچا",
+      "uk": "високо",
+      "ru": "высоко",
+      "ro": "sus",
+      "pt": "alto",
+      "zh": "高",
+      "am": "ከፍ ያለ"
+    },
+    "volar": {
+      "es": "volar",
+      "en": "fly",
+      "fr": "voler",
+      "ar": "يطير",
+      "ur": "اڑنا",
+      "uk": "літати",
+      "ru": "летать",
+      "ro": "a zbura",
+      "pt": "voar",
+      "zh": "飞",
+      "am": "መብረር"
+    },
+    "castell": {
+      "es": "castillo",
+      "en": "castle",
+      "fr": "château",
+      "ar": "قلعة",
+      "ur": "قلعہ",
+      "uk": "замок",
+      "ru": "замок",
+      "ro": "castel",
+      "pt": "castelo",
+      "zh": "城堡",
+      "am": "ቤተ መንግሥት"
+    },
+    "mirava": {
+      "es": "miraba",
+      "en": "watched",
+      "fr": "regardait",
+      "ar": "كان ينظر",
+      "ur": "دیکھ رہی تھی",
+      "uk": "дивилася",
+      "ru": "смотрела",
+      "ro": "privea",
+      "pt": "olhava",
+      "zh": "看",
+      "am": "ታይ ነበር"
+    },
+    "muntanya": {
+      "es": "montaña",
+      "en": "mountain",
+      "fr": "montagne",
+      "ar": "جبل",
+      "ur": "پہاڑ",
+      "uk": "гора",
+      "ru": "гора",
+      "ro": "munte",
+      "pt": "montanha",
+      "zh": "山",
+      "am": "ተራራ"
+    },
+    "ballar": {
+      "es": "bailar",
+      "en": "dance",
+      "fr": "danser",
+      "ar": "يرقص",
+      "ur": "ناچنا",
+      "uk": "танцювати",
+      "ru": "танцевать",
+      "ro": "a dansa",
+      "pt": "dançar",
+      "zh": "跳舞",
+      "am": "መጨፈር"
+    },
+    "junts": {
+      "es": "juntos",
+      "en": "together",
+      "fr": "ensemble",
+      "ar": "معاً",
+      "ur": "ساتھ",
+      "uk": "разом",
+      "ru": "вместе",
+      "ro": "împreună",
+      "pt": "juntos",
+      "zh": "一起",
+      "am": "አብረው"
+    },
+    "tarda": {
+      "es": "tarde",
+      "en": "afternoon",
+      "fr": "après-midi",
+      "ar": "مساء",
+      "ur": "دوپہر",
+      "uk": "вечір",
+      "ru": "день",
+      "ro": "după-amiază",
+      "pt": "tarde",
+      "zh": "下午",
+      "am": "ከሰዓት"
+    }
   }
 }

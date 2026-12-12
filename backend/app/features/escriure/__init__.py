@@ -61,7 +61,13 @@ def escenes(llm, text: str) -> dict:
     entesos_ = entesos(no_entes)  # size, colour, numbers, weather: code reads them (domain.atributs)
     out, del_model, anterior, dibuixades = [], 0, None, set(entesos_)
     for i, (f, r) in enumerate(zip(fr, per_regles)):
-        e, es_model = ancora(valida(model[i], f) if i < len(model) else None, r, f, anterior)
+        proposta = model[i] if i < len(model) else None
+        if isinstance(proposta, dict) and any(
+            proposta.get(camp) is not None and not isinstance(proposta[camp], list)
+            for camp in ("personatges", "accions")
+        ):
+            proposta = None
+        e, es_model = ancora(valida(proposta, f), r, f, anterior)
         dibuixades |= set((e or {}).pop("mapejades", []))
         e = enriqueix(e, f, anterior)
         dibuixades |= {normalitza(w) for x in (e or {}).get("extres", []) for w in x["paraula"].split()}

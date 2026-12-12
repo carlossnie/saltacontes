@@ -53,10 +53,13 @@ def _frase(conte_id: str, i: int) -> tuple[dict, dict]:
 def pista(mt, c: dict, text: str, llengua: str) -> dict:
     """Translation of a word or phrase: SalamandraTA, else the tale's pinned glossary, else nothing."""
     try:
-        return {"traduccio": mt.translate(text, "ca", llengua), "via": "model"}
+        traduccio = mt.translate(text, "ca", llengua)
     except ModelError:
-        g = c["glossari"].get(" ".join(tokens(text)), {}).get(llengua)
-        return {"traduccio": g, "via": "glossari" if g else "cap"}
+        traduccio = None
+    if isinstance(traduccio, str) and traduccio.strip():
+        return {"traduccio": traduccio, "via": "model"}
+    g = c["glossari"].get(" ".join(tokens(text)), {}).get(llengua)
+    return {"traduccio": g, "via": "glossari" if g else "cap"}
 
 
 def ocupat(espera: float, status: int = 429) -> JSONResponse:
@@ -90,12 +93,17 @@ def router(ctx: Context) -> APIRouter:
         for t in PROGRES.tasques(classe):
             if t["data"] and (not t["grup"] or t["grup"] == grup):
                 dates[t["conte"]] = min(dates.get(t["conte"], t["data"]), t["data"])
+        curs = PROGRES.curs(classe)
+        nivell = contes.nivell_de_curs(curs)
+        # the team's own demo tales stay out of the child's shelves unless the teacher assigns them (#289)
         cs = [{**c, "pagines_llegides": llegides.get(c["id"], 0), "assignat": c["id"] in assignats,
                "mode_assignat": modes.get(c["id"], "veu") if c["id"] in assignats else None,
-               "data_lliurament": dates.get(c["id"])} for c in contes.llista_tots()]
+               "data_lliurament": dates.get(c["id"])} for c in contes.llista_tots()
+              if c["id"] in assignats or (not contes.es_de_l_equip(c) and c.get("nivell", 1) < 4)]
         cs.sort(key=lambda c: (not c["assignat"], assignats.index(c["id"]) if c["assignat"] else 0,
-                               not c.get("destacat", False), c["nivell"]))
-        return {"contes": cs, "catalegs": contes.catalegs(), "edats": [3, 4, 5, 6, 7, 8]}
+                               abs(c["nivell"] - nivell), not c.get("destacat", False), c["nivell"]))
+        return {"contes": cs, "catalegs": contes.catalegs(), "edats": [3, 4, 5, 6, 7, 8],
+                "curs": curs, "nivell_recomanat": nivell}
 
     @r.get("/api/llegir/contes/{conte_id}")
     def un_conte(conte_id: str):
@@ -109,6 +117,10 @@ def router(ctx: Context) -> APIRouter:
                      text: str = Form(""), durada_ms: int = Form(0), alumne: str = Form("anonim"),
                      classe: str = Form("DEMO"), suport: str = Form("estandard")):
         _, f = _frase(conte, frase)
+        try:
+            durada_s = durada_ms / 1000 or None
+        except OverflowError:
+            raise HTTPException(400, "La durada de la lectura és massa llarga.") from None
         if audio is not None:
             data = await read_audio(audio)
             try:
@@ -121,7 +133,7 @@ def router(ctx: Context) -> APIRouter:
             raise HTTPException(400, "Llegeix la frase en veu alta.")
         with fase("alineacio"):
             res = alinea(f["text"], sentit, suport=suport)
-        ppm = PROGRES.alumne(classe, alumne).registra_lectura(conte, frase, res, durada_ms / 1000 or None)
+        ppm = PROGRES.alumne(classe, alumne).registra_lectura(conte, frase, res, durada_s)
         return {**res, "sentit": sentit, "ppm": ppm, "escena": f["escena"] if res["llegida"] or res["assistida"] else None}
 
     @r.post("/api/llegir/segueix")
