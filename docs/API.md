@@ -79,7 +79,12 @@ Live follow-along: the page sends the audio recorded **so far** every ~1.5 s whi
   "actual": 3,  // index of the next word
   "acabada": false, "encerts": 3, "total": 11, "llegida": false, "sentit": "…" }
 ```
-`escolta` = skipped/misread (amber underline, offer «Escolta»). Same errors as `intent`. The final `intent` on release
+`escolta` = skipped/misread (amber underline, offer «Escolta»). Same errors as `intent`, plus **load signals (#218,
+previews only)**: `429` + `Retry-After: <s>` when the gateway answered 429 or this server's own preview limiter
+(token bucket, `LLEGIR_PREVIEWS_PER_MIN`, default 90, `0` = off; local to one process, not a team-wide guarantee) dropped
+the request; `503` + `Retry-After` when the gateway answered 5xx. Both bodies are `{ "error", "ocupat": true, "retry_after": s }`;
+a plain `503` without them still means «ASR down». The page backs off previews (header, else 3 s doubling to 20 s, reset
+on success), keeps one preview in flight and never counts a refused preview as a mistake. The final `intent` on release
 still decides `llegida` and records progress.
 
 #### `POST /api/llegir/practica` (multipart: `conte`, `frase`, `paraula_idx`, `audio` **or** `text`, `escoltada?`, `alumne?`, `classe?`)

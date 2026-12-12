@@ -85,7 +85,7 @@ function wordsOf(sentence) {
 }
 
 // Deterministic virtual clock + simulated MediaRecorder + AudioContext/AnalyserNode.
-async function runScenario(sc, { delayMs = 400, vadAvailable = true, failReqNums = new Set(), timeoutReqNums = new Set(), cadenciaMs } = {}) {
+async function runScenario(sc, { delayMs = 400, vadAvailable = true, failReqNums = new Set(), timeoutReqNums = new Set(), cadenciaMs, busyWindow = null, backoff = true } = {}) {
   let now = 0;
   let nextTimerId = 1;
   const timers = new Map(); // id -> { at, fn, interval }
@@ -260,6 +260,7 @@ async function runScenario(sc, { delayMs = 400, vadAvailable = true, failReqNums
   let resumedGreenAt = null;
   const advanceTimes = [];
   let reqCount = 0;
+  let busyCount = 0; // previews answered 429 (#218)
   let emptyReqCount = 0;
   let totalBytes = 0;
   let cursorJumps = 0;
@@ -338,6 +339,7 @@ async function runScenario(sc, { delayMs = 400, vadAvailable = true, failReqNums
     const mySeq = ++seq;
     const reqDelay = timeoutReqNums.has(reqNum) ? 5000 : delayMs;
     const veuEnviada = veuTotal(guia, now);
+    const sentAt = now;
 
     return new Promise((resolve) => {
       if (signal.aborted) return resolve();
@@ -345,6 +347,10 @@ async function runScenario(sc, { delayMs = 400, vadAvailable = true, failReqNums
       signal.addEventListener("abort", onAbort, { once: true });
       const tid = schedule(() => {
         signal.removeEventListener("abort", onAbort);
+        if (!signal.aborted && busyWindow && sentAt >= busyWindow.fromMs && sentAt < busyWindow.toMs) {
+          busyCount++; // gateway 429: nothing is applied; a backing-off client is told, a naive one just sees a failure
+          return resolve(backoff ? { ocupat: true, retryAfterMs: busyWindow.retryAfterMs ?? null } : undefined);
+        }
         if (signal.aborted || failReqNums.has(reqNum) || timeoutReqNums.has(reqNum) || mySeq < seq) {
           return resolve();
         }
@@ -466,6 +472,7 @@ async function runScenario(sc, { delayMs = 400, vadAvailable = true, failReqNums
     p95GapMs: p95Gap != null ? Math.round(p95Gap) : null,
     finalSubmitMs: finalSentAt != null ? Math.round(finalSentAt - stopMs) : null,
     reqCount,
+    busyCount,
     emptyReqCount,
     totalKB: Number((totalBytes / 1024).toFixed(1)),
     confirmedWords: prevOk,
@@ -573,6 +580,15 @@ async function main() {
   rows.push({ ...(await runScenario(SCENARIOS[0], { delayMs: 400, failReqNums: new Set([1]) })), name: "failed_req1" });
   rows.push({ ...(await runScenario(SCENARIOS[0], { delayMs: 400, timeoutReqNums: new Set([1]) })), name: "timeout_req1" });
 
+  // #218 gateway 429 burst (2 s .. 12 s of a slow reader): naive client (no backoff) vs backoff with Retry-After 4 s
+  const busySweep = [];
+  for (const name of ["slow_reading", "gat_al_bosc_normal"]) {
+    const sc = SCENARIOS.find((x) => x.name === name);
+    const busyWindow = { fromMs: 2000, toMs: 12000, retryAfterMs: 4000 };
+    busySweep.push({ ...(await runScenario(sc, { delayMs: 400, busyWindow, backoff: false })), name: `${name}+429 naive` });
+    busySweep.push({ ...(await runScenario(sc, { delayMs: 400, busyWindow })), name: `${name}+429 backoff` });
+  }
+
   // Latency sweep on delayed_800ms (0, 200, 400, 800, 1500, 3000 ms)
   const latencySweep = [];
   for (const d of [0, 200, 400, 800, 1500, 3000]) {
@@ -596,7 +612,7 @@ async function main() {
   }
 
   if (jsonMode) {
-    console.log(JSON.stringify({ rows, latencySweep, syncSweep, cadSweep }, null, 2));
+    console.log(JSON.stringify({ rows, latencySweep, syncSweep, cadSweep, busySweep }, null, 2));
     return;
   }
 
@@ -607,6 +623,11 @@ async function main() {
     console.log(
       `${r.name.padEnd(24)} | ${f(r.localFeedbackMs)} | ${String(r.onsetToFirstGreenMs ?? "-").padStart(10)} | ${String(r.startToFirstGreenMs ?? "-").padStart(10)} | ${String(r.resumeToGreenMs ?? "-").padStart(8)} | ${String(r.medGapMs ?? "-").padStart(6)} | ${String(r.p95GapMs ?? "-").padStart(6)} | ${String(r.finalSubmitMs ?? "-").padStart(6)} | ${String(r.reqCount).padStart(3)}(${String(r.emptyReqCount).padStart(2)})    | ${String(r.totalKB).padStart(5)} | ${String(r.confirmedWords).padStart(2)} | ${r.falsePositives}/${r.cursorJumps}/${r.lostGreens}`
     );
+  }
+  console.log("\n=== Gateway 429 burst 2-12 s (Retry-After 4 s): naive vs backoff (#218) ===");
+  console.log("scenario                      | req | 429s | ok | fp/jmp/lost | finSub");
+  for (const r of busySweep) {
+    console.log(`${r.name.padEnd(29)} | ${String(r.reqCount).padStart(3)} | ${String(r.busyCount).padStart(4)} | ${String(r.confirmedWords).padStart(2)} | ${r.falsePositives}/${r.cursorJumps}/${r.lostGreens} | ${r.finalSubmitMs}`);
   }
   console.log("\n=== Gateway Delay Sweep (delayed_800ms) ===");
   console.log("delayMs | onset->1st | start->1st | medGap | req(empty) | ok | fp/jmp/lost");

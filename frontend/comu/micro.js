@@ -22,6 +22,16 @@ function opcionsGravacio() {
 // only (#202); it is clamped to >= 750 ms and the pages never pass it.
 const CADENCIA_MIN_MS = 1500;
 const CADENCIA_EXPERIMENTAL_MIN_MS = 750;
+// Preview backoff (#218): when `onProgres` resolves `{ ocupat: true, retryAfterMs? }` (HTTP 429 / Retry-After) the next
+// preview waits for the server's Retry-After, else an exponential delay; any other answer resets it. The final
+// recording is never delayed and a refused preview is never a reading mistake (the caller applies nothing).
+const BACKOFF_BASE_MS = 3000;
+const BACKOFF_MAX_MS = 20000;
+export function esperaBackoff(fallades, retryAfterMs = null) {
+  const exp = Math.min(BACKOFF_MAX_MS, BACKOFF_BASE_MS * 2 ** Math.max(0, fallades - 1));
+  const demanada = Number.isFinite(retryAfterMs) && retryAfterMs > 0 ? Math.min(retryAfterMs, 60000) : 0;
+  return Math.max(CADENCIA_MIN_MS, demanada || exp);
+}
 const SLICE_VAD_MS = 250;
 const SLICE_SENSE_VAD_MS = 750;
 const FINESTRA_INICIAL_MS = 750;
@@ -170,7 +180,7 @@ export function mantenPerGravar(boto, onAudio, onError, onProgres, opcions = {})
       // With VAD: collect 250 ms slices, defer the first preview until 750 ms of actual speech
       // (avoiding empty requests and short-clip hallucinations) and wait 450 ms after resumed
       // speech so the request contains the new words, while strictly keeping >= 1.5 s spacing.
-      let pending = false, next = 0, sentCount = 0, timer, flushTimer;
+      let pending = false, next = 0, sentCount = 0, timer, flushTimer, fallades = 0;
       let primeraVeuAt = null, represaAt = null, darrerChunkAt = 0, demanatFlush = false;
       const netejaTimers = () => { clearTimeout(timer); clearTimeout(flushTimer); };
       signal.addEventListener("abort", netejaTimers, { once: true });
@@ -228,7 +238,13 @@ export function mantenPerGravar(boto, onAudio, onError, onProgres, opcions = {})
         veuNova = !vadActiu;
         represaAt = null;
         next = performance.now() + cadencia;
-        try { await onProgres(blob(), signal); }
+        try {
+          const res = await onProgres(blob(), signal);
+          if (res?.ocupat && !signal.aborted) {
+            fallades++;
+            next = Math.max(next, performance.now() + esperaBackoff(fallades, res.retryAfterMs));
+          } else if (!signal.aborted) fallades = 0;
+        }
         catch { /* optional preview: the final attempt still runs */ }
         finally {
           pending = false;

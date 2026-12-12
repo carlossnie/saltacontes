@@ -28,7 +28,8 @@ export async function api(path, { json, form, signal, timeout } = {}) {
     const r = await fetch(path, { ...opts, signal: control.signal });
     const data = await r.json().catch(() => ({}));
     if (control.signal.aborted) throw new Error("Temps esgotat");
-    return { ok: r.ok, status: r.status, data, error: data.detail || data.error || "Alguna cosa ha fallat." };
+    const retryAfter = Number(r.headers.get("Retry-After")); // seconds; NaN/absent -> null
+    return { ok: r.ok, status: r.status, data, retryAfter: Number.isFinite(retryAfter) && r.headers.has("Retry-After") ? retryAfter : null, error: data.detail || data.error || "Alguna cosa ha fallat." };
   } catch (error) {
     if (!timeout) throw error;
     return { ok: false, status: 0, error: "No hem rebut la resposta. Torna-ho a provar o escriu el text." };
