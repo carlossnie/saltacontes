@@ -63,6 +63,12 @@ Shared by `backend/app/domain/` (produces and validates), `features/llegir` and 
   is one of the sentence's unknown words (`paraula` / internal `mapejades` never reach the page), and
   `domain.rica.sense_extres_orfes` drops actions whose `extra:` subject has no sticker in the scene (or clears a
   dangling `extra:` target and its `relacio`).
+- Coherence (`domain.rica.coherent`, last step of `enriqueix`, code only): a swimmer (`peix`, or a fish/whale/
+  shark/octopus sticker) in a dry place moves to the water the sentence names (`mar`/`riu`/`platja`, or «llac»,
+  «bassa», «onades»… → `riu`/`mar`), never to water it does not name; an unnamed `peix` carried as the implicit
+  subject into a dry place leaves; a swimmer's `caminar`/`correr`/`arribar` becomes `nedar`; a `desti` that is another
+  place, a character not on stage or the actor itself is cleared with its `relacio` (dropped instead when someone
+  else does the same verb to it: the object misread as a co-subject).
 - Every id is in `backend/app/data/cataleg.json`; `domain.escena.valida` drops anything else (and returns `None` when
   no character and no place is left).
 - The scene shows **only** what the sentence says (product rule). Producers: `domain.escena.regles` (rules) and the
@@ -105,7 +111,9 @@ relations like `davant`, a hug or a ride stay together). Sky words in `extres` (
 `núvols`…) show in the sky; scenery words (`arbre`, `llit`, `finestra`, `casa`…) stand back behind the cast with no
 footprint; stickers no longer named leave (two stay). A style pack may set `criatures` (`{paraula: {dibuix, s,
 alcada, amplada}}`): an extra with that word is drawn on a rig and acts like a character instead of its sticker
-(`vectorial`: rei, reina, príncep, dona, home, àvia, guineu, gall, granota, tortuga). Once a sentence has played for
+(`vectorial`: people such as rei, reina, dona, avi, fada, granger/pagès, mestra, bomber, monstre; animals such as
+guineu, cavall, bou, vaca, ós, lleó, cérvol, ase, serp, insects; and static scenery arbre, arbres, llit, finestra,
+cadira, flor, foc). Once a sentence has played for
 4.5 s, its holds run shorter (`Escena.presa`); moves keep their speed. Check: `scripts/check_motor_escenes.py`.
 
 ## Tale (`backend/app/data/contes/<id>.json`)

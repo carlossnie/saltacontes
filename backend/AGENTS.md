@@ -14,7 +14,7 @@ repo root: `python -m pytest -q tests`. Endpoint shapes: `docs/API.md` (read it 
 | `domain/cataleg.py` | Loads `data/cataleg.json`; `ids(tipus)`, `formes()` (word form → ids), `resum()` for prompts | New catalogue kind |
 | `domain/escena.py` | Scene scripts (`contracts/escena.md`): `regles(text)` rule parser, `escena_de`, `continua`, `valida` (ids), `ancora` (only what the sentence names) | Parser / validation |
 | `domain/dibuixos.py` | Words beyond the catalogue: `extres(frase, …)` (emoji from `data/emoji_ca.json`, who wears it, where), `neteja_svg` for model drawings, `lliga` (stickers as subjects/targets of verbs) | Drawing anything |
-| `domain/rica.py` | `enriqueix(escena, frase, anterior, conte=False)`: the full scene (stickers, sticker actions, attributes) for Escriure and every tale | Scene richness |
+| `domain/rica.py` | `enriqueix(escena, frase, anterior, conte=False)`: the full scene (stickers, sticker actions, attributes) for Escriure and every tale; `coherent` (fish in water, targets on stage) | Scene richness |
 | `domain/atributs.py` | Escriure's look/number/negation/sky words: `atributs(frase, escena)` (`mida`, `color`, `quants`, `no`, `ambient`), `entesos(words)` | Describing words |
 | `domain/metriques.py` | Classic literacy metrics (#181): `BAREMS` (XTEC orientative WCPM 1r-6è), `banda`, `nivell_precisio`, `pendent_setmanal`, `mesures_escrit`/`resum_escriptura` | Teacher report metric |
 | `domain/vocabulari.py` | `data/vocabulari.json`: 40 everyday words with emoji and pinned translations for the games | Game words |
