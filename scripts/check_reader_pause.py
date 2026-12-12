@@ -108,9 +108,7 @@ def main() -> int:
 
             page.route("**/api/llegir/segueix", preview)
             page.route("**/api/llegir/intent", final)
-            page.goto(url + "/static/llegir/biblioteca.html")
-            page.wait_for_selector("#graella a.tapa")
-            page.get_by_role("link", name="El drac petit", exact=False).tap()
+            page.goto(url + "/static/llegir/index.html?conte=drac-petit")
             page.wait_for_selector("#frase span")
             page.wait_for_selector(".llibre-cos[data-estat=obert]", timeout=8000)
             page.wait_for_timeout(600)

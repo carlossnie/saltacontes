@@ -175,13 +175,7 @@ def run(page, context, url, classe, progress, classroom_create, mobile):
             expect(page.locator(f"#frase span[data-frase='{sentence_index}'][data-fase='actual']")).to_have_count(len(text.split()))
             expect(page.locator("#llegeix")).to_be_enabled()
             with page.expect_response(lambda r: "/api/llegir/intent" in r.url and r.request.method == "POST") as attempt:
-                for _ in range(5):  # a tap while the page is still settling is ignored: tap again
-                    page.locator("#llegeix").click()
-                    try:
-                        page.locator("#llegeix[aria-pressed=true]").wait_for(timeout=2000)
-                        break
-                    except Exception:
-                        pass
+                page.locator("#llegeix").click()  # one tap, even right after a page turn (#350)
                 page.locator("#llegeix[aria-pressed=true]").wait_for()
                 page.evaluate("window.__mic.nivell(0.25)")
                 page.wait_for_timeout(400)
@@ -191,7 +185,6 @@ def run(page, context, url, classe, progress, classroom_create, mobile):
         if page_index < len(tale["pagines"]) - 1:
             expect(page.locator(".llibre-nav .passa.endavant")).to_be_enabled(timeout=30000)
             page.locator(".llibre-nav .passa.endavant").click()
-            page.wait_for_timeout(1500)  # let the page turn finish before the mic is tapped
     expect(page.locator("#missatge")).to_contain_text("Has acabat el conte")
     layout("pupil reading")
 
