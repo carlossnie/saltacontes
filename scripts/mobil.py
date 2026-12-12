@@ -1,4 +1,4 @@
-"""Phone check (375 px, touch): screenshots of home, library, reader and the family report.
+"""Phone check (375 px, touch): screenshots of home, library, reader and the family report, Jocs and Parlar.
 
   python scripts/mobil.py [--out docs/captures/mobil] [--url http://127.0.0.1:8018]
 
@@ -123,7 +123,7 @@ def main() -> int:
             x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
             with page.expect_response("**/api/llegir/intent", timeout=10000) as attempt:
                 cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
-                page.wait_for_function("document.getElementById('llegeix').getAttribute('aria-pressed') === 'true'")
+                page.locator("#llegeix[aria-pressed=true]").wait_for()
                 page.wait_for_timeout(2500)
                 page.screenshot(path=str(out / "5-lector-gravant.png"))
                 cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
@@ -143,6 +143,52 @@ def main() -> int:
             page.locator("#llista-contes li").filter(has_text="El drac petit: 1 de").wait_for()
             page.screenshot(path=str(out / "7-familia.png"), full_page=True)
             check(no_hscroll(page), "family report: no horizontal scroll")
+
+            # Jocs and Parlar: no overflow, big touch targets, a real interaction, zero console/page errors
+            errors: list[str] = []
+            page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+            page.on("console", lambda m: errors.append(f"console: {m.text}") if m.type == "error" else None)
+
+            def small_targets(sel: str) -> list[str]:
+                return page.evaluate("""(sel) => [...document.querySelectorAll(sel)].filter(e => !e.hidden && e.offsetParent)
+                    .map(e => [e, e.getBoundingClientRect()]).filter(([e, r]) => r.height < 44 || r.width < 44)
+                    .map(([e, r]) => (e.id || e.textContent.trim().slice(0, 20)) + ` ${Math.round(r.width)}x${Math.round(r.height)}`)""", sel)
+
+            page.goto(url + "/static/jocs/index.html")
+            page.wait_for_selector("#preguntes button")
+            page.screenshot(path=str(out / "8-jocs.png"), full_page=True)
+            check(no_hscroll(page), "jocs: no horizontal scroll")
+            bad = small_targets("#preguntes button, #repas button")
+            check(not bad, f"jocs: buttons >= 44 px {bad}")
+            with page.expect_response("**/api/jocs/resposta") as ans:
+                page.locator("#preguntes button").first.tap()
+            check(ans.value.ok, "jocs: answering a quiz question works")
+            page.locator("#preguntes .nota").first.filter(has_text="Molt bé").or_(
+                page.locator("#preguntes .nota").first.filter(has_text="Era:")).wait_for()
+            page.screenshot(path=str(out / "9-jocs-resposta.png"), full_page=True)
+            check(no_hscroll(page), "jocs after answering: no horizontal scroll")
+
+            page.goto(url + "/static/parlar/index.html")
+            page.locator("#diu:not(:empty)").wait_for()
+            page.wait_for_timeout(600)
+            page.screenshot(path=str(out / "10-parlar.png"), full_page=True)
+            check(no_hscroll(page), "parlar: no horizontal scroll")
+            bad = small_targets("#escolta, #parla, #torna")
+            check(not bad, f"parlar: primary buttons >= 44 px {bad}")
+            page.locator("summary").tap()
+            page.locator("#text").fill("Un drac petit estava trist i trobà un amic")
+            with page.expect_response("**/api/parlar/explica") as ret:
+                page.locator("#escrit button").tap()
+            check(ret.value.ok, "parlar: retelling accepted")
+            page.locator("#diu").filter(has_text="?").wait_for()
+            page.locator("#text").fill("Sí")
+            with page.expect_response("**/api/parlar/respon") as resp:
+                page.locator("#escrit button").tap()
+            check(resp.value.ok, "parlar: answer accepted")
+            page.wait_for_timeout(600)
+            page.screenshot(path=str(out / "11-parlar-resposta.png"), full_page=True)
+            check(no_hscroll(page), "parlar after answering: no horizontal scroll")
+            check(not errors, f"jocs/parlar: no console or page errors {errors}")
             br.close()
     finally:
         if srv:
