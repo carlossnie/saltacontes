@@ -6,6 +6,7 @@ body.lector { height: 100dvh; display: flex; flex-direction: column; overflow: h
 .lector .capcalera { flex: none; }
 .taula { position: relative; flex: 1; min-height: 0; display: flex; justify-content: center; overflow-x: clip;
   padding: var(--e2) max(var(--e4), env(safe-area-inset-right)) max(var(--e3), env(safe-area-inset-bottom)) max(var(--e4), env(safe-area-inset-left)); }
+.lector :is(button, summary, a, select, label) { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 /* the box the book fits in: about 82 % of the width, the boy stands in the margin on the right */
 .llibre-lector { width: min(82%, 118rem); height: 100%; }
 .lector .personatge { z-index: 14; }
@@ -51,7 +52,7 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .opcions-lectura { display
 @media (hover: hover) { .frase span:hover { background: hsl(var(--ombra-color) / .08); } }
 .frase span.tocada { background: var(--girasol-pastel); }
 .frase .ok, .frase .aprox { color: var(--ok); text-decoration: underline solid var(--ok); }
-.frase .ok::after, .frase .aprox::after { content: ""; position: absolute; right: -.1em; top: -.04em; width: .3em; height: .3em;
+.frase .ok::after, .frase .aprox::after { content: ""; position: absolute; right: -.1em; top: -.04em; width: .36em; height: .36em;
   background: var(--ok); -webkit-mask: var(--marca-ok) center / contain no-repeat; mask: var(--marca-ok) center / contain no-repeat; }
 [data-moviment="ple"] .frase .ok::after, [data-moviment="ple"] .frase .aprox::after { animation: marca .34s var(--ease-salt) var(--d, 0ms) both; }
 @keyframes marca { from { transform: scale(0) rotate(-30deg); } }
@@ -158,6 +159,8 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .opcions-lectura { display
 [data-moviment="ple"] .practica:not([hidden]) { animation: llista-obre .3s var(--ease-salt); transform-origin: 50% 100%; }
 .practica-cap { display: flex; align-items: center; justify-content: space-between; gap: var(--e2); }
 .practica-titol { font-size: var(--t1); }
+.practica-tanca { color: var(--tinta); }
+.practica-tanca:hover { background: hsl(var(--ombra-color) / .1); }
 .practica-msg, .practica-pista { margin: .2rem 0; }
 .practica-pista { color: var(--malva-fosc); font-weight: 700; }
 .practica-botons { display: flex; flex-wrap: wrap; gap: var(--e2); margin-top: var(--e2); }
@@ -208,3 +211,7 @@ body > .pagina-esquerra, body > .pagina-dreta, body > .opcions-lectura { display
   .llibre-lector .llibre-centre { left: 0; top: 0; bottom: auto; translate: none; }
 }
 @media (forced-colors: active) { .micro::before { background: ButtonText; } }
+
+/* very large screens (4K): grow the whole reader, header included, so the book keeps its reading size */
+@media (min-width: 120rem) and (min-height: 70rem) { :root { font-size: calc(125% * var(--escala-ui, 1)); } }
+@media (min-width: 200rem) and (min-height: 112rem) { :root { font-size: calc(175% * var(--escala-ui, 1)); } }

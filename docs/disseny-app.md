@@ -223,6 +223,31 @@ laptop                                                             phone (portra
 - Al meu aire: no mic, no marks; the boy turns pages and sometimes (not every page) says one of the 15 lines of §7.
 - End: back cover with the boy and «Un altre conte» / «Juguem amb aquest».
 
+As built (`llegir/index.html` + `llegir.js` + `llegir.css` on the shared book `comu/llibre.js` + `llibre.css`):
+
+- The book fills ≈ 82 % of the table (all of it on phones); pages keep an aspect between 0.66 and 0.95 and the size
+  follows a `ResizeObserver`. One page (scene on top, text below) when the window is narrower than 600 px and
+  taller than wide; phones in landscape keep a compact double page with the arrows at both sides. On 4K the reader
+  grows its root size so text and controls keep their reading size.
+- Entry: the closed cover grows from the library cover (`sessionStorage["saltacontes.portada"]` = `{id, rect, src}`,
+  read once), the boy walks out of it if he dove in, then pushes it with his right hand (`empeny("ma-dreta",
+  {onContacte})`); the cover leaf turns on the spine (3D strips, curl, overshoot). A tap on the cover opens it too.
+  Cover board colour comes from a hash of the tale id.
+- Turning: arrows under the book (dog-eared corner, half transparent, disabled until the page is read in En veu
+  alta), ←/→, swipe or a click on a page corner. The boy pushes with his left hand and the leaf curls (6 strips with
+  per-strip shading); reduced motion swaps both for a 170 ms fade.
+- Words: tap → paper bubble near the word (Catalan word, home-language hint with `lang`/`dir`, its voice; closes on
+  Escape, outside tap, resize or scroll). Double tap an amber word → the practice slip (listen + repeat).
+- Mic: round tomàquet button; its states are read from the text `mantenPerGravar` writes (no change to that flow);
+  the ring follows the voice level through the new optional `onNivell(rms)` of `comu/micro.js`. Microphone denied
+  or no AINA (503): a kind line and the «Sense micròfon» typed mode opens.
+- Rewards: all green → hop wave + sparkles + `reacciona("content")`; first-try fluent page (≥ 35 words/min) →
+  `celebra()` + `so("musica")`. Not read → amber words and «Gairebé! Tornem-hi amb les paraules ambre?».
+- Bookmark: the page is saved in `localStorage["saltacontes.marcador"]` (`{id: pàgina}`) and on return a slip asks
+  «Seguim on ho havíem deixat?» (kept until answered or a page is turned).
+- Options (sliders icon under the book, `.no-essencial`): Al meu aire, pronunciation practice, «Ajuda per avançar»
+  (tolerance). `?lliure=1` and `?pronunciacio=1` still work.
+
 ### Writer (`escriure/`)
 
 Same book, same boy, same arrows. Right page: a ruled notebook sheet (`textarea` with lines drawn by a repeating
@@ -317,5 +342,8 @@ Kept here and updated as each PR lands.
 - Screenshots: `scripts/captures.py` (Playwright) shoots every size in light and dark; pass `--chromium PATH` where the
   Playwright browser download is blocked. Character poses are reviewed frame by frame with `rellotgeDeProves`
   (`galeria/personatge.html`).
+- Reader: the cover grows from `sessionStorage["saltacontes.portada"]`, which the library page writes when its
+  cover is tapped (library PR); without it the closed book simply appears. During a page turn the leaf shows a
+  still copy of both pages (the scene's animation resumes when it lands).
 - OpenDyslexic font files, colour-blind filters, syllable split, single-switch scanning, configurable shortcuts,
   separate voice/effects volume: see §6.

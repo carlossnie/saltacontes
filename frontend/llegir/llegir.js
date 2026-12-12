@@ -61,7 +61,8 @@ function colocaNen(geo) {
   }
   // in the margin right of the book, as tall as fits (his drawing is about half as wide as tall)
   const marge = t.right - rect.right - 8;
-  const mida = Math.round(Math.max(80, Math.min(230, rect.height * 0.34, marge / 0.56)));
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
+  const mida = Math.round(Math.max(80, Math.min(230 * rem, rect.height * 0.34, marge / 0.56)));
   nen.mesura(mida);
   const peus = Math.max(0, t.bottom - rect.bottom - 4);
   const x = Math.min(t.width - mida * 0.28, rect.right - t.left + mida * 0.3);
@@ -295,7 +296,9 @@ function posaPronunciacio(on) {
 
 // ── remember where the child stopped (this browser only) ──────────────────────────────────────────────────────────
 const MARCADOR = "saltacontes.marcador";
+let guardaMarcador = true; // keep the saved page until the child answers «Seguim on ho havíem deixat?»
 function desaMarcador() {
+  if (guardaMarcador) return;
   try {
     const m = JSON.parse(localStorage.getItem(MARCADOR) || "{}");
     if (alFinal() || pg === 0) delete m[conte.id]; else m[conte.id] = pg;
@@ -322,8 +325,8 @@ function preguntaMarcador(on) {
   no.type = "button";
   no.className = "boto-paper";
   no.textContent = "Des del principi";
-  si.onclick = () => { fet(avis); for (let k = 0; k < on; k++) llegides.add(k); gira(on - pg); };
-  no.onclick = () => { fet(avis); desaMarcador(); $("text-pagina").focus(); };
+  si.onclick = () => { fet(avis); guardaMarcador = false; for (let k = 0; k < on; k++) llegides.add(k); gira(on - pg); };
+  no.onclick = () => { fet(avis); guardaMarcador = false; desaMarcador(); $("text-pagina").focus(); };
   const botons = document.createElement("div");
   botons.className = "avis-botons";
   botons.append(si, no);
@@ -361,7 +364,7 @@ async function gira(salt) {
   if (desti === pg) return;
   girant = true;
   try {
-    const canvia = () => { pg = desti; if (!alFinal()) i = pagina().frases[0]; posa(); };
+    const canvia = () => { document.querySelector(".avis-marcador")?.remove(); guardaMarcador = false; pg = desti; if (!alFinal()) i = pagina().frases[0]; posa(); };
     let fet;
     const turn = new Promise((r) => { fet = r; });
     // facing the book from its right: the left hand pushes the next page over, the right one brings it back
@@ -894,7 +897,7 @@ async function obreLlibre() {
   permetGir();
   const desat = conte ? marcador() : 0;
   if (desat > 0 && desat < conte.pagines.length) preguntaMarcador(desat);
-  else if (lliure) paginaLliure();
+  else { guardaMarcador = false; if (lliure) paginaLliure(); }
 }
 llibre.alObrir(obreLlibre);
 
