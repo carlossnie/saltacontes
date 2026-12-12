@@ -16,7 +16,12 @@ function opcionsGravacio() {
   return opts;
 }
 
+// Production spacing between preview request starts. The AINA gateway allows ~60 req/min and 20 concurrent per
+// team (shared with the final `intent`, TTS, MT and every other reader), so one continuous reader at 1500 ms already
+// uses 40 req/min. `opcions.cadenciaMs` is an experimental override for offline benchmarks and controlled trials
+// only (#202); it is clamped to >= 750 ms and the pages never pass it.
 const CADENCIA_MIN_MS = 1500;
+const CADENCIA_EXPERIMENTAL_MIN_MS = 750;
 const SLICE_VAD_MS = 250;
 const SLICE_SENSE_VAD_MS = 750;
 const FINESTRA_INICIAL_MS = 750;
@@ -102,6 +107,9 @@ export async function mesura(blob) {
 
 export function mantenPerGravar(boto, onAudio, onError, onProgres, opcions = {}) {
   const etiqueta = boto.textContent;
+  const cadencia = Number.isFinite(opcions.cadenciaMs)
+    ? Math.max(CADENCIA_EXPERIMENTAL_MIN_MS, opcions.cadenciaMs)
+    : CADENCIA_MIN_MS;
   let actual = null;
   function mostra(text, grava = false) {
     boto.textContent = text;
@@ -220,7 +228,7 @@ export function mantenPerGravar(boto, onAudio, onError, onProgres, opcions = {})
         sentCount = parts.length;
         veuNova = !vadActiu;
         represaAt = null;
-        next = performance.now() + CADENCIA_MIN_MS;
+        next = performance.now() + cadencia;
         try { await onProgres(blob(), signal); }
         catch { /* optional preview: the final attempt still runs */ }
         finally {

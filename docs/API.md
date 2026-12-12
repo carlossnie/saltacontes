@@ -117,6 +117,10 @@ for the process. `null` (mock or outage): keep the sign. 400 empty or inappropri
 ### Jocs (`jocs`)
 #### `GET /api/jocs/preguntes/{conte}` → `{ "preguntes": [{ "tipus": "literal|inferencia", "pregunta", "opcions" }] }`
 #### `POST /api/jocs/resposta` (JSON `{ "conte", "pregunta", "opcio", "alumne?", "classe?" }`) → `{ "correcta", "solucio" }`
+#### `GET /api/jocs/vocabulari?llengua=&alumne=&classe=` → `{ "llengua", "nom_llengua", "paraules": [{ "paraula", "tipus": "personatge|lloc|emocio|cosa", "emoji", "traduccio"|null, "repassar" }] }`
+Game vocabulary (#203, `data/vocabulari.json`): pinned translations (es, en, fr, ar, uk, ro, ru, zh, pt), else SalamandraTA (cached; none on mock). `repassar`: the child looked it up or got stuck on it.
+#### `POST /api/jocs/partida` (JSON `{ "joc": "troba|pont|memory|completa", "encerts", "intents", "paraules", "alumne?", "classe?" }`) → `{ "ok": true }`; 422 unknown game. The teacher's child entry gets `jocs` `{joc: {partides, encerts, intents}}` and `paraules_practicades`.
+The Jocs page (#203) no longer shows the per-tale questions below; their endpoints stay.
 #### `GET /api/jocs/repas?alumne=&classe=` → `{ "consultades": ["amics"], "encallades": ["trist"] }`
 
 ### Parlar (`parlar`)
