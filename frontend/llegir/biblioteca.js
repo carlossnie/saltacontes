@@ -92,9 +92,9 @@ function enllac(c) {
 // ── the mode toggle (header centre; a bottom bar on phones), each mode explained on hover, focus or tap ──
 const MODES = {
   veu: { ico: "🎤", text: "En veu alta", objecte: "micro",
-    explica: "Llegeixes en veu alta amb el micròfon. Quan et sento, l'escena es mou." },
+    explica: "Llegeix fort i el conte es mou!" },
   lliure: { ico: "📖", text: "Al meu aire", objecte: "llibre",
-    explica: "Llegeixes sense micròfon, al teu ritme, i passes les pàgines quan vulguis." },
+    explica: "Llegeix en silenci, a poc a poc." },
 };
 
 function selectorMode() {
@@ -408,7 +408,7 @@ function aplica({ anuncia: diu = false, torna = false } = {}) {
   esperant(senseAssignats && tots.length > 0);
   pinta();
   const n = filtrats.length;
-  if (diu) anuncia(n ? (n === 1 ? "1 conte" : `${n} contes`) : senseAssignats ? "Encara no tens contes assignats." : "No trobo cap conte així.");
+  if (diu) anuncia(n ? (n === 1 ? "1 conte" : `${n} contes`) : senseAssignats ? "Encara no hi ha contes de la mestra." : "No trobo cap conte així.");
 }
 
 // ── the carousel: only the paintings near the centre exist in the page ──

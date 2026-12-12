@@ -22,6 +22,22 @@ export const LLENGUES = [
 ];
 
 const CONFIG = "/static/configuracio/index.html";
+const CLAU_TORNA = "saltacontes.tornaConfig"; // the page that opened the settings: their back arrow returns there
+
+/** Where the settings' back arrow goes: the page they were opened from (same origin, never the settings), else `perDefecte`. */
+export function tornaDeConfiguracio(perDefecte = "/") {
+  let on = null;
+  try { on = sessionStorage.getItem(CLAU_TORNA); } catch { /* storage off */ }
+  if (!on && document.referrer) on = document.referrer;
+  const segura = urlSegura(on);
+  return segura && !segura.startsWith(CONFIG) ? segura : perDefecte;
+}
+const obreConfiguracio = () => {
+  if (!location.pathname.startsWith(CONFIG)) {
+    try { sessionStorage.setItem(CLAU_TORNA, location.pathname + location.search + location.hash); } catch { /* storage off */ }
+  }
+  location.href = CONFIG;
+};
 const CTRL_RE = /[\x00-\x1f\x7f]/;
 
 /** Allow only same-origin http(s) navigation URLs; reject javascript:, data:, and external hosts. */
@@ -161,7 +177,7 @@ function menuPerfil() {
   const surt = (on) => { try { localStorage.removeItem("sessio"); } catch { /* */ } location.href = urlSegura(on) || "/"; };
   const llista = nou("ul", { role: "menu", class: "llista dreta", "aria-label": "Menú del perfil" },
     nou("li", { class: "qui", role: "presentation" }, nomEl, nou("span", { text: `Classe ${ajust("classe")}` })),
-    item("Configuració", () => { location.href = CONFIG; }), // one door: profile, look, help all live there (#289)
+    item("Configuració", obreConfiguracio), // one door: profile, look, help all live there (#289)
     item("Canvia d'usuari", () => surt("/static/entrar/index.html")),
     item("Surt", () => surt("/static/benvinguda/index.html")),
   );

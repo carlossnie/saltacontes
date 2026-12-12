@@ -35,13 +35,14 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 L16 12 L9 19"/></svg>
       </button>
       <div id="buit" class="buit" hidden>
-        <p>Aquí encara no hi ha cap conte.</p>
-        <button type="button" class="boto-paper principal" data-obre-tots>📚 Mira tots els contes</button>
+        <span class="gran" aria-hidden="true">📭</span>
+        <p>Aquí no hi ha contes.</p>
+        <button type="button" class="boto-paper principal gran-boto" data-obre-tots>📚 Tria un conte</button>
       </div>
       <div id="sense-assignats" class="buit sense-assignats" hidden>
-        <p>Encara no tens contes assignats.</p>
-        <p class="suau">Quan la mestra te'n doni un, el trobaràs aquí. Mentrestant, pots triar-ne un tu.</p>
-        <button type="button" class="boto-paper principal" data-obre-tots>📚 Mira tots els contes</button>
+        <span class="gran" aria-hidden="true">🍎📭</span>
+        <p>Encara no hi ha contes de la mestra.</p>
+        <button type="button" class="boto-paper principal gran-boto" data-obre-tots>📚 Tria un conte</button>
       </div>
     </section>
 
@@ -78,7 +79,8 @@
     <div class="tots-cos" id="tots-cos">
       <ul class="graella" id="graella" aria-label="Tots els contes"></ul>
       <div id="tots-buit" class="tots-buit" hidden>
-        <p>No trobo cap conte així. Provem amb uns altres?</p>
+        <span class="gran" aria-hidden="true">🔍</span>
+        <p>No hi ha cap conte així.</p>
         <button type="button" class="boto-paper treu-filtres">Treu els filtres</button>
       </div>
       <p class="tots-mes" id="tots-mes"></p>
