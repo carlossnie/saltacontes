@@ -33,7 +33,7 @@ function estat(e) {
     cam: { x0: e.cam.x.x - hw, x1: e.cam.x.x + hw, y0: e.cam.y.x - hh, y1: e.cam.y.x + hh, z },
     actors: e.actors.map((a) => ({ id: a.id, x: +a.x.toFixed(1), y: +(a.y + a.alt).toFixed(1), h: +(a.alcada * a.s).toFixed(1), s: a.s,
       dir: a.dir, ocult: !!a.amagat || a.opacitat < 0.5, sobre: a.sobre?.id ?? null, dorm: !!a.dormint,
-      deco: !!a.decorat, cel: !!a.cel })),
+      deco: !!a.decorat, cel: !!a.cel, cr: !!a.criatura, m: +(a.mig ?? 0).toFixed(1) })),
   };
 }
 function foto(e, path) {
@@ -50,7 +50,7 @@ function foto(e, path) {
   svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   svg.setAttribute("width", "1200"); svg.setAttribute("height", "600");
   const s = svg.outerHTML.replace(/(<svg[^>]*>)/, `$1${e.estil.css ? `<style>${e.estil.css}</style>` : ""}`);
-  writeFileSync(path, new Resvg(s, { fitTo: { mode: "width", value: 600 }, background: "#fff" }).render().asPng());
+  writeFileSync(path, new Resvg(s, { fitTo: { mode: "width", value: +(process.env.FOTO_AMPLADA ?? 600) }, background: "#fff" }).render().asPng());
 }
 async function jugaConte(id, pagines, vull = null) {
   const el = document.createElement("div");

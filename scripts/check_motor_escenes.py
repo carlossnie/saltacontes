@@ -41,6 +41,8 @@ def contes():
 
 def mig(a, ampl):
     b = a["id"].split("#")[0]
+    if a.get("cr"):  # a creature the style draws on a rig: the engine's own footprint
+        return a["m"]
     if b.startswith("extra:"):
         return 0.45 * a["h"]
     return 0.4 * ampl[b] * a["s"] if b in ampl else 0.45 * a["h"]
@@ -72,7 +74,9 @@ def analitza(res, ampl):
             C["solapaments"] += sol
             for a in vis:
                 h = mig(a, ampl)
-                if a["x"] - 0.6 * h < cam["x0"] - 5 or a["x"] + 0.6 * h > cam["x1"] + 5 or a["y"] - a["h"] < cam["y0"] - 5:
+                # cut by a frame edge (half in, half out); someone fully off the frame is not cut
+                vora = lambda e: a["x"] - 0.6 * h < e - 5 < a["x"] + 0.6 * h - 10
+                if vora(cam["x0"]) or vora(cam["x1"]) or a["y"] - a["h"] < cam["y0"] - 5 < a["y"] - 20:
                     C["tallats_camera"] += 1; ex["tallats_camera"].append((cid, r["pagina"], a["id"]))
             terra = [a for a in vis if not a["cel"] and not a["deco"]]
             if len(terra) >= 2 and max(a["x"] for a in terra) - min(a["x"] for a in terra) > 700:
@@ -117,7 +121,7 @@ def main():
         for o in outs: res.update(json.loads(o.read_text())["res"])
     C, ex = analitza(res, amplades(a.estil))
     for k, v in C.items(): print(f"{k:18} {v}")
-    for k, v in ex.items(): print(f"  {k}: {v[:4]}")
+    for k, v in ex.items(): print(f"  {k}: {v[:int(os.environ.get('EXEMPLES', 4))]}")
     if a.max_solapes is not None and C["solapaments"] > a.max_solapes:
         sys.exit(f"{C['solapaments']} pages with overlapping characters (max {a.max_solapes})")
 

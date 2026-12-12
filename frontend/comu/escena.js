@@ -4,7 +4,7 @@
 // Ids a style does not draw yet borrow the «Conte dibuixat» drawing (which covers the whole catalogue), moved by the
 // same engine; the emoji in sprites.json is only the last resort.
 import { Escena, NS, TERRA, W, clamp, lerp } from "/static/comu/motor/motor.js";
-import { AIRE, lliure, mig, solapats } from "/static/comu/motor/escenografia.js";
+import { AIRE, NUCLI, lliure, mig, solapats } from "/static/comu/motor/escenografia.js";
 import drac_pintat from "/static/comu/motor/estils/drac_pintat.js";
 import dibuixat from "/static/comu/motor/estils/dibuixat.js";
 import paper from "/static/comu/motor/estils/paper.js";
@@ -192,14 +192,16 @@ async function posaExtres(e, escena, s, dibuixa) {
         if (ex.mida) nous.push(ja.mida(ex.mida));
         continue;
       }
-      const decorat = DECORAT.has(ex.paraula.toLowerCase());
-      const a = entra(e, id, s, false, el, {decorat});
-      a.rotul = !ex.emoji; // the child's word on a sign: its letters must stay readable
+      // a creature the style draws on a rig (a king, a fox) stands in the cast like a character
+      const criatura = e.estil.criatures?.[ex.paraula.toLowerCase()];
+      const decorat = !criatura && DECORAT.has(ex.paraula.toLowerCase());
+      const a = entra(e, id, s, false, criatura ? null : el, {decorat, criatura});
+      a.rotul = !criatura && !ex.emoji; // the child's word on a sign: its letters must stay readable
       if (ex.color) a.tenyeix(ex.color);
       if (ex.mida) a.mida(ex.mida);
       so("pop");
-      nous.push(decorat ? a.apareix() : a.apareix().then(() => a.salta(70)));
-      lloc = a.g.querySelector(".generic");
+      nous.push(decorat || criatura ? a.apareix() : a.apareix().then(() => a.salta(70)));
+      lloc = criatura ? null : a.g.querySelector(".generic");
     }
     if (lloc && !ex.emoji && dibuixa) {
       dibuixa(ex.paraula).then((frag) => {
@@ -252,7 +254,7 @@ async function juga(e, escena, { text = true, dibuixa = null, veu = null } = {})
   // up with things the text stopped talking about
   const nomenades = new Set([...(escena.extres ?? []).map((x) => `extra:${x.paraula.toLowerCase()}`),
     ...escena.accions.flatMap((x) => [x.qui, x.desti])]);
-  const velles = e.actors.filter((a) => esExtra(a) && !nomenades.has(a.id));
+  const velles = e.actors.filter((a) => adhesiu_(a) && !nomenades.has(a.id));
   await Promise.all(velles.slice(0, Math.max(0, velles.length - RESTES)).map(async (a) => {
     await a.desapareix();
     e.treu(a);
@@ -321,7 +323,7 @@ async function juga(e, escena, { text = true, dibuixa = null, veu = null } = {})
   for (const [a, b] of e.parelles) {
     if (!a.g.isConnected || !b.g.isConnected || a.amagat || b.amagat) continue;
     if (!a.dormint) encara(a, b), encarats.add(a);
-    if (!b.dormint && !encarats.has(b) && !esExtra(b)) encara(b, a), encarats.add(b);
+    if (!b.dormint && !encarats.has(b) && !adhesiu_(b)) encara(b, a), encarats.add(b);
   }
   for (const a of e.actors) if (!a.dormint && !encarats.has(a)) encara(a, veiNet(e, a));
   e.estil.remat?.(e, nomenats.filter(Boolean)); // the style's payoff for the sentence (a pulse, a glow)
@@ -367,19 +369,20 @@ async function posaLloc(e, id, s) {
   await e.anima(0.35, (k) => opacitat(k));
 }
 
-function entra(e, id, s, arriba, adhesiuEl = null, {cel = false, decorat = false} = {}) {
+function entra(e, id, s, arriba, adhesiuEl = null, {cel = false, decorat = false, criatura = null} = {}) {
   const b = baseId(id);
   const dibuixat = !adhesiuEl && !!e.estil.personatges?.[b];
-  const m = adhesiuEl ? { s: 1.3, alcada: 120 } : dibuixat || DIBUIX.personatges[b] ? MIDA[b] ?? TITELLA : TITELLA;
-  const m0 = mig(adhesiuEl ? "extra:" : b, 1, m.alcada, e.estil.id);
+  const m = criatura ?? (adhesiuEl ? { s: 1.3, alcada: 120 } : dibuixat || DIBUIX.personatges[b] ? MIDA[b] ?? TITELLA : TITELLA);
+  const m0 = criatura ? NUCLI * criatura.amplada / 2 : mig(adhesiuEl ? "extra:" : b, 1, m.alcada, e.estil.id);
   const lloc = cel ? clamp(W - 260 - 150 * e.actors.filter((x) => x.cel).length, 200, W - 200) : llocNou(e, m0 * m.s);
   const dir = lloc < W / 2 ? 1 : -1;
   const x = arriba ? (lloc < W / 2 ? -140 : W + 140) : lloc;
   // a thing or creature beyond the catalogue: its sticker as a puppet (the springs still squash and hop it)
-  const svg = adhesiuEl ? `<ellipse cx="0" cy="-2" rx="40" ry="7" fill="#000" opacity=".12"/><g data-part="cap" data-pivot="0 -10"><g class="generic" transform="translate(0 -52)"></g></g>`
+  const svg = criatura ? criatura.dibuix() : adhesiuEl ? `<ellipse cx="0" cy="-2" rx="40" ry="7" fill="#000" opacity=".12"/><g data-part="cap" data-pivot="0 -10"><g class="generic" transform="translate(0 -52)"></g></g>`
     : dibuixat ? (b === id ? undefined : e.estil.personatge(b)) : titella(b, s);
   const a = e.afegeix(id, { x, s: m.s, alcada: m.alcada, dir, svg });
   a.mig0 = m0;
+  a.criatura = !!criatura;
   if (cel) {
     a.cel = true;
     a.y = 170; // up in the sky: no ground footprint, no hop
@@ -462,7 +465,7 @@ const costat = (a, t) => Math.sign(t.x - a.x) || 1;
  * no character is there to turn to. */
 const veiNet = (e, a) => {
   const altres = e.actors.filter((b) => b !== a && !b.amagat && b.opacitat > 0.5 && !b.cel && !b.decorat);
-  const gent = altres.filter((b) => !esExtra(b));
+  const gent = altres.filter((b) => !adhesiu_(b));
   return (gent.length ? gent : altres).reduce((m, b) => (!m || Math.abs(b.x - a.x) < Math.abs(m.x - a.x) ? b : m), null);
 };
 /** Turn `a` to face `b` and rest its gaze on it (eyes and head follow the springs). */
@@ -545,7 +548,9 @@ const ICONES = { llegir: "📖", escriure: "✏️", pintar: "🎨", cuinar: "�
   plantar: "🌱", pescar: "🎣", celebrar: "🎉", fotografiar: "📷", telefonar: "📞", cosir: "🧵", musica: "🎵", comprar: "🛍️" };
 const VIATGES = new Set(["arribar", "caminar", "correr", "volar", "saltar", "nedar", "entrar", "sortir", "jugar", "buscar"]);
 const esExtra = (a) => a?.id?.startsWith("extra:");
-const vola_ = (a) => VOLADORS.has(baseId(a.id)) || esExtra(a); // any sticker may fly: a plane, a balloon, a kite…
+/** A sticker (a thing, or a creature the style has no drawing for), not a drawn creature. */
+const adhesiu_ = (a) => esExtra(a) && !a.criatura;
+const vola_ = (a) => VOLADORS.has(baseId(a.id)) || adhesiu_(a); // any sticker may fly: a plane, a balloon, a kite…
 
 /** Up onto a character, a sticker or a place's hero object; on an actor it rides along. */
 async function puja(e, a, t, rel) {
@@ -572,7 +577,7 @@ async function baixa(e, a) {
 
 /** Take a sticker in the hand (it leaves the ground and goes with the actor). */
 async function agafa(e, a, t) {
-  if (!t?.actor || !esExtra(t.actor)) return a.salta(50);
+  if (!t?.actor || !adhesiu_(t.actor)) return a.salta(50);
   const b = t.actor;
   await a.caminaFins(clamp(b.x - costat(a, t) * 70, ...VORA), { vel: 200 });
   const dibuix = b.g.querySelector(".generic > *");
@@ -588,7 +593,7 @@ async function dona(e, a, t) {
   const b = t?.actor;
   if (b) await a.caminaFins(clamp(b.x - costat(a, t) * 0.4 * (a.alcada * a.s + b.alcada * b.s), ...VORA), { vel: 180 });
   const h = [...a.adorns].reverse().find((x) => x.on === "ma") ?? a.adorns.at(-1);
-  if (h && b && !esExtra(b)) {
+  if (h && b && !adhesiu_(b)) {
     a.adorns.splice(a.adorns.indexOf(h), 1);
     const dibuix = h.el.firstElementChild;
     h.el.remove();
@@ -738,7 +743,7 @@ async function fes(e, ac) {
         if (b && !b.dormint) encara(b, a);
       }
       if (verb) await a[verb]();
-      if (ac.fa === "menjar" && esExtra(t?.actor)) { // eaten: the cake is gone
+      if (ac.fa === "menjar" && adhesiu_(t?.actor)) { // eaten: the cake is gone
         await t.actor.desapareix();
         e.treu(t.actor);
       }
