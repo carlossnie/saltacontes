@@ -10,7 +10,7 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   micròfon"); words marked ok/aprox/falta; a read sentence plays its scene; «Escolta el conte» has Matxa read the whole page
   and highlights each word (timing shared out of the audio length by letters, no timestamps; with no voice or the
   mock's silence the same highlight runs silently at ~0.5 s per word); tapping a word
-  after an attempt gives a hint (mock MT answers `[es] word`; glossary on MT outage), 5 per tale.
+  after an attempt gives a hint (mock MT answers `[es] word`; glossary on MT outage), with unlimited hints.
 - **Llegir, live follow:** while recording is active, a 40 ms adaptive Web Audio VAD shows a provisional sky-blue halo
   (≤ 40 ms local feedback, never turns words green), `MediaRecorder` collects 250 ms mono Opus slices (750 ms fallback
   when VAD is unavailable), and `/api/llegir/segueix` previews stay strictly ≥ 1500 ms apart with one request in flight.
@@ -43,7 +43,7 @@ _Update it whenever a flow starts or stops working; the master and the people pr
   size/colour/number, negation, night and weather on their pages (`domain/rica.py`, shared with Escriure). Literary
   sentences still give some odd stickers (a 💔 for «desolat» was fixed by hand); «El drac petit» now shows a small dragon,
   as its text says.
-- **Jocs**: pinned multiple-choice questions; review list of looked-up and missed words with «Escolta».
+- **Jocs (#203)**: four general vocabulary games on 40 everyday words: «Troba-la a l'escena» (Matxa says a word, the child taps it in an animated scene), «Pont de llengües» (Catalan ↔ home language), «Memory parlant» (picture ↔ word, every card speaks), «Completa la frase» (the missing word is parsed and animated like Escriure). Words to review come first; results reach the teacher (`jocs`, `paraules_practicades`). The per-tale comprehension questions are off the page (API kept), so the report's comprehension stays empty unless another screen uses them.
 - **Mestres**: per class code, per child: sentences read, words/minute, comprehension, looked up, stuck at.
 - **Teacher report on classic metrics (#181):** words correct per minute with its weekly growth and the XTEC
   orientative benchmark of the class's course, accuracy levels (≥97/90-96/<90 %), literal vs inferential comprehension,
@@ -104,12 +104,12 @@ _Fill in: the exact clicks and sentences of the demo, in order, and the plan B f
     recovery dropped **1920 ms → 870 ms (-54.7%)**; steady background noise (0.015 RMS) onset → first green dropped
     **1450 ms → 1150 ms (-20.7%)**; quiet voice (0.008 RMS) gained 20 ms local feedback; stop → final submission dropped
     **45 ms → 0 ms**; zero false positives, cursor jumps or lost greens.
-  - *Synthetic page timing (`dev` revision `eb9de59`, `python scripts/check_reader_timing.py`, 375 px touch, fake mic,
+  - *Synthetic page timing (`dev` revision `bd7fe49`, `python scripts/check_reader_timing.py`, 375 px touch, fake mic,
     mock providers, real `segueix` alignment on scripted transcripts):* ready target is word 0 in both runs; with `0 ms`
-    simulated delay the first confirmed green appears at **788 ms** after capture start and subsequent visible advances
-    occur at **[788, 2292, 5298] ms** (intervals **1503 ms** and **3007 ms**); with `400 ms` simulated delay the first
-    confirmed green appears at **1183 ms** and visible advances occur at **[1183, 2688, 5701] ms** (intervals
-    **1504 ms** and **3014 ms**).
+    simulated delay the first confirmed green appears at **1282 ms** after capture start and subsequent visible advances
+    occur at **[1282, 2782, 5810] ms** (intervals **1500 ms** and **3028 ms**); with `400 ms` simulated delay the first
+    confirmed green appears at **1686 ms** and visible advances occur at **[1686, 3185, 6204] ms** (intervals
+    **1500 ms** and **3018 ms**).
   - *Controlled live AINA gateway probe (12 Dec, 1 Matxa TTS utterance of «La princesa i el pèsol», 7.48 s, `whisper-large-v3-ca`):*
     gateway accepts `audio/webm` directly (**605 ms**, 30.4 KB), comparable to `audio/ogg` (**638 ms**, 28.4 KB), while
     16 kHz mono WAV is **1503 ms** (233.7 KB, 2.3× slower — rejected). Cumulative OGG/Opus scales sub-linearly

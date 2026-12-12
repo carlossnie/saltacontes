@@ -69,9 +69,10 @@ class MockClassroom:
                 {"id": "mock-acollida", "nom": "Aula d'acollida (prova)", "seccio": "Curs de prova"}]
 
     def crea_tasca(self, s: Sessio, curs_id: str, *, titol: str, descripcio: str, enllac: str,
-                   esborrany: bool = False) -> dict:
+                   esborrany: bool = False, data: Optional[str] = None) -> dict:
         p = {"id": f"mock-{next(self._ids)}", "curs_id": curs_id, "titol": titol, "descripcio": descripcio,
-             "enllac": enllac, "estat": "DRAFT" if esborrany else "PUBLISHED", "url": None, "t": time.time()}
+             "enllac": enllac, "estat": "DRAFT" if esborrany else "PUBLISHED", "url": None, "t": time.time(),
+             "data": data}
         self.publicacions.append(p)
         return {"id": p["id"], "estat": p["estat"], "url": None}
 
@@ -137,9 +138,13 @@ class GoogleClassroom:
         return [{"id": c["id"], "nom": c.get("name", ""), "seccio": c.get("section", "")} for c in d.get("courses", [])]
 
     def crea_tasca(self, s: Sessio, curs_id: str, *, titol: str, descripcio: str, enllac: str,
-                   esborrany: bool = False) -> dict:
+                   esborrany: bool = False, data: Optional[str] = None) -> dict:
         cos = {"title": titol[:300], "description": descripcio[:28000], "workType": "ASSIGNMENT",
                "state": "DRAFT" if esborrany else "PUBLISHED", "materials": [{"link": {"url": enllac}}]}
+        if data:  # due date YYYY-MM-DD; Classroom wants dueDate + dueTime (UTC): 21:59 UTC ≈ end of the day in Catalonia
+            a, m, d = (int(x) for x in data.split("-"))
+            cos["dueDate"] = {"year": a, "month": m, "day": d}
+            cos["dueTime"] = {"hours": 21, "minutes": 59}
         d = self._crida(s, "POST", f"/courses/{urllib.parse.quote(curs_id, safe='')}/courseWork", json=cos)
         return {"id": d.get("id"), "estat": d.get("state"), "url": d.get("alternateLink")}
 
