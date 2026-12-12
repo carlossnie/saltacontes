@@ -42,7 +42,10 @@ PROPOSTES: "weakref.WeakKeyDictionary[object, OrderedDict[tuple[str, str], Optio
 PROPOSTES_MAX = 4000
 _PROPOSTES_LOCK = threading.Lock()
 # Words a children's story never animates (extend with the teachers). Normalised, no accents.
-INADEQUADES = {"merda", "puta", "collons", "cabro", "fotut", "imbecil", "idiota", "gilipolles"}
+INADEQUADES = {"merda", "puta", "collons", "cabro", "fotut", "imbecil", "idiota", "gilipolles", "cony", "polla",
+               "subnormal", "retrasat", "retrassat", "marica", "fillputa",
+               # newcomer classes mix in Spanish (12 Dec audit: these went straight to the model and the scene)
+               "mierda", "joder", "jodido", "cono", "gilipollas", "cabron", "maricon", "retrasado", "putada", "hostia"}
 
 
 class Historia(BaseModel):
