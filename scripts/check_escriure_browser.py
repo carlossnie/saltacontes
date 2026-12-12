@@ -169,8 +169,11 @@ def main() -> int:
             check("paraules que no fem servir" in p.inner_text("#missatge"), "3: the child reads the kind refusal")
             check(p.is_enabled("#text"), "3: rude word leaves the page usable")
             check("✗" not in p.inner_text("main") and "❌" not in p.inner_text("main"), "3: no red cross shown to the child")
-            write(p, "El gat riu.")  # recovery: a clean sentence after the refusal draws again
-            check(p.inner_text("#missatge") == "" and on_stage(p, "gat") or p.locator("#escenari svg").count() > 0,
+            # recovery: drop the rude word, then a clean sentence draws again (no second refusal)
+            p.evaluate("document.getElementById('text').value = ''")
+            p.locator("#text").click()
+            write(p, "El gat riu. ")
+            check(len(refusals) == 1 and p.inner_text("#missatge") == "" and on_stage(p, "gat"),
                   "3: a clean sentence after the refusal works again")
             clean("3 rude word")
             p.close()
